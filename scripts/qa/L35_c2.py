@@ -1,0 +1,16 @@
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "L35lib.py")).read())
+fresh(); p = freeport()
+open(J + "/real.txt", "w").write("a\n")
+write_cfg('[proxy]\nlisten = "127.0.0.1:%d"\n\n[wordlists]\ncommon = "%s/real.txt"\n' % (p, J))
+h = H(rows, cols, extra=("--project", "default"))
+def cfg(): print("CFG>>", open(cfgpath()).read().replace(J, "$J").replace("\n", "\n    "))
+h.goto("Settings"); h.clickt(r"Wordlists   "); h.pump(.6); h.send(ENTER, .5)
+h.clickt(r"\+ add wordlist"); h.pump(.5); scr(h, "add name", 1, rows)
+h.send(ENTER, .5)
+for nm in ["common", "Bad Name", "", "x"*65, "mine"]:
+    h.send(b"\x15", .1); h.paste(nm.encode(), .2); h.send(ENTER, .6); print("== name", repr(nm)); scr(h, "", 2, 9); scr(h, "", rows-4, rows)
+h.paste(b"", .1); h.send(ENTER, .6); scr(h, "empty path", 2, 9); scr(h, "", rows-4, rows)
+h.paste(J.encode() + b"/real.txt", .2); h.send(ENTER, .8); scr(h, "added", 2, 9); scr(h, "", rows-4, rows); cfg()
+h.send(b"\x1a", .6); scr(h, "undo", 2, 9); cfg()
+h.quit()

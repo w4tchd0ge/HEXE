@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/ui/onboarding/tests.rs
+assertion_line: 59
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Intercept   HTTP history   WebSockets history                                                                                                                                                          
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                            No traffic yet                                                                                            │
+│                                                                                 Point your browser at 127.0.0.1:8080                                                                                 │
+│                                                         ┏ First-run walkthrough · 3 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                         │
+│                                                         ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃ HTTP proxy  127.0.0.1 · port 8080                                                ┃                                                         │
+│                                                         ┃ Use it for HTTPS too. hexe changes no proxy settings itself.                     ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃ Firefox: Settings › General › Network Settings › Manual proxy configuration,     ┃                                                         │
+│                                                         ┃ HTTP Proxy 127.0.0.1 Port 8080, tick "Also use this proxy for HTTPS".            ┃                                                         │
+│                                                         ┃ Chromium, with a profile of its own for testing:                                 ┃                                                         │
+│                                                         ┃   $ chromium --proxy-server=127.0.0.1:8080                                       ┃                                                         │
+│                                                         ┃     --user-data-dir="$HOME/.cache/hexe-chromium"                                 ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃ Then download the CA through the proxy at http://hexe/cert (http://hexe/ says    ┃                                                         │
+│                                                         ┃ whether the proxy is reached), or use the file from step 2.                      ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+└─────────────────────────────────────────────────────────┃                                                                                  ┃─────────────────────────────────────────────────────────┘
+┌ Request ────────────────────────────────────────────────┃                                                                                  ┃─────────────────────────────────────────────────────────┐
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃ [ ◂ Back ]                                    [ Copy proxy address ]  [ Next ▸ ] ┃                                                         │
+│                                                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter next · Esc close ┛                                                         │
+│                                                                                                  ││                                                                                                  │
+│                                        No request selected                                       ││                                                                                                  │
+│                                    Select one in HTTP history                                    ││                                       No response selected                                       │
+│                                   Ctrl+R Recast · Alt+I Ritual                                   ││                                    Select one in HTTP history                                    │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Proxy › First-run walkthrough │ 127.0.0.1:8080 · Intercept off

@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/proxy/tests.rs
+expression: app.styled()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
+    · 0-3 @surface | 3-13 text_muted@surface | 13-14 @accent | 14-20 accent_fg@accent b | 20-21 @surface | 21-99 text_muted@surface | 99-100 accent@surface b
+ Intercept   HTTP history   WebSockets history
+    · 1-10 text_muted | 12-13 @selection | 13-26 selection_fg@selection b | 28-46 text_muted
+┏ ▸ HTTP history · 20 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 0-1 border_focus | 2-21 accent b | 22-100 border_focus
+┃ / filter…                                     2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
+    · 0-1 border_focus | 2-3 key b | 4-98 text_muted | 99-100 border_focus
+┃    #▲ Host         Method URL                Status Length MIME   Title      TLS UTC        Took ┃
+    · 0-1 border_focus | 5-7 text b | 8-98 text_muted b | 99-100 border_focus
+┃     1 www.example… POST   /login?next=/acco… 302      1037 html                  22:13:21   31ms ┃
+    · 0-1 border_focus | 6-7 text_muted | 8-20 text | 21-25 text b | 28-46 text | 47-50 info | 56-65 text | 83-98 text_muted | 99-100 border_focus
+┃ ▸   2 www.example… GET    /api/v1/users/42   404      1074 html              ✓   22:13:22   32ms ┃
+    · 0-1 border_focus | 2-6 accent@selection b | 6-21 selection_fg@selection | 21-28 selection_fg@selection b | 28-47 selection_fg@selection | 47-56 warn@selection | 56-98 selection_fg@selection | 99-100 border_focus
+┃  ●  3 api.example… GET    /static/app.js     500      1111 script                22:13:23   33ms ┃
+    · 0-1 border_focus | 3-4 highlight.green | 6-7 text_muted | 8-20 text | 21-24 text b | 28-42 text | 47-50 danger | 56-67 text | 83-98 text_muted | 99-100 border_focus
+┃   * 4 www.example… GET    /search?q=hexe     200      1148 html   Page 4     ✓   22:13:24   34ms ┃
+    · 0-1 border_focus | 4-7 text_muted | 8-20 text | 21-24 text b | 28-42 text | 47-50 ok | 56-80 text | 83-98 text_muted | 99-100 border_focus
+┃     5 www.example… POST   /                  200      1185 html   Page 5         22:13:25   35ms ┃
+    · 0-1 border_focus | 6-7 text_muted | 8-20 text | 21-25 text b | 28-29 text | 47-50 ok | 56-74 text | 83-98 text_muted | 99-100 border_focus
+┃     6 api.example… GET    /login?next=/acco… 302      1222 html              ✓   22:13:26   36ms ┃
+    · 0-1 border_focus | 6-7 text_muted | 8-20 text | 21-24 text b | 28-46 text | 47-50 info | 56-80 text | 83-98 text_muted | 99-100 border_focus
+┃     7 www.example… GET    /api/v1/users/42   ERR                                 22:13:27   37ms ┃
+    · 0-1 border_focus | 6-7 text_muted | 8-20 text | 21-24 text b | 28-44 text | 47-50 danger | 83-98 text_muted | 99-100 border_focus
+┃     8 www.example… GET    /static/app.js     500      1296 script            ✓   22:13:28   38ms ┃
+    · 0-1 border_focus | 6-7 text_muted | 8-20 text | 21-24 text b | 28-42 text | 47-50 danger | 56-80 text | 83-98 text_muted | 99-100 border_focus
+┃     9 api.example… POST   /search?q=hexe     200      1333 html   Page 9         22:13:29   39ms ┃
+    · 0-1 border_focus | 6-7 text_muted | 8-20 text | 21-25 text b | 28-42 text | 47-50 ok | 56-74 text | 83-98 text_muted | 99-100 border_focus
+┃    10 www.example… GET    /                  200      1370 html   Page 10    ✓   22:13:30   40ms ┃
+    · 0-1 border_focus | 5-7 text_muted | 8-20 text | 21-24 text b | 28-29 text | 47-50 ok | 56-80 text | 83-98 text_muted | 99-100 border_focus
+┃    11 www.example… GET    /login?next=/acco… 302      1407 html                  22:13:31   41ms ┃
+    · 0-1 border_focus | 5-7 text_muted | 8-20 text | 21-24 text b | 28-46 text | 47-50 info | 56-65 text | 83-98 text_muted | 99-100 border_focus
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 0-100 border_focus
+┌ Request · 103 B ───────────────────────────────┐┌ Response · 404 · 101 B · 32ms ── Raw ─ Render ─┐
+    · 0-1 border | 2-17 text | 18-51 border | 52-81 text | 82-84 border | 84-85 @selection | 85-89 selection_fg@selection b | 89-90 border | 91-97 text_muted | 98-100 border
+│ GET /api/v1/users/42 HTTP/1.1                  ││ HTTP/1.1 200 OK                                │
+    · 0-1 border | 2-5 http.method b | 6-7 plain | 7-10 http.path | 10-11 plain | 11-13 http.path | 13-14 plain | 14-19 http.path | 19-20 plain | 20-22 http.path | 23-31 http.version | 49-51 border | 52-60 http.version | 61-64 http.status_2xx b | 65-67 http.reason | 99-100 border
+│ Host: www.example.com                          ││ Content-Type: text/html                        │
+    · 0-1 border | 2-6 http.header_name | 6-7 http.header_separator | 8-23 http.header_value | 49-51 border | 52-64 http.header_name | 64-65 http.header_separator | 66-75 http.header_value | 99-100 border
+│ User-Agent: hexe-test                          ││ Content-Length: 38                             │
+    · 0-1 border | 2-12 http.header_name | 12-13 http.header_separator | 14-23 http.header_value | 49-51 border | 52-66 http.header_name | 66-67 http.header_separator | 68-70 http.header_value | 99-100 border
+│ Cookie: session=abc123                         ││                                                │
+    · 0-1 border | 2-8 http.header_name | 8-9 http.header_separator | 10-17 http.cookie_name | 17-18 http.header_value | 18-24 http.cookie_value | 49-100 border
+│                                                ││ <html><title>Hello</title>hi</html>            │
+    · 0-51 border | 52-53 markup.punctuation | 53-57 markup.tag_name | 57-59 markup.punctuation | 59-64 markup.tag_name | 64-65 markup.punctuation | 65-70 markup.text | 70-72 markup.punctuation | 72-77 markup.tag_name | 77-78 markup.punctuation | 78-80 markup.text | 80-82 markup.punctuation | 82-86 markup.tag_name | 86-87 markup.punctuation | 99-100 border
+│                                                ││                                                │
+    · 0-100 border
+│                                                ││                                                │
+    · 0-100 border
+│                                                ││                                                │
+    · 0-100 border
+│                                                ││                                                │
+    · 0-100 border
+│                                                ││                                                │
+    · 0-100 border
+└─ Ln 1, Col 1 · 0/103 B ── read-only · No body ─┘└─ 1:1 · 0/101 B ───── read-only · HTML · ascii ─┘
+    · 0-2 border | 3-24 text_muted | 25-27 border | 28-47 text_muted | 48-52 border | 53-66 text_muted | 67-72 border | 73-97 text_muted | 98-100 border
+ Proxy │ Intercept off     / filter · . pivot · ^R Recast · ^T intercept · h highlight · ^P palette
+    · 0-1 @surface | 1-7 accent@surface b | 7-27 text_muted@surface | 27-29 key@surface b | 29-36 text@surface | 36-38 border@surface | 38-40 key@surface b | 40-46 text@surface | 46-48 border@surface | 48-51 key@surface b | 51-58 text@surface | 58-60 border@surface | 60-63 key@surface b | 63-73 text@surface | 73-75 border@surface | 75-77 key@surface b | 77-87 text@surface | 87-89 border@surface | 89-92 key@surface b | 92-100 text@surface

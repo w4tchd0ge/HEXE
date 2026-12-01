@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 1447
+expression: app.screen()
+---
+‹  Settings  Apprentice  ◇ one view 0  ◇ one view 1        ›
+ ◇ acme.one                                                 
+┌ one view 0 ──────────────────────────────────────────────┐
+│                                                          │
+│ Loading one view 0                                       │
+│ acme.one has not sent this view yet                      │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+└──────────────────────────────────────────────────────────┘
+ ◇ acme.one: one view 0 › Rows │ Intercept off   ^P palette

@@ -1,0 +1,40 @@
+ Findings                                                                                                    5 findings
+─ Findings · 5 ─────────────────────────────────────────────│─ Detail · F-3 · v1 ───────────────────────────────────────
+ / filter                                                   │ Title       SQL injection in login
+ crit high med low info none                                │ Status      [Draft] Confirmed  False positive  Fixed
+ draft conf fp fixed retest                                 │ Severity    follows CVSS (Critical)
+   #▼     Sev      Status         Title                CVSS │ CVSS 4.0    ▸ 9.3 Critical CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI
+   F-5    Low      False positive Missing HSTS header       │ Asset       api.shop.test
+   F-4    Critical Retest         Default credentials…      │             + add asset
+ ▸ F-3    Critical Draft          SQL injection in lo…  9.3 │ Reference   CWE-89
+   F-2    Medium   Confirmed      Reflected XSS in se…      │             + add reference
+   F-1    Info     Draft          Verbose error page …      │ Tags        none
+                                                            │ Description The `user` parameter is concatenat… · 2 lines
+                                                            │ Risk        empty · Enter writes it
+                                                            │ Remediation empty · Enter writes it
+                                                            │ Evidence    1 Exchange POST /login · truncated · 2 highli…
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │━ ▸ Evidence 1 · Request │ Response ━━━━━━━━━━━━━━━━━━━━━━━
+                                                            │ POST /login HTTP/1.1
+                                                            │ Host: api.shop.test
+                                                            │ Content-Type: application/x-www-form-urlencoded
+                                                            │
+                                                            │ user=admin'--&pass=x
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+ 3/5 │ Intercept off  1:1    M-Right response · ^G go to · F8 mode · M-Left request · ^R recast · ^P palette · M-; menu

@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/oracle/tests.rs
+assertion_line: 1218
+expression: app.screen()
+---
+‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings     ›
+ Interactions 0    Payloads 0                             oast.fun … connecting 
+┏ ▸ Interactions ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃dns http smtp  payload:all                                                    ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                            Connecting to oast.fun…                           ┃
+┃                     Payloads work once the server answers                    ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Interaction ─────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                            No interaction selected                           │
+│                          Select one in Interactions                          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Oracle › Interactions │ Intercept off                     ^Q quit · ^P palette

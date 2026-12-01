@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/oracle/tests.rs
+assertion_line: 1204
+expression: app.screen()
+---
+‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings     ›
+┏ ▸ Oracle ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃   Oracle is off                                                              ┃
+┃                                                                              ┃
+┃   Payloads that report DNS, HTTP and SMTP callbacks from targets             ┃
+┃   Turn it on in Settings › Oracle, or in ~/.config/hexe/config.toml, then    ┃
+┃   restart hexe:                                                              ┃
+┃                                                                              ┃
+┃     [oracle]                                                                 ┃
+┃     backend = "interactsh"                                                   ┃
+┃     server_url = "https://your-server.example"                               ┃
+┃                                                                              ┃
+┃   Public interactsh servers (oast.fun, oast.pro) are run by a third party    ┃
+┃   who sees every hit. Self-host interactsh-server for sensitive work.        ┃
+┃   Details: docs/CONFIG.md, section [oracle]                                  ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Oracle › Off │ Intercept off                              ^Q quit · ^P palette

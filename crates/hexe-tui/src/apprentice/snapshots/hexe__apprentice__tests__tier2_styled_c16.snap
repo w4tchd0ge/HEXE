@@ -1,0 +1,85 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 353
+expression: styled
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+    · 0-3 @surface | 3-13 text_muted@surface | 13-14 @surface r | 14-20 accent@surface br | 20-21 @surface | 21-119 text_muted@surface | 119-120 accent@surface b
+ Intercept   HTTP history   WebSockets history
+    · 1-10 text_muted | 13-25 text bu | 28-46 text_muted
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+    · 0-1 border | 2-14 text | 15-120 border
+│                                                                                                                      │
+    · 0-120 border
+│                                                                                                                      │
+    · 0-120 border
+│                                                                                                                      │
+    · 0-120 border
+│                                                                                                                      │
+    · 0-120 border
+│                                                                                                                      │
+    · 0-120 border
+│                                                                                                                      │
+    · 0-120 border
+│                                                    No traffic yet                                                    │
+    · 0-1 border | 53-67 text b | 119-120 border
+│                                         Point your browser at 127.0.0.1:8080                                         │
+    · 0-1 border | 42-78 text_muted | 119-120 border
+│                                 Get the CA certificate at http://127.0.0.1:8080/cert                                 │
+    · 0-1 border | 34-86 text_muted | 119-120 border
+│                                               Ctrl+T toggles intercept                                               │
+    · 0-1 border | 48-54 key b | 55-72 text_muted | 119-120 border
+│                                     Select a row · . pivots to every next action                                     │
+    · 0-1 border | 38-52 text_muted | 53-54 key b | 55-82 text_muted | 119-120 border
+│                                                                                                                      │
+    · 0-120 border
+│                                                                                                                      │
+    · 0-120 border
+│                                                                                                                      │
+    · 0-120 border
+│                                                                                                                      │
+    · 0-120 border
+│                                                                                                                      │
+    · 0-120 border
+│                                                  ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━┓│
+    · 0-1 border | 51-53 border_focus@surface | 53-64 accent@surface b | 64-85 border_focus@surface | 85-108 warn@surface br | 108-109 @surface | 109-117 text_muted@surface | 117-119 border_focus@surface | 119-120 border
+│                                                  ┃ about  no selection attached                                     ┃│
+    · 0-1 border | 51-53 border_focus@surface | 53-118 text_disabled@surface | 118-119 border_focus@surface | 119-120 border
+└──────────────────────────────────────────────────┃                                                                  ┃┘
+    · 0-51 border | 51-119 border_focus@surface | 119-120 border
+┌ Request ─────────────────────────────────────────┃ send_request · waiting for you                                   ┃┐
+    · 0-1 border | 2-9 text | 10-51 border | 51-53 border_focus@surface | 53-68 text_muted@surface | 68-118 warn@surface | 118-119 border_focus@surface | 119-120 border
+│                                                  ┃ ▸ Send  POST https://shop.example/api/v1/cart          needs you ┃│
+    · 0-1 border | 51-53 border_focus@surface | 53-55 accent@surface | 55-61 text@surface b | 61-66 http.method@surface b | 66-108 text@surface | 108-118 text@surface b | 118-119 border_focus@surface | 119-120 border
+│                                                  ┃   cage    in scope                                               ┃│
+    · 0-1 border | 51-55 border_focus@surface | 55-63 text_muted@surface | 63-118 text@surface | 118-119 border_focus@surface | 119-120 border
+│                                                  ┃   source  none named                                             ┃│
+    · 0-1 border | 51-55 border_focus@surface | 55-63 text_muted@surface | 63-118 text@surface | 118-119 border_focus@surface | 119-120 border
+│                                                  ┃   request  78 B · exactly as it will be sent                     ┃│
+    · 0-1 border | 51-55 border_focus@surface | 55-118 text_muted@surface | 118-119 border_focus@surface | 119-120 border
+│                                                  ┃   POST /api/v1/cart HTTP/1.1                                     ┃│
+    · 0-1 border | 51-55 border_focus@surface | 55-118 text@surface b | 118-119 border_focus@surface | 119-120 border
+│                                                  ┃   Host: shop.example                                             ┃│
+    · 0-1 border | 51-55 border_focus@surface | 55-61 text_muted@surface | 61-118 text@surface | 118-119 border_focus@surface | 119-120 border
+│                    No request selected           ┃   Content-Length: 9                                              ┃│
+    · 0-1 border | 21-40 text b | 51-55 border_focus@surface | 55-71 text_muted@surface | 71-118 text@surface | 118-119 border_focus@surface | 119-120 border
+│                Select one in HTTP history        ┃   {"qty":2}                                                      ┃│
+    · 0-1 border | 17-43 text_muted | 51-55 border_focus@surface | 55-118 json.string@surface | 118-119 border_focus@surface | 119-120 border
+│               Ctrl+R Recast · Alt+I Ritual       ┃   [ Deny ]   [ View request ]   [ Approve ]                      ┃│
+    · 0-1 border | 16-22 key b | 23-31 text_muted | 32-37 key b | 38-44 text_muted | 51-55 border_focus@surface | 55-63 accent@surface br | 63-66 @surface | 66-118 accent@surface | 118-119 border_focus@surface | 119-120 border
+│                                                  ┃                                                                  ┃│
+    · 0-1 border | 51-119 border_focus@surface | 119-120 border
+│                                                  ┃                                                                  ┃│
+    · 0-1 border | 51-119 border_focus@surface | 119-120 border
+│                                                  ┃                                                                  ┃│
+    · 0-1 border | 51-119 border_focus@surface | 119-120 border
+│                                                  ┃                                                                  ┃│
+    · 0-1 border | 51-119 border_focus@surface | 119-120 border
+│                                                  ┃ > prompts come from your MCP client · 1 connected                ┃│
+    · 0-1 border | 51-53 border_focus@surface | 53-55 text_disabled@surface | 55-118 text_muted@surface | 118-119 border_focus@surface | 119-120 border
+│                                                  ┃                                                                  ┃│
+    · 0-1 border | 51-119 border_focus@surface | 119-120 border
+└──────────────────────────────────────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
+    · 0-51 border | 51-119 border_focus@surface | 119-120 border
+ Apprentice │ 127.0.0.1:8080 · Intercept off                 y approve · z open · n deny · Sh-F9 halt · Esc hide = deny
+    · 0-1 @surface | 1-12 accent@surface b | 12-61 text_muted@surface | 61-63 key@surface b | 63-71 text@surface | 71-73 border@surface | 73-75 key@surface b | 75-80 text@surface | 80-82 border@surface | 82-84 key@surface b | 84-89 text@surface | 89-91 border@surface | 91-97 key@surface b | 97-102 text@surface | 102-104 border@surface | 104-108 key@surface b | 108-120 text@surface

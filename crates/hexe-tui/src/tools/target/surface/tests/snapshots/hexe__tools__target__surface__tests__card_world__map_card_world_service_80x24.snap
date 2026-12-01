@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
+assertion_line: 627
+expression: app.screen()
+---
+ Map  surface  scope 3  creds   / filter…     in scope hide:404 hide:static   3 
+─ 443 https on shop.acme.test ───────────────────────────── service · in scope ─
+─ Facts ────────────────────────────────────────────────────────────────────────
+▸ Tags                                                           click to edit  
+  Note                                                                          
+ Product     nginx 1.24.0                                                       
+ Tech        PHP 8.2.3 · X-Powered-By header · claimed                          
+             nginx/1.24.0\x1b[2J · Server header · claimed                      
+             OpenSSL 3.0 · scan                                                 
+             +1 more                                                            
+ Seen        Nov 18 11:06 to Nov 20 15:53 UTC · 23 requests                     
+ Sources     nmap import scan1.xml · proxy                                      
+ Scope       rule *.acme.test                                                   
+ Canary      2 endpoints reflect a canary                                       
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Map │ Intercept off            Enter open · Esc back · ^P palette · Space menu

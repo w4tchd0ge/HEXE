@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tutorial/app_tests.rs
+expression: steady(app.screen())
+---
+ ◆ example :9000 │ proxy · 127.0.0.1:9000   / filter…   static scope   20 flows │                                                                               
+                 │    # Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────────────────────────
+▸ Traffic     20 │    1 GET    /                                 200   914 █▊   │                                                                               
+  Held         0 │    2 GET    /static/app.js                    200  2031 ████ │                                                                               
+  Map          1 │    3 GET    /static/site.css                  200  1551 ███  │                                                                               
+  Findings     0 │    4 POST   /login                            302   462 ▉    │                                                                               
+  Signals      0 │    5 GET    /account                          200   815 █▋   │                                                                               
+  Jobs         0 │    6 GET    /search?q=hexe&sort=name&page=1   200   890 █▊   │                                                                               
+                 │    7 GET    /api/v1/users/42                  200   418 ▉    │                                                                               
+                 │    8 GET    /api/v1/users/1                   403   339 ▋    │                                                                               
+  Bench          │    9 GET    /api/v1/users/9001                404   342 ▋    │                              No request selected                              
+  nothing pinned │   10 GET    /api/v1/orders                    200   936 █▉   │                          Select one in HTTP history                           
+                 │   11 POST   /api/v1/cart                      201   329 ▋    │                         Ctrl+R Recast · Alt+I Ritual                          
+                 │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 █▎   │                                                                               
+                 │   13 GET    /admin                            401   743 █▌   │                                                                               
+                 │   14 GET    /search?q=%3Cscript%3E&sort=price 200   788 █▌   │                                                                               
+                 │   15 PUT    /api/v1/users/42                  200   418 ▉    │                                                                               
+                 │   16 DELETE /api/v1/users/42                  200   363 ▊    │                                                                               
+                 │   17 GET    /favicon.ico                      404   678 █▍   │                                                                               
+                 │   18 GET    /api/v1/orders                    200   936 █▉   │                                                                               
+                 │   19 GET    /account                          200   815 █▋   │                                                                               
+                 │   20 GET    /search?q=shoes&sort=name&page=2  200   891 █▊   │                                                                               
+                 │                                                              │─ Response ────────────────────────────────────────────────────────────────────
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                             No response selected                              
+                 │                                                              │                          Select one in HTTP history                           
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Apprentice   0 │                                                              │                                                                               
+  ○ off          │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │              ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓ 
+  Proxy          │                                                              │              ┃ ? lists every key for this place.                            ┃ 
+  ● 127.0.0.1    │                                                              │              ┃                                                              ┃ 
+    :NNNNN       │                                                              │              ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃ 
+  Intercept off  │                                                              │              ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▼━━━━━━━━━━━━━┛ 
+ Tutorial │ Recording the example session…                                                                                                   ? help · Esc leave

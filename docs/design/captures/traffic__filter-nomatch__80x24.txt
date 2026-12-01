@@ -1,0 +1,24 @@
+ Traffic  proxy   / nothing-matches          static scope clear   0 of 20 flows
+    # Method Host             Path                            Status  Size
+
+
+
+
+
+
+
+
+
+                                No matching items
+                          20 items hidden by the filter
+                            / edit · x clear filters
+
+
+
+
+
+
+
+
+
+ 0/0 │ Intercept off   Enter open · ^G go to · v peek · ^P palette · Space menu

@@ -1,0 +1,33 @@
+# Identifier enumeration: an identifier that cannot exist is answered
+# differently (or measurably faster / slower) than the original one. Offered
+# on fields with an identifier-like name. Controls re-send the original, so
+# the comparison is "known identifier" against "unknown identifier".
+[check]
+id = "identifier-enumeration"
+name = "Unknown identifier is answered differently"
+kind = "single"
+severity = "info"
+tags = ["enumeration", "authentication"]
+contexts = ["param.username", "param.user", "param.login", "param.email", "param.mail", "param.account", "param.userid", "param.user_id", "body.form.username", "body.form.user", "body.form.login", "body.form.email", "body.form.mail", "body.form.account", "body.form.userid", "body.form.user_id", "body.json.username", "body.json.user", "body.json.login", "body.json.email", "body.json.mail", "body.json.account", "body.json.userid", "body.json.user_id"]
+payloads = ["hexeNoSuchUser7391", "hexe-no-such-user-7391@hexe-probe.example"]
+description = "A made-up identifier got a different response (or timing) than the original value."
+verify = "Only meaningful when the original value is a real, existing identifier. Compare the two responses: do they tell an attacker whether an account exists?"
+remediation = "Answer known and unknown identifiers with the same status, body and timing."
+references = ["CWE-204", "CWE-208"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["status", "length", "body_similarity"]
+  [[check.detect.of]]
+  type = "time"
+  threshold_ms = 150
+  samples = 3
+  weight = 0.6
+
+[check.run]
+calibrate = true
+control = "repeat"
+control_samples = 3
+max_requests = 12

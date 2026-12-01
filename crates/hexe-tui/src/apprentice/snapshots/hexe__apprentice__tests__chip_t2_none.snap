@@ -1,0 +1,6 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+expression: row
+---
+ Proxy › HTTP history  Apprentice ● T2 · 1 new │ 127.0.0.1:8080 · Intercept off         / filter · . pivot · ^R Recast · ^T intercept · Sh-F9 halt · ^P palette
+    · 0-1 @surface | 1-7 accent@surface b | 7-23 text_muted@surface | 23-34 text@surface | 34-36 warn@surface | 36-38 warn@surface br | 38-39 @surface | 39-41 text@surface | 41-47 warn@surface b | 47-88 text_muted@surface | 88-90 key@surface b | 90-97 text@surface | 97-99 border@surface | 99-101 key@surface b | 101-107 text@surface | 107-109 border@surface | 109-112 key@surface b | 112-119 text@surface | 119-121 border@surface | 121-124 key@surface b | 124-134 text@surface | 134-136 border@surface | 136-142 key@surface b | 142-147 text@surface | 147-149 border@surface | 149-152 key@surface b | 152-160 text@surface

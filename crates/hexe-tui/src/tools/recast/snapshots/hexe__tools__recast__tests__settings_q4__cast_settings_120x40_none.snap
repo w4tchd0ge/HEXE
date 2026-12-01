@@ -1,0 +1,85 @@
+---
+source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 718
+expression: "app.styled_at(crate::theme::Depth::None)"
+---
+ Recast  1 GET /search  to http://127.0.0.1:9000
+    · 0-1 @surface r | 1-8 accent@surface br | 8-9 @surface | 9-24 text@surface bu | 24-27 text_muted@surface | 27-120 text@surface
+ [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 accent br | 79-89 accent | 91-108 accent bu | 110-119 accent
+─ Request · 134 B ──────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
+    · 0-1 border | 2-9 text | 10-17 text_muted | 18-42 border | 43-48 text_muted | 50-53 text bu | 55-58 text_muted | 59-62 border | 63-71 text | 72-120 border
+  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1          │
+    · 2-3 text_muted | 4-7 http.method b | 8-9 plain | 9-15 http.path | 15-16 http.delimiter | 16-17 http.query_name | 17-18 http.delimiter | 18-30 http.query_value r | 30-31 http.delimiter | 31-35 http.query_name | 35-36 http.delimiter | 36-41 http.query_value | 42-50 http.version | 60-61 border
+  2 Host: 127.0.0.1:9000                                    │
+    · 2-3 text_muted | 4-8 http.header_name | 8-9 http.header_separator | 10-24 http.header_value | 60-61 border
+  3 User-Agent: Mozilla/5.0                                 │
+    · 2-3 text_muted | 4-14 http.header_name | 14-15 http.header_separator | 16-27 http.header_value | 60-61 border
+  4 Accept: */*                                             │
+    · 2-3 text_muted | 4-10 http.header_name | 10-11 http.header_separator | 12-15 http.header_value | 60-61 border
+  5 Cookie: sid=c0ffee1234                                  │
+    · 2-3 text_muted | 4-10 http.header_name | 10-11 http.header_separator | 12-15 http.cookie_name | 15-16 http.header_value | 16-26 http.cookie_value | 60-61 border
+  6                                                         │
+    · 2-3 text_muted | 60-61 border
+  7                                                         │
+    · 2-3 text_muted | 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │                      No response yet
+    · 60-61 border | 83-98 text b
+                                                            │            Appears after you send the request
+    · 60-61 border | 73-107 text_muted
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │━ ▸ Cast Settings ━━━━━━━━━━━━━━━━━━ sel  req  resp  opts ━
+    · 60-61 border | 61-62 border_focus | 63-78 accent b | 79-97 border_focus | 98-101 text bu | 103-118 text_muted | 119-120 border_focus
+                                                            │   Selection   12 B · line 1, col 15 · param.value q
+    · 60-61 border | 64-73 text_muted | 76-113 text
+                                                            │   as sent     %3Cscript%3E
+    · 60-61 border | 64-71 text_muted | 76-88 http.query_value
+                                                            │ ▸ url-decode  <script>   8 B · nothing left to decode
+    · 60-61 border | 62-64 accent br | 64-76 text_muted r | 76-87 http.query_value r | 87-120 text_muted r
+                                                            │
+    · 60-61 border
+                                                            │               [ Edit decoded ]  [ Transmute… ]
+    · 60-61 border | 76-108 accent
+                                                            │               [ Copy decoded ]
+    · 60-61 border | 76-92 accent
+                                                            │
+    · 60-61 border
+                                                            │   Query 2     q = <script>
+    · 60-61 border | 64-71 text_muted | 76-77 http.query_name | 78-79 text_muted | 80-88 http.query_value
+                                                            │               sort = price
+    · 60-61 border | 76-80 http.query_name | 81-82 text_muted | 83-88 http.query_value
+                                                            │   Cookies 1   sid = c0ffee1234
+    · 60-61 border | 64-73 text_muted | 76-79 http.query_name | 80-81 text_muted | 82-92 http.query_value
+                                                            │   Headers 4   Host · User-Agent · Accept · Cookie
+    · 60-61 border | 64-73 text_muted | 76-111 http.query_name
+                                                            │   Points 7    F9 reveals them
+    · 60-61 border | 64-91 text_muted
+                                                            │
+    · 60-61 border
+                                                            │               Edit decoded changes the request: HEXE
+    · 60-61 border | 76-114 text_muted
+                                                            │               encodes it back the same way.
+    · 60-61 border | 76-105 text_muted
+                                                            │
+    · 60-61 border
+ Recast │ Intercept off         Enter run · ^G go to · F8 mode · e edit decoded · t transmute · ^P palette · Space menu
+    · 0-1 @surface | 1-8 accent@surface b | 8-32 text_muted@surface | 32-38 key@surface b | 38-42 text@surface | 42-44 border@surface | 44-47 key@surface b | 47-53 text@surface | 53-55 border@surface | 55-58 key@surface b | 58-63 text@surface | 63-65 border@surface | 65-67 key@surface b | 67-80 text@surface | 80-82 border@surface | 82-84 key@surface b | 84-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

@@ -1,0 +1,44 @@
+# Error dialect: malformed input makes the application disclose a stack trace or a file path.
+# The payloads are single unbalanced delimiters after a marker (shapes, not
+# attacks). The `diff` member is required because `signature` does not subtract
+# what the baseline already contains: without it, a help page that quotes an
+# error message would match for any payload.
+[check]
+id = "error-dialect-stacktrace"
+name = "Stack trace or file path disclosed after malformed input"
+kind = "single"
+severity = "medium"
+tags = ["error", "disclosure"]
+contexts = ["param.value", "body.form.value", "body.json.value", "body.multipart.value", "cookie.value", "header.value"]
+payloads = [
+  "hexeD1al'\"",
+  "hexeD1al{[(",
+  "hexeD1al%",
+]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  case_insensitive = true
+  patterns = [
+    "Traceback \\(most recent call last\\)",
+    "(?m)^\\s+at [\\w$.<>]+\\([\\w$]+\\.java:[0-9]+\\)",
+    "(?m)^\\s+at .+ in .+:line [0-9]+",
+    "(Fatal error|Warning|Notice): .+ in /.+ on line [0-9]+",
+    "Stack trace:\\s+#0 ",
+    "goroutine [0-9]+ \\[running\\]",
+    "(?m)^\\s+at .+\\(.+\\.js:[0-9]+:[0-9]+\\)",
+    "\\.rb:[0-9]+:in `",
+    "Whitelabel Error Page",
+    "Server Error in '/.*' Application",
+  ]
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["length", "body_similarity"]
+  weight = 0.6
+
+[check.run]
+calibrate = true
+control_samples = 2
+max_requests = 20

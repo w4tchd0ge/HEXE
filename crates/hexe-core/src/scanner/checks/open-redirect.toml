@@ -1,0 +1,31 @@
+# Open redirect. Sends absolute and scheme-relative URL shapes naming a reserved
+# marker host (`.example` never resolves) and fires only when the response is a
+# 3xx whose `Location` points at that host. Redirects are never followed.
+[check]
+id = "open-redirect"
+name = "Open redirect to a tester-chosen host"
+kind = "single"
+severity = "medium"
+tags = ["redirect"]
+contexts = ["param.value", "body.form.value", "path.segment"]
+payloads = [
+  "https://hexe-redirect-probe.example/",
+  "//hexe-redirect-probe.example/",
+  "https:hexe-redirect-probe.example",
+]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  patterns = ["^HTTP/[0-9.]+ 3[0-9][0-9]"]
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  case_insensitive = true
+  patterns = ["(?m)^location:[ \\t]*(https?:)?/{0,2}hexe-redirect-probe\\.example"]
+
+[check.run]
+calibrate = false
+max_requests = 6

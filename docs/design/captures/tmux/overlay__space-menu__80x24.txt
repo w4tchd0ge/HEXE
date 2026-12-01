@@ -1,0 +1,24 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+    # Method Path                                  Status  Size      Type  Time
+    1 GET    /                                        200   914 █▊   html  0 ms
+    2 GET    /static/app.js                           200  2031 ████ js    0 ms
+    3 GET    /static/site.css                         200  1551 ███  css   0 ms
+    4 POST   /login                                   302   462 ▉    -     0 ms
+    5 GET    /account                                 200   815 █▋   html  0 ms
+    6 GET    /search?q=hexe&sort=name&page=1          200   890 █▊   html  0 ms
+    7 GET    /api/v1/users/42                         200   418 ▉    json  0 ms
+    8 GET    /api/v1/users/1                          403   339 ▋    json  0 ms
+    9 GET    /api/v1/users/9001                       404   342 ▋    json  0 ms
+   10 GET    /api/v1/orders                           200   936 █▉   json  0 ms
+━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Go                  Act on #11          Find                App
+  Traffic       20  ▸ recast              / filter            bench          0
+  Held           0    ritual              ; search bodies     event log
+  Map            1    scan points         . pivot             extensions
+  Findings       0    z cast a check…     go to id…           , settings
+  Signals        0    d compare with…     palette             variables…
+  Jobs           0    x transmute…                            hooks…
+  Apprentice     0    v pipe to shell…                        ? keys
+                      copy as…                                quit
+                      make a finding
+ Traffic › Space │ Intercept off │ ◆ example             letter run · Esc close

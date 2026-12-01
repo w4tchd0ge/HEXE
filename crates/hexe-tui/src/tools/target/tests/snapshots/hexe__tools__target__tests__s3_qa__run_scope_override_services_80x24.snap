@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/s3_qa.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services 3   Scope   Credentials   Graph                            
+┌ Services · 3 hosts ──────────────────────┐┌ Service · 443/tcp ───────────────┐
+│ / filter…              scope open closed ││ Port        443/tcp on           │
+│    ▼ 192.0.2.10  www.example · Linux … 3 ││             192.0.2.10           │
+│      ▶ 22/tcp    open     ssh OpenSSH 9… ││ State       open · not in the    │
+│      ▶ 80┏ Out of scope · run nxc: spray? ━━━━━━━━━━━━━━━━━━━━━━━━┓          │
+│ ▸    ▶ 44┃                                                        ┃ TLS      │
+│    ▼ 192.┃  Intrusive action on 192.0.2.10:443/tcp.               ┃          │
+│      ▶ 25┃  192.0.2.10 is not in scope. Running anyway is logged  ┃          │
+│      ▶ 53┃  as a scope override, with your user name and the      ┃.example/ │
+│    ▼ inte┃  time.                                                 ┃ite map ] │
+│      ▶ 21┃  This exact command runs:                              ┃ed yet    │
+│          ┃  $ /usr/bin/nxc smb 192.0.2.10                         ┃rule ·    │
+│          ┃  Tab to Run anyway, then Enter · E edits · Esc cancels ┃irst      │
+│          ┃                                                        ┃10:00 →   │
+│          ┃    [ Run anyway ]   [ Edit command… ]   [ Cancel ]     ┃11:00     │
+│          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          │
+│                                          ││ Observations                     │
+│                                          ││   Loading…                       │
+│                                          ││                                  │
+│                                          ││ Imports                          │
+└─ ! unverified name · ⚑ TLS ──────────────┘└──────────────────────────────────┘
+ Target › Out of scope · run nxc: spray? │ Intercept off

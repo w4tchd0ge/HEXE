@@ -1,0 +1,94 @@
+---
+source: crates/hexe-tui/src/apprentice/ap6_window_tests.rs
+expression: "app.styled_at(Depth::TrueColor)"
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice
+    · 0-1 @surface | 1-11 text_muted@surface | 11-12 @accent | 12-18 accent_fg@accent b | 18-19 @surface | 19-160 text_muted@surface
+ Intercept   HTTP history   WebSockets history
+    · 1-10 text_muted | 12-13 @selection | 13-26 selection_fg@selection b | 28-46 text_muted
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+    · 0-1 border | 2-14 text | 15-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                        No traffic yet                                                                        │
+    · 0-1 border | 73-87 text b | 159-160 border
+│                                                             Point your browser at 127.0.0.1:8080                                                             │
+    · 0-1 border | 62-98 text_muted | 159-160 border
+│                                                     Get the CA certificate at http://127.0.0.1:8080/cert                                                     │
+    · 0-1 border | 54-106 text_muted | 159-160 border
+│                                                                   Ctrl+T toggles intercept                                                                   │
+    · 0-1 border | 68-74 key b | 75-92 text_muted | 159-160 border
+│                                                         Select a row · . pivots to every next action                                                         │
+    · 0-1 border | 58-72 text_muted | 73-74 key b | 75-102 text_muted | 159-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+│                                                                                                                                                              │
+    · 0-160 border
+└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice · main ━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓┘
+    · 0-91 border | 91-93 border_focus@surface | 93-111 accent@surface b | 111-132 border_focus@surface | 132-149 info@surface b | 149-157 text_muted@surface | 157-159 border_focus@surface | 159-160 border
+┌ Request ─────────────────────────────────────────────────────────────────────┐┌ Response ┃ about  no selection attached                                     ┃┐
+    · 0-1 border | 2-9 text | 10-81 border | 82-90 text | 91-93 border_focus@surface | 93-158 text_disabled@surface | 158-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃                                                                  ┃│
+    · 0-81 border | 91-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃ Ready · qwen on 127.0.0.1:11434                                  ┃│
+    · 0-81 border | 91-93 border_focus@surface | 93-158 text@surface b | 158-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃ It keeps project memory (MEMORY.md); review it in the lens       ┃│
+    · 0-81 border | 91-93 border_focus@surface | 93-158 text_muted@surface | 158-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃ memory view.                                                     ┃│
+    · 0-81 border | 91-93 border_focus@surface | 93-158 text_muted@surface | 158-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃ Ask about what is on screen. It reads this project through       ┃│
+    · 0-81 border | 91-93 border_focus@surface | 93-158 text_muted@surface | 158-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃ read-only tools.                                                 ┃│
+    · 0-81 border | 91-93 border_focus@surface | 93-158 text_muted@surface | 158-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃ Anything it hands over shows up here. Nothing is sent to a       ┃│
+    · 0-81 border | 91-93 border_focus@surface | 93-158 text_muted@surface | 158-159 border_focus@surface | 159-160 border
+│                              No request selected                             ││          ┃ target.                                                          ┃│
+    · 0-1 border | 31-50 text b | 79-81 border | 91-93 border_focus@surface | 93-158 text_muted@surface | 158-159 border_focus@surface | 159-160 border
+│                          Select one in HTTP history                          ││          ┃                                                                  ┃│
+    · 0-1 border | 27-53 text_muted | 79-81 border | 91-159 border_focus@surface | 159-160 border
+│                         Ctrl+R Recast · Alt+I Ritual                         ││          ┃                                                                  ┃│
+    · 0-1 border | 26-32 key b | 33-41 text_muted | 42-47 key b | 48-54 text_muted | 79-81 border | 91-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃                                                                  ┃│
+    · 0-81 border | 91-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃                                                                  ┃│
+    · 0-81 border | 91-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃                                                                  ┃│
+    · 0-81 border | 91-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃                                                                  ┃│
+    · 0-81 border | 91-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃                                                                  ┃│
+    · 0-81 border | 91-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃ > ask the Apprentice · main…                                     ┃│
+    · 0-81 border | 91-93 border_focus@surface | 93-95 accent@surface | 95-96 text_disabled@surface r | 96-158 text_disabled@surface | 158-159 border_focus@surface | 159-160 border
+│                                                                              ││          ┃                                                                  ┃│
+    · 0-81 border | 91-159 border_focus@surface | 159-160 border
+└──────────────────────────────────────────────────────────────────────────────┘└──────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
+    · 0-91 border | 91-159 border_focus@surface | 159-160 border
+ Apprentice │ 127.0.0.1:8080 · Intercept off                                                                      M-Z open · Enter send · Sh-F9 halt · Esc hide
+    · 0-1 @surface | 1-12 accent@surface b | 12-114 text_muted@surface | 114-118 key@surface b | 118-123 text@surface | 123-125 border@surface | 125-131 key@surface b | 131-136 text@surface | 136-138 border@surface | 138-144 key@surface b | 144-149 text@surface | 149-151 border@surface | 151-155 key@surface b | 155-160 text@surface

@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 638
+expression: app.screen()
+---
+ Recast                                                                         
+ [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ] 
+━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Response ────────────────────────────
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+             No request yet             │                                       
+   Ctrl+R on any message sends it here  │            No response yet            
+   Or paste a request or curl command   │  Appears after you send the request   
+      Ctrl+N opens a blank request      │                                       
+                                        │                                       
+        ┏ Tutorial · Recast ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4 of 9 ━┓        
+        ┃ Ask the shop for a negative amount.                          ┃        
+        ┃ ✓ change 3 to -3 in the body                                 ┃        
+        ┃ ○ cast it · Ctrl+Space, or click [ Cast ]                    ┃        
+        ┃                                                              ┃        
+        ┃ [ Show me ]  [ Take me back ]             [ Back ]  [ Skip ] ┃        
+        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛        
+ Tutorial │ tutorial test                           Ctrl+Space cast · Esc leave

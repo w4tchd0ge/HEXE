@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+expression: app.screen()
+---
+ Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                 No traffic yet                                 
+                      Point your browser at 127.0.0.1:8080                      
+              Get the CA certificate at http://127.0.0.1:8080/cert              
+                            Ctrl+T toggles intercept                            
+                  Select a row · . pivots to every next action                  
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+─ Tip ──────────────────────────────────────────────────────────────────────────
+ Select bytes and Cast Settings decodes them. Press . to pivot on them.         
+ [ OK ]  [ Don't show again ]                     ^P palette › Don't show again 
+ HTTP history │ Intercept off      / filter · . pivot · ^P palette · Space menu

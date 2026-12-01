@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/apprentice/prompt_tests.rs
+assertion_line: 293
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Intercept   HTTP history   WebSockets history                                                                          
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                    No traffic yet                                                    │
+│                                         Point your browser at 127.0.0.1:8080                                         │
+│                                 Get the CA certificate at http://127.0.0.1:8080/cert                                 │
+│                                               Ctrl+T toggles intercept                                               │
+│                                     Select a row · . pivots to every next action                                     │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                  ┏ Apprentice ━━━━━ Tier 1 · remote · 10.0.0.5:11434 · unencrypted ━┓│
+│                                                  ┃ about  #23                                                       ┃│
+└──────────────────────────────────────────────────┃ Prompts and tool results go to 10.0.0.5:11434 unencrypted        ┃┘
+┌ Request ─────────────────────────────────────────┃ (allowed by config).                                             ┃┐
+│                                                  ┃ > cook a recipe for url encoding the payload twice and then      ┃│
+│                                                  ┃   base32 encoding it                                             ┃│
+│                                                  ┃ cook_recipe · ok                                                 ┃│
+│                                                  ┃ Recipe  "url2-base32"                                    3 steps ┃│
+│                                                  ┃   1  url-encode                                                  ┃│
+│                                                  ┃   2  url-encode                                                  ┃│
+│                    No request selected           ┃   3  base32-encode                                               ┃│
+│                Select one in HTTP history        ┃   sample   <script>                                              ┃│
+│               Ctrl+R Recast · Alt+I Ritual       ┃   becomes  EUZDKM2DONRXE2LQOQSTENJTIU======                      ┃│
+│                                                  ┃   hexe:transmutation:v1:H4sIAAAAAAAC/5XMOw4AEAwA0L2n…  126 chars ┃│
+│                                                  ┃   [ Import ]   [ Copy ]   [ Open in Transmuter ]                 ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃ > ask the Apprentice · main…                                     ┃│
+│                                                  ┃                                                                  ┃│
+└──────────────────────────────────────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
+ Apprentice │ 127.0.0.1:8080 · Intercept off                   M-Z open · Tab card · Enter send · Sh-F9 halt · Esc hide

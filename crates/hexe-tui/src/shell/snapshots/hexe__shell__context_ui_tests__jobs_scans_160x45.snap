@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/shell/context_ui_tests.rs
+expression: a.screen()
+---
+ ◆               │ tools  scans · 0 tasks                                                                                                                       
+                 │━ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues ─────────────────────────────────────────────────────────────
+  Traffic      – │                                                                       │                                                                      
+  Held         0 │                                                                       │                                                                      
+  Map          0 │                                                                       │                                                                      
+  Findings     – │                                                                       │                                                                      
+  Signals      0 │                                                                       │                                                                      
+▸ Jobs         0 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Bench          │                                                                       │                                                                      
+  nothing pinned │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                             No scans yet                              │                             No issues yet                            
+                 │                           Reveal points: F9                           │                       Matched checks show here                       
+                 │                           then pick a check                           │                      with severity and evidence                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │─ Issue detail ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                               No issue selected                                                              
+  Apprentice   0 │                                                            Select a row in Issues                                                            
+  ○ off          │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Proxy          │                                                                                                                                              
+  ○ 127.0.0.1    │                                                                                                                                              
+    :8080        │                                                                                                                                              
+  Intercept off  │                                                                                                                                              
+ Scan tasks │ Intercept off                                                       Del cancel · ^G go to · F8 mode · x clear · ^Q quit · ^P palette · Space menu

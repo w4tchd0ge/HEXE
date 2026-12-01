@@ -1,0 +1,55 @@
+# hexe-oracle configuration (see docs/ORACLE.md). Unknown keys are refused.
+# Authorized use only: run it for engagements you are permitted to test.
+
+# The delegated domain: NS records at the parent point here.
+domain = "oast.example.com"
+# This server's public addresses (DNS A / AAAA answers point at them).
+public_ipv4 = "203.0.113.10"
+# public_ipv6 = "2001:db8::10"
+# Registrations (key verifiers, never keys) persist here (0700 / 0600).
+state_dir = "/var/lib/hexe-oracle"
+# Clients must send this token to register (hexe: [oracle] token). One line.
+api_token_file = "/etc/hexe-oracle/token"
+
+[listen]
+# Omit a key to turn that service off.
+dns = "203.0.113.10:53"   # UDP and TCP; bind the public address, not 0.0.0.0
+# dns_tcp = "203.0.113.10:53"
+http = "0.0.0.0:80"
+https = "0.0.0.0:443"     # also serves the polling API
+smtp = "0.0.0.0:25"       # STARTTLS offered when [tls] is set
+smtps = "0.0.0.0:465"
+
+[tls]
+cert = "/etc/letsencrypt/live/oast.example.com/fullchain.pem"
+key = "/etc/letsencrypt/live/oast.example.com/privkey.pem"
+
+[dns]
+ttl = 0                   # payload answers are never cached
+# ns = ["ns1.oast.example.com", "ns2.oast.example.com"]
+# hostmaster = "hostmaster.oast.example.com"
+acme_txt_file = "/var/lib/hexe-oracle/acme-txt"   # certbot DNS-01 hook file
+# [[dns.txt]]
+# name = "oast.example.com"
+# value = "v=spf1 -all"
+
+[api]
+allow_plain_http = false  # true only behind a TLS-terminating proxy on this host
+
+[limits]
+retention_secs = 86400
+max_interactions_per_client = 1000
+max_interactions = 100000
+max_stored_bytes = 268435456
+max_registrations = 10000
+registration_ttl_secs = 2592000
+hits_per_sec_per_ip = 20.0
+hit_burst_per_ip = 200.0
+api_per_sec_per_ip = 5.0
+api_burst_per_ip = 30.0
+max_connections = 512
+max_connections_per_ip = 32
+max_http_request_bytes = 1048576
+max_smtp_bytes = 262144
+idle_timeout_secs = 30
+session_timeout_secs = 120

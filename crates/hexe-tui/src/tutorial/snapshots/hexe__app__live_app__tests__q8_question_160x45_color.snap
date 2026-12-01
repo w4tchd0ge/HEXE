@@ -1,0 +1,94 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+expression: app.styled_at(depth)
+---
+ ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │
+    · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @selection | 19-25 border@selection b | 25-27 @surface | 27-29 border@surface b | 29-80 border@surface | 80-81 border
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
+    · 17-160 border
+▸ Traffic      – │                                                              │
+    · 0-17 border@selection b | 17-81 border
+  Held         0 │                                                              │
+    · 2-81 border
+  Map          0 │                                                              │
+    · 2-81 border
+  Findings     – │                                                              │
+    · 2-81 border
+  Signals      0 │                                                              │
+    · 2-81 border
+  Jobs         0 │                                                              │
+    · 2-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+  Bench          │                                                              │                              No request selected
+    · 2-81 border | 111-130 border b
+  nothing pinned │                                                              │                          Select one in HTTP history
+    · 2-133 border
+                 │                                                              │                         Ctrl+R Recast · Alt+I Ritual
+    · 17-81 border | 106-112 border b | 113-121 border | 122-127 border b | 128-134 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                           ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 17-18 border | 45-47 border_focus@surface | 47-63 accent@surface b | 63-115 border_focus@surface
+                 │                           ┃ How much help do you want? You can change this in Settings.        ┃
+    · 17-18 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface
+                 │                           ┃                                                                    ┃
+    · 17-18 border | 45-115 border_focus@surface
+                 │                           ┃▸ Full tutorial     10 min   find three flaws in a demo shop        ┃
+    · 17-18 border | 45-46 border_focus@surface | 46-114 selection_fg@selection | 114-115 border_focus@surface
+                 │                        No ┃  Live tips only             one line, when it is useful            ┃
+    · 17-18 border | 42-44 border b | 45-48 border_focus@surface | 48-114 text@surface | 114-115 border_focus@surface
+                 │             Point your bro┃  No tutorial                no tour and no tips                    ┃
+    · 17-45 border | 45-48 border_focus@surface | 48-114 text@surface | 114-115 border_focus@surface
+                 │     Get the CA certificate┃                                                                    ┃─────────────────────────────────────────────
+    · 17-45 border | 45-115 border_focus@surface | 115-160 border
+                 │                   Ctrl+T t┃ The demo shop runs on this machine. Nothing leaves it.             ┃
+    · 17-18 border | 37-43 border b | 44-45 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface
+                 │         Select a row · . p┃                                                                    ┃
+    · 17-41 border | 42-43 border b | 44-45 border | 45-115 border_focus@surface
+                 │                           ┃  [ Start ]                                                         ┃
+    · 17-18 border | 45-48 border_focus@surface | 48-57 accent_fg@accent b | 57-114 @surface | 114-115 border_focus@surface
+                 │                           ┃                                                                    ┃
+    · 17-18 border | 45-115 border_focus@surface
+                 │                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 17-18 border | 45-115 border_focus@surface
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │                             No response selected
+    · 17-81 border | 110-130 border b
+                 │                                                              │                          Select one in HTTP history
+    · 17-133 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+  Apprentice   0 │                                                              │
+    · 2-81 border
+  ○ off          │                                                              │
+    · 2-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+  Proxy          │                                                              │
+    · 2-81 border
+  ○ 127.0.0.1    │                                                              │
+    · 2-81 border
+    :8080        │                                                              │
+    · 4-81 border
+  Intercept off  │                                                              │
+    · 2-81 border
+ Welcome │ first start                                                                                                          Enter choose · Esc decide later
+    · 0-1 @surface | 1-9 accent@surface b | 9-160 text@surface

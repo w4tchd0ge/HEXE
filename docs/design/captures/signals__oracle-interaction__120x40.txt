@@ -1,0 +1,40 @@
+ Signals  oracle  canary  │ Interactions 4  Payloads 2 · oast.fun ✓ 22:23:32 UTC [ Poll now ]
+ Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun                                                 [ Copy new ]
+━ ▸ Interactions · 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+dns http smtp  payload:all
+     # UTC      Type Payload   Custom Client IP              Detail                                         Note
+    10 22:23:30 DNS  …a5g00001 —      192.0.2.53             NS query                                       Copied
+    11 22:23:31 DNS  …a5g00001 ssrf1  192.0.2.53             A query                                        Copied
+▸   12 22:23:32 HTTP …a5g00001 ssrf1  203.0.113.7            GET /x HTTP/1.1                                Copied
+    13 22:23:40 SMTP …a5g00002 —      2001:db8:8…2e:370:7334 220 oast.fun ESMTP                             Recast #3
+
+
+
+
+
+
+
+
+
+
+
+
+
+─ Interaction #12 · HTTP ───────────────────────────────────────────────────────────────────────────────────────────────
+ from 203.0.113.7:51544 · ssrf1 · Copied · 22:23:32 UTC
+ payload ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun
+  Request   Response
+ GET /x HTTP/1.1
+ Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun
+ User-Agent: curl/8.5.0
+ Accept: */*
+
+
+
+
+
+
+
+
+
+ Interactions │ Intercept off  M-C copy payload · ^G go to · F8 mode · F5 poll · p by payload · ^P palette · Space menu

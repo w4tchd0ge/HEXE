@@ -1,0 +1,40 @@
+ Settings  / filter…
+─ Sections ───────────────│━ ▸ Clipboard · [clipboard] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Proxy                  │ ▸ Clipboard      [auto]  osc52  native  internal                                     1 of 4
+   Browser                │   OSC 52 limit   100000 B                                                     1024–10485760
+   Display                │
+   Mouse                  │
+ ▸ Clipboard              │
+   Render                 │
+   Oracle                 │
+   Apprentice             │
+   Scanner                │
+   Jobs                   │
+   Findings               │
+   Target                 │
+   Wordlists              │
+   Startup                │
+     Tutorial             │
+   Logging                │
+   Keymap                 │
+ ── read-only ──          │
+   Editors                │
+     Tools                │
+     Actions              │
+     Project              │
+   Files                  │
+                          │
+                          │
+                          │
+                          │
+                          │
+                          │
+                          │
+                          │
+                          │
+                          │
+                          │
+                          │ [clipboard] backend ────────────────────────────────────────────────────────────────────────
+                          │ Where Copy, Cut and Copy as curl put text
+                          │ Default auto · No config.toml yet · your first change creates it · applies now
+ Settings › Clipboard │ Intercept off                    ^E path · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu

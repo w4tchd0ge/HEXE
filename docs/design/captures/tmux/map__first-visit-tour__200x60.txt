@@ -1,0 +1,60 @@
+ ◆ example :9000 │ surface  scope 1  creds   / filter…     in scope hide:404  1 │ 127.0.0.1                                                                                             host · in scope
+                 │   Host, service, path                        Req Status Se┏ Tour · Map ━━━━━━━━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓───────────────────────────────────────────────────────────
+  Traffic     20 │▸● ▼ 127.0.0.1                                 20 ▄▄▄▄▄▄   ┃ Host, service, path: every host HEXE has seen or scanned. →  ┃
+  Held         0 │     ▼ 9000 http                               20 ▄▄▄▄▄▄   ┃ opens a row, Enter its card. A dim row is unseen.            ┃
+▸ Map          1 │         /  GET                                 1 ▄▄▄▄▄▄   ┃ any key carries on                                           ┃
+  Findings     0 │         /account  GET                          2 ▄▄▄▄▄▄   ┃ [ OK ]                                  [ Don't show again ] ┃───────────────────────────────────────────────────────────
+  Signals      0 │         /admin  GET                            1 ▄▄▄▄▄▄   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  Jobs         0 │       ▼ /api/v1                                9 ▄▄▄▄▄▄      │─ Next ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │           cart  POST                           1 ▄▄▄▄▄▄      │  these 20 requests in Traffic                                                                                      t
+                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄      │─ Imports 1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Bench          │           orders  GET                          2 ▄▄▄▄▄▄      │  example-ffuf.json  Nov 27 22:55 · 1 new service
+  nothing pinned │         ▼ users                                5 ▄▄▄▄▄▄      │
+                 │             1  GET                             1 ▄▄▄▄▄▄      │
+                 │             42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │
+                 │             9001  GET                          1 ▄▄▄▄▄▄      │
+                 │         /backup  unseen · ffuf import 200                    │
+                 │         /favicon.ico  GET                      1 ▄▄▄▄▄▄      │
+                 │         /login  POST                           1 ▄▄▄▄▄▄      │
+                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄▄      │
+                 │       ▶ /static  2 files                       2 ▄▄▄▄▄▄      │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Apprentice   0 │                                                              │
+  ○ off          │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Proxy          │                                                              │
+  ● 127.0.0.1    │                                                              │
+    :8080        │                                                              │
+  Intercept off  │                                                              │
+ Map › 127.0.0.1 │ Intercept off                                   Enter open · ^G go to · F8 mode · a include · e exclude · r run · t traffic · . pivot · / filter · ^Q quit · ^P palette · Space menu

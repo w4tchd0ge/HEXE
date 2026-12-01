@@ -1,0 +1,801 @@
+# The tutorial's chapters (Q6, `docs/ux/tour.md` §7): data, never code.
+#
+# A step names its `kind` (look / press / do), its `anchors` (things the
+# frame records: `region:<name>`, `row:selected` / `row:<path>`,
+# `button:<action>[ <label>]`, `hint:<action>`, `context:<action>`,
+# `point:<label>`; the first that resolves wins), an optional second lit
+# thing `also`, what the callout must leave in sight besides (`keep`: the
+# rows the words tell the user to read; the callout never covers what a
+# step lights or keeps, QA-2300), its `words` (two lines at most; every key
+# is an `{action.id}` placeholder read from the live keymap, pinned to the
+# place where it is pressed with `{action.id@context}` when focus may move
+# into a field or a menu first (QA-2301); `{n}` the request count; an
+# action's name is `{title:action.id}`, as the palette shows it, never
+# written out, QA-2305), the `plain` words shown after ten seconds, the `nudge` of the
+# `Not yet ·` line, what completes it (`action` for a press, `a | b` for
+# either, with an optional `then` check; `check` or `parts` for a do; a look
+# completes on `tutorial.next`), what else it `allowed`s, whether `typing`
+# into the lit field is allowed, what `show_me` does and says
+# (`show_me_says`), what `restore` (`[ Take me back ]`) runs, a `wrong`
+# check with the `wrong_says` line shown while it holds (never completing
+# the step), the `scan_checks` an `insertion.scan` may run (any other is
+# refused before it is sent, QA-2303), the `lead`
+# it finds, and the UI names it `introduces` (shows first: no earlier step
+# may use them, `tour.md` §5.7). Checks are the fixed set of `tour.md` §6.2. The tutorial test
+# (`tutorial/headless_tests.rs`) plays every step; steps whose feature is not
+# built yet are on its one PENDING list.
+#
+# A chapter that sends (a cast, a scan) says `sends = true`: it plays only in
+# the example project, whose one scope is the loopback demo shop, and is
+# skipped anywhere else. The loader refuses a sending action (`recast.cast`,
+# `insertion.scan`, …) in a chapter not marked so.
+
+label = "tutorial session"
+mission = "You are testing the Acme demo shop. Three things are wrong with it. Find them."
+left_for_you = "Left for you: an account you should not be able to read."
+
+# The last card's keys (QA-2305): only keys a chapter taught, each once.
+last_keys = [
+  { action = "shell.go_menu", does = "go anywhere" },
+  { action = "leader.open", does = "every verb" },
+  { action = "app.palette", does = "any action by name" },
+  { action = "app.help", does = "keys for this place" },
+  { action = "nav.search", does = "filter the list" },
+  { action = "traffic.peek", does = "peek a request or a card" },
+  { action = "nav.confirm", does = "open, and {nav.cancel@global} goes back" },
+  { action = "recast.send_to", does = "recast a request" },
+  { action = "recast.cast", does = "cast" },
+  { action = "insertion.toggle", does = "insertion points" },
+]
+
+# ---- 1 · Look around --------------------------------------------------------
+
+[[chapter]]
+id = "look-around"
+title = "Look around"
+minutes = 1
+summary = "top line, bottom line, help"
+learned = "Learned · the arrows move · {app.help} keys · {nav.cancel} back"
+restore = ["act lens.traffic"]
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:list"]
+words = "Someone browsed the Acme demo shop for you. These are the {n} requests HEXE saw."
+short = "These are the {n} requests HEXE saw."
+plain = "Read the lit list, then press {tutorial.next} or click [ Next ]."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:context line"]
+words = "The top line says where you are and what the list shows."
+plain = "Look at the lit line, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+introduces = ["top line"]
+
+[[chapter.step]]
+kind = "press"
+anchors = ["region:list"]
+words = "Move with the arrows or the wheel. A click selects."
+plain = "Press the down arrow once, or click a row of the list."
+nudge = "{nav.down@list} moves the selection in the list"
+check = "selection is moved"
+show_me = ["act nav.down"]
+show_me_says = "Moved down one row · that is what {nav.down@list} does"
+
+# One idea per step (UX review): the bottom line is its own Look, after a
+# Press so that no three Looks run in a row.
+[[chapter.step]]
+kind = "look"
+anchors = ["region:status line"]
+also = "hint:app.help"
+words = "The bottom line shows the keys that work right now."
+plain = "Look at the lit line, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+introduces = ["bottom line"]
+
+[[chapter.step]]
+kind = "press"
+anchors = ["hint:app.help"]
+words = "{app.help} lists every key for this place."
+plain = "Press {app.help}, or click the lit help hint in the bottom line."
+nudge = "{app.help} opens the keys"
+action = "app.help"
+show_me = ["act app.help"]
+show_me_says = "Opened the keys · that is what {app.help} does"
+
+[[chapter.step]]
+kind = "press"
+anchors = ["region:help overlay"]
+words = "{nav.cancel} closes it. {nav.cancel} always goes back one step."
+plain = "Press {nav.cancel}, or click close at the foot of the list of keys."
+nudge = "{nav.cancel} closes it"
+# QA-2052: a click outside closes it too (the same state, by mouse).
+check = "view is no overlay"
+allowed = ["nav.cancel"]
+show_me = ["act nav.cancel"]
+show_me_says = "Closed it · that is what {nav.cancel} does"
+restore = ["act app.help"]
+
+# ---- 2 · Traffic · lead 1 ---------------------------------------------------
+
+[[chapter]]
+id = "traffic"
+title = "Traffic"
+minutes = 2
+summary = "filter, peek, open, back"
+learned = "Learned · {nav.search} filter · {traffic.peek} peek · {nav.confirm} open · {nav.cancel} back · brief and raw"
+restore = ["act lens.traffic", "act history.filter.clear"]
+
+[[chapter.step]]
+kind = "do"
+anchors = ["context:nav.search", "hint:nav.search"]
+also = "context:history.filter.5xx"
+# QA-2300: the filtered row stays in sight (capture 015).
+keep = ["row:/api/v1/export"]
+words = "One request failed. Find it: press {nav.search@list}, type export, then {nav.confirm@global}. Or click 5xx."
+short = "Failed request: {nav.search@list} export {nav.confirm@global}, or 5xx."
+plain = "Click 5xx in the top line, or press {nav.search@list}, type export and press {nav.confirm@global}."
+nudge = "{nav.search@list} filters the list"
+# QA-2301: the whole word, applied (a prefix still being typed never
+# completes it).
+check = "filter shows only status 5xx or search is export"
+allowed = ["nav.search", "nav.confirm", "history.filter.5xx", "history.filter.clear"]
+typing = true
+show_me = ["act history.filter.5xx"]
+show_me_says = "Clicked 5xx · only the failed request is listed"
+restore = ["act history.filter.clear"]
+
+# Only the failed request completes it (QA-1921): a peek at another row
+# arms the step, and it completes once the export row is the one peeked.
+[[chapter.step]]
+kind = "press"
+anchors = ["row:/api/v1/export", "row:selected", "region:list"]
+# The filter selects nothing (the list's rule: a hidden selection is no
+# selection), so the words say to select it first (QA-2084).
+words = "Select it ({nav.down@list} or a click), then {traffic.peek@history} peeks without leaving the list."
+short = "Select it, then {traffic.peek@history} peeks."
+plain = "Select the lit request and press {traffic.peek@history}."
+nudge = "{traffic.peek@history} peeks"
+action = "traffic.peek"
+then = "selection is path /api/v1/export"
+show_me = ["act nav.top", "act traffic.peek"]
+show_me_says = "Peeked · that is what {traffic.peek} does"
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:peek response", "region:response"]
+words = "500, and the server printed its stack trace. That is your first lead."
+short = "500 and a stack trace: your first lead."
+plain = "Read the lit response, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+lead = 1
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:fold line", "context:view.brief", "button:view.brief"]
+# QA-2300: the request it describes stays in sight (capture 017).
+keep = ["region:request"]
+setup = ["act view.brief"]
+words = "This is the brief view. Headers that rarely matter fold into this line."
+short = "Headers that rarely matter fold into this line."
+plain = "Read the lit line, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+
+[[chapter.step]]
+kind = "press"
+anchors = ["row:selected"]
+words = "{nav.confirm@global} opens it: the request and its response, together."
+plain = "Press {nav.confirm@global} while the lit row is selected, or double-click it."
+nudge = "{nav.confirm@global} opens the request"
+action = "nav.confirm"
+then = "view is traffic › exchange"
+show_me = ["act nav.confirm"]
+show_me_says = "Opened it · that is what {nav.confirm@global} does"
+
+# From 100 cells the exchange column already shows it (QA-1864).
+[chapter.step.wide]
+kind = "look"
+anchors = ["region:request", "region:response"]
+words = "The request and its response are both shown here. A narrow screen opens them with {nav.confirm@global}."
+short = "The request and its response, side by side."
+plain = "Read the lit column, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+
+[[chapter.step]]
+kind = "do"
+anchors = ["context:view.raw", "button:view.raw"]
+words = "brief folds, raw shows every byte. Switch to raw, then back."
+plain = "Press {view.raw}, then {view.brief}, or click raw, then brief."
+nudge = "{view.raw}, then {view.brief}"
+allowed = ["view.raw", "view.brief", "view.hex"]
+setup = ["act view.brief"]
+show_me = ["act view.raw", "act view.brief"]
+show_me_says = "Switched to raw and back · {view.raw}, then {view.brief}"
+restore = ["act view.brief"]
+
+[[chapter.step.parts]]
+label = "show raw · {view.raw}"
+check = "message view is raw"
+
+[[chapter.step.parts]]
+label = "back to brief · {view.brief}"
+check = "message view is brief"
+
+[[chapter.step]]
+kind = "do"
+anchors = ["context:history.filter.clear", "hint:nav.cancel"]
+words = "{nav.cancel} goes back. Then clear the filter: click clear in the top line."
+plain = "Press {nav.cancel} to go back to the list, then click clear in the top line or press {history.filter.clear@history}."
+nudge = "{nav.cancel} goes back"
+check = "view is traffic and filter shows all"
+allowed = ["history.filter.clear", "history.filter.5xx", "nav.search"]
+typing = true
+show_me = ["act nav.cancel", "act history.filter.clear"]
+show_me_says = "Went back and cleared the filter · {nav.cancel}, then clear"
+
+# ---- 3 · Getting around -----------------------------------------------------
+
+[[chapter]]
+id = "getting-around"
+title = "Getting around"
+minutes = 1
+summary = "navigation menu, Space, palette"
+learned = "Learned · {shell.go_menu} go anywhere · {leader.open@history} every verb · {app.palette} any action"
+restore = ["act lens.traffic", "act history.filter.clear", "act nav.top"]
+
+[[chapter.step]]
+kind = "press"
+anchors = ["hint:shell.go_menu"]
+words = "{shell.go_menu} goes anywhere."
+plain = "Press {shell.go_menu}, or click the lit hint in the bottom line."
+nudge = "{shell.go_menu} opens the navigation menu"
+action = "shell.go_menu"
+introduces = ["navigation menu"]
+show_me = ["act shell.go_menu"]
+show_me_says = "Opened the navigation menu · that is {shell.go_menu}"
+
+[[chapter.step]]
+kind = "press"
+anchors = ["button:lens.map"]
+words = "Each name has one bright letter. Press {lens.map@go_menu}."
+plain = "Press {lens.map@go_menu}, or click Map in the menu."
+nudge = "{lens.map@go_menu} opens the Map"
+action = "lens.map"
+introduces = ["Map"]
+then = "view is map"
+show_me = ["quick lens.map"]
+show_me_says = "Opened the Map · that is {lens.map@go_menu} in the menu"
+restore = ["act shell.go_menu"]
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:map"]
+words = "The Map lists every host HEXE has seen. The next chapter walks through it."
+short = "The Map: every host HEXE has seen."
+plain = "Read the lit area, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+
+[[chapter.step]]
+kind = "do"
+anchors = ["hint:shell.go_menu"]
+words = "Go back to Traffic the same way."
+plain = "Press {shell.go_menu}, then {lens.traffic@go_menu}."
+nudge = "{shell.go_menu}, then {lens.traffic@go_menu}"
+check = "view is traffic"
+allowed = ["shell.go_menu", "lens.traffic"]
+show_me = ["act shell.go_menu", "quick lens.traffic"]
+show_me_says = "Went to Traffic · {shell.go_menu}, then {lens.traffic@go_menu}"
+restore = ["act lens.map"]
+
+[[chapter.step]]
+kind = "press"
+anchors = ["row:selected"]
+words = "{leader.open@history} opens the Space menu: every verb for the selected request."
+plain = "Press {leader.open@history}, look at the list, then press {nav.cancel}."
+nudge = "{leader.open@history} opens the Space menu"
+action = "leader.open"
+introduces = ["Space menu"]
+then = "view is no overlay"
+show_me = ["act leader.open", "act nav.cancel"]
+show_me_says = "Opened and closed the Space menu · that is {leader.open@history}"
+restore = ["act lens.traffic"]
+
+[[chapter.step]]
+kind = "press"
+anchors = ["hint:app.palette"]
+words = "{app.palette} finds any action by name."
+plain = "Press {app.palette}, look, then press {nav.cancel}."
+nudge = "{app.palette} opens the palette"
+action = "app.palette"
+then = "view is no overlay"
+introduces = ["palette"]
+show_me = ["act app.palette", "act nav.cancel"]
+show_me_says = "Opened and closed the palette · that is {app.palette}"
+
+# ---- 4 · Map (U9, docs/ux/map.md tutorial checklist) ------------------------
+#
+# The example project's map has one host (the demo shop on loopback), its
+# service and the session's paths. It has no tool-found (unseen) path, no
+# finding yet and no service action that can run there, so step 3 says what
+# a dim row means and lights the tree, step 4 asks for cart without naming a
+# badge, and step 6 names no grey row (map.md section 19, as built).
+
+[[chapter]]
+id = "map"
+title = "Map"
+minutes = 1
+summary = "the tree and the card"
+learned = "Learned · {target.expand@sitemap} expand · {nav.confirm} open the card · {map.peek@map_tree} peek · {map.show_in_traffic@map_tree} requests in Traffic"
+restore = ["act lens.map"]
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:map tree", "region:map"]
+words = "Every host HEXE has seen or scanned is here: host, then service, then path."
+short = "Every host HEXE has seen or scanned is here."
+plain = "Read the lit tree, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+
+[[chapter.step]]
+kind = "press"
+anchors = ["row:selected", "region:map tree"]
+# QA-EG5-9: the tree takes the focus first (a replay may find the card
+# focused, where `nav.top` and the step's key mean something else).
+setup = ["act target.show_site_map", "act nav.top", "act target.collapse"]
+words = "{target.expand} opens a row; the ▶ arrow does too."
+plain = "Press {target.expand}, or click the ▶ arrow of the lit row."
+nudge = "{target.expand} opens the row"
+action = "target.expand | mouse.target_toggle"
+show_me = ["act target.expand"]
+show_me_says = "Opened the row · that is what {target.expand} does"
+restore = ["act target.show_site_map", "act nav.top", "act target.collapse"]
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:unseen row", "region:map tree"]
+words = "A dim row was found by a tool and nobody has requested it yet: it says unseen."
+short = "A dim row says unseen: a tool found it, nobody requested it."
+plain = "Read the lit tree, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+
+# EG5 (`entity-graph.md` P2 and §9, the optional method step): the example
+# session sends GET, PUT and DELETE to /api/v1/users/42, so that path opens
+# into one row per method.
+[[chapter.step]]
+kind = "press"
+# EG5 review §10 item 14: the path's own row, so a stray click that moves
+# the selection does not move the light.
+anchors = ["row:/api/v1/users/42", "region:map tree"]
+# The setup opens `/api/v1` and everything below it (by `*`: a scripted
+# step key would complete the step), so only the way to `42` opens
+# (`/static` stays as it was, item 15), and once it is rebuilt leaves `42`
+# selected and closed. The host is open since step 2 (its `/api/v1` row is
+# on screen).
+setup = ["act target.show_site_map", "select /api/v1", "act target.expand_all", "wait", "select /api/v1/users/42", "act target.collapse"]
+words = "This path was sent with several methods: {target.expand} opens one row per method."
+short = "{target.expand} opens one row per method."
+plain = "Press {target.expand}, or click the ▶ arrow of the lit row."
+nudge = "{target.expand} opens its methods"
+action = "target.expand | mouse.target_toggle"
+show_me = ["act target.expand"]
+show_me_says = "Opened its methods · that is what {target.expand} does"
+restore = ["act target.show_site_map", "select /api/v1", "act target.expand_all", "wait", "select /api/v1/users/42", "act target.collapse"]
+
+[[chapter.step]]
+kind = "do"
+anchors = ["region:map tree"]
+words = "Select cart: the path where the shop takes an amount."
+short = "Select cart."
+plain = "Move to cart with the arrows, or click it."
+nudge = "select cart"
+check = "selection is path /api/v1/cart"
+show_me = ["select /api/v1/cart"]
+show_me_says = "Selected cart"
+
+[[chapter.step]]
+kind = "press"
+anchors = ["row:selected", "region:map card"]
+words = "{nav.confirm} opens the card: everything HEXE knows about this path."
+short = "{nav.confirm} opens the card."
+plain = "Press {nav.confirm}, or double-click cart."
+nudge = "{nav.confirm} opens the card"
+action = "nav.confirm"
+show_me = ["act nav.confirm"]
+show_me_says = "Opened the card · that is what {nav.confirm} does"
+
+# EG5 (`entity-graph.md` §9): the card's facts come from the world.
+[[chapter.step]]
+kind = "look"
+anchors = ["region:card facts", "region:map card"]
+words = "Facts: when HEXE saw this, which tools reported it and which scope rule covers it."
+short = "Facts: when it was seen, by which tools, under which rule."
+plain = "Read the lit rows, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:card next", "region:map card"]
+words = "Next lists what you can run from here. Nothing runs until you press."
+short = "Next: what you can run. Nothing runs until you press."
+plain = "Read the lit rows, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+
+[[chapter.step]]
+kind = "press"
+anchors = ["button:map.show_in_traffic", "hint:map.show_in_traffic", "region:map card"]
+words = "{map.show_in_traffic} shows these requests in Traffic."
+plain = "Press {map.show_in_traffic}, or click the lit row."
+nudge = "{map.show_in_traffic} shows them in Traffic"
+action = "map.show_in_traffic"
+then = "view is traffic"
+show_me = ["act map.show_in_traffic"]
+show_me_says = "Showed them in Traffic · that is {map.show_in_traffic}"
+restore = ["act lens.map"]
+
+# ---- 5 · Recast · lead 2 ----------------------------------------------------
+
+[[chapter]]
+id = "recast"
+title = "Recast"
+minutes = 3
+summary = "change a request and send it"
+sends = true
+learned = "Learned · {recast.send_to} recast · {recast.cast} cast · the attempts · a finding"
+restore = ["act lens.traffic", "act history.filter.clear"]
+
+[[chapter.step]]
+kind = "do"
+anchors = ["row:/api/v1/cart", "region:list"]
+words = "The cart takes an amount. Select this request."
+plain = "Move to the lit row with the arrows, or click it."
+nudge = "select the lit request"
+check = "selection is path /api/v1/cart"
+show_me = ["select /api/v1/cart"]
+show_me_says = "Selected POST /api/v1/cart"
+
+[[chapter.step]]
+kind = "do"
+anchors = ["row:selected"]
+words = "{recast.send_to} makes it yours to change, {recast.switch_to} shows it. Nothing is sent yet."
+short = "{recast.send_to} makes it yours, {recast.switch_to} shows it."
+plain = "Press {recast.send_to} while the cart request is selected, then {recast.switch_to}."
+nudge = "{recast.send_to}, then {recast.switch_to}"
+check = "view is recast and attempt count is 0"
+allowed = ["recast.send_to", "recast.switch_to"]
+show_me = ["act recast.send_to", "act recast.switch_to"]
+show_me_says = "Opened it in Recast · nothing was sent"
+restore = ["act lens.traffic", "select /api/v1/cart"]
+
+[[chapter.step]]
+kind = "press"
+anchors = ["button:recast.cast"]
+words = "Cast it once as it is, to see a normal answer."
+plain = "Press {recast.cast}, or click [ Cast ]."
+nudge = "{recast.cast} casts it"
+action = "recast.cast"
+then = "attempt count is 1"
+show_me = ["act recast.cast"]
+show_me_says = "Cast it once · that is what {recast.cast} does"
+
+[[chapter.step]]
+kind = "do"
+anchors = ["region:request body line"]
+words = "Ask the shop for a negative amount."
+plain = "Change the 3 after qty to -3 in the body, then press {recast.cast}."
+nudge = "change 3 to -3, then {recast.cast}"
+# The example project's Recast tabs fix Content-Length on cast (QA-2050);
+# the fix is allowed too, for a tab whose option was turned off.
+allowed = ["recast.cast", "editor.fix_content_length", "recast.auto_content_length"]
+typing = true
+show_me = ["replace \"qty\":3 with \"qty\":-3", "act editor.fix_content_length", "act recast.cast"]
+show_me_says = "Changed 3 to -3 and cast it · that is what {recast.cast} does"
+# Only the shop taking -3 is the lead: a refused cast says so and waits.
+wrong = "attempt count is at least 2 and response status is 4xx"
+wrong_says = "The shop refused it (4xx). Make it \"qty\":-3, cast again."
+
+[[chapter.step.parts]]
+label = "change 3 to -3 in the body"
+check = "body contains \"qty\":-3"
+
+[[chapter.step.parts]]
+label = "cast it · {recast.cast}, or click [ Cast ]"
+check = "attempt count is at least 2 and response status is 2xx and body contains response \"items\": -3"
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:response body"]
+words = "The shop accepted -3 items. Second lead."
+plain = "Read the lit response, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+lead = 2
+
+# QA-2305: a Do that holds on attempt 1, then a Look there, so the user
+# compares before the marks step goes back to the edited attempt.
+[[chapter.step]]
+kind = "do"
+anchors = ["context:recast.history_select"]
+words = "Every cast is kept. Step back to the first one: click 1 at the top, or {recast.history_prev@recast}."
+short = "Step back to attempt 1: click 1, or {recast.history_prev@recast}."
+plain = "Click 1 in the attempts at the top, or press {recast.history_prev@recast}."
+nudge = "{recast.history_prev@recast} steps back"
+check = "attempt shown is 1"
+allowed = ["recast.history_select", "recast.history_prev", "recast.history_next"]
+show_me = ["act recast.history_prev"]
+show_me_says = "Showed attempt 1 · that is what {recast.history_prev@recast} does"
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:response body", "region:response"]
+keep = ["region:request body line"]
+words = "This is your first cast: qty 3. Compare its answer with the one for -3."
+short = "Your first cast, qty 3: compare it with -3."
+plain = "Read the lit response, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:change marks"]
+# Back on the edited attempt: attempt 1 is the captured request, unmarked.
+setup = ["act recast.history_next"]
+words = "These marks show what you changed from the captured request."
+plain = "Look at the lit marks, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+
+[[chapter.step]]
+kind = "do"
+anchors = ["hint:app.palette"]
+words = "Write it down: open the palette and choose {title:findings.create_from}."
+plain = "Press {app.palette}, type finding and choose {title:findings.create_from}."
+nudge = "{app.palette}, then {title:findings.create_from}"
+check = "finding count is +1"
+allowed = ["app.palette", "findings.create_from"]
+show_me = ["act findings.create_from"]
+show_me_says = "Made a finding from what is on screen"
+
+# ---- 6 · Insertion points ---------------------------------------------------
+
+[[chapter]]
+id = "insertion-points"
+title = "Insertion points"
+minutes = 1
+summary = "where a test value can go"
+learned = "Learned · {insertion.toggle} points · {insertion.next@insertion} next · how HEXE names a point (param.value q)"
+restore = ["act lens.traffic", "act history.filter.clear"]
+
+[[chapter.step]]
+kind = "do"
+anchors = ["row:/search?q=hexe", "region:list"]
+words = "The search page shows your words back to you. Open this request."
+plain = "Select the lit row and press {nav.confirm}."
+nudge = "select it, then {nav.confirm}"
+check = "view is traffic › exchange and selection is path /search?q=hexe"
+allowed = ["nav.confirm", "lens.traffic"]
+show_me = ["select /search?q=hexe", "act nav.confirm"]
+show_me_says = "Opened GET /search · that is {nav.confirm}"
+
+[[chapter.step]]
+kind = "press"
+anchors = ["region:request"]
+words = "{insertion.toggle} shows every place a test value could go."
+plain = "Press {insertion.toggle}."
+nudge = "{insertion.toggle} shows the points"
+action = "insertion.toggle"
+show_me = ["act insertion.toggle"]
+show_me_says = "Showed the points · that is {insertion.toggle}"
+
+[[chapter.step]]
+kind = "press"
+anchors = ["region:insertion legend"]
+words = "{insertion.next} moves between them. This line names the one you are on."
+plain = "Press {insertion.next} once."
+nudge = "{insertion.next} moves to the next point"
+action = "insertion.next"
+then = "point is not start"
+allowed = ["insertion.prev"]
+show_me = ["act insertion.next"]
+show_me_says = "Moved to the next point · that is {insertion.next}"
+
+[[chapter.step]]
+kind = "do"
+anchors = ["point:param.value q"]
+words = "Move to the value of q."
+plain = "Press {insertion.next} until the bottom line names param.value q."
+nudge = "{insertion.next} until param.value q"
+check = "point is param.value q"
+allowed = ["insertion.next", "insertion.prev", "insertion.line_next", "insertion.line_prev"]
+show_me = ["point param.value q"]
+show_me_says = "Moved to param.value q"
+
+# ---- 7 · Scan · lead 3 ------------------------------------------------------
+
+[[chapter]]
+id = "scan"
+title = "Scan"
+minutes = 2
+summary = "run a check, read the evidence"
+sends = true
+learned = "Learned · the reflected input check · the scan on the bench · evidence · {scanner.rerun} rerun"
+# QA-2051: the search request of chapter 6, whatever was left open:
+# closed, the search request opened, its points shown on param.value q
+# (two `Esc`s close a menu and leave insertion mode, or go back; `wait`
+# lets the opened exchange be laid out before its points show). QA-2302:
+# the checks open by the user's own key in step 1, so the card never asks
+# to run a check that is not on screen.
+restore = ["act nav.cancel", "act nav.cancel", "act lens.traffic", "select /search?q=hexe", "act nav.confirm", "wait", "point param.value q"]
+
+[[chapter.step]]
+kind = "press"
+anchors = ["point:param.value q", "region:insertion legend"]
+words = "{insertion.open@insertion} lists what HEXE can try at this point."
+plain = "Press {insertion.open@insertion}, or click the lit point."
+nudge = "{insertion.open@insertion} lists the checks"
+action = "insertion.open | mouse.insertion_point"
+then = "view is menu"
+allowed = ["insertion.next", "insertion.prev", "insertion.toggle"]
+show_me = ["act insertion.open"]
+show_me_says = "Listed the checks · that is {insertion.open@insertion}"
+
+[[chapter.step]]
+kind = "press"
+# CQ-16: three rows contain "Reflected input". The step names one, the
+# plain `reflected-input` check (its row ends in those words, `$`), lights
+# it and takes only it: it reports one issue, as step 4 says, where
+# `reflection-context` reports one per character class (six in the shop).
+anchors = ["button:insertion.scan reflected input$"]
+words = "Run Reflected input, the row that ends there: move to it, then {nav.confirm@global}. HEXE checks scope first."
+short = "Move to the row ending in Reflected input, then {nav.confirm@global}. Scope is checked first."
+plain = "Move to the row that ends in Reflected input with the arrows and press {nav.confirm@global}, or click it."
+nudge = "move to the row ending in Reflected input, then {nav.confirm@global}"
+action = "insertion.scan"
+# QA-2303: any other check is refused before it is sent, the menu stays
+# open with this line.
+scan_checks = ["reflected-input"]
+then = "scan started is reflected-input"
+wrong = "scan started is not reflected-input"
+wrong_says = "Not that one, it is another check: the row ending in Reflected input, then {nav.confirm@global}."
+# The list closed is still this step (QA-2051): the points and their checks
+# open again by the keys or the pointer, and [ Take me back ] reopens it.
+allowed = ["nav.confirm", "nav.up", "nav.down", "insertion.toggle", "insertion.next", "insertion.prev", "insertion.open", "mouse.insertion_point"]
+show_me = ["act nav.cancel", "act nav.cancel", "act lens.traffic", "select /search?q=hexe", "act nav.confirm", "wait", "point param.value q", "act insertion.open", "menu insertion.scan reflected input$"]
+show_me_says = "Ran the reflected input check"
+restore = ["act nav.cancel", "act nav.cancel", "act lens.traffic", "select /search?q=hexe", "act nav.confirm", "wait", "point param.value q", "act insertion.open"]
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:scan activity", "region:status line"]
+words = "It runs here while you keep working."
+plain = "Look at the lit scan, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+
+[[chapter.step]]
+kind = "press"
+anchors = ["region:scan activity", "hint:scanner.show"]
+words = "The scan is a task. Open it: click it, or {scanner.show}."
+plain = "Click the lit scan, or press {scanner.show}."
+nudge = "{scanner.show} opens the scans"
+action = "bench.open.* | nav.confirm | scanner.show"
+then = "view is jobs › scans"
+show_me = ["act scanner.show"]
+show_me_says = "Opened the scan"
+
+[[chapter.step]]
+kind = "press"
+anchors = ["region:selected row"]
+words = "One issue. Open it."
+plain = "Press {scanner.open@scanner} on the issue."
+nudge = "{scanner.open@scanner} opens it"
+action = "scanner.open"
+show_me = ["act scanner.open"]
+show_me_says = "Opened the issue · that is {scanner.open@scanner}"
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:evidence highlight"]
+words = "The highlight is the evidence: HEXE's marker came back unescaped. Third lead."
+plain = "Read the lit bytes, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+lead = 3
+
+[[chapter.step]]
+kind = "do"
+anchors = ["hint:app.palette"]
+words = "Write this one down too, then go to Findings."
+plain = "Make a finding from the palette, then {shell.go_menu} and {findings.show@go_menu}."
+nudge = "a finding, then Findings"
+check = "finding count is +1 and view is findings"
+allowed = ["app.palette", "findings.create_from", "shell.go_menu", "findings.show"]
+show_me = ["act findings.create_from", "act findings.show"]
+show_me_says = "Made a finding and went to Findings"
+
+[[chapter.step]]
+kind = "look"
+anchors = ["button:scanner.rerun", "region:selected task"]
+setup = ["act scanner.show"]
+words = "A scan can run again from its task, with other settings if you like."
+plain = "Look at the lit buttons, then press {tutorial.next}."
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"
+
+# ---- 8 · Settings -----------------------------------------------------------
+
+[[chapter]]
+id = "settings"
+title = "Settings"
+minutes = 1
+summary = "make it yours"
+learned = "Learned · {shell.go_menu} then {settings.show@go_menu} · {nav.search} find a setting · your theme goes back now"
+
+[[chapter.step]]
+kind = "do"
+anchors = ["hint:shell.go_menu"]
+also = "button:settings.show"
+words = "Open Settings: {shell.go_menu}, then {settings.show@go_menu}."
+plain = "Press {shell.go_menu}, then {settings.show@go_menu}."
+nudge = "{shell.go_menu}, then {settings.show@go_menu}"
+check = "view is settings"
+allowed = ["shell.go_menu", "settings.show"]
+introduces = ["Settings"]
+show_me = ["act shell.go_menu", "quick settings.show"]
+show_me_says = "Opened Settings · {shell.go_menu}, then {settings.show@go_menu}"
+restore = ["act lens.traffic"]
+
+# Q8: Settings finds a setting by typing (the context line's `/ filter…`
+# prompt, a field while typing), and chapter 7 runs on the preview layer:
+# a change applies in memory only and goes back when the chapter ends.
+[[chapter.step]]
+kind = "do"
+anchors = ["context:nav.search"]
+words = "Find a setting by typing. Press {nav.search@list}, type theme, then {nav.confirm@global}."
+short = "Press {nav.search@list}, type theme, {nav.confirm@global}."
+plain = "Press {nav.search@list}, type theme and press {nav.confirm@global}."
+nudge = "{nav.search@list}, then type theme"
+# QA-2301: the whole word, applied with Enter (it completed on `th`, and
+# the rest of the typing ran as commands).
+check = "search is theme and selection is theme"
+allowed = ["nav.search", "nav.confirm"]
+typing = true
+show_me = ["act nav.search", "type theme", "act nav.confirm"]
+show_me_says = "Searched for theme · that is {nav.search@list}"
+restore = ["act settings.show"]
+
+[[chapter.step]]
+kind = "do"
+anchors = ["region:selected row", "region:tool"]
+words = "Change it. The screen follows at once. It goes back after this chapter."
+short = "Change it. The screen follows at once."
+plain = "Press {settings.toggle@settings_fields} on the theme row, or double-click it and pick another."
+nudge = "{settings.toggle@settings_fields} changes the theme"
+check = "setting changed ui.theme"
+# A double click on the row lists the values, as `Enter` does; a click on
+# one sets it (QA-2052).
+allowed = ["nav.confirm", "settings.toggle", "settings.edit", "settings.next_value", "settings.prev_value", "mouse.settings_menu_pick"]
+show_me = ["act settings.toggle"]
+show_me_says = "Changed the theme · that is {settings.toggle@settings_fields}"
+
+[[chapter.step]]
+kind = "look"
+anchors = ["region:keymap section"]
+also = "region:tutorial section"
+words = "Keys are under Keymap, this tutorial under Tutorial. In Sections a lit letter opens one: {settings.section.keymap@settings_sections} Keymap."
+plain = "Look at the two lit sections, then press {tutorial.next}."
+introduces = ["Keymap"]
+nudge = "{tutorial.next} goes on"
+show_me_says = "Went on · that is what {tutorial.next} does"

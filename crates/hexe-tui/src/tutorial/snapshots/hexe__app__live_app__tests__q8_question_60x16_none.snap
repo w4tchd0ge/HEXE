@@ -1,0 +1,36 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+expression: app.styled_at(depth)
+---
+ Traffic  proxy   / filter…   2xx 3xx 4xx 5xx  static scope
+    · 0-1 @surface r | 1-9 border@surface br | 9-10 @surface | 10-18 border@surface bu | 18-20 border@surface b | 20-60 border@surface
+  ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 2-4 border_focus@surface | 4-20 accent@surface b | 20-58 border_focus@surface
+  ┃ How much help do you want? You can change this in    ┃
+    · 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface
+  ┃ Settings.                                            ┃
+    · 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface
+  ┃                                                      ┃
+    · 2-58 border_focus@surface
+  ┃  Full tutorial     10 min   find three flaws in a de…┃
+    · 2-5 border_focus@surface | 5-57 text@surface | 57-58 border_focus@surface
+  ┃> Live tips only             one line, when it is use…┃
+    · 2-3 border_focus@surface | 3-57 text@surface r | 57-58 border_focus@surface
+  ┃  No tutorial                no tour and no tips      ┃
+    · 2-5 border_focus@surface | 5-57 text@surface | 57-58 border_focus@surface
+  ┃                                                      ┃
+    · 2-58 border_focus@surface
+  ┃ The demo shop runs on this machine. Nothing leaves   ┃
+    · 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface
+  ┃ it.                                                  ┃
+    · 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface
+  ┃                                                      ┃
+    · 2-58 border_focus@surface
+  ┃  [ Start ]                                           ┃
+    · 2-5 border_focus@surface | 5-14 accent@surface br | 14-57 @surface | 57-58 border_focus@surface
+  ┃                                                      ┃
+    · 2-58 border_focus@surface
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 2-58 border_focus@surface
+ Welcome │ first start      Enter choose · Esc decide later
+    · 0-1 @surface | 1-9 accent@surface b | 9-60 text@surface

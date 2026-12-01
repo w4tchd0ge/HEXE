@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/scry/tests.rs
+expression: app.screen()
+---
+┏ Scry · A: big  ↔  B: small ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Request  Response    Words  Bytes    Side by side  Unified    → Comparer     ┃
+┃ too large to compare  ·  A 9.0 MiB · B 78 B                                  ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                        Too large to compare (9.0 MiB)                        ┃
+┃                       Item A is over the 8.0 MiB limit                       ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Esc close · n next · Sh-N prev · Tab req/resp · u layout · b words/bytes     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

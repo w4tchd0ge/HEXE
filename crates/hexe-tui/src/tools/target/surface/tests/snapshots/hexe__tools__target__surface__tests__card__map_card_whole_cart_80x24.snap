@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+assertion_line: 1490
+expression: app.screen()
+---
+ Map  surface  scope 3  creds   / filter…     in scope hide:404 hide:static   3 
+─ POST /api/v1/cart ───────────────── endpoint · shop.acme.test:443 · in scope ─
+▸ #23  201    194 B  recast  qty -3                                             
+─ Params 3 ─────────────────────────────────────────────────────────────────────
+  body.json.value  sku     A-1001                                               
+  body.json.value  qty     3 values: 3 · 0 · -3                                 
+  body.json.value  coupon  WELCOME10                                            
+─ Cookies 1 ────────────────────────────────────────────────────────────────────
+  sid  ••• (10)  in 17 requests on this host                     click reveals  
+─ Findings 1 ───────────────────────────────────────────────────────────────────
+  HIGH  Order quantity accepts negative values  F-1  evidence #23               
+─ Next ─────────────────────────────────────────────────────────────────────────
+  insertion points on #23 · in Recast                                           
+  recast #23                                                                ^R  
+─ #23 · recast · 11:07:03 UTC ────────────────────── 194 B · 4 ms   brief  raw ─
+ POST /api/v1/cart HTTP/1.1                                                     
+ Cookie: sid=c0ffee1234                                                         
+ Content-Type: application/json                                                 
+ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ 
+ HTTP/1.1 201 Created                                                           
+ Content-Type: application/json                                                 
+ +1 Content-Length                                                              
+ {"ok": true, "items": -3}                                                      
+ Card › cart │ Intercept off    Enter open · Esc back · ^P palette · Space menu

@@ -1,0 +1,24 @@
+ Apprentice  inbox  thread  activity  cage  memory
+ your pentest data never leaves this box
+ Tier     off · no tier is in force
+ Tools    none · the Apprentice is off
+          when started: query_history, get_entity, list_insertion_points, add_n…
+ Nothing reads this project and nothing is sent while it is off.
+
+ Scope
+ no include rules · the Apprentice can reach nothing
+
+ Dropped 0
+ Nothing dropped yet. The cage drops any request outside your scope before it
+ leaves this box; at Tier 1 nothing is ever sent.
+
+
+
+
+
+
+
+
+
+
+ Apprentice off │ Intercept off          M-Right view · ^P palette · Space menu

@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
+ Intercept   HTTP history   WebSockets history              
+┌ HTTP history ────────────────────────────────────────────┐
+│                      No traffic yet                      │
+│           Point your browser at 127.0.0.1:8080           │
+│   Get the CA certificate at http://127.0.0.1:8080/cert   │
+│                 Ctrl+T toggles intercept                 │
+━ Apprentice ━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━
+ about  no selection attached                               
+ ▸ Send  POST https://shop.example/api/v1/cart     needs you
+   cage    in scope                                         
+   source  none named                                       
+   request  78 B · exactly as it will be sent               
+ ↓ 5 more · PgDn                                            
+ > prompts come from your MCP client · 1 connected          
+ Apprentice │ Intercept off    Sh-F9 halt · Esc hide = deny

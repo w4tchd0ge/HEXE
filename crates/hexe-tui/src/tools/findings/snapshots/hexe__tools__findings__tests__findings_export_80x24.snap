@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/findings/tests.rs
+expression: screen
+---
+‹  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary      ›
+┏ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━┓┌ Detail · F-3 · v1 ───────────────────┐
+┃ / filter                             ┃│ Title       SQL injection in login   │
+┃ crit high med low info none          ┃│ Status      [Draft] Confirmed        │
+┃ draft conf fp fixed retest           ┃│ Severity    follows CVSS (Critical)  │
+┃   ┏ Export findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓0/ │
+┃   ┃                                                                      ┃   │
+┃   ┃  Format    [Markdown]  Markdown folder   JSON                        ┃   │
+┃ ▸ ┃  Findings  [All 5]  Filtered   Selected F-3                          ┃   │
+┃   ┃  Status    [draft] [conf]  fp  [fixed] [retest]                      ┃   │
+┃   ┃  Evidence  [x] include exchanges and attachments                     ┃   │
+┃   ┃  Redact    [x] mask credential headers                               ┃s  │
+┃   ┃  Path       ~/hexe-findings.md                                       ┃re ┘
+┃   ┃                                                                      ┃───┐
+┃   ┃  One file · each message shows its first 64 KiB                      ┃ed │
+┃   ┃  Enter exports · Space toggles · ←→ change · Esc cancels             ┃   │
+┃   ┃                       [ Export ]   [ Cancel ]                        ┃   │
+┃   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
+ Findings › Export findings │ Intercept off

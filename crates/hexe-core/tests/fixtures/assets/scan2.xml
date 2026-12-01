@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<!-- Hand-written fixture (S1): a later scan of scan1's network. 22 upgraded,
+     80 closed, 443 gone, 8443 new; 192.0.2.20 not scanned; 192.0.2.40 new;
+     192.0.2.30 still down; a host with no IP and a valid name. -->
+<nmaprun scanner="nmap" args="nmap -sS -sV -oX scan2.xml 192.0.2.10 192.0.2.30 192.0.2.40" start="1793613600" startstr="Mon Nov  2 10:00:00 2026" version="7.95" xmloutputversion="1.05">
+<host starttime="1793613601" endtime="1793613700"><status state="up" reason="echo-reply" reason_ttl="63"/>
+<address addr="192.0.2.10" addrtype="ipv4"/>
+<hostnames>
+<hostname name="www.example" type="user"/>
+</hostnames>
+<ports>
+<port protocol="tcp" portid="22"><state state="open" reason="syn-ack" reason_ttl="63"/><service name="ssh" product="OpenSSH" version="9.7p1" extrainfo="protocol 2.0" method="probed" conf="10"><cpe>cpe:/a:openbsd:openssh:9.7p1</cpe></service></port>
+<port protocol="tcp" portid="80"><state state="closed" reason="reset" reason_ttl="63"/><service name="http" method="table" conf="3"/></port>
+<port protocol="tcp" portid="8443"><state state="open" reason="syn-ack" reason_ttl="63"/><service name="http" product="Jetty" tunnel="ssl" method="probed" conf="10"/></port>
+</ports>
+</host>
+<host><status state="down" reason="no-response" reason_ttl="0"/>
+<address addr="192.0.2.30" addrtype="ipv4"/>
+</host>
+<host><status state="up" reason="echo-reply" reason_ttl="63"/>
+<address addr="192.0.2.40" addrtype="ipv4"/>
+<hostnames><hostname name="a&#x1b;]52;c;aGk=&#x7;" type="PTR"/></hostnames>
+</host>
+<host><status state="up"/>
+<hostnames><hostname name="Internal.Example." type="user"/><hostname name="foo bar" type="PTR"/></hostnames>
+<ports><port protocol="tcp" portid="21"><state state="open"/><service name="ftp"/></port></ports>
+</host>
+<host><status state="up"/>
+<hostnames><hostname name="--script=evil" type="PTR"/></hostnames>
+</host>
+<runstats><finished time="1793613700"/></runstats>
+</nmaprun>

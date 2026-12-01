@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/shell/ui_tests.rs
+expression: app.screen()
+---
+ Map  surface  scope 1  creds   / filter…     in scope hide:404 hide:static   2 
+   Host, service, path                                          Req Status Sev. 
+▸  ▶ cdn.test  443 https                                          1 ▄▄▄▄▄▄      
+ ● ▼ shop.test                                                    6 ▄▄▄▄▄▄      
+     ▼ 443 https                                                  5 ▄▄▄▄▄▄      
+ ○       /  GET                                                   1 ▄▄▄▄▄▄      
+       ▼ /api                                                     2 ▄▄▄▄▄▄      
+           login  GET                                             1 ▄▄▄▄▄▄      
+           users  GET  ?id ?page                                  1 ▄▄▄▄▄▄      
+         /missing  GET                                            1 ▄▄▄▄▄▄      
+         /static/app.css  GET                                     1 ▄▄▄▄▄▄      
+     ▼ 8080 http                                                  1 ▄▄▄▄▄▄      
+         /admin  GET                                              1 ▄▄▄▄▄▄      
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ cdn.test │ Intercept off         Enter open · v peek · ^P palette · Space menu

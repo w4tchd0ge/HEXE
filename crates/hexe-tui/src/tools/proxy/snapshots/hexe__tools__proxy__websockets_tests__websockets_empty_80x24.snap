@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+┏ ▸ WebSockets history ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                           No WebSocket messages yet                          ┃
+┃            Open a page that uses WebSockets through 127.0.0.1:8080           ┃
+┃                 Shift+F10 menu · intercept WebSocket messages                ┃
+┃                           Alt+Shift+H HTTP history                           ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Message ─────────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                              No message selected                             │
+│                       Select one in WebSockets history                       │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Proxy │ Intercept off             / filter · t direction · m type · ^P palette

@@ -1,0 +1,30 @@
+# "Tamper and nothing changed" for the Authorization header: a marker
+# credential gets the same response as the real one.
+[check]
+id = "auth-header-not-enforced"
+name = "Response does not depend on the Authorization header"
+kind = "single"
+severity = "info"
+tags = ["access-control", "authentication"]
+contexts = ["header.Authorization"]
+payloads = ["Bearer hexeInvalidCredential0", "Basic aGV4ZTpoZXhlLWludmFsaWQ="]
+description = "Replacing the Authorization header with an invalid credential did not change the response."
+verify = "Is this endpoint meant to be public? If it returns data or performs an action for the caller, the credential is not checked here."
+remediation = "Validate the credential on every request and answer 401 when it is missing or invalid."
+references = ["CWE-306", "CWE-287"]
+
+[check.when]
+status = [200, 201, 204]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "diff"
+  negate = true              # the response did NOT diverge from the original
+  dimensions = ["status", "body_similarity"]
+
+[check.run]
+calibrate = true
+control = "repeat"           # controls re-send the original: a canary here would be a tampered request
+control_samples = 2
+max_requests = 8

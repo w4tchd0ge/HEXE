@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 2174
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+┌ HTTP history ────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                                No traffic yet                                │
+│                     Point your browser at 127.0.0.1:8080                     │
+│             Get the CA certificate at http://127.0.0.1:8080/cert             │
+│                           Ctrl+T toggles intercept                           │
+│                 Select a row · . pivots to every next action                 │
+│                                                                              │
+━ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━
+ about  no selection attached                                                   
+ ▸ Send  POST http://127.0.0.1:23702/json?id=7&next=/admin             needs you
+   cage    in scope                                                             
+   source  none named                                                           
+   request  174 B · exactly as it will be sent                                  
+   POST /json?id=7&next=/admin HTTP/1.1                                         
+   Host: 127.0.0.1:23702                                                        
+   Cookie: ••• (26 B)                                                           
+   Content-Type: application/json                                               
+ ↓ 3 more · PgDn                                                                
+ > prompts come from your MCP client · 1 connected                              
+ Apprentice │ Intercept off   y approve · z open · Sh-F9 halt · Esc hide = deny

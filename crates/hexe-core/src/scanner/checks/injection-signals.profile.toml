@@ -1,0 +1,26 @@
+# injection-signals.profile.toml — a built-in scan profile (see quick-web.profile.toml for
+# the manifest format).
+[profile]
+id = "injection-signals"
+name = "Injection signals"
+description = "Error dialects, time delays and path traversal. Bounded by a request budget."
+max_requests = 30
+request_budget = 150
+
+[[profile.check]]
+ref = "error-dialect-sql.toml"
+
+[[profile.check]]
+ref = "error-dialect-template.toml"
+
+[[profile.check]]
+ref = "error-dialect-xml.toml"
+
+[[profile.check]]
+ref = "error-dialect-stacktrace.toml"
+
+[[profile.check]]
+ref = "time-blind-probe.toml"
+
+[[profile.check]]
+ref = "path-traversal.toml"

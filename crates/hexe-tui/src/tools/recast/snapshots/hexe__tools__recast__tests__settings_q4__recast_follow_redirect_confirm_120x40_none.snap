@@ -1,0 +1,85 @@
+---
+source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 944
+expression: "mask(app.styled_at(crate::theme::Depth::None))"
+---
+ Recast  1 GET /start  to http://127.0.0.1:PORT_                                                         attempts 1 302
+    · 0-1 @surface r | 1-8 border@surface br | 8-9 @surface | 9-23 border@surface bu | 23-114 border@surface | 114-120 border@surface bu
+ [ Cast ]  [ Follow redirect ]                                                 [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 border br | 11-89 border | 91-108 border bu | 110-119 border
+─ Request · 37 B ───────────────────────── brief  raw  hex ─│─ Response · 112 B · N ms ─────────────────── raw  render ─
+    · 0-48 border | 50-53 border bu | 55-106 border | 107-110 border bu | 112-120 border
+  1 GET /start HTTP/1.1                                     │  1 HTTP/1.1 302 Found
+    · 2-3 border | 4-7 border b | 8-73 border | 74-77 border b | 78-83 border
+  2 Host: a.test                                            │  2 Location: http://169.254.169.254/latest/meta-data/
+    · 2-115 border
+  3                                                         │  3 Content-Length: 0
+    · 2-82 border
+  4                                                         │  4 Connection: close
+    · 2-82 border
+                                                            │  5
+    · 60-64 border
+                                                            │  6
+    · 60-64 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                               ┏ Follow redirect? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 31-33 border_focus@surface | 33-50 accent@surface b | 50-89 border_focus@surface
+                               ┃                                                        ┃
+    · 31-89 border_focus@surface
+                               ┃ http://169.254.169.254 is link-local or cloud metadata ┃
+    · 31-33 border_focus@surface | 33-88 text@surface | 88-89 border_focus@surface
+                               ┃   An internal address: never followed without a yes.   ┃
+    · 31-35 border_focus@surface | 35-88 text@surface | 88-89 border_focus@surface
+                               ┃           Nothing is sent unless you follow.           ┃
+    · 31-43 border_focus@surface | 43-88 text@surface | 88-89 border_focus@surface
+                               ┃            Y follows it · Esc sends nothing            ┃
+    · 31-44 border_focus@surface | 44-88 text_muted@surface | 88-89 border_focus@surface
+                               ┃                                                        ┃
+    · 31-89 border_focus@surface
+                               ┃                [ Follow ]   [ Cancel ]                 ┃──────── sel  req  resp  opts ─
+    · 31-48 border_focus@surface | 48-61 danger@surface | 61-71 accent@surface br | 71-88 @surface | 88-89 border_focus@surface | 89-106 border | 108-112 border bu | 114-120 border
+                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 31-89 border_focus@surface
+                                                            │   Size        0 B (112 B with headers)
+    · 60-100 border
+                                                            │   Time        N ms
+    · 60-80 border
+                                                            │   Redirect    → http://169.254.169.254/latest/meta-data/
+    · 60-118 border
+                                                            │               [ Follow redirect ]
+    · 60-95 border
+                                                            │   Headers 3
+    · 60-73 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+ Recast › Follow redirect? │ Intercept off
+    · 0-1 @surface | 1-8 border@surface b | 8-120 border@surface

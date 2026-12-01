@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l9.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services 3   Scope 5   Credentials   Graph                          
+┌ Services · 3 hosts ──────────────────────┐┌ Host · 192.0.2.10 ───────────────┐
+│ / fi┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   192.0.2.10           │
+│ ▸  ▼┃  Add host to scope                          a ┃   www.example  user    │
+│     ┃  Exclude host from scope                    e ┃   ! -oX /tmp/x  ptr ·  │
+│     ┃  Undo scope change            nothing to undo ┃   unverified           │
+│     ┃───────────────────────────────────────────────┃   Linux 5.0 - 6.2      │
+│    ▼┃▸ Rescan host                                ▸ ┃   (96%)                │
+│     ┃  Run on this host's HTTP┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│     ┃─────────────────────────┃▸ Quick (top 1000)   -sV -T4 --top-ports 1000 ┃
+│    ▼┃  Copy address           ┃  All TCP ports                   -p- -sV -T4 ┃
+│     ┃  Copy address:port      ┃  Scripts + versions                  -sC -sV ┃
+│     ┃  Copy name · www.example┃  UDP top 100 (root)      -sU --top-ports 100 ┃
+│     ┃─────────────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│     ┃  Expand every host                          * ┃                        │
+│     ┃  Collapse everything                          ┃pts                     │
+│     ┃───────────────────────────────────────────────┃kew                     │
+│     ┃  Import scan…                               i ┃                        │
+│     ┃  Reload services                              ┃                        │
+│     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛2)                      │
+│                                          ││   scan2\x1b[31m.xml ·            │
+└─ ! unverified name · ⚑ TLS ──────────────┘└──────────────────────────────────┘
+ Target › Menu │ Intercept off               Enter run · Esc close · ^P palette

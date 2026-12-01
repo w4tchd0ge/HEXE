@@ -1,0 +1,24 @@
+ Settings  / filter…
+─ Sections ─────────│━ ▸ Clipboard · [clipboard] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Proxy            │ ▸ Clipboard      [auto]  osc52  native  internal   1 of 4
+   Browser          │   OSC 52 limit   100000 B                   1024–10485760
+   Display          │
+   Mouse            │
+ ▸ Clipboard        │
+   Render           │
+   Oracle           │
+   Apprentice       │
+   Scanner          │
+   Jobs             │
+   Findings         │
+   Target           │
+   Wordlists        │
+   Startup          │
+     Tutorial       │
+   Logging          │
+   Keymap           │
+ ── read-only ──    │
+   Editors          │ [clipboard] backend ──────────────────────────────────────
+     Tools          │ Where Copy, Cut and Copy as curl put text
+     Actions        │ Default auto
+ Settings │ Intercept off  ^E path · ^G go to · F8 mode · ^P palette · M-; menu

@@ -1,0 +1,24 @@
+ Traffic  all   / filter…    from proxy recast ritual ffuf  2xx 3xx 4xx 5xx  24
+    # Tool    Method Host             Path                       Status  Size
+    1 Recast  GET    api.shop.test    /login                        302   501  ▀
+▸   2 Ritual  GET    shop.test        /api/users/42                 404   502  ▀
+    3 Proxy   GET    api.shop.test    /search?q=x                   500   503  ▀
+    4 Recast  GET    shop.test        /                             200   504  ▀
+ ●  5 Ritual  POST   api.shop.test    /login                        302   505  ▀
+    6 Proxy   GET    shop.test        /api/users/42                 404   506  ▀
+    7 Recast  GET    api.shop.test    /search?q=x                   500   507  ▀
+    8 Ritual  GET    shop.test        /                             ERR        ▀
+    9 Proxy   GET    api.shop.test    /login                        302   509  ▀
+   10 Recast  POST   shop.test        /api/users/42                 404   510  ▀
+   11 Ritual  GET    api.shop.test    /search?q=x                   500   511  ▀
+   12 Proxy   GET    shop.test        /                             200   512  ▀
+   13 Recast  GET    api.shop.test    /login                        302   513  ▀
+   14 Ritual  GET    shop.test        /api/users/42                 404   514  ▀
+   15 Proxy   POST   api.shop.test    /search?q=x                   500   515  ▀
+   16 Recast  GET    shop.test        /                             200   516  ▀
+   17 Ritual  GET    api.shop.test    /login                        302   517  ▀
+   18 Proxy   GET    shop.test        /api/users/42                 404   518  ▀
+   19 Recast  GET    api.shop.test    /search?q=x                   500   519  ▀
+   20 Ritual  POST   shop.test        /                             200   520  ▀
+   21 Proxy   GET    api.shop.test    /login                        302   521  ▀
+ 2/24 │ Intercept off  Enter open · ^G go to · v peek · ^P palette · Space menu

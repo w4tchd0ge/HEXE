@@ -1,0 +1,21 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tests.rs
+assertion_line: 432
+expression: app.screen()
+---
+ Apprentice  activity   / filter…                     2 new 
+ tool results went to your MCP client                       
+ temporary project · handoffs are not kept                  
+ Time      Tool or event     Detail         Result          
+ 13:58:02  cook_recipe       3 steps in, …  ok              
+ 13:44:02  query_history     14 rows        ok              
+ 13:40:02  connected         MCP client                     
+ 13:39:02  listening         127.0.0.1:80…                  
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+ T1 │ Intercept off      / filter · Sh-F9 halt · Space menu

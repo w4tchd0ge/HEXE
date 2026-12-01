@@ -1,0 +1,30 @@
+---
+source: crates/hexe-tui/src/apprentice/tier3_tests.rs
+expression: text
+---
+┏ Apprentice · Tier 3 run ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Tier 3 · running · 42s · safe sends auto · mutations ask you                                     ┃
+┃ local · stays on this box · 127.0.0.1:11434                                                      ┃
+┃ Run  Plan  Activity  Facts  Coverage  Approvals 2                                                ┃
+┃ Request 1 of 2 · [mutating]                                                                      ┃
+┃ POST shop.example:8443 /cart/add?item=7                                                          ┃
+┃ method  POST                                                                                     ┃
+┃ url     http://shop.example:8443/cart/add?item=7                                                 ┃
+┃ header  Host: shop.example:8443                                                                  ┃
+┃ header  Content-Type: application/json                                                           ┃
+┃ header  Authorization: «redacted»                                                                ┃
+┃ header  Content-Length: 38                                                                       ┃
+┃ body    38 bytes                                                                                 ┃
+┃         {"item":7,"qty":1,                                                                       ┃
+┃         "note":"x\u{202e}evil\x1b[31m"}                                                          ┃
+┃ … truncated · HEXE shows the first part only                                                     ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃ [ Approve ]  [ Deny ]  [ Back ]                                                                  ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

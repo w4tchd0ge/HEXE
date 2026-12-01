@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/shell/default_note.rs
+expression: screen
+---
+ Traffic  proxy   / filter…   2xx 3xx 4xx 5xx  static scope 
+                                                            
+                                                            
+ ┏ The lens shell is now the default ━━━━━━━━━━━━━━━━━━━━━┓ 
+ ┃                                                        ┃ 
+ ┃  hexe now draws the lens shell: no tool tab bar, a     ┃ 
+ ┃  context line per column, frameless panes and a rail.  ┃ 
+ ┃  To go back, set Settings › Display › Shell to         ┃ 
+ ┃  classic, or [ui] shell = "classic" in config.toml.    ┃ 
+ ┃        Y uses classic · Enter or Esc keeps lens        ┃ 
+ ┃                                                        ┃ 
+ ┃            [ Use classic ]   [ Keep lens ]             ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                                                            
+                                                            
+ Traffic │ Intercept off

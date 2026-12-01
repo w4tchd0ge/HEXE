@@ -1,0 +1,24 @@
+ Extensions
+━ ▸ Extensions ━━━━━━━━━━━━━━━━━━━━━│─ Details ─────────────────────────────────
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+          No plugins loaded         │            No plugin selected
+           l loads plugins          │          Select one for details
+   scripts live in the plugins dir  │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+ Extensions │ Intercept off         l load · e enable · ^P palette · Space menu

@@ -1,0 +1,40 @@
+[1;7m Traffic [0;1;4m proxy [0m· 127.0.0.1:9000  [1m/[0m filter…   static  [1m20[0m │ [1m#10[0m · proxy · 22:56:12 UTC
+[1m    # Method Path                           Status  Size [0m│─ Request · 210 B ────────────────────────── brief [1;4m raw [0m hex ─
+    1 [1mGET   [0m /                                 [1m200[0m   914 │  1 [1mGET[0m /api/v1/orders HTTP/1.1
+    2 [1mGET   [0m /static/app.js                    [1m200[0m  2031 │  2 Host: 127.0.0.1:9000
+    3 [1mGET   [0m /static/site.css                  [1m200[0m  1551 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+    4 [1mPOST  [0m /login                            [1m302[0m   462 │  4 Accept: */*
+    5 [1mGET   [0m /account                          [1m200[0m   815 │  5 Proxy-Connection: Keep-Alive
+    6 [1mGET   [0m /search?q=hexe&sort=name&page=1   [1m200[0m   890 │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=
+    7 [1mGET   [0m /api/v1/users/42                  [1m200[0m   418 │  7
+    8 [1mGET   [0m /api/v1/users/1                   [1m403[0m   339 │  8
+    9 [1mGET   [0m /api/v1/users/9001                [1m404[0m   342 │
+▸  10 [1mGET   [0m /api/v1/orders                    [1m200[0m   936 │
+   11 [1mPOST  [0m /api/v1/cart                      [1m201[0m   329 │
+   12 [1mGET   [0m /api/v1/export?fmt=csv&from=2026… [1m500[0m   641 │
+   13 [1mGET   [0m /admin                            [1m401[0m   743 │
+   14 [1mGET   [0m /search?q=%3Cscript%3E&sort=price [1m200[0m   788 │
+   15 [1mPUT   [0m /api/v1/users/42                  [1m200[0m   418 │
+   16 [1mDELETE[0m /api/v1/users/42                  [1m200[0m   363 │
+   17 [1mGET   [0m /favicon.ico                      [1m404[0m   678 │
+   18 [1mGET   [0m /api/v1/orders                    [1m200[0m   936 │
+   19 [1mGET   [0m /account                          [1m200[0m   815 │─ Response · 936 B · 0 ms ─────────────────[1;4m raw [0m hex  render ─
+   20 [1mGET   [0m /search?q=shoes&sort=name&page=2  [1m200[0m   891 │  1 HTTP/1.1 [1m200[0m OK
+                                                         │  2 Server: shopd/2.4
+                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                                                         │  4 Content-Type: application/json
+                                                         │  5 Content-Length: 635
+                                                         │  6 X-Content-Type-Options: nosniff
+                                                         │  7 Content-Security-Policy: default-src 'none'; style-src 'se
+━[1m Space [0m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━form-action 'self';
+  Go                       Act on #10               Find                     App
+  [1;4mT[0mraffic            20  [1;7m▸ [4mr[0;1;7mecast                 [0m  [1;4m/[0m filter                 [1;4mb[0mench               0
+  [1;4mH[0meld                0    r[1;4mi[0mtual                   [1;4m;[0m search bodies          event [1;4ml[0mog              "date":"2026-09-02",
+  [1;4mM[0map                 1    pi[1;4mc[0mk scan points…        [1;4m.[0m pivot                  [1;4me[0mxtensions             "currency":"EUR"},{"
+  [1;4mF[0mindings            0    [4mz[0m cast a check…          [1;4mg[0mo to id…                [1;4m,[0m settings             09-19","status":"del
+  [1;4mS[0mignals             0    [1;4md[0m compare with…          [1;4mp[0malette                  variables…             R"},{"id":"ORD-7003"
+  [1;4mJ[0mobs                0    [1;4mx[0m transmute…                                      hooks…                 ":"returned","total"
+  [1;4mA[0mpprentice          0    [4mv[0m pipe to shell…                                  [1;4m?[0m keys                 7004","user":42,"dat
+                           cop[1;4my[0m as…                                          [1;4mq[0muit                   total":"35.00","curr
+                           ma[1;4mk[0me a finding                                                           2,"date":"2026-11-03
+[1m Space [0m│ Intercept off                                                                   [1mRecording the example session…[0m

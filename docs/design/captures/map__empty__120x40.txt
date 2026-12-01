@@ -1,0 +1,40 @@
+ Map  surface  scope  creds   / filter…      in scope  0 │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                      No hosts yet                       │
+              Browse through 127.0.0.1:8080              │                       Nothing selected
+              or import an nmap scan with i              │                Select a host, service or path
+          Hosts, services and paths appear here          │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+ Map │ Intercept off      Enter open · ^G go to · F8 mode · a include · e exclude · t traffic · ^P palette · Space menu

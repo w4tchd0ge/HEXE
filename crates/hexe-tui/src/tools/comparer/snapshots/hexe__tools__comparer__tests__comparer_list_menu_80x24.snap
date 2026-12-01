@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/comparer/tests.rs
+assertion_line: 879
+expression: app.screen()
+---
+‹  Ritual  Target  Scanner  Tran┏ #1 · a ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┌ Item 1 · #1 ──────────────────┃  Show in Traffic            not from Traffic ┃
+│▸ #1  1 B  a  a                ┃  Send to Recast             not from Traffic ┃
+│  #2  1 B  b  b                ┃  Send to Ritual             not from Traffic ┃
+│                               ┃  Create finding from this   not from Traffic ┃
+│                               ┃  Add as evidence to…        not from Traffic ┃
+│                               ┃──────────────────────────────────────────────┃
+└───────────────────────────────┃  Compare words                         Alt+W ┃
+  Compare: Words  Bytes    Text ┃  Compare bytes                         Alt+B ┃
+┌ Item 1 diff ──────────────────┃  Swap item 1 and item 2                      ┃
+│                               ┃──────────────────────────────────────────────┃
+│                               ┃  Remove item                                 ┃
+│                               ┃  Clear Comparer                              ┃
+│                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│                                      ││                                      │
+│           No comparison yet          ││           No comparison yet          │
+│        Differences appear here       ││       Alt+W words · Alt+B bytes      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└──────────────────────────────────────┘└──────────────────────────────────────┘
+ Comparer │ Intercept off                                 ✓ Sent to Comparer #2

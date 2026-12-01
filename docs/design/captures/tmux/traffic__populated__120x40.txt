@@ -1,0 +1,40 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   static  20 │ #11 · proxy · 22:53:14 UTC
+    # Method Path                           Status  Size │─ Request · 306 B ────────────────────────── brief  raw  hex ─
+    1 GET    /                                 200   914 │  1 POST /api/v1/cart HTTP/1.1
+    2 GET    /static/app.js                    200  2031 │  2 Host: 127.0.0.1:9000
+    3 GET    /static/site.css                  200  1551 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+    4 POST   /login                            302   462 │  4 Accept: */*
+    5 GET    /account                          200   815 │  5 Proxy-Connection: Keep-Alive
+    6 GET    /search?q=hexe&sort=name&page=1   200   890 │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=
+    7 GET    /api/v1/users/42                  200   418 │  7 Content-Type: application/json
+    8 GET    /api/v1/users/1                   403   339 │  8 Content-Length: 45
+    9 GET    /api/v1/users/9001                404   342 │  9
+   10 GET    /api/v1/orders                    200   936 │ 10 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
+▸  11 POST   /api/v1/cart                      201   329 │
+   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 │
+   13 GET    /admin                            401   743 │
+   14 GET    /search?q=%3Cscript%3E&sort=price 200   788 │
+   15 PUT    /api/v1/users/42                  200   418 │
+   16 DELETE /api/v1/users/42                  200   363 │
+   17 GET    /favicon.ico                      404   678 │
+   18 GET    /api/v1/orders                    200   936 │
+   19 GET    /account                          200   815 │─ Response · 329 B · 0 ms ───────────────── raw  hex  render ─
+   20 GET    /search?q=shoes&sort=name&page=2  200   891 │  1 HTTP/1.1 201 Created
+                                                         │  2 Server: shopd/2.4
+                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                                                         │  4 Content-Type: application/json
+                                                         │  5 Content-Length: 24
+                                                         │  6 X-Content-Type-Options: nosniff
+                                                         │  7 Content-Security-Policy: default-src 'none'; style-src 'se
+                                                         │    lf'; img-src 'self'; base-uri 'none'; form-action 'self';
+                                                         │    frame-ancestors 'none'
+                                                         │  8
+                                                         │  9 {"ok": true, "items": 3}
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+ 11/20 │ Intercept off   Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · F9 points · ^P palette · Space menu

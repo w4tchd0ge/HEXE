@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
+expression: app.screen()
+---
+ Map  surface  scope 3  creds   / zzz    in scope hide:404 clear   0 of 3 hosts 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                No matching rows                                
+                          3 hosts hidden by the filter                          
+                            / edit · x clear filters                            
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Map │ Intercept off  Enter open · v peek · a include · ^P palette · Space menu

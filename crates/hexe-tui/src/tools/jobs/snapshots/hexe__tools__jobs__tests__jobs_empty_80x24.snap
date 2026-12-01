@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+expression: app.screen()
+---
+‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions   ›
+┏ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━┓
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                  No jobs yet                                 ┃
+┃                  n runs nmap, ffuf or subfinder on a target                  ┃
+┃                   You see the exact command before it runs                   ┃
+┃              Out-of-scope targets ask first · excluded never run             ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Output ──────────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                No job selected                               │
+│                   A job's live output and results show here                  │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Tools › Jobs │ Intercept off           n run · M-M menu · ^Q quit · ^P palette

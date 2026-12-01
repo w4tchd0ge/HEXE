@@ -1,0 +1,60 @@
+ ◆               │ tools  scans · 4 tasks                                                                                                                                                     1 running
+                 │━ ▸ Scan tasks · 1 running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues ─────────────────────────────────────────────────────────────────────────────────
+  Traffic      – │  #     Check                  Point                         Requests  Issues  State       │
+  Held         0 │▸   1 ✓ Reflected input        param.value q                 14/40     1 MED   done        │
+  Map          0 │    2 ✓ Time-based blind inje… body.json.value qty           22/30     0       done        │
+  Findings     – │    3 ↻ Host header injection… header:Host                   9/20      0       running     │
+  Signals      0 │    4 ✗ Reflected input ↻1     param.value q                 0/5       0       rejected    │
+  Jobs         0 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+  Bench          │                                                                                           │
+▸ #1 Reflecte… ✓ │                                                                                           │
+  #2 Time-bas… ✓ │                                                                                           │
+  #3 Host hea… ↻ │                                                                                           │
+  #4 Refle… ↻1 ✗ │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │                             1 issue · its rows are in Traffic
+                 │                                                                                           │                                       Open them: t
+                 │                                                                                           │                          Issue rows are not kept after a restart
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │─ Ran · #1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │Result         done · 14/40 requests
+                 │Request        #14 GET /search?q=<script>
+                 │Point          param.value q = <script>
+                 │Check          Reflected input · info
+                 │Recipe         none
+                 │Max requests   40
+                 │Calibrate      on  2 control samples
+                 │Shared cookies on
+                 │Target         http://127.0.0.1:9000
+                 │
+                 │
+                 │
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ○ 127.0.0.1    │
+    :8080        │
+  Intercept off  │
+ Jobs › 1/4 │ Intercept off                                                                                               Del cancel · ^G go to · F8 mode · x clear · ^Q quit · ^P palette · Space menu

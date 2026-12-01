@@ -1,0 +1,438 @@
+{
+  "generated_by": "roadmap-surveyor",
+  "repo": "hexe",
+  "survey_date": "2026-11-22",
+  "survey_note": "Workspace of three crates (hexe-core, hexe-tui, hexe-oracle). Very mature: zero todo!()/unimplemented!() in product code; the only intentional stubs are feature-gated render engines (pdf_stub). The active frontier is Apprentice Tier 3 (Phase AT). Large planned phases exist in PROJECT_CHECKLIST.md (Coven, Cauldron UI, Panels) that are not yet in code.",
+  "components": [
+    {
+      "name": "Engine crate root (hexe-core)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/lib.rs:11"],
+      "notes": "39 public engine modules declared; no ratatui/crossterm dependency (arch rule 1). Each subsystem below lives here unless noted."
+    },
+    {
+      "name": "HTTP message model (raw-bytes authoritative)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/http/mod.rs:1", "crates/hexe-core/src/http/message.rs:1", "crates/hexe-core/src/http/parse.rs:1", "crates/hexe-core/src/http/span.rs:1", "crates/hexe-core/src/http/display.rs:1", "crates/hexe-core/src/http/decode/mod.rs:1", "crates/hexe-core/src/http/h2.rs:1", "crates/hexe-core/src/http/multipart.rs:1"],
+      "notes": "Raw-byte model with byte-offset spans, on-demand parsing, body detect/json/markup views, chunked/gzip/brotli/zstd decode, multipart, h2. Extensive tests (http/tests.rs, qa_tests.rs, e1_tests.rs, c5_tests.rs)."
+    },
+    {
+      "name": "Intercepting MITM proxy",
+      "status": "done",
+      "files": ["crates/hexe-core/src/proxy/mod.rs:213", "crates/hexe-core/src/proxy/session.rs:1", "crates/hexe-core/src/proxy/h2srv.rs:1", "crates/hexe-core/src/proxy/ws.rs:1", "crates/hexe-core/src/proxy/hooks.rs:1", "crates/hexe-core/src/proxy/events.rs:1"],
+      "notes": "ProxyServer::start serves plain HTTP, CONNECT tunnels, h2 server, WebSocket relay; scope hooks integrated. Operator-vs-agent CONNECT policy via scope::ScopeHooks."
+    },
+    {
+      "name": "WebSocket frame codec + permessage-deflate",
+      "status": "done",
+      "files": ["crates/hexe-core/src/websocket/frame.rs:1", "crates/hexe-core/src/websocket/deflate.rs:1", "crates/hexe-core/src/websocket/mod.rs:1", "crates/hexe-core/src/history/websocket.rs:1"],
+      "notes": "Hand-rolled RFC 6455 frame relay (B5); bounded permessage-deflate inflater with context-takeover handling."
+    },
+    {
+      "name": "CA / certificate generation (cert)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/cert/mod.rs:1", "crates/hexe-core/src/cert/host.rs:1"],
+      "notes": "Per-host leaf cert minting under the project CA (rcgen)."
+    },
+    {
+      "name": "Network client (net): h1/h2, TLS, timings, race",
+      "status": "done",
+      "files": ["crates/hexe-core/src/net/client.rs:1", "crates/hexe-core/src/net/h1.rs:1", "crates/hexe-core/src/net/h2conv.rs:1", "crates/hexe-core/src/net/tls.rs:1", "crates/hexe-core/src/net/local.rs:1"],
+      "notes": "Upstream request engine with Timings for the time matcher; webpki-roots + ring provider. net/io, local-address binding."
+    },
+    {
+      "name": "Scope engine",
+      "status": "done",
+      "files": ["crates/hexe-core/src/scope/mod.rs:1", "crates/hexe-core/src/scope/rule.rs:1", "crates/hexe-core/src/scope/host.rs:1", "crates/hexe-core/src/scope/hooks.rs:1", "crates/hexe-core/src/scope/json.rs:1"],
+      "notes": "Include/exclude rules, host matching, ScopeMode (Operator/AgentCage), tool-scope rule (QA-310). Tests + review_tests."
+    },
+    {
+      "name": "History / transaction store (F1/F5 converged DB)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/history/store.rs:55", "crates/hexe-core/src/history/schema.rs:1", "crates/hexe-core/src/history/query.rs:1", "crates/hexe-core/src/history/facets.rs:1", "crates/hexe-core/src/history/recorder.rs:1"],
+      "notes": "rusqlite WAL store; schema v7/v8 with uuid/parent_id/origin_ref/session_id/listener_port, content-addressed deduped blobs, FTS5 trigram search, InsertObserver hook. F5 folds findings+assets tables into the one file."
+    },
+    {
+      "name": "Findings store + CVSS + export",
+      "status": "done",
+      "files": ["crates/hexe-core/src/findings/mod.rs:1", "crates/hexe-core/src/findings/store.rs:1", "crates/hexe-core/src/findings/cvss.rs:1", "crates/hexe-core/src/findings/export.rs:1", "crates/hexe-core/src/findings/model.rs:1", "crates/hexe-core/src/findings/evidence.rs:1"],
+      "notes": "Finding model, pinned evidence, strict CVSS 4.0 validator + cvss-crate scoring, Markdown export with redaction, JSON import/export with id-collision refusal."
+    },
+    {
+      "name": "Assets store (nmap/nxc/ffuf ingest)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/assets/mod.rs:1", "crates/hexe-core/src/assets/store.rs:1", "crates/hexe-core/src/assets/model.rs:1", "crates/hexe-core/src/assets/gnmap.rs:1", "crates/hexe-core/src/assets/smb.rs:1", "crates/hexe-core/src/assets/tls.rs:1", "crates/hexe-core/src/assets/validate.rs:1"],
+      "notes": "Hosts/services/results model; gnmap + smb + TLS sniff parsers; job-output result ingestion. tests_l4/l8."
+    },
+    {
+      "name": "Entity graph (on-demand view) + pivots + orchestration",
+      "status": "done",
+      "files": ["crates/hexe-core/src/graph/mod.rs:1", "crates/hexe-core/src/graph/derive.rs:1", "crates/hexe-core/src/graph/pivot.rs:1", "crates/hexe-core/src/graph/enrich.rs:1", "crates/hexe-core/src/graph/node.rs:1", "crates/hexe-core/src/graph/edge.rs:1", "crates/hexe-core/src/graph/select.rs:1", "crates/hexe-core/src/graph/card.rs:1"],
+      "notes": "Pure query-time view over the converged store with bounded Caps; nodes/edges/pivots/enrich, node_for_selection, orchestration-from-node (M9c). No materialized table."
+    },
+    {
+      "name": "Matcher engine (flat 6-matcher model)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/matcher/mod.rs:1", "crates/hexe-core/src/matcher/builtins/mod.rs:1", "crates/hexe-core/src/matcher/builtins/reflect.rs:1", "crates/hexe-core/src/matcher/builtins/signature.rs:1", "crates/hexe-core/src/matcher/builtins/diff.rs:1", "crates/hexe-core/src/matcher/builtins/time.rs:1", "crates/hexe-core/src/matcher/builtins/callback.rs:1", "crates/hexe-core/src/matcher/builtins/anomaly.rs:1", "crates/hexe-core/src/matcher/expr.rs:1", "crates/hexe-core/src/matcher/hit.rs:1", "crates/hexe-core/src/matcher/calibrate.rs:1", "crates/hexe-core/src/matcher/verdict.rs:1"],
+      "notes": "Six built-in matchers registered through the plugin Registration boundary; MatcherExpr (any/all, negate, min_matched), HitRecord evidence, calibration from ctx. M4 complete."
+    },
+    {
+      "name": "Send-plan primitive (F2)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/send/mod.rs:1", "crates/hexe-core/src/send/engine.rs:1", "crates/hexe-core/src/send/plan.rs:1", "crates/hexe-core/src/send/race.rs:1", "crates/hexe-core/src/send/step.rs:1", "crates/hexe-core/src/send/vars.rs:1", "crates/hexe-core/src/send/cookies.rs:1"],
+      "notes": "Shared SendEngine (single/sequence/parallel race with last-byte sync), steps with capture/rewrite/cookie-jar/{{var}}. step.rs:71 carries a TODO(F3) to swap PointLabel for the taxonomy type."
+    },
+    {
+      "name": "Scanner check model + runner",
+      "status": "done",
+      "files": ["crates/hexe-core/src/scanner/mod.rs:1", "crates/hexe-core/src/scanner/check.rs:1", "crates/hexe-core/src/scanner/runner.rs:102", "crates/hexe-core/src/scanner/spec.rs:1", "crates/hexe-core/src/scanner/loader.rs:1", "crates/hexe-core/src/scanner/registry.rs:1", "crates/hexe-core/src/scanner/profile.rs:1", "crates/hexe-core/src/scanner/oast.rs:1", "crates/hexe-core/src/scanner/share.rs:1"],
+      "notes": "TOML check model, single ScanRunner::run path, profile bundles, hexe:check:v1 share, OAST probe hook (M8), check loader with built-ins + config/project dirs. M5/M6 + extensions complete; checklist H1/H2 remain untick (built, awaiting review)."
+    },
+    {
+      "name": "Insertion-point model + taxonomy + detectors",
+      "status": "done",
+      "files": ["crates/hexe-core/src/insertion/mod.rs:1", "crates/hexe-core/src/insertion/discover.rs:1", "crates/hexe-core/src/insertion/encoding.rs:1"],
+      "notes": "insertion::Context hierarchical taxonomy (F3), ContextQuery matching, pluggable InsertionDetector on the Registration boundary; BuiltinInsertionDetector."
+    },
+    {
+      "name": "OAST / Oracle core + interactsh + hexe-oracle client",
+      "status": "done",
+      "files": ["crates/hexe-core/src/oast/mod.rs:1", "crates/hexe-core/src/oast/interactsh/mod.rs:1", "crates/hexe-core/src/oast/hexe_oracle.rs:1", "crates/hexe-core/src/oast/poller.rs:1", "crates/hexe-core/src/oast/store.rs:1", "crates/hexe-core/src/oast/correlate.rs:1", "crates/hexe-core/src/oast/payload.rs:1"],
+      "notes": "Clean-room OAST model: SecretKey/CorrelationId payloads, interactsh backend (crypto/wire), native hexe-oracle client adapter, poller, correlation store. K-phase."
+    },
+    {
+      "name": "hexe-oracle server binary (K3)",
+      "status": "done",
+      "files": ["crates/hexe-oracle/src/main.rs:18", "crates/hexe-oracle/src/server.rs:1", "crates/hexe-oracle/src/dns.rs:1", "crates/hexe-oracle/src/http.rs:1", "crates/hexe-oracle/src/smtp.rs:1", "crates/hexe-oracle/src/tls.rs:1", "crates/hexe-oracle/src/api.rs:1", "crates/hexe-oracle/src/store.rs:1", "crates/hexe-oracle/src/ratelimit.rs:1"],
+      "notes": "Standalone binary: authoritative DNS (UDP/TCP), HTTP/HTTPS, SMTP/STARTTLS/SMTPS capture, /_oracle/v1 polling API, TTL store, per-IP limits. User-cert only (no ACME client); K3/K8 built 2026-11-21, awaiting review (unticked)."
+    },
+    {
+      "name": "Ritual (payload attacks)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/ritual/mod.rs:1", "crates/hexe-core/src/ritual/attack.rs:1", "crates/hexe-core/src/ritual/runner.rs:1", "crates/hexe-core/src/ritual/payload.rs:1", "crates/hexe-core/src/ritual/grep.rs:1", "crates/hexe-core/src/ritual/metrics.rs:1", "crates/hexe-core/src/ritual/oracle.rs:1", "crates/hexe-core/src/ritual/process.rs:1"],
+      "notes": "Attack modes, payload sets (incl. Oracle), own runner with concurrency/delay, grep-match metrics, record. Ritual keeps its own send runner this lane."
+    },
+    {
+      "name": "Recast (manual request edit/resend)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/recast/mod.rs:1", "crates/hexe-core/src/recast/engine.rs:1", "crates/hexe-core/src/recast/curl.rs:1", "crates/hexe-core/src/recast/shell.rs:1", "crates/hexe-core/src/recast/group.rs:1", "crates/hexe-core/src/recast/redirect.rs:1", "crates/hexe-core/src/recast/persist.rs:1", "crates/hexe-core/src/recast/template.rs:1"],
+      "notes": "RecastEngine consumes SendEngine::single_exchange; curl import with own shell-word splitter; groups/group-cast, redirect/history, persistence (recast.json)."
+    },
+    {
+      "name": "Transmuter (byte transforms)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/transmuter/mod.rs:97", "crates/hexe-core/src/transmuter/b64.rs:1", "crates/hexe-core/src/transmuter/url.rs:1", "crates/hexe-core/src/transmuter/hex.rs:1", "crates/hexe-core/src/transmuter/html.rs:1", "crates/hexe-core/src/transmuter/jwt.rs:1", "crates/hexe-core/src/transmuter/smart.rs:1", "crates/hexe-core/src/transmuter/compress.rs:1"],
+      "notes": "Transform enum + chain; base32/64, url, hex, hexdump, html, jwt, unicode, compress, hash, smart-decode, selection."
+    },
+    {
+      "name": "Ops engine + recipes (Cauldron engine N1/N2)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/ops/mod.rs:1", "crates/hexe-core/src/ops/adapter.rs:1", "crates/hexe-core/src/ops/find_replace.rs:1", "crates/hexe-core/src/ops/json_fmt.rs:1", "crates/hexe-core/src/recipe/mod.rs:1", "crates/hexe-core/src/recipe/run.rs:1", "crates/hexe-core/src/recipe/library.rs:1", "crates/hexe-core/src/recipe/share.rs:1"],
+      "notes": "Operation adapters over Transmuter, find-replace, JSON beautify/minify; TOML [[steps]] recipe format, runner, library, hexe:transmutation:v1 share. The N3 Cauldron TUI tool is NOT present (see Missing)."
+    },
+    {
+      "name": "Comparer diff",
+      "status": "done",
+      "files": ["crates/hexe-core/src/compare/mod.rs:1", "crates/hexe-core/src/compare/myers.rs:1"],
+      "notes": "Own linear-space Myers with a fixed work budget."
+    },
+    {
+      "name": "Canary (cross-surface token tracking M7)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/canary/mod.rs:1", "crates/hexe-core/src/canary/index.rs:1", "crates/hexe-core/src/canary/config.rs:1"],
+      "notes": "Canary/MatchForm over Transmuter chains, two-tier aho-corasick automaton over inserted rows via InsertObserver, canary.toml persistence, CanaryHit → HitRecord."
+    },
+    {
+      "name": "Credentials (keychain) — S6/S7",
+      "status": "done",
+      "files": ["crates/hexe-core/src/creds/mod.rs:1", "crates/hexe-core/src/creds/backend.rs:1", "crates/hexe-core/src/creds/secret.rs:1", "crates/hexe-core/src/creds/deliver.rs:1", "crates/hexe-core/src/creds/store.rs:1", "crates/hexe-core/src/creds/model.rs:1"],
+      "notes": "keyring-backed SecretBackend trait (memory backend in tests), credentials.toml refs, 0600 job-file/env delivery. CovenCredentialRef placeholders present (not persisted)."
+    },
+    {
+      "name": "External tool runner + actions catalogue",
+      "status": "done",
+      "files": ["crates/hexe-core/src/tools/runner.rs:1", "crates/hexe-core/src/tools/registry.rs:1", "crates/hexe-core/src/tools/nmap.rs:1", "crates/hexe-core/src/tools/ffuf.rs:1", "crates/hexe-core/src/tools/nxc.rs:1", "crates/hexe-core/src/tools/sslscan.rs:1", "crates/hexe-core/src/tools/subfinder.rs:1", "crates/hexe-core/src/actions/mod.rs:1", "crates/hexe-core/src/actions/registry.rs:1", "crates/hexe-core/src/actions/edit_rules.rs:1", "crates/hexe-core/src/actions/session.rs:1"],
+      "notes": "nmap/ffuf/nxc/sslscan/subfinder/generic adapters, retarget, presence probe; ActionRegistry with scope-confirm/argv-review/edit denylist (L5), ffuf session templates (L11), wordlist auto-detect."
+    },
+    {
+      "name": "Jobs manager (subprocess output storage)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/jobs/manager.rs:1", "crates/hexe-core/src/jobs/model.rs:1", "crates/hexe-core/src/jobs/blob.rs:1", "crates/hexe-core/src/jobs/progress.rs:1", "crates/hexe-core/src/jobs/redact.rs:1", "crates/hexe-core/src/jobs/scrollback.rs:1"],
+      "notes": "Async job lifecycle, zstd-compressed output storage (ruzstd), scrollback, redaction."
+    },
+    {
+      "name": "Project (manifest, lock, recent)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/project/mod.rs:1", "crates/hexe-core/src/project/manifest.rs:1", "crates/hexe-core/src/project/lock.rs:50", "crates/hexe-core/src/project/recent.rs:1", "crates/hexe-core/src/project/recast_file.rs:1", "crates/hexe-core/src/project/temporary.rs:1"],
+      "notes": "project.toml manifest ([coven] read/write incl. legacy [coop]), flock-based ProjectLock (explicit LOCK_UN on drop), recent list, temporary projects."
+    },
+    {
+      "name": "Render subsystem (html/image/pdf/svg/chromium)",
+      "status": "partial",
+      "files": ["crates/hexe-core/src/render/mod.rs:1", "crates/hexe-core/src/render/html.rs:1", "crates/hexe-core/src/render/image.rs:1", "crates/hexe-core/src/render/pdf/mod.rs:1", "crates/hexe-core/src/render/pdf/worker.rs:1", "crates/hexe-core/src/render/pdf/extract.rs:1", "crates/hexe-core/src/render/svg.rs:1", "crates/hexe-core/src/render/chromium/mod.rs:1", "crates/hexe-core/src/render/image_source.rs:1", "crates/hexe-core/src/render/registry.rs:1"],
+      "notes": "HTML text/source, image decode, PDF render+text worker (hayro, sandboxed subprocess), SVG (resvg no-text), Chromium bridge (feature-gated), image_source policy. Core done; pdfium/mupdf engines are honest stubs (see pdf_stub)."
+    },
+    {
+      "name": "Render PDF engine stubs (pdf.pdfium / pdf.mupdf)",
+      "status": "stub",
+      "files": ["crates/hexe-core/src/render/pdf_stub.rs:83", "crates/hexe-core/src/render/pdf_stub.rs:94"],
+      "notes": "Feature seams behind render-pdf-pdfium/render-pdf-mupdf: always Availability::Unavailable(Why::NotBuilt) so the ids exist and auto falls through. Intentional, no deps."
+    },
+    {
+      "name": "Plugin host (native trait + Rhai bridge)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/plugin/mod.rs:1", "crates/hexe-core/src/plugin/host.rs:1", "crates/hexe-core/src/plugin/registry.rs:1", "crates/hexe-core/src/plugin/rhai_bridge.rs:1", "crates/hexe-core/src/plugin/surface.rs:1", "crates/hexe-core/src/plugin/scanner.rs:1", "crates/hexe-core/src/plugin/demo.rs:1"],
+      "notes": "Registration-handle registry, Rhai sandboxed bridge (inspect/on_request/on_response/context_menu/invoke/detect), matcher + insertion-detector surfaces, demo plugin (I1/I2). scanner.rs re-exports matcher traits."
+    },
+    {
+      "name": "Apprentice — MCP server + tools facade (M10/Tier1)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/apprentice/mod.rs:1", "crates/hexe-core/src/apprentice/protocol.rs:1", "crates/hexe-core/src/apprentice/tools.rs:1", "crates/hexe-core/src/apprentice/notes.rs:1"],
+      "notes": "Hand-rolled MCP (initialize/tools/list/tools/call/ping), read-only graph tools over the EngineHandle facade, quarantined AgentNote store. Tier 1 asserts no target-touching tool."
+    },
+    {
+      "name": "Apprentice — Tier 2 scope cage + tier gate (M11)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/apprentice/cage.rs:92", "crates/hexe-core/src/apprentice/cage.rs:121", "crates/hexe-core/src/apprentice/tier.rs:1", "crates/hexe-core/src/apprentice/cast_tool.rs:1"],
+      "notes": "ScopeCage::check_request/check_connect/check_url returning CageVerdict; Tier gate (TIER2_TOOLS send/run_check only at Tier::Send); caged send primitive + mutation-confirm queue."
+    },
+    {
+      "name": "Apprentice — AP6 built-in model driver",
+      "status": "done",
+      "files": ["crates/hexe-core/src/apprentice/driver/mod.rs:1", "crates/hexe-core/src/apprentice/driver/run.rs:1", "crates/hexe-core/src/apprentice/driver/http.rs:1", "crates/hexe-core/src/apprentice/driver/sse.rs:1", "crates/hexe-core/src/apprentice/driver/prompt.rs:1", "crates/hexe-core/src/apprentice/driver/thread.rs:1", "crates/hexe-core/src/apprentice/driver/convo.rs:1", "crates/hexe-core/src/apprentice/memory.rs:1", "crates/hexe-core/src/apprentice/handoff.rs:1", "crates/hexe-core/src/apprentice/namer.rs:1"],
+      "notes": "OpenAI-compatible chat/completions client, SSE streaming, prompt assembly, conversation threads, memory, handoff, namer. Second facade client next to MCP. Tests throughout (http_tests, run_tests, thread_tests)."
+    },
+    {
+      "name": "Apprentice — Tier 3 exploration store + gates (AT2)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/apprentice/tier3/store.rs:281", "crates/hexe-core/src/apprentice/tier3/gates.rs:184", "crates/hexe-core/src/apprentice/tier3/mod.rs:1"],
+      "notes": "ExplorationStore (goals/intents/facts/coverage/activity, JSONL round-trip, caps, claim/heartbeat/TTL sweep) + model-free quality gates incl. prove_goal refusal paths. In-memory+JSONL; DB persistence is a follow-up."
+    },
+    {
+      "name": "Apprentice — Tier 3 confined roles (AT3 roles half)",
+      "status": "partial",
+      "files": ["crates/hexe-core/src/apprentice/role.rs:1", "crates/hexe-core/src/apprentice/tier3/gates.rs:1"],
+      "notes": "Role::Planner/Worker with toolset gating in tools::offers() and the tier3_roles_are_confined invariant are built (AT3 roles half). Driver-run half (AT3), verbatim prompts (AT1), goal decomposition (AT4), orchestrator/envelope/policy/surface (AT5–AT11) are NOT built — PROJECT_CHECKLIST.md Phase AT. Planning/write-back/shell tool names are inert placeholders until AT4/AT11."
+    },
+    {
+      "name": "Demo target server (practice shop)",
+      "status": "done",
+      "files": ["crates/hexe-core/src/demo/mod.rs:1", "crates/hexe-core/src/demo/server.rs:1", "crates/hexe-core/src/demo/shop.rs:1", "crates/hexe-core/src/demo/session.rs:1"],
+      "notes": "Built-in vulnerable practice server for tutorial/testing."
+    },
+    {
+      "name": "Sitemap / surface",
+      "status": "done",
+      "files": ["crates/hexe-core/src/sitemap/mod.rs:1", "crates/hexe-core/src/surface/mod.rs:1"],
+      "notes": "Site-map tree derivation and attack-surface model."
+    },
+    {
+      "name": "Intercept queue + rules",
+      "status": "done",
+      "files": ["crates/hexe-core/src/intercept/mod.rs:1", "crates/hexe-core/src/intercept/controller.rs:1", "crates/hexe-core/src/intercept/rules.rs:1"],
+      "notes": "Bounded intercept queue controller and match rules."
+    },
+    {
+      "name": "TUI crate root + app loop",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/main.rs:52", "crates/hexe-tui/src/app.rs:1", "crates/hexe-tui/src/action.rs:1", "crates/hexe-tui/src/cli.rs:1"],
+      "notes": "Binary `hexe`: main → app loop, Action enum choke point, CLI arg parsing incl. hidden --render-worker. app.rs ~3000+ lines orchestrating tools/overlays."
+    },
+    {
+      "name": "EngineHandle / EngineNotice boundary (TUI engine/)",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/engine/mod.rs:1", "crates/hexe-tui/src/engine/notice.rs:1", "crates/hexe-tui/src/engine/actions.rs:1", "crates/hexe-tui/src/engine/graph.rs:1", "crates/hexe-tui/src/engine/scanner.rs:1", "crates/hexe-tui/src/engine/apprentice.rs:1", "crates/hexe-tui/src/engine/fanout.rs:1"],
+      "notes": "Cloneable EngineHandle with typed async methods + coalesced EngineNotice channel; per-subsystem modules (findings/assets/graph/scanner/ritual/canary/creds/render/apprentice/apprentice_driver/apprentice_threads)."
+    },
+    {
+      "name": "Keymap / chords / legacy aliases",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/keymap/mod.rs:1", "crates/hexe-tui/src/keymap/chord.rs:1", "crates/hexe-tui/src/keymap/legacy.rs:1", "crates/hexe-tui/src/keymap/label.rs:1"],
+      "notes": "Per-context keymap, canonical chord normalization, witch-rename legacy aliases (repeater/intruder/collaborator/decoder/coop)."
+    },
+    {
+      "name": "Config loading / Settings writer (J5)",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/config/mod.rs:1", "crates/hexe-tui/src/config/edit.rs:1", "crates/hexe-tui/src/config/keymap.rs:1", "crates/hexe-tui/src/config/schema.rs:1", "crates/hexe-tui/src/config/render.rs:1", "crates/hexe-tui/src/config/watch.rs:1"],
+      "notes": "toml + toml_edit span-level writer, keymap/render/layout config, file watcher. J5 core done; J5+ folds unticked in checklist."
+    },
+    {
+      "name": "Theme system",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/theme/mod.rs:1", "crates/hexe-tui/src/theme/color.rs:1", "crates/hexe-tui/src/theme/palette.rs:1", "crates/hexe-tui/src/theme/styles.rs:1", "crates/hexe-tui/src/theme/detect.rs:1", "crates/hexe-tui/src/theme/file.rs:1"],
+      "notes": "Token-based theme, palette, background detection, user theme files."
+    },
+    {
+      "name": "Terminal guard / input reader / probe",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/terminal.rs:1", "crates/hexe-tui/src/terminal/reader.rs:1", "crates/hexe-tui/src/terminal/probe.rs:1", "crates/hexe-tui/src/terminal/profile.rs:1", "crates/hexe-tui/src/terminal/decode.rs:1", "crates/hexe-tui/src/input.rs:1"],
+      "notes": "Restore-on-Drop + panic-hook terminal guard, dedicated hexe-input reader thread (use-dev-tty), capability probe, kitty keyboard flags."
+    },
+    {
+      "name": "Editor widget (hand-rolled)",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/editor/mod.rs:1", "crates/hexe-tui/src/editor/render.rs:1", "crates/hexe-tui/src/editor/highlight.rs:1", "crates/hexe-tui/src/editor/handle.rs:1", "crates/hexe-tui/src/editor/history.rs:1", "crates/hexe-tui/src/editor/layout.rs:1"],
+      "notes": "Byte-exact selections/overlays over http::display, hex view, highlight. C6 editor polish folds remain unticked."
+    },
+    {
+      "name": "TUI tool: Proxy (history, intercept, websockets, lens)",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/proxy/mod.rs:1", "crates/hexe-tui/src/tools/proxy/intercept.rs:1", "crates/hexe-tui/src/tools/proxy/websockets.rs:1", "crates/hexe-tui/src/tools/proxy/lens_render.rs:1", "crates/hexe-tui/src/tools/proxy/filter.rs:1", "crates/hexe-tui/src/tools/proxy/table.rs:1"],
+      "notes": "History table, intercept editor/queue, WebSocket view, lens/peek list, filter. Heavy test coverage."
+    },
+    {
+      "name": "TUI tool: Recast",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/recast.rs:1", "crates/hexe-tui/src/tools/recast/render.rs:1", "crates/hexe-tui/src/tools/recast/group.rs:1", "crates/hexe-tui/src/tools/recast/settings.rs:1", "crates/hexe-tui/src/tools/recast/vars.rs:1"],
+      "notes": "Bound-tab request editor, groups/group-cast, cast settings, template vars, scry integration."
+    },
+    {
+      "name": "TUI tool: Ritual",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/ritual/mod.rs:1", "crates/hexe-tui/src/tools/ritual/setup.rs:1", "crates/hexe-tui/src/tools/ritual/results.rs:1", "crates/hexe-tui/src/tools/ritual/form.rs:1"],
+      "notes": "Positions/payloads/options/results views, Oracle payload integration."
+    },
+    {
+      "name": "TUI tool: Target (services, scope, graph view, run)",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/target/mod.rs:1", "crates/hexe-tui/src/tools/target/services/mod.rs:1", "crates/hexe-tui/src/tools/target/graph.rs:1", "crates/hexe-tui/src/tools/target/scope.rs:1", "crates/hexe-tui/src/tools/target/run.rs:1", "crates/hexe-tui/src/tools/target/creds.rs:1", "crates/hexe-tui/src/tools/target/surface.rs:1"],
+      "notes": "Site map/services/scope/graph/credentials views, Run ▸ action menu, orchestrate-from-node. Extensive L/S-phase tests. S5+/S8 folds unticked."
+    },
+    {
+      "name": "TUI tool: Scanner",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/scanner/mod.rs:1", "crates/hexe-tui/src/tools/scanner/render.rs:1", "crates/hexe-tui/src/tools/scanner/form.rs:1", "crates/hexe-tui/src/tools/insertion/mod.rs:1"],
+      "notes": "Scan tasks/issues/detail, insertion-mode reveal→dropdown→quick-scan (M6). H1/H2 passive/active check checklist items unticked (built, awaiting review)."
+    },
+    {
+      "name": "TUI tool: Transmuter",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/transmuter/mod.rs:1", "crates/hexe-tui/src/tools/transmuter/render.rs:1", "crates/hexe-tui/src/tools/transmuter/jwt.rs:1"],
+      "notes": "Encode/decode workbench (witch-rename of Decoder)."
+    },
+    {
+      "name": "TUI tool: Comparer",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/comparer/mod.rs:1", "crates/hexe-tui/src/tools/comparer/render.rs:1"],
+      "notes": "Two item lists + diff view over the Myers engine."
+    },
+    {
+      "name": "TUI tool: Logger",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/logger/mod.rs:1", "crates/hexe-tui/src/tools/logger/render.rs:1"],
+      "notes": "View over the shared history store, per-source filtering (G3)."
+    },
+    {
+      "name": "TUI tool: Findings",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/findings/mod.rs:1", "crates/hexe-tui/src/tools/findings/detail.rs:1", "crates/hexe-tui/src/tools/findings/transfer.rs:1", "crates/hexe-tui/src/tools/findings/source.rs:1"],
+      "notes": "List + detail/viewer deck, import/export. V6 (Coven) unticked, depends on Phase CO."
+    },
+    {
+      "name": "TUI tool: Oast/Oracle interactions",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/oracle/mod.rs:1", "crates/hexe-tui/src/tools/oracle/render.rs:1", "crates/hexe-tui/src/tools/oracle/table.rs:1", "crates/hexe-tui/src/tools/oracle/text.rs:1"],
+      "notes": "Interactions table + payload/detail views (K5 UI)."
+    },
+    {
+      "name": "TUI tool: Canary",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/canary/mod.rs:1", "crates/hexe-tui/src/tools/canary/render.rs:1", "crates/hexe-tui/src/tools/canary/actions.rs:1"],
+      "notes": "Canary list/forms/hits views over the engine snapshot."
+    },
+    {
+      "name": "TUI tool: Tools / Jobs launcher",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/jobs/mod.rs:1", "crates/hexe-tui/src/tools/jobs/render.rs:1", "crates/hexe-tui/src/tools/jobs/form.rs:1", "crates/hexe-tui/src/tools/jobs/browser.rs:1"],
+      "notes": "External-tool launch form, job runs list, output browser. L-phase."
+    },
+    {
+      "name": "TUI tool: Extensions",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/extensions/mod.rs:1", "crates/hexe-tui/src/tools/extensions/render.rs:1"],
+      "notes": "Load/list/enable/disable/unload plugins (I2)."
+    },
+    {
+      "name": "TUI tool: Settings",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/tools/settings/mod.rs:1", "crates/hexe-tui/src/tools/settings/render.rs:1", "crates/hexe-tui/src/tools/settings/keys.rs:1", "crates/hexe-tui/src/tools/settings/model_setup.rs:1", "crates/hexe-tui/src/tools/settings/api_key.rs:1"],
+      "notes": "Sections incl. keymap, API keys, model setup. J5+ folds (editable editors/wordlists, config.toml open) unticked."
+    },
+    {
+      "name": "TUI: Apprentice drawer/lens/window",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/apprentice/mod.rs:1", "crates/hexe-tui/src/apprentice/app_window.rs:1", "crates/hexe-tui/src/apprentice/app_lens.rs:1", "crates/hexe-tui/src/apprentice/render.rs:1", "crates/hexe-tui/src/apprentice/request_view.rs:1", "crates/hexe-tui/src/tools/apprentice/mod.rs:1"],
+      "notes": "Right-hand drawer + lens tab: connection state, tool-call log, quarantined notes accept/discard, Tier-2 pending-sends approve/deny (M10/M11). AP3/AP6 window."
+    },
+    {
+      "name": "TUI: Render view (image protocols + draw)",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/render_view/mod.rs:1", "crates/hexe-tui/src/render_view/draw.rs:1", "crates/hexe-tui/src/render_view/image/kitty.rs:1", "crates/hexe-tui/src/render_view/image/iterm2.rs:1", "crates/hexe-tui/src/render_view/image/sixel.rs:1", "crates/hexe-tui/src/render_view/image/halfblocks.rs:1", "crates/hexe-tui/src/render_view/graphics.rs:1"],
+      "notes": "Builtin kitty/iTerm2/Sixel/half-block encoders + optional ratatui-image backend (feature-gated). R-phase. R5+ cosmetic gap unticked."
+    },
+    {
+      "name": "TUI: Shell / lens / rail / quick-menu (lens shell)",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/shell/mod.rs:1", "crates/hexe-tui/src/shell/lens.rs:1", "crates/hexe-tui/src/shell/rail.rs:1", "crates/hexe-tui/src/shell/quick_menu.rs:1", "crates/hexe-tui/src/shell/context_line.rs:1", "crates/hexe-tui/src/scry/mod.rs:1", "crates/hexe-tui/src/verbs.rs:1"],
+      "notes": "Lens shell: rail, context line, quick menu (visible Space menu direction), scry marks, verbs. Active development area (feat/lens-shell / selection-actions lines)."
+    },
+    {
+      "name": "TUI: Layout tree (resizable panes PL1/PL2)",
+      "status": "partial",
+      "files": ["crates/hexe-tui/src/tools/layout/mod.rs:131", "crates/hexe-tui/src/tools/layout/grammar.rs:1", "crates/hexe-tui/src/tools/mod.rs:237"],
+      "notes": "Shared layout tree built (split nodes/slots/decks, fit→rects/gutters, persisted grammar); PaneSet adapter + Scanner/Canary migrated. Many #[allow(dead_code)] fields reserved for the move half (PL3) and per-view saves (PL2); Proxy/Logger/Findings/Comparer/Recast still on SplitPct hooks (PL4). Move by mouse/keyboard (PL3) not built."
+    },
+    {
+      "name": "TUI: Overlays, menu, palette, help, dialogs, toasts",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/menu.rs:1", "crates/hexe-tui/src/palette.rs:1", "crates/hexe-tui/src/help.rs:1", "crates/hexe-tui/src/dialog.rs:1", "crates/hexe-tui/src/toast.rs:1", "crates/hexe-tui/src/ui/overlay.rs:1", "crates/hexe-tui/src/ui/status_bar.rs:1", "crates/hexe-tui/src/ui/tab_bar.rs:1"],
+      "notes": "Context menu with pivot section, command palette + help generated from live keymap, dialogs, toasts, status bar, tab bar."
+    },
+    {
+      "name": "TUI: Onboarding / project picker / tutorial",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/onboarding.rs:1", "crates/hexe-tui/src/project_picker.rs:1", "crates/hexe-tui/src/startup.rs:1", "crates/hexe-tui/src/tutorial/mod.rs:1", "crates/hexe-tui/src/tutorial/app_live.rs:1"],
+      "notes": "First-run onboarding, project picker, startup flow, interactive tutorial with live/example modes."
+    },
+    {
+      "name": "TUI: Test harness (testkit)",
+      "status": "done",
+      "files": ["crates/hexe-tui/src/testkit/mod.rs:1", "crates/hexe-tui/src/testkit/driver.rs:1", "crates/hexe-tui/src/testkit/engine.rs:1", "crates/hexe-tui/src/testkit/keys.rs:1"],
+      "notes": "TestBackend/insta snapshot harness, synthetic key/mouse driver, scripted engine transport."
+    },
+    {
+      "name": "Coven (collaborative server + client) — Phase CO",
+      "status": "missing",
+      "files": ["PROJECT_CHECKLIST.md:309"],
+      "notes": "No hexe_core::coven module and no crates/hexe-coven-proto / hexe-coven-server crates exist. Only CovenCredentialRef placeholders in creds and project.toml [coven] read/write are present. CO1–CO9 unbuilt."
+    },
+    {
+      "name": "Cauldron TUI tool (N3)",
+      "status": "missing",
+      "files": ["PROJECT_CHECKLIST.md:299"],
+      "notes": "The ops/recipe ENGINE (hexe-core::ops + recipe) exists, but there is no ToolId::Cauldron and no crates/hexe-tui/src/tools/cauldron. Transform-selection surface (N4) and find-replace dialog (N5) also unbuilt."
+    }
+  ],
+  "entrypoints": [
+    "crates/hexe-tui/src/main.rs:52 — `fn main` for the `hexe` binary (TUI app)",
+    "crates/hexe-tui/src/main.rs:443 — `run_render_worker`, the hidden `hexe --render-worker <kind>` subprocess (pdf etc.)",
+    "crates/hexe-tui/src/cli.rs:197 — CLI arg dispatch (launch vs render-worker)",
+    "crates/hexe-oracle/src/main.rs:18 — `fn main` for the standalone `hexe-oracle` OAST server binary"
+  ],
+  "tech_stack": [
+    "rust 2021, stable, MSRV 1.88",
+    "ratatui 0.30 + crossterm 0.29 (use-dev-tty) — TUI",
+    "tokio — async runtime",
+    "hyper 1.x + hyper-util + http-body-util — HTTP",
+    "tokio-rustls / rustls (ring provider) + rcgen + webpki-roots — TLS/CA",
+    "hand-rolled RFC6455 websocket codec (tokio-tungstenite dev-only)",
+    "rusqlite 0.40 (bundled) + FTS5 trigram — history/findings/assets store",
+    "serde + toml + toml_edit + quick-xml + serde_json — config/data",
+    "thiserror (core) + anyhow (bin); tracing + tracing-subscriber + tracing-appender",
+    "regex / regex-syntax / aho-corasick — matching, canary",
+    "rhai — plugin scripting bridge; keyring — credentials",
+    "ruzstd / brotli-decompressor / encoding_rs — decode; image 0.25 / resvg 0.49 / hayro 0.4 — render",
+    "cvss 3.x (v4 feature) — CVSS 4.0 scoring; insta + proptest — tests",
+    "workspace: crates/hexe-core, crates/hexe-tui (bin `hexe`), crates/hexe-oracle (bin `hexe-oracle`)"
+  ]
+}

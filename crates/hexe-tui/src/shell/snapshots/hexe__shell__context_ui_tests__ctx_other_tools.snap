@@ -1,0 +1,121 @@
+---
+source: crates/hexe-tui/src/shell/context_ui_tests.rs
+expression: out
+---
+Dashboard:
+80x24:
+ Dashboard                                                                      
+ Dashboard │ Intercept off  ? help · ^G go to · F8 mode · ^P palette · M-; menu 
+120x40:
+ Dashboard                                                                                                              
+ Dashboard › Tasks │ Intercept off                        ? help · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
+200x60:
+ ◆               │ Dashboard                                                                                                                                                                            
+ Dashboard › Tasks │ Intercept off                                                                                                        ? help · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
+60x16:
+ Dashboard                                                  
+ Dashboard │ Intercept off   ? help · ^P palette · M-; menu 
+Ritual:
+80x24:
+ Ritual  + New tab                                                              
+ Ritual │ Intercept off           ^N new tab · ^G go to · ^P palette · M-; menu 
+120x40:
+ Ritual  + New tab                                                                                                      
+ Ritual › Template │ Intercept off                    ^N new tab · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
+200x60:
+ ◆               │ Ritual  + New tab                                                                                                                                                                    
+ Ritual › Template │ Intercept off                                                                                                    ^N new tab · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
+60x16:
+ Ritual  + New tab                                          
+ Ritual │ Intercept off  ^N new tab · ^P palette · M-; menu 
+Transmuter:
+80x24:
+ Transmuter                                                                     
+ Transmuter │ Intercept off  1:1     ^G go to · F8 mode · ^P palette · M-; menu 
+120x40:
+ Transmuter                                                                                                             
+ Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/0 B           ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
+200x60:
+ ◆               │ Transmuter                                                                                                                                                                           
+ Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/0 B                                                                                           ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
+60x16:
+ Transmuter                                                 
+ Transmuter │ Intercept off  1:1      ^P palette · M-; menu 
+Comparer:
+80x24:
+ Comparer                                                                       
+ Comparer │ Intercept off          ^G go to · F8 mode · ^P palette · Space menu 
+120x40:
+ Comparer                                                                                                               
+ Comparer › Item 1 │ Intercept off                               ^G go to · F8 mode · ^Q quit · ^P palette · Space menu 
+200x60:
+ ◆               │ Comparer                                                                                                                                                                             
+ Comparer › Item 1 │ Intercept off                                                                                                               ^G go to · F8 mode · ^Q quit · ^P palette · Space menu 
+60x16:
+ Comparer                                                   
+ Comparer › Item 1 │ Intercept off  ^P palette · Space menu 
+Tools:
+80x24:
+ Jobs  tools  scans                                                      0 jobs 
+ 0/0 │ Intercept off       n run · ^G go to · F8 mode · ^P palette · Space menu 
+120x40:
+ Jobs  tools  scans                                                                                              0 jobs 
+ 0/0 │ Intercept off                                     n run · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu 
+200x60:
+ ◆               │ tools  scans                                                                                                                                                                  0 jobs 
+ Jobs › 0/0 │ Intercept off                                                                                                              n run · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu 
+60x16:
+ Jobs  tools  scans                                  0 jobs 
+ 0/0 │ Intercept off        n run · ^P palette · Space menu 
+Oracle:
+80x24:
+ Signals  oracle  canary                                                        
+ Signals │ Intercept off   ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
+120x40:
+ Signals  oracle  canary                                                                                                
+ Signals │ Intercept off                                           ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
+200x60:
+ ◆               │ oracle  canary                                                                                                                                                                       
+ Signals │ Intercept off                                                                                                                           ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
+60x16:
+ Signals  oracle  canary                                    
+ Signals │ Intercept off   ^G go to · ^P palette · M-; menu 
+Canary:
+80x24:
+ Signals  oracle  canary                                             0 canaries 
+ Canaries │ Intercept off     n new · ^G go to · y copy · ^P palette · M-; menu 
+120x40:
+ Signals  oracle  canary                                                                                     0 canaries 
+ Canaries │ Intercept off          n new · ^G go to · F8 mode · y copy · Space active · ^Q quit · ^P palette · M-; menu 
+200x60:
+ ◆               │ oracle  canary                                                                                                                                                            0 canaries 
+ Canaries │ Intercept off                                                                                          n new · ^G go to · F8 mode · y copy · Space active · ^Q quit · ^P palette · M-; menu 
+60x16:
+ Signals  oracle  canary                         0 canaries 
+ Canaries │ Intercept off     n new · ^P palette · M-; menu 
+Extensions:
+80x24:
+ Extensions                                                                     
+ Extensions │ Intercept off         l load · e enable · ^P palette · Space menu 
+120x40:
+ Extensions                                                                                                             
+ Extensions │ Intercept off       l load · ^G go to · F8 mode · e enable · x unload · ^Q quit · ^P palette · Space menu 
+200x60:
+ ◆               │ Extensions                                                                                                                                                                           
+ Extensions │ Intercept off                                                                                       l load · ^G go to · F8 mode · e enable · x unload · ^Q quit · ^P palette · Space menu 
+60x16:
+ Extensions                                                 
+ Extensions │ Intercept off             l load · Space menu 
+Settings:
+80x24:
+ Settings  / filter…                                                            
+ Settings │ Intercept off         Enter open · ^G go to · ^P palette · M-; menu 
+120x40:
+ Settings  / filter…                                                                                                    
+ Settings › Sections │ Intercept off                  Enter open · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
+200x60:
+ ◆               │ Settings  / filter…                                                                                                                                                                  
+ Settings › Sections │ Intercept off                                                                                                  Enter open · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
+60x16:
+ Settings  / filter…                                        
+ Settings │ Intercept off             Enter open · M-; menu

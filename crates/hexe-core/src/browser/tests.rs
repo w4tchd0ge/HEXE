@@ -1,0 +1,938 @@
+//! Managed-browser tests that need a Chromium binary (note §11 `B`;
+//! skipped with a message when none is installed, like R5's): the pin
+//! makes a local HTTPS origin load with no certificate error and no trust
+//! store touched, while another project's pin does not; startup + idle
+//! sends nothing that is not refused, and the browser's sockets go to the
+//! listener only (connection accounting over `/proc`); the positive control
+//! (an unseeded profile without the silencing flags) shows self-traffic,
+//! proving the harness can see it; close leaves no process and no
+//! throwaway profile. The browser runs with `--headless=new`: the
+//! test-only builder adds it (the production guard refuses it), since the
+//! test machine may have no display.
+//!
+//! The idle wait is `HEXE_BROWSER_IDLE_SECS` (default 8 s); the 60 s run
+//! the note asks for is `b_startup_and_long_idle_nothing_leaves`,
+//! `#[ignore]`d: `cargo test -p hexe-core --lib browser::tests -- --ignored`.
+
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use std::collections::BTreeSet;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+
+use super::listener_tests::{
+    harness, harness_with, https_origin, scope_of, self_signed, Harness, MARKER,
+};
+use super::policy::Refusal;
+use super::{args, locate, profile, trust};
+use crate::project::ProjectDir;
+use crate::proxy::ExchangeOutcome;
+
+/// The installed browser, or `None` with a message (the test then passes).
+fn browser_or_skip(test: &str) -> Option<locate::Found> {
+    let env = locate::Env::current();
+    if env.is_root {
+        eprintln!("{test}: skipped — running as root (Chromium refuses its sandbox)");
+        return None;
+    }
+    match locate::find("", &env) {
+        Ok(f) => Some(f),
+        Err(why) => {
+            eprintln!("{test}: skipped — {}", why.reason());
+            None
+        }
+    }
+}
+
+fn idle() -> Duration {
+    std::env::var("HEXE_BROWSER_IDLE_SECS")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .map_or(Duration::from_secs(8), Duration::from_secs)
+}
+
+/// The production argv plus the test-only `--headless=new` (and optional
+/// `--dump-dom`), which the production guard refuses.
+fn test_argv(spec: &args::ArgsSpec, dump_dom: bool) -> Vec<OsString> {
+    let mut a = args::browser_args(spec);
+    let url = a.pop().unwrap_or_default();
+    a.insert(0, "--headless=new".into());
+    if dump_dom {
+        a.push("--dump-dom".into());
+    }
+    a.push(url);
+    a
+}
+
+/// The minimal argv of the positive control: profile, proxy, pin, nothing
+/// that silences the browser.
+fn bare_argv(profile: &Path, port: u16, pin: &str, url: &str) -> Vec<OsString> {
+    let mut dir = OsString::from("--user-data-dir=");
+    dir.push(profile.as_os_str());
+    vec![
+        "--headless=new".into(),
+        dir,
+        format!("--proxy-server=http://127.0.0.1:{port}").into(),
+        "--proxy-bypass-list=<-loopback>".into(),
+        format!("--ignore-certificate-errors-spki-list={pin}").into(),
+        url.into(),
+    ]
+}
+
+fn spec_for(h: &Harness, profile: &Path, url: &str) -> args::ArgsSpec {
+    args::ArgsSpec {
+        profile: profile.to_path_buf(),
+        port: h.addr().port(),
+        pin: trust::pin(&h.ca),
+        extra_flags: vec![],
+        extra_disable_features: vec![],
+        start_url: url.into(),
+    }
+}
+
+/// Runs `browser args…` to completion (≤ `cap`), returning stdout.
+async fn run_to_end(browser: &Path, argv: &[OsString], tmpdir: &Path, cap: Duration) -> String {
+    let mut cmd = tokio::process::Command::new(browser);
+    cmd.args(argv)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .env("TMPDIR", tmpdir)
+        .kill_on_drop(true)
+        .process_group(0);
+    for k in super::process::ENV_REMOVED {
+        cmd.env_remove(k);
+    }
+    let child = cmd.spawn().unwrap();
+    let pid = child.id().unwrap_or(0);
+    let out = tokio::time::timeout(cap, child.wait_with_output()).await;
+    if let (Some(pgid), true) = (
+        rustix::process::Pid::from_raw(i32::try_from(pid).unwrap_or(0)),
+        pid > 1,
+    ) {
+        let _ = rustix::process::kill_process_group(pgid, rustix::process::Signal::KILL);
+    }
+    match out {
+        Ok(Ok(o)) => String::from_utf8_lossy(&o.stdout).into_owned(),
+        _ => String::new(),
+    }
+}
+
+/// SHA-256 of every regular file under `dir` (empty when missing).
+fn tree_hashes(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+    let mut out = Vec::new();
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return out;
+    };
+    for e in rd.flatten() {
+        let p = e.path();
+        if p.is_file() {
+            let bytes = std::fs::read(&p).unwrap_or_default();
+            let d = ring::digest::digest(&ring::digest::SHA256, &bytes);
+            out.push((p, d.as_ref().to_vec()));
+        }
+    }
+    out.sort();
+    out
+}
+
+/// The user and system trust stores Chromium on Linux could read.
+fn trust_stores() -> Vec<(PathBuf, Vec<u8>)> {
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    let data = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home.join(".local/share"));
+    let mut v = tree_hashes(&home.join(".pki/nssdb"));
+    v.extend(tree_hashes(&data.join("pki/nssdb")));
+    v.extend(tree_hashes(Path::new("/etc/ssl/certs")));
+    v.extend(tree_hashes(Path::new("/etc/pki/nssdb")));
+    v
+}
+
+#[tokio::test]
+async fn b_locate_starts_a_real_binary_not_a_launcher_script() {
+    let Some(found) = browser_or_skip("b_locate") else {
+        return;
+    };
+    let v = locate::version(&found.path).await;
+    eprintln!("b_locate: {found:?} · {v:?}");
+    let head = std::fs::read(&found.path).unwrap_or_default();
+    if found.via_launcher.is_some() {
+        assert!(!head.starts_with(b"#!"), "the launcher's binary is started");
+    }
+    let major = v.as_deref().and_then(locate::parse_major);
+    assert!(major.is_some(), "a version was read: {v:?}");
+}
+
+#[tokio::test]
+async fn b_the_pin_loads_a_local_https_origin_and_no_trust_store_is_touched() {
+    let Some(found) = browser_or_skip("b_pin") else {
+        return;
+    };
+    let mut h = harness(scope_of(&["127.0.0.1"]), true).await;
+    let hits = Arc::new(AtomicUsize::new(0));
+    let (leaf, key) = self_signed();
+    let origin = https_origin(hits.clone(), vec![leaf], key).await;
+    let url = format!("https://127.0.0.1:{}/", origin.port());
+    let before = trust_stores();
+    let prof = profile::prepare_throwaway().unwrap();
+    let argv = test_argv(&spec_for(&h, &prof.path, &url), true);
+    let dom = run_to_end(
+        &found.path,
+        &argv,
+        &prof.browser_tmp(),
+        Duration::from_secs(60),
+    )
+    .await;
+    assert!(
+        dom.contains(MARKER),
+        "the origin loaded with no certificate error: {}",
+        dom.chars().take(400).collect::<String>()
+    );
+    assert!(hits.load(Ordering::SeqCst) >= 1);
+    assert_eq!(
+        before,
+        trust_stores(),
+        "no system or user trust store changed"
+    );
+    let xs = h.exchanges();
+    assert!(xs.iter().any(|x| x.client_tls
+        && x.target.port == origin.port()
+        && x.listener_port == Some(h.addr().port())));
+    drop(prof);
+
+    // Control: another project's pin does not validate this project's chain,
+    // so the same page does not load.
+    let (_other_tmp, other) = {
+        let t = tempfile::tempdir().unwrap();
+        let d = ProjectDir::new(t.path().join("o"));
+        std::fs::create_dir(d.path()).unwrap();
+        (t, d)
+    };
+    let other_ca = trust::load_or_create(&other).unwrap();
+    let prof = profile::prepare_throwaway().unwrap();
+    let mut spec = spec_for(&h, &prof.path, &url);
+    spec.pin = trust::pin(&other_ca);
+    let before_hits = hits.load(Ordering::SeqCst);
+    let dom = run_to_end(
+        &found.path,
+        &test_argv(&spec, true),
+        &prof.browser_tmp(),
+        Duration::from_secs(60),
+    )
+    .await;
+    assert!(!dom.contains(MARKER), "a foreign pin must not be accepted");
+    assert_eq!(
+        hits.load(Ordering::SeqCst),
+        before_hits,
+        "no request reached the origin"
+    );
+}
+
+/// Pids whose process group is `pgid`.
+fn group_members(pgid: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    let Ok(rd) = std::fs::read_dir("/proc") else {
+        return out;
+    };
+    for e in rd.flatten() {
+        let Some(pid) = e.file_name().to_str().and_then(|s| s.parse::<u32>().ok()) else {
+            continue;
+        };
+        let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
+        // Fields after the `(comm)`: state ppid pgrp …
+        let Some(rest) = stat.rsplit_once(')').map(|(_, r)| r) else {
+            continue;
+        };
+        let f: Vec<&str> = rest.split_whitespace().collect();
+        if f.get(2).and_then(|g| g.parse::<u32>().ok()) == Some(pgid) && f.first() != Some(&"Z") {
+            out.push(pid);
+        }
+    }
+    out
+}
+
+/// Remote endpoints of the inet sockets of `pids` that could be read, and
+/// how many processes were readable.
+fn socket_peers(pids: &[u32]) -> (BTreeSet<String>, usize) {
+    let mut inodes = BTreeSet::new();
+    let mut readable = 0;
+    for pid in pids {
+        let Ok(rd) = std::fs::read_dir(format!("/proc/{pid}/fd")) else {
+            continue;
+        };
+        readable += 1;
+        for e in rd.flatten() {
+            if let Ok(t) = std::fs::read_link(e.path()) {
+                let t = t.to_string_lossy().into_owned();
+                if let Some(i) = t.strip_prefix("socket:[").and_then(|r| r.strip_suffix(']')) {
+                    inodes.insert(i.to_owned());
+                }
+            }
+        }
+    }
+    let mut peers = BTreeSet::new();
+    for (file, kind) in [
+        ("/proc/net/tcp", "tcp"),
+        ("/proc/net/tcp6", "tcp6"),
+        ("/proc/net/udp", "udp"),
+        ("/proc/net/udp6", "udp6"),
+    ] {
+        let text = std::fs::read_to_string(file).unwrap_or_default();
+        for line in text.lines().skip(1) {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            let (Some(remote), Some(inode)) = (f.get(2), f.get(9)) else {
+                continue;
+            };
+            if inodes.contains(*inode) {
+                peers.insert(format!("{kind} {}", decode_addr(remote)));
+            }
+        }
+    }
+    (peers, readable)
+}
+
+/// `0100007F:1F90` → `127.0.0.1:8080` (IPv4; IPv6 is left as hex).
+fn decode_addr(hex: &str) -> String {
+    let Some((ip, port)) = hex.split_once(':') else {
+        return hex.to_owned();
+    };
+    let port = u16::from_str_radix(port, 16).unwrap_or(0);
+    if ip.len() == 8 {
+        let n = u32::from_str_radix(ip, 16).unwrap_or(0).to_le_bytes();
+        format!("{}.{}.{}.{}:{port}", n[0], n[1], n[2], n[3])
+    } else {
+        format!("[{ip}]:{port}")
+    }
+}
+
+/// True for an unconnected socket (`0.0.0.0:0`, `[::]:0`).
+fn unconnected(peer: &str) -> bool {
+    peer.ends_with(" 0.0.0.0:0") || peer.ends_with(&format!(" [{}]:0", "0".repeat(32)))
+}
+
+/// One browser run with `argv` for `wait`, sampling its sockets; returns
+/// the peers seen and the most readable processes in one sample.
+async fn run_and_watch(
+    browser: &Path,
+    argv: Vec<OsString>,
+    tmpdir: PathBuf,
+    wait: Duration,
+) -> (BTreeSet<String>, usize, usize) {
+    let running = super::process::spawn(&super::process::LaunchSpec {
+        program: browser.to_path_buf(),
+        args: argv,
+        tmpdir,
+    })
+    .unwrap();
+    let pgid = running.pid();
+    let mut peers = BTreeSet::new();
+    let mut readable = 0;
+    let mut members = 0;
+    let end = tokio::time::Instant::now() + wait;
+    while tokio::time::Instant::now() < end {
+        let pids = group_members(pgid);
+        members = members.max(pids.len());
+        let (p, r) = socket_peers(&pids);
+        readable = readable.max(r);
+        peers.extend(p);
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    running.terminate(super::process::TERM_GRACE).await;
+    // Nothing of the group is left.
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(group_members(pgid).is_empty(), "no orphan browser process");
+    (peers, readable, members)
+}
+
+async fn startup_and_idle(wait: Duration) {
+    let Some(found) = browser_or_skip("b_idle") else {
+        return;
+    };
+    let mut h = harness(scope_of(&["shop.test"]), true).await;
+    let prof = profile::prepare_project(&h.project).unwrap();
+    let argv = test_argv(&spec_for(&h, &prof.path, super::START_URL), false);
+    let (peers, readable, members) =
+        run_and_watch(&found.path, argv, prof.browser_tmp(), wait).await;
+    let listener = format!("127.0.0.1:{}", h.addr().port());
+    let foreign: Vec<_> = peers
+        .iter()
+        .filter(|p| !unconnected(p) && !p.ends_with(&listener))
+        .collect();
+    eprintln!(
+        "b_idle: {members} processes, {readable} readable; socket peers {peers:?}; \
+         refused {:?}",
+        h.listener.stats().snapshot().hosts
+    );
+    assert!(
+        readable >= 1,
+        "at least the browser process's sockets were read"
+    );
+    assert!(
+        foreign.is_empty(),
+        "the browser connected only to the listener: {foreign:?}"
+    );
+    // Nothing the test did not navigate to left: every exchange is HEXE's
+    // own refusal (self-traffic), none was forwarded upstream.
+    let xs = h.exchanges();
+    for x in &xs {
+        assert_eq!(
+            x.outcome,
+            ExchangeOutcome::RespondedByHook,
+            "{:?}",
+            x.target
+        );
+        assert!(x.upstream_protocol.is_none());
+    }
+    let snap = h.listener.stats().snapshot();
+    assert!(
+        snap.hosts
+            .iter()
+            .all(|(_, why, _)| *why == Refusal::SelfTraffic),
+        "{:?}",
+        snap.hosts
+    );
+    // QA-1767/QA-1970: the flags and the seed must keep doing their part,
+    // not just the listener. Since `--gaia-url` and the updater's
+    // `url-source` (QA-1970) the only residue on Chromium 156 names HEXE's
+    // own reserved host, never a vendor's; the positive control adds
+    // `accounts.google.com`, `update.googleapis.com`, network time
+    // (`clients2.google.com`) and `redirector.gvt1.com`, so dropping the
+    // flag or pref that redirects or silences one of those fails here.
+    const RESIDUE: [&str; 2] = ["accounts.hexe.invalid", "update.hexe.invalid"];
+    let extra: Vec<_> = snap
+        .hosts
+        .iter()
+        .filter(|(host, _, _)| !RESIDUE.contains(&host.as_str()))
+        .collect();
+    assert!(
+        extra.is_empty(),
+        "self-traffic beyond the known residue (a flag or pref stopped working?): {extra:?}"
+    );
+    // The seed survived the run (Chromium did not reset it).
+    let again = profile::prepare_project(&h.project).unwrap();
+    assert_eq!(
+        again.reset, 0,
+        "no seeded setting was changed by the browser"
+    );
+}
+
+/// Measurement probe (QA-1970), not a check: runs the production argv
+/// (plus `HEXE_BROWSER_PROBE_FLAGS`, space-separated, and
+/// `HEXE_BROWSER_PROBE_FEATURES`, comma-separated) idle for
+/// `HEXE_BROWSER_IDLE_SECS` with no scope, headless unless
+/// `HEXE_BROWSER_PROBE_HEADED=1`, and prints every request the listener
+/// saw with its time, path and the start of its body.
+#[tokio::test]
+#[ignore = "measurement probe; run by hand"]
+async fn b_probe_background_requests() {
+    let Some(found) = browser_or_skip("b_probe") else {
+        return;
+    };
+    let mut h = harness(crate::scope::Scope::new(), true).await;
+    let prof = profile::prepare_project(&h.project).unwrap();
+    let mut spec = spec_for(&h, &prof.path, super::START_URL);
+    if let Ok(f) = std::env::var("HEXE_BROWSER_PROBE_FEATURES") {
+        spec.extra_disable_features = f
+            .split(',')
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .collect();
+    }
+    let mut argv = if std::env::var("HEXE_BROWSER_PROBE_HEADED").as_deref() == Ok("1") {
+        args::browser_args(&spec)
+    } else {
+        test_argv(&spec, false)
+    };
+    if let Ok(f) = std::env::var("HEXE_BROWSER_PROBE_FLAGS") {
+        let url = argv.pop().unwrap_or_default();
+        argv.extend(f.split_whitespace().map(OsString::from));
+        argv.push(url);
+    }
+    let start = std::time::SystemTime::now();
+    let wait = idle();
+    let (peers, _, _) = run_and_watch(&found.path, argv, prof.browser_tmp(), wait).await;
+    let mut xs = Vec::new();
+    while let Ok(ev) = h.events.try_recv() {
+        match ev {
+            crate::EngineEvent::ProxyExchange(x) => xs.push(*x),
+            other => {
+                let s = format!("{other:?}");
+                eprintln!("b_probe event {}", s.chars().take(300).collect::<String>());
+            }
+        }
+    }
+    for x in xs {
+        let t = x
+            .started
+            .duration_since(start)
+            .map_or(0.0, |d| d.as_secs_f64());
+        let body = String::from_utf8_lossy(x.request.body());
+        let body: String = body.chars().take(600).collect();
+        eprintln!(
+            "b_probe +{t:6.1}s {} {}{} [{:?}] {body}",
+            String::from_utf8_lossy(x.request.method().unwrap_or(b"?")),
+            x.target.host,
+            String::from_utf8_lossy(x.request.path().unwrap_or(b"/")),
+            x.outcome
+        );
+    }
+    eprintln!(
+        "b_probe: {}s idle; refused {:?}; socket peers {peers:?}",
+        wait.as_secs(),
+        h.listener.stats().snapshot().hosts
+    );
+}
+
+#[tokio::test]
+async fn b_startup_and_idle_nothing_leaves() {
+    startup_and_idle(idle()).await;
+}
+
+#[tokio::test]
+#[ignore = "60 s idle (note §11 T2); run with --ignored"]
+async fn b_startup_and_long_idle_nothing_leaves() {
+    startup_and_idle(Duration::from_secs(60)).await;
+}
+
+#[tokio::test]
+async fn b_positive_control_an_unseeded_profile_shows_self_traffic() {
+    let Some(found) = browser_or_skip("b_control") else {
+        return;
+    };
+    let h = harness(scope_of(&["shop.test"]), true).await;
+    // A fresh, unseeded profile, without any silencing flag.
+    let dir = tempfile::Builder::new()
+        .prefix("hexe-ctl-")
+        .tempdir_in(profile::base_dir())
+        .unwrap();
+    let argv = bare_argv(
+        dir.path(),
+        h.addr().port(),
+        &trust::pin(&h.ca),
+        super::START_URL,
+    );
+    let (_peers, _, _) = run_and_watch(&found.path, argv, profile::base_dir(), idle()).await;
+    let snap = h.listener.stats().snapshot();
+    eprintln!("b_control: refused {:?}", snap.hosts);
+    assert!(
+        snap.self_traffic >= 1,
+        "the harness sees self-traffic when nothing silences the browser"
+    );
+}
+
+#[tokio::test]
+async fn b_close_leaves_no_process_and_no_throwaway_profile() {
+    let Some(found) = browser_or_skip("b_close") else {
+        return;
+    };
+    let h = harness(scope_of(&["shop.test"]), true).await;
+    let prof = profile::prepare_throwaway().unwrap();
+    let path = prof.path.clone();
+    let argv = test_argv(&spec_for(&h, &prof.path, super::START_URL), false);
+    let running = super::process::spawn(&super::process::LaunchSpec {
+        program: found.path.clone(),
+        args: argv,
+        tmpdir: prof.browser_tmp(),
+    })
+    .unwrap();
+    let pgid = running.pid();
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert!(!group_members(pgid).is_empty(), "the browser runs");
+    running.terminate(super::process::TERM_GRACE).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(group_members(pgid).is_empty(), "no orphan");
+    let addr = h.addr();
+    h.listener.shutdown().await;
+    assert!(
+        !super::listener_tests::is_hexe_listener(addr).await,
+        "listener closed"
+    );
+    drop(prof);
+    assert!(!path.exists(), "throwaway profile removed");
+}
+
+/// QA-1765 with the real browser: an origin whose certificate is invalid
+/// (self-signed; it even carries the project CA certificate in its chain)
+/// does not load behind the pin. The tester sees HEXE's own error page
+/// naming the TLS failure, never the origin's content.
+#[tokio::test]
+async fn b_a_real_upstream_certificate_error_is_shown_not_hidden() {
+    let Some(found) = browser_or_skip("b_upstream_tls") else {
+        return;
+    };
+    let h = harness_with(
+        scope_of(&["127.0.0.1"]),
+        true,
+        crate::net::UpstreamTls::default(),
+    )
+    .await;
+    let hits = Arc::new(AtomicUsize::new(0));
+    let (leaf, key) = self_signed();
+    let origin = https_origin(hits.clone(), vec![leaf, h.ca.cert_der().clone()], key).await;
+    let url = format!("https://127.0.0.1:{}/", origin.port());
+    let prof = profile::prepare_throwaway().unwrap();
+    let dom = run_to_end(
+        &found.path,
+        &test_argv(&spec_for(&h, &prof.path, &url), true),
+        &prof.browser_tmp(),
+        Duration::from_secs(60),
+    )
+    .await;
+    eprintln!(
+        "b_upstream_tls: {}",
+        dom.chars().take(300).collect::<String>()
+    );
+    assert!(
+        !dom.contains(MARKER),
+        "the invalid origin's page never shows"
+    );
+    assert!(dom.contains("hexe: "), "HEXE's error page is shown: {dom}");
+    assert!(
+        dom.to_ascii_lowercase().contains("certificate") || dom.contains("tls"),
+        "it names the certificate failure: {dom}"
+    );
+    assert_eq!(hits.load(Ordering::SeqCst), 0, "no request reached it");
+}
+
+/// A plain HTTP origin serving `html` to every request.
+async fn page_origin(html: String) -> std::net::SocketAddr {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = l.local_addr().unwrap();
+    tokio::spawn(async move {
+        while let Ok((mut s, _)) = l.accept().await {
+            let html = html.clone();
+            tokio::spawn(async move {
+                let mut head = Vec::new();
+                let mut b = [0u8; 1];
+                while !head.ends_with(b"\r\n\r\n") && head.len() < 65536 {
+                    if s.read(&mut b).await.unwrap_or(0) == 0 {
+                        return;
+                    }
+                    head.push(b[0]);
+                }
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\n\
+                     Connection: close\r\n\r\n{html}",
+                    html.len()
+                );
+                let _ = s.write_all(resp.as_bytes()).await;
+            });
+        }
+    });
+    addr
+}
+
+/// Runs the browser on `url` for `wait`, then closes it.
+async fn browse_for(browser: &Path, argv: Vec<OsString>, tmpdir: PathBuf, wait: Duration) {
+    let running = super::process::spawn(&super::process::LaunchSpec {
+        program: browser.to_path_buf(),
+        args: argv,
+        tmpdir,
+    })
+    .unwrap();
+    tokio::time::sleep(wait).await;
+    running.terminate(super::process::TERM_GRACE).await;
+}
+
+/// QA-1766: WebRTC never sends UDP around the proxy. A page in scope
+/// opens a peer connection with a STUN server on a local UDP socket; with
+/// the managed argv and seed nothing arrives there, while the positive
+/// control (no flag, unseeded profile) shows the same page does send STUN —
+/// so the harness can see it.
+#[tokio::test]
+async fn b_webrtc_sends_no_udp_around_the_proxy() {
+    let Some(found) = browser_or_skip("b_webrtc") else {
+        return;
+    };
+    // STUN servers on loopback and, when the machine has one, on its LAN
+    // address (what a hostile page would aim at: a public or LAN STUN).
+    let lan = std::net::UdpSocket::bind("0.0.0.0:0")
+        .and_then(|u| u.connect("192.0.2.1:9").map(|()| u))
+        .and_then(|u| u.local_addr())
+        .ok()
+        .map(|a| a.ip())
+        .filter(|ip| !ip.is_unspecified() && !ip.is_loopback());
+    let mut servers = vec![std::net::IpAddr::from([127, 0, 0, 1])];
+    servers.extend(lan);
+    let packets = Arc::new(AtomicUsize::new(0));
+    let mut urls = Vec::new();
+    for ip in &servers {
+        let udp = tokio::net::UdpSocket::bind((*ip, 0)).await.unwrap();
+        urls.push(format!("{{urls:'stun:{}'}}", udp.local_addr().unwrap()));
+        let packets = packets.clone();
+        tokio::spawn(async move {
+            let mut buf = [0u8; 2048];
+            while udp.recv_from(&mut buf).await.is_ok() {
+                packets.fetch_add(1, Ordering::SeqCst);
+            }
+        });
+    }
+    let html = format!(
+        "<!doctype html><title>rtc</title><script>\
+         const pc = new RTCPeerConnection({{iceServers:[{}]}});\
+         pc.createDataChannel('x');\
+         pc.createOffer().then(o => pc.setLocalDescription(o));\
+         </script>",
+        urls.join(",")
+    );
+    let origin = page_origin(html).await;
+    let url = format!("http://127.0.0.1:{}/", origin.port());
+    let h = harness(scope_of(&["127.0.0.1"]), true).await;
+    let wait = Duration::from_secs(6);
+
+    let prof = profile::prepare_throwaway().unwrap();
+    let argv = test_argv(&spec_for(&h, &prof.path, &url), false);
+    browse_for(&found.path, argv, prof.browser_tmp(), wait).await;
+    let managed = packets.load(Ordering::SeqCst);
+
+    let dir = tempfile::Builder::new()
+        .prefix("hexe-ctl-")
+        .tempdir_in(profile::base_dir())
+        .unwrap();
+    let argv = bare_argv(dir.path(), h.addr().port(), &trust::pin(&h.ca), &url);
+    browse_for(&found.path, argv, profile::base_dir(), wait).await;
+    let control = packets.load(Ordering::SeqCst) - managed;
+    eprintln!("b_webrtc: servers {servers:?}; managed {managed} STUN packets, control {control}");
+    assert!(
+        control >= 1,
+        "the control page sends STUN (harness sees UDP)"
+    );
+    assert_eq!(managed, 0, "no UDP around the proxy");
+}
+
+/// A test-only DevTools pipe to the browser (`--remote-debugging-pipe`,
+/// refused by the production guard): our stdin/stdout become its fds 3/4
+/// through `/bin/sh`, as R5's launcher does — no `unsafe`.
+struct Cdp {
+    child: tokio::process::Child,
+    w: tokio::process::ChildStdin,
+    r: tokio::io::BufReader<tokio::process::ChildStdout>,
+    next: u64,
+}
+
+impl Cdp {
+    fn spawn(browser: &Path, mut argv: Vec<OsString>, tmpdir: &Path) -> Self {
+        argv.insert(0, "--remote-debugging-pipe".into());
+        let mut cmd = tokio::process::Command::new("/bin/sh");
+        cmd.arg("-c")
+            .arg("exec 3<&0 4>&1 </dev/null >/dev/null; exec \"$0\" \"$@\"")
+            .arg(browser)
+            .args(argv)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null())
+            .env("TMPDIR", tmpdir)
+            .kill_on_drop(true)
+            .process_group(0);
+        for k in super::process::ENV_REMOVED {
+            cmd.env_remove(k);
+        }
+        let mut child = cmd.spawn().unwrap();
+        let w = child.stdin.take().unwrap();
+        let r = tokio::io::BufReader::new(child.stdout.take().unwrap());
+        Self {
+            child,
+            w,
+            r,
+            next: 0,
+        }
+    }
+
+    async fn call(
+        &mut self,
+        method: &str,
+        params: serde_json::Value,
+        session: Option<&str>,
+    ) -> serde_json::Value {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
+        self.next += 1;
+        let id = self.next;
+        let mut msg = serde_json::json!({ "id": id, "method": method, "params": params });
+        if let Some(s) = session {
+            msg["sessionId"] = s.into();
+        }
+        let mut bytes = serde_json::to_vec(&msg).unwrap();
+        bytes.push(0);
+        self.w.write_all(&bytes).await.unwrap();
+        let read = async {
+            loop {
+                let mut buf = Vec::new();
+                if self.r.read_until(0, &mut buf).await.unwrap_or(0) == 0 {
+                    return serde_json::Value::Null;
+                }
+                buf.pop();
+                let v: serde_json::Value = serde_json::from_slice(&buf).unwrap_or_default();
+                if v["id"] == id {
+                    return v;
+                }
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(20), read)
+            .await
+            .unwrap_or_default()
+    }
+
+    async fn close(mut self) {
+        if let (Some(pgid), Some(pid)) = (
+            self.child
+                .id()
+                .and_then(|p| rustix::process::Pid::from_raw(p as i32)),
+            self.child.id(),
+        ) {
+            if pid > 1 {
+                let _ = rustix::process::kill_process_group(pgid, rustix::process::Signal::KILL);
+            }
+        }
+        let _ = self.child.wait().await;
+    }
+}
+
+/// Types `words` into the browser's own autocomplete (the internal
+/// `chrome://omnibox` page runs the real providers, suggestions included)
+/// one character at a time; returns the refusals that appeared meanwhile,
+/// by host. `None` when the page could not be driven.
+async fn type_in_omnibox(
+    browser: &Path,
+    argv: Vec<OsString>,
+    tmpdir: &Path,
+    h: &Harness,
+    words: &[&str],
+) -> Option<Vec<(String, Refusal, u64)>> {
+    let mut cdp = Cdp::spawn(browser, argv, tmpdir);
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let t = cdp
+        .call(
+            "Target.createTarget",
+            serde_json::json!({ "url": "chrome://omnibox" }),
+            None,
+        )
+        .await;
+    let tid = t["result"]["targetId"].as_str()?.to_owned();
+    let a = cdp
+        .call(
+            "Target.attachToTarget",
+            serde_json::json!({ "targetId": tid, "flatten": true }),
+            None,
+        )
+        .await;
+    let sid = a["result"]["sessionId"].as_str()?.to_owned();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let before: std::collections::BTreeMap<_, _> = h
+        .listener
+        .stats()
+        .snapshot()
+        .hosts
+        .into_iter()
+        .map(|(host, _, n)| (host, n))
+        .collect();
+    for w in words {
+        let js = format!(
+            "(async () => {{ const deep = (r) => {{ const f = r.querySelector('#input-text'); \
+             if (f) return f; for (const e of r.querySelectorAll('*')) {{ if (e.shadowRoot) \
+             {{ const g = deep(e.shadowRoot); if (g) return g; }} }} return null; }}; \
+             const inp = deep(document); inp.focus(); inp.value = ''; for (const ch of {}) \
+             {{ inp.value += ch; inp.dispatchEvent(new Event('input', {{bubbles: true}})); \
+             await new Promise(z => setTimeout(z, 150)); }} return inp.value; }})()",
+            serde_json::to_string(w).unwrap()
+        );
+        let r = cdp
+            .call(
+                "Runtime.evaluate",
+                serde_json::json!({ "expression": js, "awaitPromise": true, "returnByValue": true }),
+                Some(&sid),
+            )
+            .await;
+        if r["result"]["result"]["value"].as_str() != Some(*w) {
+            eprintln!("omnibox page not driven: {r}");
+            cdp.close().await;
+            return None;
+        }
+    }
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    cdp.close().await;
+    let after = h.listener.stats().snapshot().hosts;
+    Some(
+        after
+            .into_iter()
+            .filter_map(|(host, why, n)| {
+                let new = n - before.get(&host).copied().unwrap_or(0);
+                (new > 0).then_some((host, why, new))
+            })
+            .collect(),
+    )
+}
+
+/// QA-1768 (note §11 T3, automated): typing in the URL bar's autocomplete
+/// sends nothing. The seeded profile's providers run on every keystroke and
+/// no request leaves (only the measured sign-in residue may tick by); the
+/// positive control — a stock profile — sends its default search engine a
+/// suggestion request per keystroke, so the harness sees typing traffic.
+/// Debug pages are enabled in `Local State` for the test only.
+#[tokio::test]
+async fn b_typing_in_the_omnibox_sends_nothing() {
+    let Some(found) = browser_or_skip("b_typing") else {
+        return;
+    };
+    // The stock profile's background calls (not typing traffic) …
+    const RESIDUE: [&str; 2] = ["accounts.google.com", "update.googleapis.com"];
+    // … and the seeded one's, redirected to HEXE's reserved host (QA-1970).
+    const SEEDED_RESIDUE: [&str; 2] = ["accounts.hexe.invalid", "update.hexe.invalid"];
+    let words = ["ab", "abc", "example.c", "hexe qa typed words"];
+    let debug = [("internal_only_uis_enabled", serde_json::json!(true))];
+    let h = harness(scope_of(&["shop.test"]), true).await;
+
+    let prof = profile::prepare_throwaway().unwrap();
+    profile::seed_file(&prof.path.join("Local State"), &debug).unwrap();
+    let argv = test_argv(&spec_for(&h, &prof.path, "about:blank"), false);
+    let Some(seeded) = type_in_omnibox(&found.path, argv, &prof.browser_tmp(), &h, &words).await
+    else {
+        panic!("the omnibox debug page could not be driven");
+    };
+
+    let dir = tempfile::Builder::new()
+        .prefix("hexe-ctl-")
+        .tempdir_in(profile::base_dir())
+        .unwrap();
+    profile::seed_file(&dir.path().join("Local State"), &debug).unwrap();
+    let argv = bare_argv(
+        dir.path(),
+        h.addr().port(),
+        &trust::pin(&h.ca),
+        "about:blank",
+    );
+    let control = type_in_omnibox(&found.path, argv, &profile::base_dir(), &h, &words)
+        .await
+        .unwrap_or_default();
+    eprintln!("b_typing: seeded {seeded:?} · control {control:?}");
+    assert!(
+        control
+            .iter()
+            .any(|(host, _, _)| !RESIDUE.contains(&host.as_str())),
+        "the stock profile sends typing traffic (harness sees it): {control:?}"
+    );
+    // QA-1771, the second layer: every host the stock profile sent typing
+    // traffic to is refused *as self-traffic* (the self-traffic table knows
+    // its suggestion endpoint), not merely as out of scope — so it is
+    // refused with an empty scope too. (The scope here has a rule and block
+    // is on, so a miss shows up as `OutOfScope` and nothing leaves.)
+    let missed: Vec<_> = control
+        .iter()
+        .filter(|(_, why, _)| *why != Refusal::SelfTraffic)
+        .collect();
+    assert!(
+        missed.is_empty(),
+        "typing traffic the self-traffic table does not know: {missed:?}"
+    );
+    let leaked: Vec<_> = seeded
+        .iter()
+        .filter(|(host, _, _)| !SEEDED_RESIDUE.contains(&host.as_str()))
+        .collect();
+    assert!(leaked.is_empty(), "typing sent requests: {leaked:?}");
+}

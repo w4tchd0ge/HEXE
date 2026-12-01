@@ -1,0 +1,40 @@
+[1;7m Traffic [0;1;4m proxy [0m· 127.0.0.1:9000  [1m/[0m filter…   static  [1m20[0m │ [1m#10[0m · proxy · 22:56:12 UTC
+[1m    # Method Path                           Status  Size [0m│─ Request · 210 B ────────────────────────── brief [1;4m raw [0m hex ─
+[1m [0m   1 [1mGET   [0m /                                 [1m200[0m   914 │  1 [1mGET[0m /api/v1/orders HTTP/1.1
+[1m [0m   2 [1mGET   [0m /static/app.js                    [1m200[0m  2031 │  2 Host: 127.0.0.1:9000
+[1m [0m   3 [1mGET   [0m /static/site.css                  [1m200[0m  1551 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+[1m [0m   4 [1mPOST  [0m /login                            [1m302[0m   462 │  4 Accept: */*
+[1m [0m   5 [1mGET   [0m /account                          [1m200[0m   815 │  5 Proxy-Connection: Keep-Alive
+[1m [0m   6 [1mGET   [0m /search?q=hexe&sort=name&page=1   [1m200[0m   890 │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=
+[1m [0m   7 [1mGET   [0m /api/v1/users/42                  [1m200[0m   418 │  7
+[1m [0m   8 [1mGET   [0m /api/v1/users/1                   [1m403[0m   339 │  8
+[1m [0m   9 [1mGET   [0m /api/v1/users/9001                [1m404[0m   342 │
+[1;7m▸[0;7m  10 [1mGET   [0;7m /api/v1/orders                    [1m200[0;7m   936[0m │
+[1m [0m  11 [1mPOST  [0m /api/v1/cart                      [1m201[0m   329 │
+[1m [0m  12 [1mGET   [0m /api/v1/export?fmt=csv&from=2026… [1m500[0m   641 │
+[1m [0m  13 [1mGET   [0m /admin                            [1m401[0m   743 │
+[1m [0m  14 [1mGET   [0m /search?q=%3Cscript%3E&sort=price [1m200[0m   788 │
+[1m [0m  15 [1mPUT   [0m /api/v1/users/42                  [1m200[0m   418 │
+[1m [0m  16 [1mDELETE[0m /api/v1/users/42                  [1m200[0m   363 │
+[1m [0m  17 [1mGET   [0m /favicon.ico                      [1m404[0m   678 │
+[1m [0m  18 [1mGET   [0m /api/v1/orders                    [1m200[0m   936 │
+[1m [0m  19 [1mGET   [0m /account                          [1m200[0m   815 │─ Response · 936 B · 0 ms ─────────────────[1;4m raw [0m hex  render ─
+[1m [0m  20 [1mGET   [0m /search?q=shoes&sort=name&page=2  [1m200[0m   891 │  1 HTTP/1.1 [1m200[0m OK
+                                                         │  2 Server: shopd/2.4
+                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                                                         │  4 Content-Type: application/json
+                                                         │  5 Content-Length: 635
+                                                         │  6 X-Content-Type-Options: nosniff
+                                                         │  7 Content-Security-Policy: default-src 'none'; style-src 'se
+                                                         │    lf'; img-src 'self'; base-uri 'none'; form-action 'self';
+                                                         │    frame-ancestors 'none'
+                                                         │  8
+                                                         │  9 {"orders":[{"id":"ORD-7001","user":42,"date":"2026-09-02",
+                                                         │    "status":"delivered","total":"148.00","currency":"EUR"},{"
+                                                         │    id":"ORD-7002","user":42,"date":"2026-09-19","status":"del
+                                                         │    ivered","total":"59.00","currency":"EUR"},{"id":"ORD-7003"
+                                                         │    ,"user":42,"date":"2026-10-04","status":"returned","total"
+                                                         │    :"75.00","currency":"EUR"},{"id":"ORD-7004","user":42,"dat
+                                                         │    e":"2026-10-21","status":"delivered","total":"35.00","curr
+                                                         │    ency":"EUR"},{"id":"ORD-7005","user":42,"date":"2026-11-03
+ 10/20 │ Intercept off                                                                   [1mRecording the example session…[0m

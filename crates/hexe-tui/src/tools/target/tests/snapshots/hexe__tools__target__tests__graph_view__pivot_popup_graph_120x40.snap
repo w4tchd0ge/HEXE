@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/graph_view.rs
+assertion_line: 244
+expression: mask_ports(&app.screen())
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Site map   Services   Scope   Credentials   Graph                                                                      
+┌ Graph ───────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Hosts                                                                                                                │
+│ Hosts (1)                                                                                                            │
+│   shop.example  host                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                         ┏ Pivot · shop.example ━━━━━━━━━━━┓                                          │
+│                                         ┃  Related                        ┃                                          │
+│                                         ┃▸ → requests to shop.example (2) ┃                                          │
+│                                         ┃  Edit                           ┃                                          │
+│                                         ┃  Tags…                          ┃                                          │
+│                                         ┃  Note…                          ┃                                          │
+│                                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                          │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Target › Menu │ 127.0.0.1:PORT · Intercept off · 2 logged                          Enter run · Esc close · ^P palette

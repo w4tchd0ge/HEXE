@@ -1,0 +1,40 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+expression: app.styled_at(depth)
+---
+▶Transmuter                                                                    ◀
+    · 0-12 accent@surface br | 12-79 @surface | 79-80 text@surface b
+━ ▸ Inpu┏ Tour · Transmuter ━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━━━━━━━
+    · 0-1 border_focus | 2-8 accent b | 8-10 border_focus@surface | 10-28 accent@surface b | 28-72 border_focus@surface | 72-80 border_focus
+ Text  H┃ Paste a value here, or send one from any request. Alt+S      ┃
+    · 0-1 r | 1-6 text br | 7-8 text_muted | 8-10 border_focus@surface | 10-71 text@surface | 71-72 border_focus@surface
+        ┃ peels the layers it recognises, one step of a chain at a     ┃
+    · 8-10 border_focus@surface | 10-71 text@surface | 71-72 border_focus@surface
+        ┃ time.                                                        ┃
+    · 8-10 border_focus@surface | 10-71 text@surface | 71-72 border_focus@surface
+        ┃ any key carries on                                           ┃
+    · 8-10 border_focus@surface | 10-71 text_muted@surface | 71-72 border_focus@surface
+        ┃ [ OK ]                                  [ Don't show again ] ┃
+    · 8-10 border_focus@surface | 10-16 accent@surface br | 16-50 @surface | 50-71 accent@surface | 71-72 border_focus@surface
+        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 8-72 border_focus@surface
+
+
+
+                              Nothing to decode yet
+    · 30-51 text b
+                             Type or paste text here
+    · 29-52 text_muted
+                 Alt+Shift+D sends a selection from any message
+    · 17-28 key b | 29-63 text_muted
+
+
+
+
+
+
+
+
+
+ Transmuter │ Intercept off  1:1     ^G go to · F8 mode · ^P palette · M-; menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-29 text_muted@surface | 29-37 text@surface | 37-40 key@surface b | 40-46 text@surface | 46-48 border@surface | 48-51 key@surface b | 51-56 text@surface | 56-58 border@surface | 58-61 key@surface b | 61-69 text@surface | 69-71 border@surface | 71-75 key@surface b | 75-80 text@surface

@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/app_entity_edit_tests.rs
+expression: app.screen()
+---
+ ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │                                                                               
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
+▸ Traffic      – │                                                              │                                                                               
+  Held         0 │                                                              │                                                                               
+  Map          0 │                                                              │                                                                               
+  Findings     – │                                                              │                                                                               
+  Signals      0 │                                                              │                                                                               
+  Jobs         0 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Bench          │                                                              │                              No request selected                              
+  nothing pinned │                                                              │                          Select one in HTTP history                           
+                 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                              ┏ Note · shop.acme.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                
+                 │                              ┃ Staging copy of prod. Login rate limit is 5/min;             ┃                                                
+                 │                              ┃ ask Sam before running ffuf.                                 ┃                                                
+                 │                              ┃                                                              ┃                                                
+                 │                        No tra┃                                                              ┃                                                
+                 │             Point your browse┃ 77 of 16 384 bytes                      [ Save ]  [ Cancel ] ┃                                                
+                 │     Get the CA certificate at┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛────────────────────────────────────────────────
+                 │                   Ctrl+T toggles intercept                   │                                                                               
+                 │         Select a row · . pivots to every next action         │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                             No response selected                              
+                 │                                                              │                          Select one in HTTP history                           
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Apprentice   0 │                                                              │                                                                               
+  ○ off          │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Proxy          │                                                              │                                                                               
+  ○ 127.0.0.1    │                                                              │                                                                               
+    :8080        │                                                              │                                                                               
+  Intercept off  │                                                              │                                                                               
+ Traffic › Note │ Intercept off                                                                                                        Tab to Save · Esc cancel

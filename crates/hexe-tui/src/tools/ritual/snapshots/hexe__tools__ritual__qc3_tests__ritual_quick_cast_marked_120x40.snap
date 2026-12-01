@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/ritual/qc3_tests.rs
+expression: out
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ 1 Quick Cast: Byte range …  +                                                                                          
+ Positions  Payloads  Options  Results 256                                                 256/256 finished  ▶ Start F4 
+┏ ▸ Results · 2 marked ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ ██████████ 256/256 · finished · 5 outliers                         differs refl outliers 2xx 3xx 4xx 5xx error match ┃
+┃    #▲ Payload                                          Status   Length      W     L Δ  ◆    Time Error               ┃
+┃    58 %39                                              200         310     26     4 =        3ms                     ┃
+┃    59 %3A                                              200         310     26     4 =        3ms                     ┃
+┃    60 %3B                                              200         310     26     4 =        3ms                     ┃
+┃    61 %3C                                              200         310     26     4 =        3ms                     ┃
+┃    62 %3D                                              200         310     26     4 =        3ms                     ┃
+┃    63 %3E                                              200         310     26     4 =        3ms                     ┃
+┃    64 %3F                                              200         310     26     4 =        3ms                     ┃
+┃    65 %40                                              200         310     26     4 =        3ms                     ┃
+┃ ▌A 66 %41                                              500         329     26     4 ≠        3ms                     ┃
+┃ ▌B 67 %42                                              200         508     58     7 ≠        3ms                     ┃
+┃ ▸▌ 68 %43                                              200         338     30     5 ≠   r    3ms                     ┃
+┃ ▌  69 %44                                              200         310     26     4 =      450ms                     ┃
+┃    70 %45                                              200         310     26     4 =        3ms                     ┃
+┃    71 %46                                              200         310     26     4 =        3ms                     ┃
+┗ Δ: = same · ~ close · ≠ differs · ? no baseline ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Request ─────────────────────────────────────────────────┐┌ Response · Δ ≠ differs 89% · 30 W · 5 L · reflected · out┐
+│  1 GET /?q=%43 HTTP/1.1                                  ││  1 HTTP/1.1 200 OK                                       │
+│  2 Host: shop.test                                       ││  2 Content-Type: text/html                               │
+│  3                                                       ││  3 Content-Length: 254                                   │
+│  4                                                       ││  4 Connection: close                                     │
+│                                                          ││  5                                                       │
+│                                                          ││  6 <html><head><title>Shop</title></head><body><h1>Welcom│
+│                                                          ││    e to the shop</h1>                                    │
+│                                                          ││  7 <p>Browse our catalogue of fine goods. Nothing on this│
+│                                                          ││     page changes                                         │
+│                                                          ││  8 between two requests, so every difference is the paylo│
+│                                                          ││    ad's doing.</p>                                       │
+│                                                          ││  9 <p>You searched for %43</p>                           │
+│                                                          ││ 10 </body></html>                                        │
+│                                                          ││ 11                                                       │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+└─ Ln 1, Col 1 · 0/41 B ────── read-only · No body · CRLF ─┘└─ Ln 1, Col 1 · 0/338 B ─────── read-only · HTML · ascii ─┘
+ Ritual │ 127.0.0.1:##### · Intercept off · 257 logged   ^F12 compare · m mark/unmark · s sort · ^R Recast · ^P palette

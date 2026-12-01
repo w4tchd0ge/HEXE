@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/shell/quick_tests.rs
+assertion_line: 918
+expression: screen
+---
+ Traffic  all  proxy  sockets   / filter…    2xx 3xx 4xx 5xx  static scope   20 
+    # Method Host             Path                            Status  Size      
+    1 POST   www.example.com  /login?next=/account               302  1037      
+▸   2 GET    www.example.com  /api/v1/users/42                   404  1074      
+ ●  3 GET    api.example.com  /static/app.js                     500  1111      
+ *  4 GET    www.example.com  /search?q=hexe                     200  1148      
+    5 PO┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓85      
+    6 GE┃                                                              ┃22      
+    7 GE┃▸ Insertion points   show where a payload can go           F9 ┃        
+    8 GE┃  Mark rows          pick several, act on all                 ┃96      
+    9 PO┃  Resize panes       one pane here · open the exchange        ┃33      
+   10 GE┃  Intercept          hold requests · now off               ^T ┃70      
+   11 GE┃                                                              ┃07      
+   12 GE┃  Esc leaves any mode                                         ┃44      
+   13 PO┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛81      
+   14 GET    www.example.com  /search?q=hexe                     200  1518      
+   15 GET    api.example.com  /                                  200  1555      
+   16 GET    www.example.com  /login?next=/account               302  1592      
+   17 POST   www.example.com  /api/v1/users/42                   404  1629      
+   18 GET    api.example.com  /static/app.js                     500  1666      
+   19 GET    www.example.com  /search?q=hexe                     200  1703      
+   20 GET    www.example.com  /                                  200  1740      
+                                                                                
+ Traffic › Mode │ Intercept off                        letter enter · Esc close

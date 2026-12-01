@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+expression: app.screen()
+---
+ Transmuter                                                                     
+━ ▸ Inpu┏ Tour · Transmuter ━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━━━━━━━
+ Text  H┃ Paste a value here, or send one from any request. Alt+S      ┃        
+        ┃ peels the layers it recognises, one step of a chain at a     ┃        
+        ┃ time.                                                        ┃        
+        ┃ any key carries on                                           ┃        
+        ┃ [ OK ]                                  [ Don't show again ] ┃        
+        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛        
+                                                                                
+                                                                                
+                                                                                
+                              Nothing to decode yet                             
+                             Type or paste text here                            
+                 Alt+Shift+D sends a selection from any message                 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Transmuter │ Intercept off  1:1     ^G go to · F8 mode · ^P palette · M-; menu

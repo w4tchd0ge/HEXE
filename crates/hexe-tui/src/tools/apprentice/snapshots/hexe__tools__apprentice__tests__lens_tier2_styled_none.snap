@@ -1,0 +1,95 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tests.rs
+assertion_line: 452
+expression: app.styled_at(depth)
+---
+ ◆ temporary     │ inbox  thread  activity  cage  memory                  3 new │ Send POST https://shop.example/api/v1/cart                 pending · 30 m ago
+    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-26 text@surface bu | 26-74 text_muted@surface | 74-80 warn@surface b | 80-81 border | 81-82 @surface | 82-87 text@surface b | 87-141 text@surface | 141-160 text_muted@surface
+                 │ your pentest data never leaves this box                      │─ Asked ───────────────────────────────────────────────────────────────────────
+    · 17-18 border | 19-58 info | 80-82 border | 83-88 text_muted | 89-160 border
+  Traffic      – │ temporary project · handoffs are not kept                    │  not visible · asked through your MCP client
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 19-60 text_muted | 80-81 border | 83-126 text_muted
+  Held         0 │    Kind    What                           State         Age  │─ Did 1 ───────────────────────────────────────────────────────────────────────
+    · 2-6 text | 15-16 text_disabled | 17-18 border | 22-78 text_muted | 80-82 border | 83-88 text_muted | 89-160 border
+  Map          0 │▸ • Send    POST https://shop.example/api… pending      30 m  │  send_request · waiting for you   13:29:02
+    · 2-5 text | 15-16 text_disabled | 17-18 border | 18-20 text br | 20-22 text r | 22-30 text br | 30-80 text r | 80-81 border | 83-97 text_muted | 98-113 warn | 116-124 text_muted
+  Findings     – │  • Recipe  url2-base32 · 3 steps          new           1 m  │─ Handed over ─────────────────────────────────────────────────────────────────
+    · 2-10 text | 15-16 text_disabled | 17-18 border | 20-21 warn | 22-28 text b | 30-64 text | 75-78 text_muted | 80-82 border | 83-94 text_muted | 95-160 border
+  Signals      0 │  • Note    qty accepts negative numbers   quarantined   4 m  │  Send  POST https://shop.example/api/v1/cart                       needs you
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 20-21 warn | 22-26 text b | 30-72 text | 75-78 text_muted | 80-81 border | 83-87 text b | 89-93 http.method b | 94-126 text | 149-158 text b
+  Jobs         0 │    Note    stack: nginx 1.24, Python app  accepted     12 m  │    cage    in scope
+    · 2-6 text | 15-16 text_disabled | 17-18 border | 22-59 text | 61-78 text_muted | 80-81 border | 85-89 text_muted | 93-101 text
+                 │    Recipe  html-entity-all · 1 step       imported      1 h  │    source  none named
+    · 17-18 border | 22-54 text | 61-78 text_muted | 80-81 border | 85-91 text_muted | 93-103 text
+                 │                                                              │    request  not available here · nothing is sent without it
+    · 17-81 border | 85-141 text_muted
+  Bench          │                                                              │    [ Deny ]   [ Approve ]
+    · 2-7 text_muted | 17-81 border | 85-93 accent br | 96-107 accent
+  nothing pinned │                                                              │
+    · 2-16 text_disabled | 17-81 border
+                 │                                                              │  The Apprentice cannot send without you. Deny is the default; Approve sends
+    · 17-81 border | 83-157 text_muted
+                 │                                                              │  it once, inside your scope.
+    · 17-81 border | 83-110 text_muted
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+▸ Apprentice   3 │                                                              │
+    · 0-1 text_muted b | 2-16 text b | 17-81 border
+  ● T2 · local   │                                                              │
+    · 2-3 warn | 4-6 warn br | 7-14 text_muted | 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+  Proxy          │                                                              │
+    · 2-7 text_muted | 17-81 border
+  ○ 127.0.0.1    │                                                              │
+    · 2-3 text_muted | 4-13 text | 17-81 border
+    :8080        │                                                              │
+    · 4-9 text | 17-81 border
+  Intercept off  │                                                              │
+    · 2-15 text | 17-81 border
+ Apprentice › Tier 2 scope-caged send · local │ Intercept off       Enter open · ^G go to · F8 mode · y approve · n deny · Sh-F9 halt · ^P palette · Space menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-46 text@surface | 46-68 text_muted@surface | 68-74 key@surface b | 74-79 text@surface | 79-81 border@surface | 81-84 key@surface b | 84-90 text@surface | 90-92 border@surface | 92-95 key@surface b | 95-100 text@surface | 100-102 border@surface | 102-104 key@surface b | 104-112 text@surface | 112-114 border@surface | 114-116 key@surface b | 116-121 text@surface | 121-123 border@surface | 123-129 key@surface b | 129-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface

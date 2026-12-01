@@ -1,0 +1,19 @@
+---
+source: crates/hexe-tui/src/editor/tests.rs
+expression: "render_annotated(&mut e, 84, 8)"
+---
+  1 HTTP/1.1 200 OK
+    · 2-3 text | 4-12 http.version | 13-16 http.status_2xx b | 17-19 http.reason
+  2 Content-Type: image/png
+    · 2-3 muted | 4-16 http.header_name | 16-17 http.header_separator | 18-27 http.header_value
+  3
+    · 2-3 muted
+  4 00000000  89 50 4e 47 0d 0a 1a 0a  00 00 00 0d 49 48 44 52 |.PNG........IHDR|
+    · 2-3 muted | 4-12 control | 14-16 muted | 17-19 plain | 20-22 plain | 23-25 plain | 26-28 muted | 29-31 muted | 32-34 muted | 35-37 muted | 39-41 muted | 42-44 muted | 45-47 muted | 48-50 muted | 51-53 plain | 54-56 plain | 57-59 plain | 60-62 plain | 63-64 control | 64-65 muted | 65-68 plain | 68-76 muted | 76-80 plain | 80-81 control
+  5 00000010  00 00 00 10 00 00 00 10  08 06                   |..........|
+    · 2-3 muted | 4-12 control | 14-16 muted | 17-19 muted | 20-22 muted | 23-25 muted | 26-28 muted | 29-31 muted | 32-34 muted | 35-37 muted | 39-41 muted | 42-44 muted | 63-64 control | 64-74 muted | 74-75 control
+
+
+Ln 1, Col 1 · 0/70 B   Binary body · read-only hex view        Binary (image) · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-18 muted | 19-20 muted | 23-29 warn | 30-34 warn | 35-36 warn | 37-46 warn | 47-50 warn | 51-55 warn | 63-69 muted | 70-77 muted | 78-79 muted | 80-84 muted
+cursor at (4, 0)

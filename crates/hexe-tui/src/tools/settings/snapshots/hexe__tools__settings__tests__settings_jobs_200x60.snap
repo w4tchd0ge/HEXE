@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests.rs
+assertion_line: 213
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+┌ Sections ──────────────┐┏ ▸ Jobs · [jobs] · restart ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│   Proxy                │┃   Max concurrent        4                                            1–64   Jobs running at once, over all hosts                                                           ┃
+│   Browser              │┃ ▸ Per host            • 2                                            1–16   Jobs at once against the same host                                                             ┃
+│   Display              │┃   Min interval / host   0 ms · no gap                           0–3600000   Least time between starts on one host                                                          ┃
+│   Mouse                │┃   Timeout               3600 s                                   0–604800   A longer job is stopped; 0 never                                                               ┃
+│   Clipboard            │┃   Kill grace            3000 ms                                 100–60000   SIGTERM, then SIGKILL after this                                                               ┃
+│   Render               │┃   Scrollback            5000 lines                             100–100000   Output lines kept per job                                                                      ┃
+│   Oracle               │┃   Temp dir              unset · system temp                                 Where job directories are made                                                                 ┃
+│   Apprentice           │┃                                                                                                                                                                            ┃
+│   Scanner              │┃                                                                                                                                                                            ┃
+│ ▸ Jobs              •1 │┃                                                                                                                                                                            ┃
+│   Findings             │┃                                                                                                                                                                            ┃
+│   Target               │┃                                                                                                                                                                            ┃
+│   Wordlists            │┃                                                                                                                                                                            ┃
+│   Startup              │┃                                                                                                                                                                            ┃
+│     Tutorial           │┃                                                                                                                                                                            ┃
+│   Logging              │┃                                                                                                                                                                            ┃
+│   Keymap               │┃                                                                                                                                                                            ┃
+│ ── read-only ──        │┃                                                                                                                                                                            ┃
+│   Editors              │┃                                                                                                                                                                            ┃
+│     Tools              │┃                                                                                                                                                                            ┃
+│     Actions            │┃                                                                                                                                                                            ┃
+│     Project            │┃                                                                                                                                                                            ┃
+│   Files                │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃                                                                                                                                                                            ┃
+│                        │┃ [jobs] per_host_concurrent ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┃
+│                        │┃ Jobs at once against the same host                                                                                                                                         ┃
+│                        │┃ Default 1 · set in config.toml:2 · restart · [ Reset to 1 ]                                                                                                                ┃
+└────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings › Jobs │ 127.0.0.1:8080 · Intercept off                                                                     Right more · Left less · Enter edit · Del reset · M-M menu · ^Q quit · ^P palette

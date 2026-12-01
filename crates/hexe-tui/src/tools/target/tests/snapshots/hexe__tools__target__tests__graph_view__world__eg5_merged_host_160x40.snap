@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/graph_view.rs
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice             
+ Site map   Services   Scope   Credentials   Graph                                                                                                              
+┏ ▸ Graph · shop.acme.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Hosts                                     │open port (2)                                                      │Detail                                        ┃
+┃   › shop.acme.test                        │  → 22 ssh  OpenSSH 9.7p1                                          │22 ssh                                        ┃
+┃ joined by name shop.acme.test (certificate│  → 443 https  nginx 1.24.0                                        │open port · Service                           ┃
+┃  · claimed): scan + traffic               │request to (1)                                                     │OpenSSH 9.7p1                                 ┃
+┃ tags  #prod #login-flow                   │  → GET /a?id=1  200 · #23                                         │                                              ┃
+┃ note  Staging copy of prod.…              │endpoint (2)                                                       │                                              ┃
+┃                                           │  → GET /login  4 requests                                         │                                              ┃
+┃ Facets                                    │  → POST /login  1 request                                         │                                              ┃
+┃ hosts  3                                  │                                                                   │                                              ┃
+┃ services  4                               │                                                                   │                                              ┃
+┃ endpoints  5                              │                                                                   │                                              ┃
+┃ requests  23                              │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Target › Graph │ 127.0.0.1:8080 · Intercept off                                                        Enter focus · . pivot · Esc back · ^Q quit · ^P palette

@@ -1,0 +1,133 @@
+{
+  "generated_by": "roadmap-gap-analyst",
+  "source": "docs/hexe-spec.md",
+  "survey_note": "Reconciled docs/hexe-spec.md against docs/roadmap/00-current-state.json and the code in THIS worktree (branch roadmap-gen, pinned at an earlier Tier-3 commit). HEXE is far along: §§2-6, §8, §9, §10 of the spec are delivered in engine + TUI, including the spec's [open]/[locked] detection-contract items. The real deltas are: the Transmutations recipe workbench TUI (Cauldron, engine-only today), Coven (lexicon-only in spec, unbuilt), a handful of spec [v2] deferrals left unbuilt by design, Oracle/scanner-OAST code 'built awaiting review', and the panel move/layout + lens-shell-primitive roadmap phases the code gestures at. Spec §11 Apprentice stops at Tier 2 (both delivered); Tier 3 (Phase AT) is roadmap work beyond the spec text and is partial here.",
+  "gaps": [
+    {
+      "feature": "Storage — one canonical transaction store + converged engagement DB (§2 Decision 1, §3)",
+      "intended": "Every request/response pair (proxy/Recast/scanner/apprentice) is a row in ONE store; content-addressed deduped blobs; source/port/session_id/origin_ref/parent_id columns; findings+assets folded into the one file so the graph derives from one DB. §3 [locked], D0.2 F5 [locked].",
+      "current_status": "done — history store schema v7/v8 with uuid/parent_id/origin_ref/session_id/listener_port and content-addressed deduped blobs; F5 physically folds findings+assets tables into the one traffic file.",
+      "missing_work": "None against the spec. (CLAUDE.md notes full findings_*/assets_* table-name prefixing is a deferred cosmetic follow-up; OAST (hxoa) intentionally stays a separate file, out of F5 scope.)",
+      "evidence": ["docs/hexe-spec.md:§3", "crates/hexe-core/src/history/store.rs:55", "crates/hexe-core/src/history/schema.rs:1"]
+    },
+    {
+      "feature": "Entity graph — on-demand view, pivots, reverse enrichment, orchestration (§2, §4)",
+      "intended": "Nodes/edges derived by querying the store at view/pivot time (no materialized table); pivot anywhere→anywhere; reverse enrichment auto-annotates a captured request; orchestration from a node fires the right tool and pipes results back into the graph. §4, D0.2 [locked].",
+      "current_status": "done — graph/derive + pivot + enrich + orchestration-from-node over the converged store with bounded Caps; reverse-enrichment 'this host also has N open' lines; OrchestrateRun routes through the ordinary scope-confirm/argv-review job path and ingests output back as nodes.",
+      "missing_work": "None against the spec. (CLAUDE.md M9c deferrals QA-1370..1375 — auto-suggest without a click, multi-tool chaining, in-flow credential picker — are beyond the spec text.)",
+      "evidence": ["docs/hexe-spec.md:§4", "crates/hexe-core/src/graph/derive.rs:1297", "crates/hexe-core/src/graph/enrich.rs:55", "crates/hexe-tui/src/tools/target/run.rs:488"]
+    },
+    {
+      "feature": "Scanner — insertion mode, pluggable detectors, context taxonomy, dropdown join (§5)",
+      "intended": "Ctrl/F9-reveal context-aware insertion points; detectors pluggable on the same interface as checks; hierarchical context taxonomy reused as rewrite addressing; the dropdown is the join checks∩point-context. §5 [locked, extensible].",
+      "current_status": "done — insertion::Context taxonomy + ContextQuery matching, pluggable InsertionDetector on the Registration boundary, TUI reveal→dropdown→quick-scan (M6), CheckRegistry::checks_for_point join.",
+      "missing_work": "None against the spec. Checklist items H1/H2 (passive/active check→Issue, dedup) are ticked-as-built-awaiting-review, not missing code.",
+      "evidence": ["docs/hexe-spec.md:§5", "crates/hexe-core/src/insertion/discover.rs:1", "crates/hexe-tui/src/tools/insertion/mod.rs:1", "PROJECT_CHECKLIST.md:111"]
+    },
+    {
+      "feature": "Scanner — flat 6-matcher detection contract + calibration + matcher expression (§5, §12 settled 2026-11-14)",
+      "intended": "Six flat matchers (reflect/signature/diff/time/callback/anomaly) each evaluate(ctx)->Verdict; mandatory calibration from baseline+controls; checks reference a weighted matcher EXPRESSION (any/all); store-backed HitRecord evidence (txns/spans, set_summary for response-sets). [locked].",
+      "current_status": "done — matcher/ with all six builtins registered through the plugin boundary, MatcherExpr (any/all + negate + min_matched), calibration from ctx, HitRecord{txns,spans,set_summary} shared by findings/Canary/Apprentice.",
+      "missing_work": "None against the spec. The §6 [open] 'parallel steps change the matcher contract (ctx.test becomes test[])' is resolved: SetSummary carries the response-set and every builtin populates it.",
+      "evidence": ["docs/hexe-spec.md:§5", "crates/hexe-core/src/matcher/hit.rs:122", "crates/hexe-core/src/matcher/expr.rs:1", "crates/hexe-core/src/matcher/builtins/anomaly.rs:103"]
+    },
+    {
+      "feature": "Checks — single/sequence, capture→rewrite, shared cookie jar, inconclusive verdict (§6)",
+      "intended": "kind=single|sequence with single = degenerate one-step sequence, one execution path; detect.on names the judged step; capture→rewrite variables addressed by the context taxonomy; shared cookie jar; required-capture miss → inconclusive. §6 [locked].",
+      "current_status": "done — scanner/check.rs TOML model, single ScanRunner::run path, capture/rewrite/cookie-jar via the F2 SendEngine, two built-in proof checks; required-capture-miss → inconclusive.",
+      "missing_work": "Spec [v2], deliberately unbuilt: the optional 'teardown' step for state-mutating checks (§6 Wrinkles [v2], §12 open-questions) — reserved, not implemented. No other delta.",
+      "evidence": ["docs/hexe-spec.md:§6", "crates/hexe-core/src/scanner/runner.rs:102", "docs/hexe-spec.md:270"]
+    },
+    {
+      "feature": "Send plans — shared step/send primitive (§2 Decision 2, §6, §8)",
+      "intended": "One step + send-plan primitive shared by scanner sequences and Recast bound tabs; two orthogonal axes (parallel+sync, repeat+rate); four send modes incl. real last-byte/single-packet race. §6 [locked].",
+      "current_status": "done — hexe_core::send SendEngine (single/sequence.shared_conn/sequence.multi_conn/parallel.single_packet with Barrier last-byte sync); Recast group-cast and the scanner both consume it.",
+      "missing_work": "One narrow residual noted in code: send/step.rs carries TODO(F3) to swap the PointLabel rewrite newtype for the full F3 taxonomy addressing — today only header.value:Name rewrites resolve, others are skipped (not faked). True H2 single-frame coalescing is deferred (HTTP/1 single_packet≡last_byte). Neither blocks the spec's locked scope.",
+      "evidence": ["docs/hexe-spec.md:§6", "crates/hexe-core/src/send/engine.rs:1", "crates/hexe-core/src/send/step.rs:71", "crates/hexe-core/src/recast/group_cast.rs:10"]
+    },
+    {
+      "feature": "Transmutations engine + recipes (TOML [[steps]], share string) (§7)",
+      "intended": "Deterministic bytes->bytes transmutations (seeded if stochastic); a recipe = saved ordered chain = the scanner's recipe.steps; TOML [[steps]] format; gzip(toml)->base64->typed-prefix sharing (hexe:transmutation:v1:). §7, §12 [locked].",
+      "current_status": "done — transmuter/ transforms + ops/recipe engine with TOML [[steps]] from_toml/to_toml, runner, library, hexe:transmutation:v1 share; JSON operations[] reader removed (migrated).",
+      "missing_work": "One open spelling divergence: spec §7 uses op ids with underscores (url_encode, html_entity) but the registry ids use hyphens (url-encode); CLAUDE.md records 'Op-id spelling stays a separate open item.' Purely a naming reconciliation, not missing behaviour.",
+      "evidence": ["docs/hexe-spec.md:§7", "crates/hexe-core/src/recipe/mod.rs:13", "crates/hexe-core/src/ops/mod.rs:36"]
+    },
+    {
+      "feature": "Transmutations UI — live recipe workbench / Cauldron tool (§7, Phase N3-N5)",
+      "intended": "The tab doubles as a live payload workbench — type an input, watch it mutate down the chain, save the chain; a standalone 'CyberChef-in-the-terminal' even outside the scanner (§7). Checklist N3 adds the Cauldron tool, N4 transform-selection overlay, N5 find&replace dialog.",
+      "current_status": "partial — the Transmuter TUI tool exists for single encode/decode transforms, but the recipe/ops chain WORKBENCH tool is not built: no ToolId::Cauldron, no crates/hexe-tui/src/tools/cauldron. The N1/N2 ops+recipe engine is complete and unconsumed by a dedicated UI.",
+      "missing_work": "Build N3 Cauldron tool (ToolId::Cauldron, operations search/add, recipe rows with reorder/inline args/undo, live Input→Output off-thread, Text/Hex, save-as/import/export, keymap contexts); N4 transform-selection overlay in editors + Render view; N5 Kate-style find&replace-in-selection dialog over the find-replace op.",
+      "evidence": ["docs/hexe-spec.md:§7", "PROJECT_CHECKLIST.md:299", "crates/hexe-core/src/ops/mod.rs:1", "crates/hexe-core/src/recipe/mod.rs:1"]
+    },
+    {
+      "feature": "Recast — Repeater equivalent, bound tabs, four send modes (§8)",
+      "intended": "Bind multiple request tabs; send with the four send modes; a bound Recast sequence IS the sequence-check step engine (capture/rewrite) minus payloads/matcher. §8.",
+      "current_status": "done — RecastEngine consumes SendEngine::single_exchange for single cast; group_cast implements sequence-shared/sequence-multi/parallel-single-packet with {{var}} capture passing between bound members; curl import, groups, redirect/history, recast.json persistence.",
+      "missing_work": "None against the spec.",
+      "evidence": ["docs/hexe-spec.md:§8", "crates/hexe-core/src/recast/group_cast.rs:10", "crates/hexe-core/src/recast/engine.rs:1"]
+    },
+    {
+      "feature": "Oracle — self-hosted OAST (DNS+HTTP+SMTP), correlation, callback matcher (§9)",
+      "intended": "Self-hosted interaction listener; an interaction's token correlates back to the exact check+insertion point; consumed by the callback matcher; a Canary token may double as an Oracle payload. §9 [locked as reason-to-switch].",
+      "current_status": "done — clean-room oast/ core (interactsh backend + native hexe_oracle client + poller + correlation store), the standalone hexe-oracle server binary (authoritative DNS, HTTP/HTTPS, SMTP/STARTTLS/SMTPS, polling API, TTL store, rate limits), callback matcher, Oracle interactions TUI tab.",
+      "missing_work": "No missing code against the spec, but the server (K3), docs (K8) and the scanner↔OAST hook (H4) are 'built 2026-11-21, awaiting review' (unticked in the checklist) — they need the review/test gate, not new implementation. hexe-oracle ships user-cert-only (no ACME client); a Settings health-check button waits on K7.",
+      "evidence": ["docs/hexe-spec.md:§9", "crates/hexe-oracle/src/main.rs:18", "crates/hexe-core/src/matcher/builtins/callback.rs:1", "PROJECT_CHECKLIST.md:122"]
+    },
+    {
+      "feature": "Canary — cross-surface token tracking, transmutation-aware match set, two-tier matching (§10)",
+      "intended": "User tokens found across ALL surfaces via the one store; match set = transmutation chains (defaults preset + saved chains); indexed forms in one Aho-Corasick automaton on every insert; ad-hoc forms trigger a retroactive sweep then promote. §10 [locked].",
+      "current_status": "done — canary/ Canary/MatchForm over Transmuter chains, two-tier aho-corasick automaton over inserted rows via the InsertObserver hook, canary.toml persistence, retroactive sweep via for_each_message, CanaryHit→HitRecord, Canary TUI tab with live forms strip.",
+      "missing_work": "Spec [v2]/optional, deliberately unbuilt: reverse matching (deep-scan a response region through decode chains, §10 Deferred [v2]) and the Oracle cross-link (a canary doubling as an OAST payload, §10 Deferred). CLAUDE.md confirms both are v2-deferred.",
+      "evidence": ["docs/hexe-spec.md:§10", "crates/hexe-core/src/canary/index.rs:1", "docs/hexe-spec.md:356"]
+    },
+    {
+      "feature": "Apprentice Tier 1 — read-only MCP analyst (§11)",
+      "intended": "HEXE is the MCP server, a local LLM the client, MCP tools ARE the graph actions; retrieval-not-ingestion; isolation (port 8081, quarantined attributed notes); Tier 1 touches the target zero times and ships first. §11.",
+      "current_status": "done — hand-rolled MCP (initialize/tools/list/tools/call/ping), read-only graph tools (query_history/get_entity/list_insertion_points/add_note/cook_recipe) over the EngineHandle facade, quarantined AgentNote store, Tier-1 asserts no target-touching tool; drawer UI with activity log and note accept/discard.",
+      "missing_work": "None against the spec.",
+      "evidence": ["docs/hexe-spec.md:§11", "crates/hexe-core/src/apprentice/tools.rs:1", "crates/hexe-core/src/apprentice/notes.rs:1"]
+    },
+    {
+      "feature": "Apprentice Tier 2 — scope-caged send with mutation confirm (§11)",
+      "intended": "Tier 2 can send requests, scope-caged DETERMINISTICALLY at the request layer (allowlist in code, drops out-of-scope before it leaves the box, never prompt-enforced), human-confirms mutations; separate port 8081. §11 non-negotiable #3.",
+      "current_status": "done — apprentice/cage.rs ScopeCage (prompt-independent, strict scope read) + ScopeMode::AgentCage CONNECT refusal, Tier gate (send_request/run_check only at Tier::Send), mutation-confirm queue (fail-closed), rows tagged source=apprentice + listener_port=8081.",
+      "missing_work": "None against the spec. (CLAUDE.md M11 deferrals — a literal long-lived 8081 proxy listener socket, a knob to confirm safe-method sends — are beyond the spec's Tier-2 requirements.)",
+      "evidence": ["docs/hexe-spec.md:370", "crates/hexe-core/src/apprentice/cage.rs:92", "crates/hexe-core/src/apprentice/tier.rs:1"]
+    },
+    {
+      "feature": "Apprentice Tier 3 — autonomous goal-driven exploration (beyond spec §11; Phase AT)",
+      "intended": "NOT in the spec text (spec §11 trust-ladder stops at Tier 2). Gestured at by code + PROJECT_CHECKLIST Phase AT (confined Planner/Worker roles, exploration store with goals/intents/facts/coverage, quality gates, orchestrator).",
+      "current_status": "partial — AT2 exploration store (goals/intents/facts/coverage/activity, JSONL round-trip, caps, claim/heartbeat/TTL) and model-free quality gates are built; AT3 confined Role::Planner/Worker toolset gating + the tier3_roles_are_confined invariant are built. The AT3 driver-run half, verbatim prompts (AT1), goal decomposition (AT4) and the orchestrator/envelope/policy/surface (AT5-AT11) are NOT in this worktree — planning/write-back/shell tool names are inert placeholders.",
+      "missing_work": "Per Phase AT: wire the driver-run half of confined roles, the verbatim role prompts (AT1), goal decomposition into intents (AT4), and the orchestrator/envelope/policy/UI surface (AT5-AT11); move the exploration store off in-memory+JSONL to DB persistence (surveyor notes it as a follow-up). Spec-driven only insofar as the spec gestures at an agent 'driving HEXE'; otherwise roadmap-scoped.",
+      "evidence": ["docs/hexe-spec.md:20", "crates/hexe-core/src/apprentice/tier3/store.rs:281", "crates/hexe-core/src/apprentice/role.rs:1", "PROJECT_CHECKLIST.md:719"]
+    },
+    {
+      "feature": "Coven — collaboration server + client (§12 lexicon; Phase CO)",
+      "intended": "A collaboration feature (spec lexicon only — 'Coven = collaboration feature', no dedicated spec section). Gestured at by CovenCredentialRef placeholders, project.toml [coven] read/write, and the full PROJECT_CHECKLIST Phase CO (CO1-CO9: proto crate, server, client sync, bulk sync, redaction/send, backup, deletion, UI, E2E encryption).",
+      "current_status": "missing — no hexe_core::coven module and no crates/hexe-coven-proto / hexe-coven-server crates. Only CovenCredentialRef placeholders in creds and project.toml [coven] read/write exist; V6 (Findings-in-Coven) is blocked on CO3.",
+      "missing_work": "Build Phase CO end to end: CO1 hexe-coven-proto wire types, CO2 hexe-coven-server (axum+rustls+rusqlite, auth/roles/audit), CO3 hexe_core::coven client (link/push/pull/merge/offline), CO4 bulk sync, CO5 redaction + send request/finding, CO6 backup/restore, CO7 deletion + docs, CO8 Coven tab/settings UI, CO9 end-to-end encryption. Spec gives only the name/intent; design lives in docs/design/coven.md.",
+      "evidence": ["docs/hexe-spec.md:394", "PROJECT_CHECKLIST.md:309", "crates/hexe-core/src/creds/mod.rs:1"]
+    },
+    {
+      "feature": "Render subsystem — PDF engine seams (pdfium / mupdf)",
+      "intended": "Not a spec feature; code gestures at it. Feature seams so the pdf.pdfium / pdf.mupdf ids exist and auto falls through, with one honest 'engine not built' line.",
+      "current_status": "stub (intentional) — render/pdf_stub.rs returns Availability::Unavailable(Why::NotBuilt) behind off-by-default render-pdf-pdfium/render-pdf-mupdf features; the hayro PDF render+text engine is fully built.",
+      "missing_work": "None required: these are deliberate honest stubs (mupdf is AGPL and must never be default; pdfium needs a system libpdfium blob). Recorded for completeness; not roadmap work unless a user opts into a bundled engine.",
+      "evidence": ["crates/hexe-core/src/render/pdf_stub.rs:83", "crates/hexe-core/src/render/pdf/mod.rs:1"]
+    },
+    {
+      "feature": "Panel layout — resize and move every panel (Phase PL)",
+      "intended": "Not in the spec; code + PROJECT_CHECKLIST Phase PL gesture at it. A shared layout tree so every panel resizes AND moves (swap/reorder/re-dock) by mouse and keyboard, persisted per view, across both shells.",
+      "current_status": "partial — the shared layout tree (resize half, PL1) is built: split nodes/slots/decks, fit→rects/gutters, persisted grammar; PaneSet adapter + Scanner/Canary migrated; PL2 per-view persistence built. MANY #[allow(dead_code)] fields are reserved for the move half; Proxy/Logger/Findings/Comparer/Recast and most views are still on hand-rolled SplitPct hooks.",
+      "missing_work": "PL3 move (swap/reorder/re-dock by mouse + keyboard, decks with user-set membership); PL4 migrate every remaining view onto the tree so each resizes AND moves AND restores (the long per-view audit list, ~30 views); PL5 shell chrome + standing windows (rail, lens levels, Apprentice window, overlays) adopt it; PL6 docs + tutorial + the full qa-tester pass. PL0 still owes the user's scope answers recorded to CLAUDE.md.",
+      "evidence": ["PROJECT_CHECKLIST.md:384", "crates/hexe-tui/src/tools/layout/mod.rs:131", "PROJECT_CHECKLIST.md:387"]
+    },
+    {
+      "feature": "Lens-shell shared primitives (Phase BK — selection verbs, pipe, variables, hooks, scripting)",
+      "intended": "Not in the spec; code + PROJECT_CHECKLIST Phase BK gesture at it. Shared primitives first: selection-action/verb framework, pipe-to-shell, a variable+substitution engine, pre-send/post-receive hooks, a Rhai scripting host, shared diff/table, replay-as, capture rules, copy-as/paste-as.",
+      "current_status": "partial — P0.1 selection-verb framework (crate::verbs, Send-to-Transmuter + Quick Cast migrated) and P0.4 pipe-to-shell primitive are built on feat/selection-actions (QA + real-app test owed); P0.6 shared diff built as Scry (shared table not). P0.2/P0.3/P0.5 and the 1.x/2.x consumers are unbuilt.",
+      "missing_work": "Build P0.2 variable+substitution engine (global/project/target scopes, substituted on send), P0.3 ordered toggleable pre-send/post-receive hooks, P0.5 Rhai scripting host over the I1 bridge, P0.6 shared table component; then the consumers 1.1 Replay-as, 1.2 capture rules, 1.3 session/re-auth macros, 2.1 pipe-everywhere, 2.2 copy-as/paste-as. Complete QA/review on the already-built P0.1/P0.4/P0.6.",
+      "evidence": ["PROJECT_CHECKLIST.md:428", "PROJECT_CHECKLIST.md:432", "PROJECT_CHECKLIST.md:434", "crates/hexe-tui/src/verbs.rs:1"]
+    }
+  ]
+}

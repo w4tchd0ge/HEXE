@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l10.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services 4   Scope 1   Credentials   Graph                          
+┌ Services · 4 hosts ──────────────────────┐┌ Details ─────────────────────────┐
+│ / filter…              scope open closed ││ Hosts       4                    │
+│  ● ▼ 192.0.2.10                        3 ││ Services    8 · 8 open           │
+│      ▶ 80/┏ Run on 7 shown · filter name:http ━━━━━━━━━━━━━━━━━━━┓           │
+│      ▶ 443┃▸ ffuf: common paths · 7 services                     ┃ce         │
+│      ▶ 22/┃  ffuf: raft-small direct… · 7 services   no wordlist ┃           │
+│  ● ▼ 192.0┃  sslscan: protocols, ciphers, certific… · 2 services ┃           │
+│      ▶ 808┃  login check · 7 services         needs a credential ┃           │
+│  ● ▼ 192.0┃──────────────────────────────────────────────────────┃           │
+│      ▶ 80/┃  spray logins · 7 services                 intrusive ┃           │
+│      ▶ 800┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           │
+│    ▼ 198.51.100.7                      2 ││                                  │
+│      ▶ 80/tcp    open     http           ││                                  │
+│      ▶ 8443/tcp  open     ssl/http ⚑     ││                                  │
+│                                          ││                                  │
+│                                          ││                                  │
+│                                          ││                                  │
+│                                          ││                                  │
+│                                          ││                                  │
+│                                          ││                                  │
+└─ ● in scope · ⚑ TLS ─────────────────────┘└──────────────────────────────────┘
+ Target › Menu │ Intercept off               Enter run · Esc close · ^P palette

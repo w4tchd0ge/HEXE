@@ -1,0 +1,8 @@
+{"host":"www.example.com","input":"example.com","source":"crtsh"}
+{"host":"api.example.com","input":"example.com","source":"alienvault"}
+{"host":"mail.example.com","input":"example.com","sources":["crtsh","hackertarget"]}
+{"host":"dev.example.com","input":"example.com"
+[INF] Enumerating subdomains for example.com
+
+{"input":"example.com","source":"anubis"}
+{"host":"vpn.example.com","input":"example.com","source":"dnsdumpster","ip":"203.0.113.7"}

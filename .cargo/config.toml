@@ -1,0 +1,6 @@
+# Shortcuts. Cargo has no setting that makes plain `cargo build` use the
+# release profile (cargo 1.99 ignores `build.profile` as an unused key), so
+# these aliases are the short way to a release build.
+[alias]
+rel = "build --release --locked -p hexe-tui --bin hexe"
+run-rel = "run --release --locked -p hexe-tui --bin hexe --"

@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/graph_view.rs
+assertion_line: 235
+expression: mask_ports(&app.screen())
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services   Scope   Credentials   Graph                              
+┌ Graph ───────────────────────────────────────────────────────────────────────┐
+│ Hosts                                                                        │
+│ Hosts (1)                                                                    │
+│   shop.example  host┏ Pivot · shop.example ━━━━━━━━━━━┓                      │
+│                     ┃  Related                        ┃                      │
+│                     ┃▸ → requests to shop.example (2) ┃                      │
+│                     ┃  Edit                           ┃                      │
+│                     ┃  Tags…                          ┃                      │
+│                     ┃  Note…                          ┃                      │
+│                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                      │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Target › Menu │ Intercept off               Enter run · Esc close · ^P palette

@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/shell/default_tests.rs
+expression: app.screen()
+---
+ Traffic  proxy   / filter…   2xx 3xx 4xx 5xx  static scope 
+┏ First-run walkthrough · 2 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 1 · 2 · 3 · 4   Trust the CA                             ┃
+┃                                                          ┃
+┃ CA file     not created yet (hexe creates it at start)   ┃
+┃ Trust it only in a Firefox profile kept for testing, and ┃
+┃ remove it after testing: whoever holds hexe's CA key can ┃
+┃ read its HTTPS.                                          ┃
+┃                                                          ┃
+┃ [Firefox] [Chrome (Linux)] [Debian/Ubuntu] [Fedora/Arch] ┃
+┃ [macOS] [Windows]                                        ┃
+┃                                                          ┃
+┃                                                          ┃
+┃ [ ◂ Back ]                 [ Copy commands ]  [ Next ▸ ] ┃
+┗ ↓ 12 more Tab platform · c copy · Enter next · Esc close ┛
+ Traffic › First-run walkthrough │ Intercept off

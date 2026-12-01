@@ -1,0 +1,40 @@
+[1;7m[93m Traffic [0;1;4m proxy [0m[90m· [39m127.0.0.1:9000  [1m/[0m[90m filter…[39m   [90mstatic[39m  [1m20[0m [90m│[39m [1m#10[0m[90m · proxy · 22:56:17 UTC[39m
+[1m[90m    # Method Path                           Status  Size [0m[90m│─[39m Request[90m · 210 B[39m [90m────────────────────────── brief [1;4m[39m raw [0m[90m hex ─
+[1m[93m [0m [90m  1[39m [1mGET   [0m /                                 [1m[92m200[0m   914 [90m│  1[39m [1m[95mGET[0m /api/v1/orders [90mHTTP/1.1[39m
+[1m[93m [0m [90m  2[39m [1mGET   [0m /static/app.js                    [1m[92m200[0m  2031 [90m│  2[39m [94mHost[90m: [39m127.0.0.1:9000
+[1m[93m [0m [90m  3[39m [1mGET   [0m /static/site.css                  [1m[92m200[0m  1551 [90m│  3[39m [94mUser-Agent[90m: [39mMozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+[1m[93m [0m [90m  4[39m [1mPOST  [0m /login                            [1m[94m302[0m   462 [90m│  4[39m [94mAccept[90m: [39m*/*
+[1m[93m [0m [90m  5[39m [1mGET   [0m /account                          [1m[92m200[0m   815 [90m│  5[39m [94mProxy-Connection[90m: [39mKeep-Alive
+[1m[93m [0m [90m  6[39m [1mGET   [0m /search[90m?q=hexe&sort=name&page=1[39m   [1m[92m200[0m   890 [90m│  6[39m [94mCookie[90m: [94msid[39m=[92mdemo-0001[39m; [94mprefs[39m=[92meyJ0aGVtZSI6ImxpZ2h0In0=[39m
+[1m[93m [0m [90m  7[39m [1mGET   [0m /api/v1/users/42                  [1m[92m200[0m   418 [90m│  7[39m
+[1m[93m [0m [90m  8[39m [1mGET   [0m /api/v1/users/1                   [1m[33m403[0m   339 [90m│  8[39m
+[1m[93m [0m [90m  9[39m [1mGET   [0m /api/v1/users/9001                [1m[33m404[0m   342 [90m│[39m
+[1;7m▸[0;7m  10 [1mGET   [0;7m /api/v1/orders                    [1m200[0;7m   936[0m [90m│[39m
+[1m[93m [0m [90m 11[39m [1mPOST  [0m /api/v1/cart                      [1m[92m201[0m   329 [90m│[39m
+[1m[93m [0m [90m 12[39m [1mGET   [0m /api/v1/export[90m?fmt=csv&from=2026…[39m [1m[91m500[0m   641 [90m│[39m
+[1m[93m [0m [90m 13[39m [1mGET   [0m /admin                            [1m[33m401[0m   743 [90m│[39m
+[1m[93m [0m [90m 14[39m [1mGET   [0m /search[90m?q=%3Cscript%3E&sort=price[39m [1m[92m200[0m   788 [90m│[39m
+[1m[93m [0m [90m 15[39m [1mPUT   [0m /api/v1/users/42                  [1m[92m200[0m   418 [90m│[39m
+[1m[93m [0m [90m 16[39m [1mDELETE[0m /api/v1/users/42                  [1m[92m200[0m   363 [90m│[39m
+[1m[93m [0m [90m 17[39m [1mGET   [0m /favicon.ico                      [1m[33m404[0m   678 [90m│[39m
+[1m[93m [0m [90m 18[39m [1mGET   [0m /api/v1/orders                    [1m[92m200[0m   936 [90m│[39m
+[1m[93m [0m [90m 19[39m [1mGET   [0m /account                          [1m[92m200[0m   815 [90m│─[39m Response[90m · 936 B · 0 ms[39m [90m─────────────────[1;4m[39m raw [0m[90m hex  render ─
+[1m[93m [0m [90m 20[39m [1mGET   [0m /search[90m?q=shoes&sort=name&page=2[39m  [1m[92m200[0m   891 [90m│  1[39m [90mHTTP/1.1[39m [1m[92m200[0m OK
+                                                         [90m│  2[39m [94mServer[90m: [39mshopd/2.4
+                                                         [90m│  3[39m [94mDate[90m: [39mWed, 18 Nov 2026 13:46:10 GMT
+                                                         [90m│  4[39m [94mContent-Type[90m: [39mapplication/json
+                                                         [90m│  5[39m [94mContent-Length[90m: [39m635
+                                                         [90m│  6[39m [94mX-Content-Type-Options[90m: [39mnosniff
+                                                         [90m│  7[39m [94mContent-Security-Policy[90m: [39mdefault-src 'none'; style-src 'se
+                                                         [90m│[39m    lf'; img-src 'self'; base-uri 'none'; form-action 'self';
+                                                         [90m│[39m    frame-ancestors 'none'
+                                                         [90m│  8[39m
+                                                         [90m│  9[39m [90m{[94m"orders"[90m:[{[94m"id"[90m:[92m"ORD-7001"[90m,[94m"user"[90m:[96m42[90m,[94m"date"[90m:[92m"2026-09-02"[90m,
+[39m                                                         [90m│[39m    [94m"status"[90m:[92m"delivered"[90m,[94m"total"[90m:[92m"148.00"[90m,[94m"currency"[90m:[92m"EUR"[90m},{[94m"
+[39m                                                         [90m│[39m    [94mid"[90m:[92m"ORD-7002"[90m,[94m"user"[90m:[96m42[90m,[94m"date"[90m:[92m"2026-09-19"[90m,[94m"status"[90m:[92m"del
+[39m                                                         [90m│[39m    [92mivered"[90m,[94m"total"[90m:[92m"59.00"[90m,[94m"currency"[90m:[92m"EUR"[90m},{[94m"id"[90m:[92m"ORD-7003"
+[39m                                                         [90m│[39m    [90m,[94m"user"[90m:[96m42[90m,[94m"date"[90m:[92m"2026-10-04"[90m,[94m"status"[90m:[92m"returned"[90m,[94m"total"
+[39m                                                         [90m│[39m    [90m:[92m"75.00"[90m,[94m"currency"[90m:[92m"EUR"[90m},{[94m"id"[90m:[92m"ORD-7004"[90m,[94m"user"[90m:[96m42[90m,[94m"dat
+[39m                                                         [90m│[39m    [94me"[90m:[92m"2026-10-21"[90m,[94m"status"[90m:[92m"delivered"[90m,[94m"total"[90m:[92m"35.00"[90m,[94m"curr
+[39m                                                         [90m│[39m    [94mency"[90m:[92m"EUR"[90m},{[94m"id"[90m:[92m"ORD-7005"[90m,[94m"user"[90m:[96m42[90m,[94m"date"[90m:[92m"2026-11-03
+[39m 10/20 [90m│ Intercept off[39m                                                                   [1mRecording the example session…[0m

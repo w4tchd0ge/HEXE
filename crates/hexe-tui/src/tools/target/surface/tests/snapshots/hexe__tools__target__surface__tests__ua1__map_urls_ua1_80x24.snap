@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/ua1.rs
+expression: app.screen()
+---
+ Map  surface  scope  creds                                               1 URL 
+━ ▸ Map › 192.0.2.10:443 › URLs ━━━━━━━━━━━━━━━━━━│─ URL ───────────────────────
+ URLs · 1 · sort path                             │ URL         https://        
+ / filter…                 2xx 3xx 401/403 5xx new│             shop.acme.test/ 
+     St       Size    Words  Path▾                │             backup          
+ ▸  200        512       40  /backup              │ Status      200             
+                                                  │ Body        512 bytes · 40  
+                                                  │             words · 9 lines 
+                                                  │ Type        text/html       
+                                                  │ Found       2026-11-18      
+                                                  │             11:07 →         
+                                                  │             2026-11-18 11:07
+                                                  │                             
+                                                  │   [ Send to Recast ]        
+                                                  │   [ Show in Site map ]      
+                                                  │                             
+                                                  │                             
+                                                  │                             
+                                                  │                             
+                                                  │                             
+                                                  │                             
+                                                  │                             
+                                                  │                             
+ Discovered URLs │ Intercept off   ^R recast · Esc back · ^P palette · M-; menu

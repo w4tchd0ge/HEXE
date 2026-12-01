@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/scry/tests.rs
+expression: app.screen()
+---
+┏ Scry · A: A  ↔  B: B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Request  Response    Words  Bytes    Side by side  Unified    ◂ 2/2 ▸        ┃
+┃ 2 differences · 1 modified · 1 added  ·  A 2.0 KiB · B 2.0 KiB               ┃
+┃┌ Unified · Response · - A  + B ─────────────────────────────────────────────┐┃
+┃│    - word word word word word word word word word word word word word word │┃
+┃│    - word word word word word word word word word word word word word word │┃
+┃│    - word word word word word word word word word word word word word word │┃
+┃│    - word word word word word word word word word word word word word word │┃
+┃│    - word word word word word word word word word word word word word word │┃
+┃│    - word word word word word word word word alpha                         │┃
+┃│  3 + first changed                                                         │┃
+┃│  4 + word word word word word word word word word word word word word word │┃
+┃│    + word word word word word word word word word word word word word word │┃
+┃│    + word word word word word word word word word word word word word word │┃
+┃│    + word word word word word word word word word word word word word word │┃
+┃│    + word word word word word word word word word word word word word word │┃
+┃│    + word word word word word word word word word word word word word word │┃
+┃│    + word word word word word word word word word word word word word word │┃
+┃│    + word word word word word word word word word word word word word word │┃
+┃│    + word word word word word word word word word word word word word word │┃
+┃│    + word word word word word word word word word word word word word word │┃
+┃└────────────────────────────────────────────────────────────────────────────┘┃
+┃ Esc close · n next · Sh-N prev · Tab req/resp · u layout · b words/bytes     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

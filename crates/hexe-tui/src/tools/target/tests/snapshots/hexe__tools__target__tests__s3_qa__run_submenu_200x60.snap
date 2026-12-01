@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/s3_qa.rs
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Site map   Services 3   Scope   Credentials   Graph                                                                                                                                                    
+┌ Services · 3 hosts ────────────────────────────────────────────────────────────────────────────────────────┐┌ Service · 443/tcp ─────────────────────────────────────────────────────────────────────┐
+│ / filter…                                                                       scope open closed filtered ││ Port        443/tcp on 192.0.2.10                                                      │
+│    ▼ 192.0.2.10  www.example · Linux 5.0 - 6.2                                                           3 ││ State       open · not in the last scan                                                │
+│      ▶ 22/tcp    open          ssh OpenSSH 9.7p1                                                           ││ Service     ssl/http  ⚑ TLS                                                            │
+│      ▶ 80/tcp    closed        http Apache httpd\x1b[2J 2.4.58                                             ││ Product     nginx                                                                      │
+│ ▸    ▶ 443/tcp   open          ssl/http ⚑ nginx 1.24.0                                    not in last scan ││ Version     1.24.0                                                                     │
+│   ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 2 ││ URL         https://www.example/                                                       │
+│   ┃▸ Run                                     ▸ ┃┃▸ banner · nc 1.0                                     ┃   ││             [ Show in Site map ]  not browsed yet                                      │
+│   ┃────────────────────────────────────────────┃┃──────────────────────────────────────────────────────┃   ││ Scope       no include rule · tools ask first                                          │
+│   ┃  Send example request to Recast     Ctrl+R ┃┃  ffuf: common paths                    not installed ┃ 1 ││ Seen        2026-11-01 10:00 → 2026-11-01 11:00                                        │
+│   ┃  Replay ffuf hits through hexe…   loading… ┃┃  ffuf: raft-small directories          not installed ┃   ││                                                                                        │
+│   ┃  Create finding from TLS result   loading… ┃┃  sslscan: protocols, ciphers, certificate · sslscan… ┃   ││ Observations                                                                           │
+│   ┃────────────────────────────────────────────┃┃──────────────────────────────────────────────────────┃   ││   Loading…                                                                             │
+│   ┃  Add host to scope                       a ┃┃  nxc: spray · nxc 1.0                    ! intrusive ┃   ││                                                                                        │
+│   ┃  Exclude host from scope                 e ┃┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   ││ Imports                                                                                │
+│   ┃  Undo scope change         nothing to undo ┃                                                           ││   None yet                                                                             │
+│   ┃────────────────────────────────────────────┃                                                           ││                                                                                        │
+│   ┃  Show in Site map                        s ┃                                                           ││                                                                                        │
+│   ┃  Only ssl/http services                    ┃                                                           ││                                                                                        │
+│   ┃────────────────────────────────────────────┃                                                           ││                                                                                        │
+│   ┃  Copy address                              ┃                                                           ││                                                                                        │
+│   ┃  Copy address:port                         ┃                                                           ││                                                                                        │
+│   ┃  Copy name · www.example                   ┃                                                           ││                                                                                        │
+│   ┃  Copy URL                                  ┃                                                           ││                                                                                        │
+│   ┃────────────────────────────────────────────┃                                                           ││                                                                                        │
+│   ┃  Import scan…                            i ┃                                                           ││                                                                                        │
+│   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                           ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+└─ ! unverified name · ⚑ TLS ────────────────────────────────────────────────────────────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────┘
+ Target › Menu │ 127.0.0.1:8080 · Intercept off                                                                                                                      Enter run · Esc close · ^P palette

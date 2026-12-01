@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 293
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Intercept   HTTP history   WebSockets history                                                                          
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                    No traffic yet                                                    │
+│                                         Point your browser at 127.0.0.1:8080                                         │
+│                                 Get the CA certificate at http://127.0.0.1:8080/cert                                 │
+│                                               Ctrl+T toggles intercept                                               │
+│                                     Select a row · . pivots to every next action                                     │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                  ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━┓│
+│                                                  ┃ about  no selection attached                                     ┃│
+└──────────────────────────────────────────────────┃                                                                  ┃┘
+┌ Request ─────────────────────────────────────────┃ send_request · waiting for you                                   ┃┐
+│                                                  ┃ ▸ Send  POST https://shop.example/api/v1/cart          needs you ┃│
+│                                                  ┃   cage    in scope                                               ┃│
+│                                                  ┃   source  none named                                             ┃│
+│                                                  ┃   request  78 B · exactly as it will be sent                     ┃│
+│                                                  ┃   POST /api/v1/cart HTTP/1.1                                     ┃│
+│                                                  ┃   Host: shop.example                                             ┃│
+│                    No request selected           ┃   Content-Length: 9                                              ┃│
+│                Select one in HTTP history        ┃   {"qty":2}                                                      ┃│
+│               Ctrl+R Recast · Alt+I Ritual       ┃   [ Deny ]   [ View request ]   [ Approve ]                      ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃ > prompts come from your MCP client · 1 connected                ┃│
+│                                                  ┃                                                                  ┃│
+└──────────────────────────────────────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
+ Apprentice │ 127.0.0.1:8080 · Intercept off                 y approve · z open · n deny · Sh-F9 halt · Esc hide = deny

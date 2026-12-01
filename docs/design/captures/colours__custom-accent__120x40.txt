@@ -1,0 +1,40 @@
+ Traffic  proxy   / filter…                 static scope │
+                                                         │─ Request ────────────────────────────────────────────────────
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │                      No request selected
+                                                         │                  Select one in HTTP history
+                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ual
+                    ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃
+                    ┃ is saved until Use this. Settings › Display changes them later.              ┃
+                    ┃                                                                              ┃
+                    ┃ Palette                                                                      ┃
+                    ┃  Match my terminal   (detected: dark) follows your terminal's background     ┃
+                    ┃▸ Graphite            the dark workbench                                      ┃
+          Point your┃  Graphite light      the same on a light background                          ┃
+  Get the CA certifi┃  Nightshade          violet-cast dark                                        ┃
+                Ctrl┃  High contrast       white on black, strongest contrast                      ┃────────────────────
+      Select a row ·┃  High contrast light black on white, strongest contrast                      ┃
+                    ┃                                                                              ┃
+                    ┃ Accent                                                                       ┃
+                    ┃ █ Default  █ Ember  █ Plum  █ Berry  █ Indigo  █ Teal  █ Moss  █ Custom…     ┃
+                    ┃ Custom  #3355cc    adjusted to #6087f5 for this palette                      ┃
+                    ┃                                                                              ┃
+                    ┃ [ Use this ]  [ Skip ]                                                       ┃
+                    ┗ ↑↓ palette · ←→ accent · Tab part · Enter use · Esc skip ━━━━━━━━━━━━━━━━━━━━┛
+                                                         │                     No response selected
+                                                         │                  Select one in HTTP history
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+ Colours │ first start │ Intercept off                                                                         Esc skip

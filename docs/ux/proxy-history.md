@@ -1,0 +1,526 @@
+# Proxy › HTTP history spec (B7)
+
+Owner: ux-engineer. Status: **B7 signed off at `3cf3dc4`** (§12). The
+first review at `7c23070` requested changes (§11); all fix-now requests
+are done. This file records the history table, the filter bar
+and the two message panes as built, plus the review decisions. Shared
+rules live in `interaction.md`, `shell.md`, `editor.md` and `theme.md`.
+This file only records what is specific to the history and any deviations.
+The third sub-tab, *WebSockets history* (B5), has its own spec in
+`websockets.md`.
+
+Evidence: snapshots in `crates/hexe-tui/src/tools/proxy/snapshots/` and
+`crates/hexe-tui/src/ui/snapshots/hexe__ui__tests__proxy_*`, plus the
+real binary in a pty at 80×24, 72×24 and 60×16 with curl traffic through
+the proxy to a local `http.server`.
+
+## 1. What it is
+
+The Proxy › HTTP history: every message that went through the proxy,
+newest last, with the selected message shown read-only below.
+
+**Proxy-only since G3** (`ee7eb2b`, confirmed in `logger.md` §10 Q1).
+Before G3 the table also listed Recast and Ritual rows (they share
+the project's history store). Now it is the `source = proxy` view; every
+tool's rows are in the Logger. While the proxy-only count loads, the
+title shows no count. When only other tools have rows, the empty state
+adds `Recast and Ritual requests are in Logger` (`logger.md` §10 #10,
+done).
+
+```
+┏ ▸ HTTP history · 6 of 12 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Filter: missing          2xx 3xx 4xx 5xx  hide:static params scope mime:all clear ┃ ← filter bar
+┃    #▲ Host           Method URL                Status Length MIME   UTC      ┃ ← header (click sorts)
+┃ ▸●* 1 127.0.0.1:18090 GET   /missing0          404       520 html   22:23:32 ┃ ← ▸ selection, ● highlight, * comment
+┗ * needs auth check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3 new ↓ ━┛ ← comment (§5), badge (§6)
+┌ Request · 117 B ─────────────────────┐┌ Response · 404 · 520 B · 30 ms ──────┐
+│GET /missing0 HTTP/1.1                ││HTTP/1.0 404 File not found           │
+└ 1:1 · 0/117 B ──── No body · read-only┘└ 1:1 · 0/520 B ─ HTML · utf-8 · read-only┘ ← editor status in border (§8)
+```
+
+(The sketch matches the build at `3cf3dc4` in structure. The snapshots
+are the reference for exact copy and order. `30 ms` is the folded
+spacing of §12 #1.)
+
+## 2. Layout (decision 7)
+
+- Panes in reading and Tab order: **HTTP history** (top), **Request**,
+  **Response**. Rows split 55/45. The bottom half is `Cols` 50/50 and
+  stacks to `Rows` 50/50 below 80 columns (`shell.md` §1, R10).
+- **The sizes stand.** At 80×24 the table shows 8 rows and each message
+  pane shows 8. At 60×16 the table shows 4 and each stacked message pane
+  shows 1. That is cramped but usable, and it degrades without overlap.
+  At 72×24 the stacked message panes keep 3 rows each. The editor status
+  row must move into the border (§8) so that those rows hold content.
+- **Splitters: yes, both are draggable** (history | messages, and request |
+  response) once the shared `PaneSet` splitter lands. They use the static
+  grip glyph of `interaction.md` §6 and there is no hover state. Ratios are
+  kept for the session. Fold into D1 (Recast needs the same splitter).
+  D1 also decides whether Request and Response become one tabbed pane
+  below 80 columns instead of stacking. *Decided in the G1 review: yes,
+  as a `PaneSet` deck when a stacked pane would get fewer than 4 content
+  rows (`shell.md` §1, `target.md` §2). Proxy adopts it in B7+.*
+
+## 3. Table
+
+### 3.1 Columns (decision 4)
+
+Display order follows convention: `# Host Method URL Status Length MIME Title TLS
+Time Took Tool Comment`. Each row starts with a 3-cell prefix: `▸`
+(selected, `accent` bold), `●` (highlight colour), `*` (has a comment,
+`text_muted`).
+
+**Priority: decided as built.** `#`, Host, Method, URL and Status are
+always shown. The optional columns are added in this order while they fit
+at their minimum width: Length, MIME, Time, Title, Took, TLS, Tool,
+Comment. Leftover width goes to Host (cap 20), Title (cap 32), Comment
+(cap 24), and then to URL. Time beats Title at 80 columns because it
+costs 9 cells to Title's 11, and the order of events is what you scan
+for. Title appears from about 84 columns.
+
+**Time is UTC: accepted for v1, but say so.** Rename the header to `UTC`.
+The values stay `HH:MM:SS`. Reasons for keeping UTC:
+- it matches the `Date:` header of every response shown right below it;
+- it has no timezone dependency;
+- the header makes the zone explicit, so nobody misreads it as local time.
+
+The palette title becomes `Show or hide history column: Time (UTC)`. A
+`[ui] clock = "utc" | "local"` option, and showing the date when the
+history spans more than one day, are deferred (§11 #20).
+
+**Header rules.**
+- Headers are `text_muted` bold. The sorted column is `text` bold with
+  `▲`/`▼`.
+- **The arrow must never truncate the header** (done). **Decided at
+  sign-off:** only the *sorted* column reserves the arrow's cell, so
+  its width is `max(min, header + 1)` and the others keep `min`. Sorting
+  can therefore shift the columns to its right by one cell (Host gives
+  it back: `www.example.c…` becomes `www.example.…`). Accepted: reserving
+  a cell in every sortable column would cost 6 cells of URL at 80
+  columns, all the time, to avoid a one-cell shift on a deliberate click.
+- Clicking a sortable header sorts by it, and a second click reverses.
+  TLS and Comment are not sortable and their headers are inert.
+
+**Cell rules (as built, approved).**
+- Control characters become `·`, so traffic cannot inject escapes.
+- Method is bold. `#`, Time and Took are `text_muted`.
+- Status uses the `http.status_*` colours: 2xx `ok`, 3xx `info`, 4xx
+  `warn`, 5xx and `ERR` `danger`, and `drop` or `—` `text_muted`.
+- **A pending row** (CQ-5, `docs/design/pending-rows.md`): a request that
+  went upstream and is not answered reads `wait` in Status (`···` in the
+  lens list's three cells; a word, not a colour). The response pane says
+  `Waiting for the server` / `Only the request was recorded so far`. When
+  the answer or the failure arrives the row changes in place: same `#`,
+  selection and scroll untouched; the shown exchange is read again.
+- Length is right-aligned.
+- **Host keeps its port** when cut. Cut the host name and keep `:port`
+  (`127.0.0…:18090`), because the port is what tells two local targets
+  apart (§11 #14).
+
+### 3.2 Selection and default position (decision 1)
+
+**Decision: keep the as-built default.** The table opens sorted by `#`
+ascending, scrolled to the newest end, with nothing selected, in follow
+mode. Comparable tools open at the top, but the newest traffic is what a terminal
+user came to see, especially when reopening a long project. With nothing
+selected the panes stay empty, so live traffic never triggers record
+loads.
+
+- **First move with nothing selected:** `↑`/`k` selects the **last**
+  visible row (the newest one while following) and `↓`/`j` selects the
+  first visible row. Today both select the top visible row, so pressing
+  `↑` at the tail jumps away from the newest message (§11 #2).
+- Click selects. Double-click or `Enter` focuses the Request pane. The
+  wheel scrolls the viewport and never moves the selection.
+- **The panes always mirror the visible selection.** When the filter
+  hides the selected row, there is no selection and the panes show their
+  empty state. Today the panes keep showing a row the table no longer
+  lists (`0 of 6`, but the Request still shows #1). If the filter is
+  loosened again, restore the selection by id where the window still holds
+  it (§11 #7).
+
+### 3.3 Row actions and bindings (decision 2)
+
+**Decision: bind them, in a new `[history]` context.** It is not `[list]`,
+because `[list]` is shared by every list in the app, and it is not
+`[proxy]`, because B3 will add an intercept-queue list to Proxy. The
+history pane's chain becomes `global > proxy > history > list` (with
+`> text_input` while a field is open). Logger reuses `[history]` later.
+`[list]` binds none of these keys, and the text-entry stop keeps them out
+of the filter and comment fields, so bare letters are safe
+(`interaction.md` §3.2, amended).
+
+| Action id | Title (palette, help) | Default | Why this key |
+|---|---|---|---|
+| `history.highlight_next` | Highlight history item (next colour) | `h` | mnemonic; the cycle ends at "none" |
+| + `history.highlight_prev` | Highlight history item (previous colour) | `H` | steps back; from none it goes to Gray, then up the list |
+| `history.comment` | Comment on history item | `c` | |
+| `history.delete` | Delete history item | `Del` | opens the confirm dialog, which is the second keystroke (`interaction.md` §3.5, amended) |
+| `history.sort_next_column` | Sort history by next column | `s` | |
+| `history.toggle_sort_dir` | Reverse history sort order | `S` | shift+letter arrives as the upper-case char on every terminal |
+| `history.filter.clear` | Clear history filters | `x` | non-destructive and one step; it never fires from inside the field |
+| `nav.top` / `nav.bottom` (`[list]`) | Move to top / bottom | add `g` / `G` | macOS laptops have no Home/End; vim parity with `j`/`k` |
+
+All of these keys are legacy-deliverable (no kitty needed). The filter
+chips, the MIME cycle, `Select newest history item` and the column toggles
+stay palette-only. The chips and the badge are also clickable, and E3
+adds the header menu. That is enough paths for actions you use rarely.
+
+Not bound on purpose:
+- `d` for delete, because it reads as Drop next to `^D`;
+- `Backspace` for clearing the filter, because it gets pressed by
+  accident;
+- `Ctrl+L`, because users expect it to redraw the screen.
+
+### 3.4 Highlight display (decision 3)
+
+**Decision: keep the `●` marker in the prefix. Do not tint the row.**
+- A tinted row background competes with the selection band. It breaks the
+  status colours' contrast on 9 different backgrounds. And it turns into an
+  unreadable patchwork, the "list full of red rows" that `theme.md` §3.3
+  already rules out for severity.
+- The dot is a glyph, so it needs only the ≥ 3.0 non-text contrast on
+  `bg` and on `selection`.
+- In `none` colour mode every highlight is the same `●`. This is accepted:
+  it still says "highlighted".
+- Colours become theme tokens (`theme.md` §3.4) instead of the literals in
+  `Theme::highlight` (fold into A6).
+- When a "highlighted only" filter or a Highlight column arrives, it reuses
+  the same tokens.
+
+## 4. Filter bar (decision 5)
+
+Row 1 of the history pane, always visible once there is history.
+
+| State | Left side | Style |
+|---|---|---|
+| idle, no text | `/ filter…` (the key comes from the live keymap) | key `key`, text `text_muted` |
+| field open | `Filter: ` + text + caret. Empty → muted placeholder `url, host or header text` | label `accent` bold, text `text` |
+| closed, text set | `Filter: ` + text (fitted) | label `text_muted`, text `text` |
+| comment open | `Comment #12: ` + text + caret | as "field open" |
+
+**Chips** are right-aligned, and each one is a click target:
+
+```
+2xx 3xx 4xx 5xx  hide:static params scope mime:all clear
+```
+
+- On: `key` fg, bold and reverse. Off: `text_muted`. Reverse is the
+  colour-free cue.
+- The status chips are a group: none on means any status, including rows
+  with no status. They are separated from the other chips by 2 spaces.
+- **`static` is renamed `hide:static`.** Every other toggle reads "show
+  only X" when on, and this one hides. The `key:value` form matches
+  `mime:all`.
+- `mime:<preset>` cycles on click: all, html, json, script, xml, css,
+  text, image, binary, then all again.
+- **`clear`** is new. It appears only while any filter is active and fires
+  `history.filter.clear`. It is never dropped.
+- When space runs short, chips are dropped from the right, but `clear` is
+  kept, and the text keeps ≥ 18 cells.
+
+**Typing.** The query runs 150 ms after the last key. `Ctrl+U` empties
+the field, `Ctrl+A`/`Ctrl+E`/`Home`/`End`/arrows move the caret, and
+`↑`/`↓` still move the table selection underneath. Paste takes the first
+line.
+
+**Esc and Enter (decided: Esc cancels).** As built, Esc and Enter both
+keep the filter, and the hint `Esc close` does not say so. More
+importantly, terminal users from k9s, lazygit and fzf expect Esc to
+abandon what they typed. The rule becomes:
+- `Enter` keeps the text and closes the field.
+- `Esc` restores the text the field opened with (the live preview is
+  undone) and closes the field.
+- Blur (Tab, a click elsewhere) keeps the text, the same as Enter. Typing
+  is never lost to a stray click.
+- The comment field follows the same rule: Enter or blur saves, Esc
+  discards. Today blur discards the comment.
+
+Field hints: **`Esc cancel`** (decided at sign-off; was `Enter apply ·
+Esc cancel` / `Enter save · Esc cancel`). Enter is a typing key inside
+`[text_input]`, so it has no status-bar hint, the same as Recast's
+target field. That is acceptable here: the filter applies live, Enter
+and blur both keep, and only Esc needs saying because it is the one key
+that throws the text away.
+
+**Counts.** The title reads `HTTP history · 12` and, while any filter is
+active, `HTTP history · 6 of 12`. Approved. Together with the persistent
+`Filter: …` text and the `clear` chip, a closed filter is obvious at a
+glance.
+
+**No matches** (in the table body, below the header):
+
+| Line | Copy |
+|---|---|
+| headline | `No matching items` |
+| teaching | `{n} item(s) hidden by the filter` |
+| teaching | `{nav.search} edit · {history.filter.clear} clear filters` |
+
+This replaces `/ edit · palette: Clear history filters`.
+
+## 5. Comments
+
+- The `*` prefix marks a commented row.
+- The Comment column has the lowest priority, so below about 196 columns
+  the text was invisible unless you opened the editor.
+- **New:** the history pane's bottom border, left side, shows the
+  **selected row's** comment as `* <text>` (`text`, cleaned and fitted,
+  leaving room for the badge) whenever the Comment column is not shown.
+
+## 6. Live traffic, follow mode and the "N new" badge (decision 6)
+
+**Badge placement: approved.** The badge reads ` 3 new ↓ ` (or `↑` when
+the newest end is at the top). It sits in the history pane's bottom
+border, right-aligned, 2 cells from the corner. It is `accent_fg` on
+`accent`, bold, because it is a control (`theme.md` §1). Clicking it runs
+`Select newest history item`. It is hidden when the pane is narrower than
+the badge + 4.
+
+**Follow rules (changed: the selection is the user's).**
+1. Follow pins the **viewport** to the newest end. It is on at startup.
+   It turns on again when the user moves the viewport or the selection to
+   the newest end (`End`/`G`, scrolling down, clicking the badge) and off
+   when they move away.
+2. **New rows never move the selection.** The viewport keeps scrolling
+   while the selected row stays visible. Once the next row would push the
+   selected row out of view, follow stops and the badge counts.
+   - As built, a selection on the newest row jumps to every new row, so the
+     Request and Response panes change under the reader. Reproduced in
+     the pty: select #12 with `End`, send 4 requests, and the panes show
+     #16 (§11 #1).
+3. `Select newest history item` (badge click) selects the newest row and
+   turns follow on.
+4. With a sort that has no newest end (anything but `#`), new rows only
+   count. Clicking the badge restores `#` ascending and then selects the
+   newest row. Today it selects the last row of the current sort, which is
+   not the newest row.
+
+## 7. Message panes
+
+- Read-only C3 editors: wrap on, line numbers off (a viewer, not an
+  editor). Typing toasts the editor's read-only rejection.
+- Titles:
+  - `Request · 117 B`
+  - `Response · 404 · 520 B · 30 ms`
+  Sizes use `B`, `KiB` and `MiB` as in `editor.md` §7 (done). Durations
+  in titles have a space before the unit (`30 ms`, `12.3 s`), as in
+  Recast's response title. The Took column stays compact (`30ms`)
+  because it is a table cell. As built the title reads `30ms` (§12 #1).
+- States, in pane copy:
+
+| Situation | Headline | Teaching |
+|---|---|---|
+| nothing selected (Request) | `No request selected` | `Select one in HTTP history` / `{recast.send_to} Recast · {ritual.send_to} Ritual` |
+| nothing selected (Response) | `No response selected` | `Select one in HTTP history` |
+| loading | `Loading #12…` | none |
+| load failed | `Cannot show #12` | the error, cleaned |
+| no response recorded | outcome line (`Request failed: …`, `Response dropped`, `No response`) | `Only the request was recorded` |
+
+- Send to Recast, Send to Ritual, Copy URL and Copy as curl work from
+  all three panes and use the **full** recorded bytes, even when the view
+  is truncated. `Alt+I` from the Request pane turns the editor selection
+  into a payload position.
+
+## 8. Truncated view and editor status (decision 8)
+
+**Decision: the editor status moves into the pane's bottom border now.**
+B7 is the first bordered host to ship, and the in-pane row is already
+wrong in the field:
+- at 80×24 the detection segment, including `read-only`, is dropped;
+- at 72×24 the row takes one of the 3 content rows, which breaks the
+  ≥ 6-rows rule.
+
+So the hosts set `show_status = false` and draw `EditorStatus` in the
+bottom border (`editor.md` §6 host rule, request C3 #8, pulled forward
+from D1 for Proxy):
+- left: the position (`Ln 1, Col 1 · 0/117 B`, short form `1:1 · 0/117 B`);
+- middle: the caveat, in `warn`;
+- right: the detection, including `read-only`;
+- the narrowing order is the one in `editor.md` §6;
+- 1 cell of border stays at each corner.
+
+Build it as a shared helper so D1 and B3 reuse it.
+
+**Truncated view.** Messages over 256 KiB are shown cut to the first
+256 KiB.
+- The note leaves the title. It becomes the caveat in the border (done).
+  **Copy (changed at sign-off):** `First 256 KiB of 1.2 MiB` (`warn`).
+  It narrows to `256 KiB of 1.2 MiB`, and only then is it cut. As built,
+  `Showing first 256 KiB of 5 MiB` is cut to `Showing first 256 KiB …`
+  in a 58-cell pane (120 columns), which drops the one number the
+  caveat exists to give (§12 #2). The title still has the true size, so
+  this is polish, not a blocker.
+- It outranks the editor's own caveat, because there is only one caveat
+  slot.
+- The title keeps the true size (`Response · 200 · 1.2 MiB · 31ms`).
+- Actions still use all bytes (§7).
+- When a "load full message" action exists, the caveat gains its key.
+
+**WebSocket handshakes (B5, `websockets.md` §6.7, fold).** When the proxy
+removed a handshake's `permessage-deflate` offer (WebSocket interception
+armed, in scope), the Request pane caveat reads `permessage-deflate offer
+removed (WebSocket intercept)` (`warn`). It ranks below the truncation
+caveat, so the one slot shows the cut first. The recorded request is what
+was sent, so without the caveat the change is invisible.
+
+## 9. Mouse and keyboard parity
+
+| Capability | Keyboard | Mouse |
+|---|---|---|
+| select row | `↑↓ j k PgUp PgDn Home End g G` | click |
+| open request | `Enter` | double-click |
+| scroll | (selection moves) | wheel over the pane |
+| sort | `s`, `S`, palette | header click (again reverses) |
+| filter text | `/` | click the bar |
+| quick filters | palette (`Toggle history filter: …`), `x` clears | chip click |
+| highlight, comment, delete | `h`/`H`, `c`, `Del` | E3 context menu |
+| show or hide columns | palette | E3 header menu |
+| jump to newest | `End`/`G` (default sort), palette | badge click |
+| send to Recast or Ritual | `^R`, `M-I` | E3 context menu |
+
+## 10. Status-bar hints (decision 9)
+
+These rows replace the Proxy rows of `shell.md` §4:
+
+| Tool › pane | Hints, highest priority first |
+|---|---|
+| Proxy › HTTP history | `/ filter` · `^R Recast` · `^T intercept` · `h highlight` · `c comment` |
+| Proxy › HTTP history, filter field open | `Esc cancel` (§4) |
+| Proxy › HTTP history, comment field open | `Esc cancel` (§4) |
+| Proxy › Request, Response | `^R Recast` · `M-I Ritual` · `^T intercept` (D1/C3 #8 adds `M-Up expand` while a selection exists) |
+
+Room, as built: at 80 columns `/ filter · ^R Recast` fit; at 120 the
+`· 20 in history` count in the middle segment pushes `^T intercept` out;
+at 200 all five show. `shell.md` §4 rule 5 (amended at sign-off, folded
+into A6) gets `^T intercept` back at 80 and 120.
+
+## 11. Review result (first review, `7c23070`)
+
+**UX CHANGES REQUESTED [B7]** (all fix-now requests done; see §12)
+
+Fix in B7 now:
+1. **Follow never moves the selection** (§6 rules 1–4), including the
+   badge on a non-`#` sort. Add a regression test: select the newest row,
+   add rows, and assert that the selected id and the loaded record are
+   unchanged.
+2. First `↑`/`k` with nothing selected selects the last visible row, and
+   `↓`/`j` the first visible row (§3.2).
+3. The `[history]` context and bindings of §3.3:
+   - add `history.highlight_prev`;
+   - add `g`/`G` to `[list]`;
+   - add the new chain to `KNOWN_CHAINS`;
+   - update the keymap comments and `docs/KEYBINDINGS.md`;
+   - rename the palette titles to `Highlight history item (next/previous
+     colour)` and `… column: Time (UTC)`.
+4. Filter and comment fields:
+   - Esc restores (filter) or discards (comment);
+   - Enter and blur keep;
+   - field hints `Enter apply · Esc cancel` and `Enter save · Esc cancel`;
+   - muted placeholder `url, host or header text` in an empty filter
+     field (§4).
+5. Chips:
+   - rename `static` to `hide:static`;
+   - put a 2-space gap after the status group;
+   - add a `clear` chip, shown while any filter is active and never
+     dropped (§4).
+6. No-match copy per §4. Empty-history third line:
+   `{proxy.intercept_toggle} toggles intercept` (drop `/ filter`: there is
+   nothing to filter yet).
+7. A selected row that the filter hides clears the panes. Restore the
+   selection by id when it matches again (§3.2).
+8. The sort arrow never truncates a header (`Statu…`, `Metho…` today)
+   (§3.1).
+9. Message titles use B, KiB and MiB. `244K B` is a bug (§7).
+10. The editor status goes into the message panes' bottom border through a
+    shared helper. The truncation caveat goes there too and leaves the
+    title (§8).
+11. The selected row's comment goes in the history pane's bottom border
+    when the Comment column is hidden (§5).
+12. Rename the Time header to `UTC` (§3.1).
+13. Host truncation keeps `:port` (§3.1).
+14. Snapshots:
+    - 72×24 (stacked) and 60×16;
+    - the header sorted by Status, descending;
+    - a closed active filter with the `clear` chip;
+    - the no-match state;
+    - a truncated message caveat;
+    - the comment in the border;
+    - the badge with a selection kept while following.
+
+Fold into later items:
+15. **D1**: draggable splitters for Proxy (both) with grip glyphs and
+    session ratios. Decide on tabbed Request/Response below 80 columns
+    (§2).
+16. **E3**: a row context menu (Send to Recast or Ritual, Copy URL,
+    Copy as curl, Highlight ▸ the 9 colours and none, Comment, Delete) and
+    a header menu (show or hide columns, sort) (§9). *Done at `3a7a646`
+    (snapshot `history_row_menu_120x40`). `Delete…` opens the same
+    confirmation as `Del`.*
+17. **A6**: the `highlight.*` tokens of `theme.md` §3.4. Remove the colour
+    literals from `Theme::highlight`.
+18. **J1**: a help group "Proxy history" with the `[history]` keys and the
+    mouse-only paths (header click, chip click, badge click).
+19. **B7+ follow-up**: multi-row selection (`Shift+↑/↓`, `Shift`+click,
+    which is best-effort per `interaction.md` §6), so that delete,
+    highlight and comment act on N rows. Dialog copy: `Delete 3 history
+    items?`.
+20. **B7+ follow-up**:
+    - `[ui] clock = "utc" | "local"`;
+    - a date prefix when the history spans days;
+    - an `err` chip for rows without a status;
+    - status codes outside 100–599 styled as `http.status_4xx`
+      (`theme.md` §3.2).
+
+## 12. Sign-off review (`3cf3dc4`)
+
+Evidence: the 18 `history_*` snapshots (80×24, 72×24, 60×16, 100×30
+styled, 120×40, 200×60), `proxy_*` in `ui/snapshots`, the code, and the
+debug build in a pty at 80×24 and 200×60 with curl traffic through the
+proxy to a local origin (first `↑` selects the newest row, `Ctrl+F` in
+history, filter typing and `Esc`, the delete dialog, `Ctrl+R`).
+
+Requests 1–14 of §11: all done.
+- 1 Follow keeps the selection; regression tests
+  `follow_never_moves_the_selection_and_stops_before_hiding_it` and
+  `a_burst_newest_first_keeps_the_selected_row`; badge snapshot
+  `history_badge_kept_selection_80x24`.
+- 2 First `↑` selects the newest row (verified in the pty).
+- 3 `[history]` context, `H`, `g`/`G`, UTC titles.
+- 4 Esc restores or discards, Enter and blur keep, placeholder.
+- 5–6 `hide:static`, the 2-cell gap, `clear`, no-match copy.
+- 7 A hidden selection empties the panes.
+- 8–13 Arrow, `KiB`/`MiB`, border status through `tools/border.rs`,
+  comment in the border, `UTC`, `127.0.0…:54803` (seen live).
+- 14 Every requested snapshot exists.
+
+Implementer deviations, decided:
+- Only the sorted column reserves the arrow cell: **accepted** (§3.1).
+- The delete dialog's key line names the trigger chord (`Del or Y
+  deletes · Esc keeps it`) even when it was opened from the palette:
+  **accepted**. The dialog arms the chord whatever opened it, so the line
+  is true and it teaches the binding. `shell.md` §8 is amended.
+- The truncation caveat is cut at 120 columns: **new copy, folded** (§8,
+  #2 below).
+- Field hints show only `Esc cancel`: **accepted** (§4).
+
+**UX SIGN-OFF [B7]**
+
+Fold into later items (in addition to §11 #15–#20, which stay open):
+1. **B7+ follow-up** (with §11 #20): durations in message titles read
+   `30 ms` (space before the unit). Took column unchanged (§7).
+2. **B7+ (load full message)**: caveat copy `First 256 KiB of 5 MiB`,
+   narrowing to `256 KiB of 5 MiB` before any cut (§8).
+3. **A6**: `shell.md` §4 rule 5 as amended. The left segment shrinks to
+   the tool name, and the wide-only `N in history` count gives way,
+   before *any* tool hint is dropped. Snapshot: history at 80×24 shows
+   `/ filter · ^R Recast · ^T intercept`.
+4. **E1**: wrapped text in message panes keeps 1 cell of right padding.
+   The truncated snapshot (`history_truncated_120x40`) wraps body text
+   into the last cell before the border.
+5. **New follow-up "PaneSet splitters"** (was §11 #15 → D1): still open. Neither Proxy nor
+   Recast has draggable splitters yet. That is a mouse-parity gap for
+   the whole layout grid, not for B7 alone. Track it as its own
+   follow-up ("PaneSet splitters"), not under D1, which closes with this
+   review. A keyboard path (palette actions, key decided then) lands
+   with it.
+

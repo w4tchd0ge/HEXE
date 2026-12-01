@@ -1,0 +1,50 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+assertion_line: 1535
+expression: app.screen()
+---
+ ◆               │ surface  scope 3  creds   / filter…     in scope hide:404  3 │ POST /api/v1/cart                    endpoint · shop.acme.test:443 · in scope 
+                 │   Host, service, path                        Req Status Sev. │ Loading…                                                                      
+  Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │─ Requests 4 · POST ───────────────────────────────────────────────────────────
+  Held         0 │       22 ssh  OpenSSH 9.7p1                                  │  #11  201    193 B  proxy                                                     
+▸ Map          3 │       80 http  nginx · not browsed                           │  #21  201    193 B  recast                                                    
+  Findings     – │     ▼ 443 https  nginx 1.24.0                 23 ▄▄▄▄▄▄      │  #22  400    231 B  recast  qty 0                                             
+  Signals      0 │         /  GET                                 1 ▄▄▄▄▄▄      │▸ #23  201    194 B  recast  qty -3                                            
+  Jobs         0 │         /account  GET                          2 ▄▄▄▄▄▄      │─ Params 3 ────────────────────────────────────────────────────────────────────
+                 │         /admin  GET                            1 ▄▄▄▄▄▄      │  body.json.value  sku     A-1001                                              
+                 │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │  body.json.value  qty     3 values: 3 · 0 · -3                                
+  Bench          │▸          cart  POST                           4 ▄▄▄▄▄▄ HIGH │  body.json.value  coupon  WELCOME10                                           
+  nothing pinned │           debug  unseen · ffuf 403                           │─ Cookies 1 ───────────────────────────────────────────────────────────────────
+                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │  sid  ••• (10)  in 17 requests on this host                    click reveals  
+                 │           orders  GET                          2 ▄▄▄▄▄▄      │─ Findings 1 ──────────────────────────────────────────────────────────────────
+                 │         ▼ users                                5 ▄▄▄▄▄▄      │  HIGH  Order quantity accepts negative values  F-1  evidence #23              
+                 │             1  GET                             1 ▄▄▄▄▄▄      │─ Next ────────────────────────────────────────────────────────────────────────
+                 │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │  insertion points on #23 · in Recast                                          
+                 │             9001  GET                          1 ▄▄▄▄▄▄      │  recast #23                                                               ^R  
+                 │         /backup  unseen · ffuf 200                           │  ritual on #23                                                           M-I  
+                 │         /favicon.ico  GET                      1 ▄▄▄▄▄▄      │─ #23 · recast · 11:07:03 UTC ───────────────────── 194 B · 4 ms   brief  raw ─
+                 │         /login  POST                           1 ▄▄▄▄▄▄      │ POST /api/v1/cart HTTP/1.1                                                    
+                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄▄      │ Cookie: sid=c0ffee1234                                                        
+                 │       ▶ /static  2 files                       2 ▄▄▄▄▄▄      │ Content-Type: application/json                                                
+                 │       8080 http  Jetty 11 · not browsed                      │ +2 Host · Content-Length                                                      
+                 │ ● ▼ fs01.corp.acme.test  192.0.2.20                          │ {"sku":"A-1001","qty":-3,"coupon":"WELCOME10"}                                
+                 │       445 smb  Windows Server 2016                      HIGH │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ 
+                 │       3389 rdp                                               │ HTTP/1.1 201 Created                                                          
+                 │       5985 winrm                                             │ Content-Type: application/json                                                
+                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │ +1 Content-Length                                                             
+                 │                                                              │ {"ok": true, "items": -3}                                                     
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Apprentice   0 │                                                              │                                                                               
+  ○ off          │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Proxy          │                                                              │                                                                               
+  ○ 127.0.0.1    │                                                              │                                                                               
+    :8080        │                                                              │                                                                               
+  Intercept off  │                                                              │                                                                               
+ Map › shop.acme.test:443/api/v1/cart │ Intercept off   Enter open · ^G go to · F8 mode · ^R recast · t traffic · . pivot · a include · ^P palette · Space menu

@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/logger/tests.rs
+assertion_line: 856
+expression: screen
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+┏ ▸ Log · 24 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ pause  clear… ━┓
+┃ / filter…                                                                                                                                                  proxy recast ritual ffuf  2xx 3xx 4xx 5xx ┃
+┃    #▲ UTC      Tool     Method Host                 URL                                                    Status Length MIME     Took Title                            TLS Comment                  ┃
+┃     1 22:13:21 Recast   GET    api.shop.test        /login                                                 302       501 html     31ms                                  ✓                            ┃
+┃ ▸   2 22:13:22 Ritual   GET    shop.test            /api/users/42                                          404       502 html     32ms                                  ✓                            ┃
+┃     3 22:13:23 Proxy    GET    api.shop.test        /search?q=x                                            500       503 html     33ms                                  ✓                            ┃
+┃     4 22:13:24 Recast   GET    shop.test            /                                                      200       504 html     34ms                                  ✓                            ┃
+┃  ●  5 22:13:25 Ritual   POST   api.shop.test        /login                                                 302       505 html     35ms                                  ✓                            ┃
+┃     6 22:13:26 Proxy    GET    shop.test            /api/users/42                                          404       506 html     36ms                                  ✓                            ┃
+┃     7 22:13:27 Recast   GET    api.shop.test        /search?q=x                                            500       507 html     37ms                                  ✓                            ┃
+┃     8 22:13:28 Ritual   GET    shop.test            /                                                      ERR           html     38ms                                  ✓                            ┃
+┃     9 22:13:29 Proxy    GET    api.shop.test        /login                                                 302       509 html     39ms                                  ✓                            ┃
+┃    10 22:13:30 Recast   POST   shop.test            /api/users/42                                          404       510 html     40ms                                  ✓                            ┃
+┃    11 22:13:31 Ritual   GET    api.shop.test        /search?q=x                                            500       511 html     41ms                                  ✓                            ┃
+┃    12 22:13:32 Proxy    GET    shop.test            /                                                      200       512 html     42ms                                  ✓                            ┃
+┃    13 22:13:33 Recast   GET    api.shop.test        /login                                                 302       513 html     43ms                                  ✓                            ┃
+┃    14 22:13:34 Ritual   GET    shop.test            /api/users/42                                          404       514 html     44ms                                  ✓                            ┃
+┃    15 22:13:35 Proxy    POST   api.shop.test        /search?q=x                                            500       515 html     45ms                                  ✓                            ┃
+┃    16 22:13:36 Recast   GET    shop.test            /                                                      200       516 html     46ms                                  ✓                            ┃
+┃    17 22:13:37 Ritual   GET    api.shop.test        /login                                                 302       517 html     47ms                                  ✓                            ┃
+┃    18 22:13:38 Proxy    GET    shop.test            /api/users/42                                          404       518 html     48ms                                  ✓                            ┃
+┃    19 22:13:39 Recast   GET    api.shop.test        /search?q=x                                            500       519 html     49ms                                  ✓                            ┃
+┃    20 22:13:40 Ritual   POST   shop.test            /                                                      200       520 html     50ms                                  ✓                            ┃
+┃    21 22:13:41 Proxy    GET    api.shop.test        /login                                                 302       521 html     51ms                                  ✓                            ┃
+┃    22 22:13:42 Recast   GET    shop.test            /api/users/42                                          404       522 html     52ms                                  ✓                            ┃
+┃    23 22:13:43 Ritual   GET    api.shop.test        /search?q=x                                            500       523 html     53ms                                  ✓                            ┃
+┃    24 22:13:44 Proxy    GET    shop.test            /                                                      200       524 html     54ms                                  ✓                            ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Request · Ritual · 70 B ─────────────────────────────────────────────────────────────────────────┐┌ Response · 404 · 65 B · 32ms ────────────────────────────────────────────────────────────────────┐
+│ GET /api/users/42 HTTP/1.1                                                                       ││ HTTP/1.1 200 OK                                                                                  │
+│ Host: shop.test                                                                                  ││ Content-Type: text/html                                                                          │
+│ User-Agent: hexe-test                                                                            ││ Content-Length: 2                                                                                │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││ hi                                                                                               │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+└─ Ln 1, Col 1 · 0/70 B ────────────────────────────────────────────── read-only · No body · CRLF ─┘└─ Ln 1, Col 1 · 0/65 B ───────────────────────────────────────── read-only · HTML · ascii · CRLF ─┘
+ Logger › Log │ 127.0.0.1:8080 · Intercept off                                                                 / filter · . pivot · ^R Recast · p pause · h highlight · M-M menu · ^Q quit · ^P palette

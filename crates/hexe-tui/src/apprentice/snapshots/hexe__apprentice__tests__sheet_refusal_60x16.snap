@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
+ Intercept   HTTP history   WebSockets history              
+┌ HTTP history ────────────────────────────────────────────┐
+│                      No traffic yet                      │
+│           Point your browser at 127.0.0.1:8080           │
+│   Get the CA certificate at http://127.0.0.1:8080/cert   │
+│                 Ctrl+T toggles intercept                 │
+━ Apprentice ━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━
+ about  no selection attached                               
+ ▸ Refused  cook_recipe                              refused
+   No operation named rot13-encode                          
+   step 3                                                   
+   HEXE has base64-encode, base32-encode, url-encode,       
+ ↓ 4 more · PgDn                                            
+ > prompts come from your MCP client · 1 connected          
+ Apprentice │ Intercept off           Sh-F9 halt · Esc hide

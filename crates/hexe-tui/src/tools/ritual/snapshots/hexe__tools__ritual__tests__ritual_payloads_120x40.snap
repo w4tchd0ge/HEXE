@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/ritual/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ 1 POST /login?q=abc ↻  +                                                                                               
+ Positions  Payloads  Options  Results 3                                                 3/6  ⏸ Pause M-P  ■ Cancel M-K 
+┏ ▸ Payloads · 6 requests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Payload set                                                                                                          ┃
+┃  Set           ‹ 1 of 2 › · § user                                                                                   ┃
+┃  Type          ‹ Simple list ›                                                                                       ┃
+┃    1           admin                                                                                                 ┃
+┃    2           root                                                                                                  ┃
+┃                + Add item · or paste lines here                                                                      ┃
+┃                ✕ Clear 2 items                                                                                       ┃
+┃ Processing, in order                                                                                                 ┃
+┃    1           Add suffix "!"                                                                                        ┃
+┃                + ‹ Add prefix ›                                                                                      ┃
+┃ Requests                                                                                                             ┃
+┃                6 requests                                                                                            ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Ritual › Payloads │ 127.0.0.1:8080 · Intercept off         M-Right view · ^N new tab · M-M menu · ^Q quit · ^P palette

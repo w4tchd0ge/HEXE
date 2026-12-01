@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/ua1.rs
+expression: app.screen()
+---
+ ◆               │ surface  scope  creds                                                                                                                                                          1 URL 
+                 │━ ▸ Map › 192.0.2.10:443 › URLs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ URL ──────────────────────────────────────────────────────────────
+  Traffic      – │ URLs · 1 · sort path                                                                                            │ URL         https://shop.acme.test/backup                          
+  Held         0 │ / filter…                                                                                2xx 3xx 401/403 5xx new│ Status      200                                                    
+▸ Map          3 │     St       Size    Words   Lines        Type  Path▾                                                           │ Body        512 bytes · 40 words · 9 lines                         
+  Findings     – │ ▸  200        512       40       9  html        /backup                                                         │ Type        text/html                                              
+  Signals      0 │                                                                                                                 │ Found       2026-11-18 11:07 → 2026-11-18 11:07                    
+  Jobs         0 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │   [ Send to Recast ]                                               
+                 │                                                                                                                 │   [ Show in Site map ]                                             
+  Bench          │                                                                                                                 │                                                                    
+  nothing pinned │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+  Apprentice   0 │                                                                                                                 │                                                                    
+  ○ off          │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+                 │                                                                                                                 │                                                                    
+  Proxy          │                                                                                                                 │                                                                    
+  ○ 127.0.0.1    │                                                                                                                 │                                                                    
+    :8080        │                                                                                                                 │                                                                    
+  Intercept off  │                                                                                                                 │                                                                    
+ Discovered URLs │ Intercept off                                                 ^R recast · ^G go to · F8 mode · Esc back · / filter · g group · s sort · Space mark · ^Q quit · ^P palette · M-; menu

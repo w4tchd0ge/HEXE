@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/findings/tests.rs
+expression: screen
+---
+‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle   ›
+┌ Findings · 5 ────────────────────────────────────────────┐
+│ / filter                                                 │
+│   #▼     Sev      Status         Title             CVSS  │
+│   F-5    Low      False positive Missing HSTS hea…       │
+│   F-4    Critical Retest         Default credenti…       │
+│ ▸ F-3    Critical Draft          SQL injection in…  9.3  │
+└──────────────────────────────────────────────────────────┘
+┏ ▸ Detail · F-3 · v1 │ Description ━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Title       SQL injection in login                       ┃
+┃ Status      [Draft] Confirmed  False positive  Fixed     ┃
+┃ Severity    follows CVSS (Critical)                      ┃
+┃ CVSS 4.0    ▸ 9.3 Critical CVSS:4.0/AV:N/AC:L/AT:N/PR:N/ ┃
+┃ Asset       api.shop.test                                ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 8 more ┛
+ Findings › Detail │ Intercept off  Enter edit · ^P palette

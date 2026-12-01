@@ -1,0 +1,23 @@
+# access-control.profile.toml — a built-in scan profile (see
+# quick-web.profile.toml for the manifest format). Every member is a
+# "tamper and nothing changed" lead for a person to verify.
+[profile]
+id = "access-control"
+name = "Access control"
+description = "Does the response depend on the session, the credential, the anti-CSRF token and the origin?"
+max_requests = 12
+
+[[profile.check]]
+ref = "session-not-enforced.toml"
+
+[[profile.check]]
+ref = "auth-header-not-enforced.toml"
+
+[[profile.check]]
+ref = "csrf-token-not-validated.toml"
+
+[[profile.check]]
+ref = "origin-not-validated.toml"
+
+[[profile.check]]
+ref = "identifier-enumeration.toml"

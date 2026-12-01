@@ -1,0 +1,30 @@
+# Out-of-band interaction probe (M8). Plants a fresh Oracle payload at the
+# point (a host name under your own Oracle server, nothing else) and reports
+# when the target, or something it hands the value to, looks the name up,
+# fetches it or mails it. Every blind server-side request test starts from
+# this shape; it carries no exploit string. Needs an Oracle backend
+# ([oracle] in config.toml): without one the run is inconclusive and sends
+# nothing. A miss is inconclusive too, never "safe" (egress may be filtered).
+[check]
+id = "oob-interaction"
+name = "External service interaction (out-of-band)"
+kind = "single"
+severity = "medium"
+tags = ["out-of-band", "oast", "ssrf-candidate", "blind"]
+contexts = ["param.value", "body.form.value", "body.json.value", "header.value:custom"]
+payloads = ["http://{{oast.host}}/", "{{oast.host}}"]
+description = "The application made a DNS lookup or an HTTP request (or sent mail) to a host name it was given in this input: it resolves or fetches attacker-chosen addresses."
+remediation = "Do not fetch or resolve addresses taken from requests. If the feature needs it, allow-list destinations server-side and block internal address ranges."
+verify = "Check the interaction in the Oracle tab: a lookup from the target's own resolver or a fetch from its address confirms it; one from a security scanner or a link-preview service in between does not."
+references = ["CWE-918"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "callback"
+  channels = ["dns", "http"]
+
+[check.run]
+calibrate = false
+max_requests = 10
+oast_wait_secs = 10

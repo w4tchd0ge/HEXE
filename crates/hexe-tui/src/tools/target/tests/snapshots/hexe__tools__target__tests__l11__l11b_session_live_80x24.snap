@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l11.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map  ┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+┌ Services ┃                                                        ┃──────────┐
+│ / filter…┃  Active action on www.example:443/tcp.                 ┃          │
+│    ▼ 192.┃  Session: #1234 GET /account                           ┃          │
+│      ▶ 22┃  Cookie, Authorization sent to www.example with every  ┃in the    │
+│      ▶ 80┃  request                                               ┃          │
+│ ▸    ▶ 44┃  This exact command runs:                              ┃ TLS      │
+│    ▼ 192.┃  $ /usr/bin/ffuf -request '«session template #1234»'   ┃          │
+│      ▶ 25┃    -w /lists/common.txt -ac -t 40 -rate 100 -of json   ┃          │
+│      ▶ 53┃    -o $TMPDIR/hexe-job-XXXXXX/output -noninteractive   ┃.example/ │
+│    ▼ inte┃    -request-proto https -replay-proxy '«live           ┃ite map ] │
+│      ▶ 21┃    recorder»'                                          ┃ed yet    │
+│          ┃                                                        ┃rule ·    │
+│          ┃  [x] Send my session (Cookie/Authorization) with each  ┃irst      │
+│          ┃      request · S                                       ┃10:00 →   │
+│          ┃                                                        ┃11:00     │
+│          ┃  [x] Record hits live through a private recorder · L   ┃          │
+│          ┃  [ ] Don't ask again for this action in this project   ┃          │
+│          ┃      (not offered with a session)                      ┃          │
+│          ┃ Enter runs · E edits · S sends session · L records live┃          │
+│          ┃                                                        ┃          │
+└─ ! unveri┃        [ Run ]   [ Edit command… ]   [ Cancel ]        ┃──────────┘
+ Target › R┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/ui/tests.rs
+expression: screen
+---
+‹  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings     ›
+┏ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                             Nothing to decode yet                            ┃
+┃                            Type or paste text here                           ┃
+┃                Alt+Shift+D sends a selection from any message                ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Transmuter › Input │ Intercept off             M-M menu · ^Q quit · ^P palette

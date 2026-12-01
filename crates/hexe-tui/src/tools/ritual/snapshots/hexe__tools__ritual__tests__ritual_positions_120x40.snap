@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/ritual/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ 1 POST /login?q=abc ↻  +                                                                                               
+ Positions  Payloads  Options  Results 3                                                 3/6  ⏸ Pause M-P  ■ Cancel M-K 
+ Target https://a.test:443                                                                                      ^L edit 
+┏ ▸ Template · 2 § ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Positions · Cluster bomb ────────────────────┐
+┃  1 POST /login?q=abc HTTP/1.1                                        ┃│  Attack ‹ Cluster bomb ›                     │
+┃  2 Host: a.test                                                      ┃│  [Add §] [Clear §] [Auto §]                  │
+┃  3 Cookie: s=1                                                       ┃│  1 user body param · URL (form)              │
+┃  4 Content-Type: application/x-www-form-urlencoded                   ┃│  2 pass body param · URL (form)              │
+┃  5 Content-Length: 15                                                ┃│                                              │
+┃  6                                                                   ┃│                                              │
+┃  7 user=al&pass=pw                                                   ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┗━ Ln 7, Col 8 · 133/141 B ━━━━━━━━━━━━━━━━━━━━━━ Form · ascii · CRLF ━┛└──────────────────────────────────────────────┘
+ Ritual › Template │ 127.0.0.1:8080 · Intercept off       M-A add § · M-Right view · ^N new tab · M-M menu · ^P palette

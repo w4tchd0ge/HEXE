@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 0cc385ca98007f74a1859bc5132a7b084a84427656d004d6c6ef82d863e3ab2a # shrinks to raw = [], ops = [Undo], wrap = false, w = 8
+cc 567a17b46e769af92e2ba9bd210e9f8fa574fd255117175b18baeb7828e88a64 # shrinks to raw = [71, 69, 84, 32, 47, 97, 63, 120, 61, 49, 38, 121, 61, 50, 32, 72, 84, 84, 80, 47, 49, 46, 49, 13, 10, 72, 111, 115, 116, 58, 32, 104, 13, 10, 67, 111, 111, 107, 105, 101, 58, 32, 97, 61, 98, 59, 32, 99, 61, 100, 13, 10, 13, 10], ops = [Drag { c0: 17, r0: 3, c1: 0, r1: 0 }, Type('a'), Type('a'), Drag { c0: 17, r0: 3, c1: 0, r1: 0 }], wrap = false, w = 18

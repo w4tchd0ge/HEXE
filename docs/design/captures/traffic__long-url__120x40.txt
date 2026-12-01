@@ -1,0 +1,40 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   static  20 │ #6 · proxy · 13:40:42 UTC
+    # Method Path                           Status  Size │─ Request · 1.1 KiB ──────────────────────── brief  raw  hex ─
+    1 GET    /                                 200   481 │  1 GET /search?q=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+    2 GET    /static/app.js                    200  3784 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+    3 GET    /static/site.css                  200  3770 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+    4 POST   /login                            302   217 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+    5 GET    /account                          200   441 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+▸   6 GET    /search?q=AAAAAAAAAAAAAAAAAAAAAA… 200  2844 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+    7 GET    /api/v1/users/42                  200   266 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+    8 GET    /api/v1/users/1                   403   219 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+    9 GET    /api/v1/users/9001                404   196 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   10 GET    /api/v1/orders                    200  2299 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+ ● 11 POST   /api/v1/cart                      201   193 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&sort=name&redirect=http
+ ● 12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 │    s%3A%2F%2Fevil.example%2F%E2%80%AE%E2%80%AE%E2%80%AE%E2%80
+   13 GET    /admin                            401   216 │    %AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%
+   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 │    E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%8
+   15 PUT    /api/v1/users/42                  200   266 │    0%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE
+   16 DELETE /api/v1/users/42                  200   266 │    %E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%
+   17 GET    /favicon.ico                      404   182 │    80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%A
+   18 GET    /api/v1/orders                    200  2299 │    E%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE HTTP/1.1
+   19 GET    /account                          200   441 │─ Response · 262 B · 81 ms ──────────────── raw  hex  render ─
+   20 GET    /search?q=shoes&sort=name&page=2  200  2844 │  1 HTTP/1.1 200 OK
+                                                         │  2 Server: shopd/2.4
+                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                                                         │  4 Content-Type: text/html; charset=utf-8
+                                                         │  5 Content-Length: 126
+                                                         │  6
+                                                         │  7 <!doctype html>
+                                                         │  8 <html><head><title>Demo shop</title></head>
+                                                         │  9 <body><h1>Demo shop</h1><p>Welcome back, alice.</p></body>
+                                                         │    </html>
+                                                         │ 10
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+ 6/20 │ Intercept off    Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · F9 points · ^P palette · Space menu

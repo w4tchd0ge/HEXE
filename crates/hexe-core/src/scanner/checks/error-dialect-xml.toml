@@ -1,0 +1,44 @@
+# Error dialect: input reaches an XML parser and its error text leaks.
+# The payloads are single unbalanced delimiters after a marker (shapes, not
+# attacks). The `diff` member is required because `signature` does not subtract
+# what the baseline already contains: without it, a help page that quotes an
+# error message would match for any payload.
+[check]
+id = "error-dialect-xml"
+name = "XML-parser error text after an unbalanced delimiter"
+kind = "single"
+severity = "medium"
+tags = ["injection", "error", "xml"]
+contexts = ["param.value", "body.form.value", "body.json.value", "body.multipart.value", "cookie.value", "header.value"]
+payloads = [
+  "hexeD1al<",
+  "hexeD1al&",
+  "hexeD1al]]>",
+]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  case_insensitive = true
+  patterns = [
+    "SAXParseException",
+    "org\\.xml\\.sax\\.",
+    "lxml\\.etree\\.XMLSyntaxError",
+    "xmlParseEntityRef",
+    "DOMDocument::loadXML\\(\\)",
+    "simplexml_load_string\\(\\)",
+    "System\\.Xml\\.XmlException",
+    "REXML::ParseException",
+    "not well-formed \\(invalid token\\)",
+    { pattern = "XML ?pars(e|er|ing) ?error", weight = 0.6 },
+  ]
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["length", "body_similarity"]
+  weight = 0.6
+
+[check.run]
+calibrate = true
+control_samples = 2
+max_requests = 20

@@ -1,0 +1,36 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests.rs
+expression: "app.styled_at(Depth::None)"
+---
+‹  Oracle  Canary  Extensions  Settings  Apprentice
+    · 0-3 accent@surface b | 3-18 text_muted@surface | 18-19 @surface r | 19-30 accent@surface br | 30-31 @surface | 31-60 text_muted@surface
+┏ ▸ Extensions (4) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 0-1 border_focus | 2-18 accent b | 19-60 border_focus
+┃  ● ENABLED  Demo                                         ┃
+    · 0-1 border_focus | 3-12 ok b | 14-18 text | 59-60 border_focus
+┃  ○ DISABLED Demo (Rhai)                                  ┃
+    · 0-1 border_focus | 3-13 text_muted | 14-25 text | 59-60 border_focus
+┃  ✖ FAULTED  broken                                       ┃
+    · 0-1 border_focus | 3-12 danger b | 14-20 text | 59-60 border_focus
+┃▸ ◌ LOADING  Demo slow start (HEXE…                       ┃
+    · 0-1 border_focus | 1-3 text r | 3-14 text br | 14-59 text r | 59-60 border_focus
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 0-60 border_focus
+┌ Details ─────────────────────────────────────────────────┐
+    · 0-1 border | 2-9 text | 10-60 border
+│Demo slow start (HEXE_DEMO_PLUGINS)                       │
+    · 0-1 border | 1-36 accent b | 59-60 border
+│id       hexe.demo.slow_start                             │
+    · 0-1 border | 1-3 text_muted | 10-30 text | 59-60 border
+│version  1.0  api      1.0                                │
+    · 0-1 border | 1-8 text_muted | 10-13 text | 15-18 text_muted | 24-27 text | 59-60 border
+│source   native  state    LOADING                         │
+    · 0-1 border | 1-7 text_muted | 10-16 text | 18-23 text_muted | 27-34 warn | 59-60 border
+│surfaces none                                             │
+    · 0-1 border | 1-9 text_muted | 10-14 text | 59-60 border
+│                                                          │
+    · 0-60 border
+└──────────────────────────────────────────────────────────┘
+    · 0-60 border
+ Extensions │ Intercept off  l load · e enable · ^P palette
+    · 0-1 @surface | 1-12 accent@surface b | 12-29 text_muted@surface | 29-31 key@surface b | 31-36 text@surface | 36-38 border@surface | 38-40 key@surface b | 40-47 text@surface | 47-49 border@surface | 49-52 key@surface b | 52-60 text@surface

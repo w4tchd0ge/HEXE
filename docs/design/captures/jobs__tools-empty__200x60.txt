@@ -1,0 +1,60 @@
+ ◆               │ tools  scans                                                                                                                                                                  0 jobs
+                 │━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
+  Traffic      – │
+  Held         0 │
+  Map          0 │
+  Findings     – │
+  Signals      0 │
+▸ Jobs         0 │
+                 │
+                 │
+  Bench          │
+  nothing pinned │
+                 │                                                                                      No jobs yet
+                 │                                                                      n runs nmap, ffuf or subfinder on a target
+                 │                                                                       You see the exact command before it runs
+                 │                                                                  Out-of-scope targets ask first · excluded never run
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │─ Output ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │                                                                                    No job selected
+                 │                                                                       A job's live output and results show here
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ○ 127.0.0.1    │
+    :8080        │
+  Intercept off  │
+ Jobs › 0/0 │ Intercept off                                                                                                              n run · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu

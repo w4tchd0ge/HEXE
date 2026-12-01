@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tests.rs
+expression: app.screen()
+---
+ Apprentice  inbox                                 2 new │ Recipe "url2-base32"                           new · 1 m ago 
+ tool results went to your MCP client                    │─ Asked ──────────────────────────────────────────────────────
+ temporary project · handoffs are not kept               │  > cook a recipe for url encoding the payload twice and      
+    Kind    What                      State         Age  │    then base32 encoding it                                   
+▸ • Recipe  url2-base32 · 3 steps     new           1 m  │  about  #23 POST /api/v1/cart · selection qty                
+  • Note    qty accepts negative num… quarantined   4 m  │─ Did 1 ──────────────────────────────────────────────────────
+    Note    stack: nginx 1.24, Pytho… accepted     12 m  │  cook_recipe · ok   13:58:02 · 3 steps in, 1 recipe out      
+    Recipe  html-entity-all · 1 step  imported      1 h  │─ Handed over ────────────────────────────────────────────────
+                                                         │  Recipe  "url2-base32"                              3 steps  
+                                                         │    1  url-encode                                             
+                                                         │    2  url-encode                                             
+                                                         │    3  base32-encode                                          
+                                                         │    sample   <script>                                         
+                                                         │    becomes  EUZDKM2DONRXE2LQOQSTENJTIU======                 
+                                                         │    hexe:transmutation:v1:H4sIAAAAAAAC/5XMOw4AEAw… 126 chars  
+                                                         │                                                              
+                                                         │    [ Import ]   [ Copy ]   [ Open in Transmuter ]            
+                                                         │                                                              
+                                                         │  The Apprentice cannot import or apply a recipe. Import      
+                                                         │  writes recipes/url2-base32.toml into your recipe library.   
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+ Tier 1 read-only · local │ Intercept off       Enter open · ^G go to · i import · Sh-F9 halt · ^P palette · Space menu

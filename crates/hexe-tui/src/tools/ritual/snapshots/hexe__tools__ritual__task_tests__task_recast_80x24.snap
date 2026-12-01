@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/ritual/task_tests.rs
+expression: masked(&app.screen())
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ 1 GET /?q=x  2 GET /?q=%2D  +                                                  
+ Target http://127.0.0.1:#####                                          ^L edit 
+┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────┐
+┃  1 GET /?q=%2D HTTP/1.1              ┃│                                      │
+┃  2 Host: shop.test                   ┃│                                      │
+┃  3                                   ┃│                                      │
+┃  4                                   ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│            No response yet           │
+┃                                      ┃│  Appears after you send the request  │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┗━ Ln 1, Col 1 · 0/41 B ━━━━━ No body ━┛└──────────────────────────────────────┘
+ Recast › Request │ Intercept off     ^Space cast · M-Sh-. history · ^P palette

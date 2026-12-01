@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/ui/onboarding/terminal/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ HEXE thinks this is kitty. Is that right? This only picks which keys and     ┃
+┃ pictures to show first.                                                      ┃
+┃▸ kitty            (detected · KITTY_WINDOW_ID)                               ┃
+┃  WezTerm                                                                     ┃
+┃  Ghostty                                                                     ┃
+┃  Alacritty                                                                   ┃
+┃  foot                                                                        ┃
+┃  iTerm2                                                                      ┃
+┃  Terminal.app                                                                ┃
+┃  Windows Terminal                                                            ┃
+┃  GNOME Terminal / VTE                                                        ┃
+┃  Konsole                                                                     ┃
+┃  xterm                                                                       ┃
+┃  Linux console                                                               ┃
+┃  Other                                                                       ┃
+┃                                                                              ┃
+┃ Also inside:  [x] tmux   [ ] zellij   [ ] screen                             ┃
+┃ This sets: modified keys work · pictures: kitty · colour: truecolor          ┃
+┃ tmux may hide some keys and pictures                                         ┃
+┃ [ Use this ]  [ Use auto ]                                                   ┃
+┗ ↓ choose · Enter use · Esc close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Terminal │ Intercept off                                 Enter use · Esc close

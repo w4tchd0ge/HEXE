@@ -1,0 +1,1541 @@
+# Settings spec (J5 Settings editor; J2 keymap editor; slot for K7)
+
+Owner: ux-engineer. Status: **built** (`67fa608`, `f34b97d`), reviewed
+at `cdbb9b2` (§16). Spec written at `3aea86a`. Keymap editor (J2) built,
+§11.1.1.
+J5 turns the Settings tool from a placeholder into an editor for
+`config.toml`. Interaction rules: `interaction.md`. Shell rules (grid,
+decks, hints, toasts, empty states, dialogs): `shell.md`. Colours:
+`theme.md`. What every key means: `docs/CONFIG.md`. This file records
+only what is specific to Settings.
+
+## 1. Purpose and principles
+
+Settings edits **your `config.toml`** in place, one key at a time. The
+file remains the source of truth. Settings is just another editor of it,
+like vim. Five rules follow from that:
+
+1. **One write per committed change, then hot reload.** There is no
+   Save button and no unsaved state (§6).
+2. **Same validation as load.** A write is allowed only when the
+   resulting file loads with no error and **no new warning**. The
+   messages are the loader's own, produced by the same code (§5).
+3. **The file is never reformatted.** `toml_edit` changes only the
+   bytes of the edited key. Comments, order, blank lines, inline tables
+   and dotted keys stay as written (§6.3).
+4. **The file can always win.** An edit made outside hexe in the
+   meantime is never silently overwritten (§7).
+5. **Settings never makes hexe less safe by accident.** Values that
+   weaken a security property ask first (§5.4). Secrets are masked (§4.8).
+
+Vocabulary: a **section** is a `config.toml` table shown as one entry in
+Sections (`[mouse]` is *Mouse*). A **setting** is one key. A setting is
+**set** when your file contains the key (whatever the value) and
+**default** when it does not. *Reset to default* removes the key. The
+UI never writes a default value explicitly (CONFIG.md: "your file only
+needs the keys that differ").
+
+## 2. Place in the shell
+
+- `ToolId::Settings` stays the **last tool** (14). It is reached from the tab
+  bar, the palette (`Go to Settings`) and the new palette action `Open
+  settings for this tool` (§10). There is no default chord (open question 9).
+- Tool context `[settings]` (modified chords only). Pane-kind contexts
+  `[settings_sections]` and `[settings_fields]` hold the bare keys
+  (`interaction.md` §3 rule 2). Single-line inputs push `[text_input]`.
+  New chains go into `keymap::KNOWN_CHAINS`:
+  `global > settings > settings_sections > list`,
+  `global > settings > settings_fields > list`,
+  `global > settings > settings_fields > text_input`.
+- The placeholder's `Split::Rows(&[40, 60])` is replaced (§3).
+
+## 3. Layout
+
+Two panes in reading order: **Sections** (left) and **Settings**
+(right). The Sections column has a fixed width: `clamp(18, 24 %, 26)`
+cells including borders. At 80 columns it is 20 cells. A percentage
+alone would waste 50 cells of list at 200 columns. Below 80 columns
+the two panes **share one deck slot** (`shell.md` §1 Decks), because
+a stacked Sections pane at 60×16 would leave the Settings pane 5 rows.
+
+### 3.1 80×24 (design target)
+
+```
+ Dashboard  Proxy  Recast  Ritual  …  Extensions │Settings│          ◆ acme
+┌ Sections ────────┐┏ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│ ! Problems     1 │┃                                                          ┃
+│                  │┃   Double-click         400 ms                    50–2000 ┃
+│   Proxy          │┃ ▸ Scroll lines       • 5 lines                     1–100 ┃
+│   Display     •1 │┃   Hover highlight      [x] on                            ┃
+│ ▸ Mouse       •1 │┃                                                          ┃
+│   Clipboard      │┃                                                          ┃
+│   Editors        │┃                                                          ┃
+│   Render      •2 │┃                                                          ┃
+│   Oracle   │┃                                                          ┃
+│   Jobs           │┃                                                          ┃
+│   Findings       │┃                                                          ┃
+│   Wordlists    3 │┃                                                          ┃
+│   Logging        │┃                                                          ┃
+│ ── read-only ──  │┃                                                          ┃
+│   Tools        1 │┃                                                          ┃
+│   Actions      2 │┃                                                          ┃
+│   Project        │┃                                                          ┃
+│   Keymap         │┃ [mouse] scroll_lines ────────────────────────────────────┃
+│   Files          │┃ Lines scrolled per mouse-wheel notch                     ┃
+│                  │┃ Default 3 · set in config.toml:14 · [ Reset to 3 ]       ┃
+└──────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings › Mouse │ Intercept off │ ◆ acme  Right more · Del reset · ^P palette
+```
+
+**Sections pane.**
+- Order: `Problems` first, and only while there is one (§8). Then the
+  editable sections, ordered by how often they are changed: Proxy, Display
+  (`[ui]`), Mouse, Clipboard, Editors, Render, Oracle, Jobs,
+  Findings, Wordlists, Logging. After a `── read-only ──` separator
+  (`border` colour, not selectable) come Tools (`[tools.*]`), Actions
+  (`[[actions]]`), Project, Keymap (the J2 slot, §11) and Files.
+- Right-aligned count, `text_muted`: `•N` is the number of keys set in that
+  section. Wordlists, Tools and Actions show their entry count. Problems
+  shows its count in `warn` (`danger` when one of the problems is an error).
+- Selecting a row (keys or click) shows that section at once. `Enter` or
+  `→` moves focus to Settings.
+
+**Settings pane.** Its title is `<Section> · [table]` (`Render ·
+[render]`), plus `· restart` when every key in the section applies only
+at startup. Each row has a fixed grid:
+
+```
+cell 1      ▸ selection marker (accent)
+cell 3..    label, column width = longest label in the section, 12..=24
+then        1 space, then `•` if set (`text`), `✗` invalid (danger), `!` warning (warn), else space
+then        1 space, then the value widget (§4)
+right edge  range or choice hint, `text_muted`, 1 cell of padding; dropped first when narrow
+```
+
+- Values that are **set** are drawn in `text`. Default values are drawn in
+  `text_muted`. The `•` repeats this without colour.
+- Sub-tables are drawn as headings inside their section (`Renderers ──`,
+  `Chromium ──`, `PDF ──`, `Limits ──` under Render). They are not separate
+  sections, so the Sections list fits 20 rows.
+- **Doc footer** (bottom 3 rows, separated by a rule in `border`
+  colour that names the key): the key path, the one-line doc, then `Default
+  <v>`, the source (`set in config.toml:14` / `default` / `◆ set by project
+  acme`), when it applies (`applies now` / `restart`), and the `[ Reset
+  to <v> ]` button when the key is set. Parts are dropped from the end
+  when they do not fit, but the button stays: it is the mouse path for
+  reset.
+
+### 3.2 200×60
+
+At 140 columns and wider, the one-line doc becomes a **fourth column**
+on every row, `text_muted`, starting 3 cells after the range hint. The
+footer then shows the full CONFIG.md paragraph for the selected key,
+word-wrapped to at most 6 rows. The sketch is cut at 130 columns:
+
+```
+┌ Sections ──────────────┐┏ ▸ Jobs · [jobs] · restart ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│ ! Problems           1 │┃                                                                                                      ┃
+│                        │┃   Max concurrent        4                           1–64   Jobs running at once, over all hosts      ┃
+│   Proxy                │┃ ▸ Per host            • 2                           1–16   Jobs at once against the same host        ┃
+│   Display           •1 │┃   Min interval / host   0 ms                   0–3600000   Least time between starts on one host     ┃
+│ ▸ Jobs              •1 │┃   Timeout               3600 s                  0–604800   A longer job is stopped; 0 never          ┃
+│                        │┃   Kill grace            3000 ms                100–60000   SIGTERM, then SIGKILL after this          ┃
+│                        │┃   Scrollback            5000 lines            100–100000   Output lines kept per job                 ┃
+│                        │┃   Temp dir              unset · system temp ✓              Where job directories are made            ┃
+└────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+### 3.3 60×16 (minimum): one deck slot
+
+```
+┏ Sections │ ▸ Settings · Mouse ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                          ┃
+┃   Double-click       400 ms                      50–2000 ┃
+┃ ▸ Scroll lines     • 5 lines                       1–100 ┃
+┃   Hover highlight    [x] on                              ┃
+┃                                                          ┃
+┃                                                          ┃
+┃                                                          ┃
+┃                                                          ┃
+┃                                                          ┃
+┃                                                          ┃
+┃                                                          ┃
+┃ Lines scrolled per wheel notch · default 3               ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings │ Intercept off           Right more · ^P palette
+```
+
+```
+┏ ▸ Sections │ Settings · Mouse ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ ! Problems                                             1 ┃
+┃   Proxy                                                  ┃
+┃   Display                                             •1 ┃
+┃ ▸ Mouse                                               •1 ┃
+┃   Clipboard                                              ┃
+┃   Editors                                                ┃
+┃   Render                                              •2 ┃
+┃   Oracle                                           ┃
+┃   Jobs                                                   ┃
+┃   Findings                                               ┃
+┃   Wordlists                                            3 ┃
+┃                                                          ┃
+┗ ↓ 8 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings │ Intercept off          Enter open · ^P palette
+```
+
+- The deck shows whichever pane has focus. `Enter`/`→` in Sections flips
+  to Settings; `Esc`, `←` on a row without a value to step, and
+  `Shift+Tab` flip back. Either title in the border is a click target.
+- The footer shrinks to **one row** (`<doc> · default <v>`), then to just the
+  doc, and is hidden when the pane has fewer than 6 content rows.
+- Range hints are dropped before values are cut. Chip groups collapse to
+  the cycler (§4.2) when they do not fit.
+- Below 60×16 the shell's `Terminal too small` screen applies.
+
+## 4. Field widgets
+
+Each setting has one widget kind, taken from the schema (§9). In every widget
+the value can be read without colour.
+
+### 4.1 Bool
+
+`[x] on` / `[ ] off`. The word is always written. `Space` or `Enter`
+toggles; `→` sets on, `←` sets off. A click on the box or the word toggles
+it. Each toggle is one write.
+
+### 4.2 Enum: chips or cycler
+
+- **Chips** when all choices fit on the row: `[interactsh]  none`. The
+  current value is `[bracketed]` in the active-sub-tab style (`theme.md`
+  §5), the others are `text_muted`, and choices are separated by 2 spaces.
+  This is the same chip vocabulary as Findings' status row.
+- **Cycler** when they do not fit: `‹ kitty ›` with the hint `1 of 5`
+  (position of the value) at the right edge. `‹` and `›` are click
+  targets.
+- `→`/`←` select the next/previous choice and stop at the ends (no
+  wrap-around, so holding a key does not loop through every theme).
+  `Space` selects the next choice and does wrap. `Enter` opens a **value
+  menu**, an anchored context menu that lists every choice with a
+  one-line doc (`halfblocks   Unicode half blocks; work everywhere`).
+  This is how users find out what each value means without leaving hexe.
+- A choice that is not available in this build is listed in
+  `text_disabled`, with the reason in the menu row (`ratatui-image · not
+  in this build`). Stepping skips it. Picking it in the menu does nothing
+  and the reason stays shown.
+- **Value not in the list** (`theme = "sepia"`, which loads with a warning
+  and means `auto`): the file's value is shown as an extra chip, with
+  `!` in the marker cell: `! [sepia]  auto  dark  light  ansi`. Below the
+  row is the loader's warning, `[ui] theme \`sepia\` is not auto, dark,
+  light or ansi; using auto`, in `warn`. Stepping away from it is
+  allowed, and a write that removes a warning is always allowed.
+- **Aliases** (`key_labels = "full"`, the legacy `[render] graphics`):
+  the row shows the canonical choice, and the footer says `written as
+  full (an alias)`. A change writes the canonical value; for
+  `graphics` it also removes the old key. The footer says so before
+  the change.
+
+### 4.3 Number with range
+
+`400 ms` with the unit (`ms`, `s`, `lines`, `MiB`, `B`, `px`, none) and
+the range hint `50–2000`. A value with a special meaning names it:
+`0 s · never` (Jobs timeout), `0 ms · no gap`.
+
+- `→`/`←` step by the schema step: 1 by default, 50 for `double_click_ms`,
+  0.05 for the similarity. `Shift+→`/`Shift+←` step ×10. Steps stop at
+  the range ends. A run of steps on the same key is written **once, 300 ms
+  after the last step**, and counts as one undo entry. The row shows `…` in
+  the marker cell until the write lands.
+- `Enter`, a double click, or typing a digit, `-` or `.` opens an
+  inline input on the value (§4.9). A typed digit opens the input
+  prefilled with that digit.
+- The wheel **never** changes a value. It scrolls the pane, so scrolling
+  through settings cannot change them.
+- `[render.chromium] viewport` is `auto` or a number: chips `[auto]
+  pixels…`. Choosing `pixels…` opens the number input (320–2560).
+
+### 4.4 String
+
+The value is shown as written. Control and invisible characters are shown
+as `\xNN` / `\u{…}` escapes in the `escape` style, as in the editor, so a
+hidden character in a command line is visible. A long value is cut in the
+middle with `…` (both ends identify it). Unset is shown as `unset` in
+`text_muted`, plus the effective fallback where there is one: `unset ·
+searches PATH`, `unset · uses default`. `Enter` or a double click edits
+it inline.
+
+### 4.5 Path
+
+Like a string, plus a **status** after the value: `✓` (exists, of the
+right kind), `! not found`, `! not a directory`, `! not a file`. The
+check is a `stat` done off the UI thread, because a network mount can
+block. It runs again when the row is shown and after each edit. Until
+it answers nothing is shown, never a spinner. `~` stays as written; the
+footer shows the expanded path. A missing path is **not** an error,
+because the loader does not reject it: the status warns and the write
+goes ahead.
+
+### 4.6 Key → value map (Wordlists, editor templates)
+
+*Wordlists built in L3* (`tools/settings/tests/wordlists.rs`, snapshots
+`settings_wordlists{,_adding}_{80x24,200x60}`): listed with the editable
+sections, between Findings and Startup; rows sorted by name with the
+§4.5 status; Enter edits the path inline, Del removes the entry (one
+write, undoable), `+ add wordlist` turns into `name [▏ ]`, then `<name> =
+[▏ ]`; a name that exists (`common already exists`) or breaks the rule
+(`a name is 1-64 of a-z 0-9 _ -`) and an empty path (`Type the wordlist's
+path`) are refused under the row. The footer reads `[wordlists] <name>`,
+the expanded path when it starts with `~`, and `used by <action ids>` (or
+`no action uses it`). Status hints: `Enter edit · Del remove`. Rename is
+not built (type the new name with `+ add wordlist`, then Del the old).
+Editor templates stay read-only.
+
+Each entry is its own row: `common   ~/wordlists/…/common.txt ✓`. The
+label column holds the name and the value widget is a path (Wordlists) or
+a string (templates). The last row is `+ add wordlist` (`+ add template`)
+in `accent`.
+- `Enter` on an entry edits its value. `Del` removes the entry (one write,
+  undoable, no dialog). If an action uses that wordlist, the footer says
+  `used by smb.nxc.spray` before the user deletes it.
+- `Enter` on `+ add …` opens a two-step input: name, then value. A name
+  that already exists is refused inline (`common already exists`). Names
+  follow the loader's rule.
+- Rename is in the row menu and the palette (`Rename wordlist…`). It is
+  written as one edit (remove + insert) and keeps the entry's comment.
+
+### 4.7 String list (ordered)
+
+The first editable users are `[tools.<id>] args` and `version_args`
+(once Tools become editable, open question 6) and later J2's chord
+lists. In J5 the widget is only used read-only, in the Tools section.
+Each element is an indented sub-row, `    1  --version`, followed by `    + add`.
+`Enter` edits an element, `Del` removes it, and `Alt+↑`/`Alt+↓` move it.
+The menu has the same three. The summary row reads `3 items`.
+
+### 4.8 Secret (Oracle `token`; keychain later)
+
+- Hidden: `•••••••• set` (always 8 bullets, so the length is not shown) or
+  `unset`. Hint `v show` at the right edge; a click on it toggles.
+- `v` (or the click) reveals the value **on this row only**. It hides again
+  when the selection leaves the row, the user switches tools, the
+  terminal loses focus, or after 30 s. Revealed, the row reads
+  `s3cr3t-value · v hide`.
+- Editing: `Enter` opens an input whose characters are drawn as `•`
+  unless the row is revealed. Paste is accepted. The typed text is never
+  echoed in a toast, the footer, a hint or the log.
+- `Ctrl+C` and *Copy value* work only while the value is revealed.
+  Hidden, they toast `Token hidden · v shows it first` (31).
+- An undo entry for a secret holds the old value in memory only, never
+  on disk, and its toast says `Undid Token` with no value.
+- K7 moves the token to the OS keychain (`hexe_core::creds`). The
+  widget is the same; only the footer's source changes (`stored in the
+  keychain`).
+
+### 4.9 Inline input (strings, numbers, paths, secrets)
+
+```
+┃   Double-click         400 ms                    50–2000 ┃
+┃ ▸ Scroll lines       • [0▏               ]         1–100 ┃
+┃     0 is out of range 1..=100                            ┃
+┃   Hover highlight      [x] on                            ┃
+```
+
+- A single-line `[text_input]` in place of the value, with the caret
+  `▏`. Readline motions as everywhere else.
+- **Live validation**: each keystroke runs the schema's own check, and the
+  loader's message appears on the row below in `danger`. The row below is
+  inserted, so the rows under it move down by one.
+- `Enter` commits. If the value is invalid, nothing is written, the input
+  stays open, and the message stays.
+- `Esc` cancels and restores the value that was shown.
+- Clicking another row or pane commits if the value is valid. If it is
+  invalid, the edit is dropped with the toast `Not saved · <message>`, cut
+  to 44 cells. If the value needs confirmation (§5.4), the edit is
+  dropped with `Not saved · Enter asks first` (28). Open question 3
+  covers the alternative.
+- Status hints while open: `Enter save · Esc cancel`.
+
+### 4.10 Button rows
+
+Buttons sit on their own row: `[ Check server ]` (K7) or `[ Open
+config.toml ]`. `Enter` or a click runs it, and the result appears on
+the same row after the button (`✓ reachable · 120 ms` in `ok`, `✗
+<cleaned error>` in `danger`). These are the only rows that do not
+edit a value.
+
+### 4.11 Read-only rows
+
+Read-only rows use `text_muted` for the value and show `read-only` as
+the hint. `Enter`, `Space` and the arrows do nothing and toast `Read-only
+here · Ctrl+E opens config.toml` (41). Copy still works.
+
+## 5. Validation
+
+### 5.1 One rule
+
+On commit, the worker builds the **candidate file text** (the current
+file plus this one edit), then runs `config::from_sources` on it with the
+current `keymap.toml` and `theme.toml`. That is the same function the
+loader and the watcher use. The edit is written only if that returns
+`Ok` and its warnings are a subset of the current warnings. So:
+
+- Settings can never write a file that hexe would refuse at the next
+  start.
+- Settings never adds a warning. It can remove one, so fixing a bad value
+  or deleting an unknown key is always allowed.
+- `[[actions]]` and `[tools.*]` checks (which reject the whole file)
+  are covered without any special code.
+
+The live check while typing (§4.9) uses the schema's per-key validator,
+for instant feedback. That validator calls the same functions as the
+deserializers (`in_range` and its constants, `normalize_server_url`, the
+editor command splitter, render's `clamp`/fallback). Both paths therefore
+produce **the same text**. A test asserts this for every
+key: for one bad value per key, the live message equals the loader's
+message with its `config.toml:L:C: ` prefix removed.
+
+### 5.2 Copy (the loader's words)
+
+| Kind | Inline message (as the loader writes it) |
+|---|---|
+| Range (serde sections) | `0 is out of range 1..=100` |
+| Type | `invalid type: string "three", expected i64` |
+| Socket address | the `SocketAddr` parse error, e.g. `invalid socket address syntax`. The row hint reads `ip:port` |
+| Render hard maximum | `500 is over the hard maximum 20` (the loader's `[render] pdf.max_pages = 500 is over the hard maximum 20; using 20`, without the key and the `; using …` tail: the row already names the key, and Settings does not clamp, it refuses) |
+| Render not allowed | the loader's fallback warning without its `; using …` tail |
+| Unknown enum value (`[ui] theme`) | the loader's warning, shown under the row (§4.2) |
+| Editor command | the loader's unbalanced-quote warning |
+| Server URL | `normalize_server_url`'s message |
+| Map name taken | `<name> already exists` (Settings' own; the loader has no equivalent) |
+
+The range hint uses an en dash (`1–100`) because it is a label. The
+message keeps `1..=100` because users search for it and find it in the
+log. The two forms are allowed to differ (open question 4).
+
+### 5.3 Cross-field requirements
+
+Where the loader accepts a combination but the feature cannot work
+(`backend = interactsh` without `server_url`), the section shows a `warn`
+row under the dependent field (`! interactsh needs a server URL`). The
+row never blocks a write. A user filling in a form one field at a time must
+not hit a write that is refused because a later field is still empty.
+
+### 5.4 Values that weaken safety ask first
+
+A write that **lands on** one of these values opens a dialog first. The
+trigger does not matter: a step, `Enter`, a chip click, the menu or Undo.
+
+| Setting | Asks when | Title | Affirmative |
+|---|---|---|---|
+| `[proxy] listen` | the IP is not loopback | `Listen on 0.0.0.0:8080?` (the typed address) | `Listen there` |
+| `[proxy] upstream_tls_verify` | `false` | `Stop verifying upstream certificates?` | `Stop verifying` |
+| `[oracle] accept_invalid_certs` | `true` | `Skip Oracle certificate checks?` | `Skip checks` |
+| `[oracle] server_url` | `http://` and the host is not loopback | `Use plain http for Oracle?` | `Use http` |
+| `[render] allow_tmux_passthrough` | `true` | `Let ratatui-image change tmux?` | `Allow` |
+
+- The body is the consequence, taken from CONFIG.md and `oracle.md`
+  §12.1 (for example, `Anyone who can reach this machine on port 8080 can
+  use your proxy, and their traffic lands in your history. Only on
+  networks you trust.`). It is word-wrapped and left-aligned, like
+  the consent dialog.
+- **`Cancel` is the default. There are no letter accelerators**, because
+  these choices weaken security and must not be confirmed by a stray key
+  (the same reasoning as `oracle.md` §12.2). There is no input grace:
+  the user started the change. Key line: `Tab, Enter <verb> · Esc
+  cancels`.
+- Moving back to the safe value, and Reset to default (all defaults are
+  safe), never ask.
+- While the value holds, the row's marker cell shows `!` in `warn`, and the
+  footer repeats the consequence in one line.
+
+## 6. When a write happens
+
+### 6.1 Recommendation: commit per field
+
+Each committed change is written at once: a toggle, a chip, `Enter` in an
+input, a remove, a reset, or a debounced step run (§4.3). There is no
+Save button, no dirty state and no "unsaved changes" question on quit or
+tool switch.
+
+Why commit per field rather than an explicit save:
+- hexe already applies `config.toml` on save (hot reload). With a staging
+  area, the screen would show values that are not in effect, which makes
+  two truths to explain. With per-field writes, what Settings shows is
+  what is in effect (or, for `restart` keys, what will be).
+- The conflict window shrinks to one key and a few milliseconds (§7).
+  With staging, minutes of unsaved edits would collide with a vim session
+  on the same file.
+- Nothing is lost on a crash, quit or project switch, and the quit dialog
+  needs no new line.
+- In comparable tools, settings apply immediately too. The only part that
+  "saves" is project/user option files, which hexe does not need.
+- The cost (several writes for related fields, e.g. Oracle
+  backend + URL + token) is harmless. Each write is atomic and
+  validated, cross-field gaps only warn (§5.3), and Oracle is read at
+  startup anyway.
+
+The alternative (explicit `Ctrl+S` with a dirty marker per field) stays
+open question 1. Everything else in this spec works with either.
+
+### 6.2 The write pipeline (off the UI thread)
+
+1. The UI sends `SettingsEdit { file: Config, path: ["mouse"], key:
+   "scroll_lines", op: Set(value) | Remove, expect }`. `expect` is the
+   key's raw value as the UI last saw it (`None` = absent). It goes to
+   `EngineHandle::save_settings`, which returns a `RequestId`.
+2. One worker, one write at a time. Queued edits for the same key collapse
+   to the newest, so a fast run of steps is one write. Render's existing
+   "Save … as default" writes go through **the same queue** (generalise
+   `engine::render::write_values` into `config::edit`). Two writers of
+   one file must never race each other.
+3. In `spawn_blocking`: read (1 MiB cap, UTF-8, regular file, symlink
+   followed, a dangling link refused: everything `write_values` already
+   does), parse with `toml_edit`, compare the key's current value with
+   `expect` (§7), apply the edit, dry-run the load (§5.1), and write
+   atomically (temp file in the same directory, `sync_all`, rename,
+   permissions kept). A new file is created `0600`.
+4. Answer: `EngineNotice::SettingsSaved { request, result }`, where
+   `result` is `Ok(Saved { line })` or one of `Conflict { now }`,
+   `Invalid(ConfigError)`, `Unparseable(String)` or `Io(String)`.
+5. **The UI then asks for a reload** instead of waiting for the watcher.
+   The watcher does not see a write through a `config.toml` symlink into
+   another directory (CONFIG.md), or when the watch failed. The
+   watcher's `Sources` comparison makes the duplicate reload a no-op. The
+   generic `Config reloaded` toast is suppressed for a reload whose
+   `config.toml` text equals the text Settings just wrote. The save toast
+   (§6.4) is the feedback.
+
+### 6.3 What `toml_edit` must keep
+
+These are requirements, each with a test.
+- Bytes outside the edited key are unchanged (test: a line diff touches
+  only the key's lines).
+- **Replacing a value keeps its decor.** The trailing `# comment` on the
+  line and the leading comment lines survive. Today's `write_values` does
+  `at[key] = toml_edit::value(..)`, which drops the old item's decor.
+  Fix that when generalising, with a regression test.
+- A key in an inline table (`mouse = { scroll_lines = 3 }`) or a dotted
+  key (`mouse.scroll_lines = 3`) is edited where it is.
+- A new key goes at the end of its table if the table exists. Otherwise
+  a `[mouse]` (or `[render.pdf]`) header is added at the end of the
+  file.
+- Remove: the key and its own line go, the comment lines above it stay,
+  and an emptied table header the user wrote stays (open question 5).
+- The first write to a missing `config.toml` creates it with one header
+  comment: `# hexe settings. Only keys that differ from the defaults;`
+  `# see hexe --print-default-config for every key.` CONFIG.md's "hexe
+  never creates them for you" gets "unless you change a setting in the
+  Settings tool" (docs touch-up with the build).
+
+### 6.4 Feedback
+
+| When | Toast (≤ 44) | Level |
+|---|---|---|
+| saved, applies now | `Saved <Label> · Ctrl+Z undoes`, then `Saved <Label>` if that is too long, then `Saved` | Success |
+| saved, `restart` key | `Saved · applies on next start` (29) | Success |
+| first write created the file | `Created config.toml · see Files` (31) | Success |
+| reset | `Reset <Label> · Ctrl+Z undoes` (same fallbacks) | Success |
+| undo | `Undid <Label>` / `Nothing to undo` | Info |
+| conflict (§7) | `Not saved · config.toml changed meanwhile` (41) | Warn |
+| write failed | `Not saved · <reason>` (`permission denied`, `disk full`), cut | Error |
+| refused by validation on commit | (no toast: the message is inline) | |
+
+A row with a pending write shows `…` in its marker cell. A row whose last
+write failed shows `✗ not saved: <reason>` under it until the next
+attempt. A `restart` key that changed this session shows `restart to
+apply` in `warn` as its hint, and its Sections entry gets a `↻`.
+
+### 6.5 Undo
+
+`Ctrl+Z` in `[settings]` (and *Undo last change* in the row menu and the
+palette) undoes the last Settings write of this session. It writes the
+previous raw value back, or removes the key if it was absent before,
+through the same pipeline with the same `expect` check, so undo cannot
+clobber an outside edit. The stack holds 50 entries and is not
+persisted. There is no redo in v1. Undoing onto an unsafe value asks first
+(§5.4). Writes made outside Settings (vim, Render's Save as default) are
+not on the stack.
+
+## 7. Edits outside hexe, and conflicts
+
+Settings always shows the **last loaded** config. Edits outside hexe
+arrive through hot reload and simply re-render the rows. The selected
+row's footer adds `changed outside hexe at 14:02:11` once.
+
+A conflict exists only **per key**: someone else changed *this* key
+between the time the UI showed it and the time the worker writes it.
+Edits to other keys in the same file are not conflicts and are kept,
+because each write is a read-modify-write of the current file.
+
+```
+┃   Double-click         400 ms                    50–2000 ┃
+┃ ▸ Scroll lines       • [7▏               ]         1–100 ┃
+┃   ! Changed in config.toml to 5 meanwhile                ┃
+┃     Enter overwrites with 7 · Esc keeps 5                ┃
+┃   Hover highlight      [x] on                            ┃
+```
+
+- **Input open, reload changes that key:** the input keeps the user's text,
+  and the `warn` block above appears at once. `Enter` writes with `expect`
+  set to the new value, an explicit overwrite. `Esc` closes the input,
+  and the row shows the file's value.
+- **Write refused by `expect`** (the change came in after the UI's
+  last reload, before the write): the toast from §6.4, then the same block,
+  with the input reopened on the user's value.
+- A one-shot change (toggle, chip, reset) that hits a conflict is not
+  retried. The row shows the file's value and the Warn toast. The user
+  repeats the change if they still want it.
+- There is a residual race: an outside write in the few milliseconds
+  between the worker's read and its rename is lost, the same as with any two
+  editors. This is accepted and documented. The watcher's reload then
+  shows the result.
+
+## 8. Errors in the file
+
+These states appear after a hot reload that failed (the last good config
+stays active) and, since playtest #6, at startup: a file that does not load
+then runs on its built-in defaults and the banner reads `The built-in
+defaults are in use` / `Showing the built-in defaults, read-only · fix the
+file and it reloads` instead of "last good settings". Settings shows it,
+together with the problem.
+
+**As built (QA-2320, 2026-11-20):** at startup the first frame opens a
+dialog `Config file not loaded` naming the file, line and column, what HEXE
+did and how to fix or reset (move the file aside, or `--config-dir` an
+empty directory), with `[ Open Settings ]` (Settings › Problems) and
+`[ Continue with defaults ]` (Esc). The broken file is never written: Settings
+edits are refused while it does not load (except the edit that fixes the bad
+value, §8.2), and so are layout saves, Render's "Save as default" and the
+first-start writes. The watcher picks the file up as soon as it loads (a
+`… loads again · applied` toast); a reload that still has only the files that
+were already on their defaults applies the rest. Only broken built-in
+defaults still refuse to start.
+
+### 8.1 The file does not parse (TOML syntax, unreadable, not UTF-8, > 1 MiB, not a regular file)
+
+```
+┏ ▸ Mouse · [mouse] · read-only ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ ✗ config.toml:12:5: expected `=`, found newline          ┃
+┃   The file does not parse, so hexe will not rewrite it.  ┃
+┃   Showing the last good settings, read-only.             ┃
+┃                                                          ┃
+┃   [ Open config.toml ]  [ Copy path ]                    ┃
+┃                                                          ┃
+┃   Double-click         400 ms                    50–2000 ┃
+┃   Scroll lines       • 5 lines                     1–100 ┃
+┃   Hover highlight      [x] on                            ┃
+┃                                                          ┃
+┃                                                          ┃
+┃                                                          ┃
+┃                                                          ┃
+┃ Fix the file and save; this pane follows the reload      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+Every section is read-only and carries this banner. The error is the
+`ConfigError` text with the config dir shortened to `config.toml`.
+Problems lists it first. The writer would refuse anyway (`write_values`
+never rewrites a file it cannot parse). The banner says why, so the
+refusal is not a surprise.
+
+### 8.2 The file parses but a value is invalid (wrong type, out of range, a bad `[[actions]]` entry)
+
+```
+┏ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ ✗ config.toml:5:16: invalid type: string "three",        ┃
+┃   expected i64                                           ┃
+┃   The last good settings stay active · fix this value    ┃
+┃                                                          ┃
+┃   Double-click         400 ms                    50–2000 ┃
+┃ ▸ Scroll lines       ✗ "three"                     1–100 ┃
+┃     invalid type: string "three", expected i64           ┃
+┃   Hover highlight      [x] on                            ┃
+┃                                                          ┃
+┃ ! colour               unknown key · ignored         Del ┃
+┃                                                          ┃
+┃ [mouse] scroll_lines ──────────────────────────────────  ┃
+┃ Lines scrolled per mouse-wheel notch                     ┃
+┃ Default 3 · Enter fixes it · Del removes the value       ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- The error's location is mapped to a key through `toml_edit` spans. That
+  row shows the **raw file text** with `✗`. The pane opens on this
+  section with that row selected when the user arrives through
+  Problems.
+- **The broken row is editable**: `Enter` fixes it and `Del` removes it.
+  By the rule in §5.1, a write that makes the file load is allowed. Edits
+  to other rows are refused with the inline message `Fix config.toml:5:16
+  first`, because the dry run still fails. If the error is in
+  `[[actions]]` (not editable here), only `[ Open config.toml ]` helps,
+  and the banner says so.
+- **Unknown keys** appear at the end of their section as `!` rows,
+  `colour   unknown key · ignored`. `Del` removes the key from the file:
+  one write, undoable, no dialog. Unknown top-level tables are listed in
+  Problems. The `render.chromium.no_sandbox`-style isolation keys show the
+  loader's own explanation.
+
+### 8.3 Problems section
+
+Problems is a list of every `ConfigError` and `ConfigWarning` of the
+last load, for all three files, newest load only. Each row has the
+level glyph, `file:line` and the loader's message. `Enter` jumps to the
+setting when the problem maps to one (§8.2). Otherwise (a keymap or
+theme warning) it offers `[ Open keymap.toml ]`. Problems is hidden
+while it is empty. Its count is the sum of the rows, and its colour
+follows the worst level.
+
+### 8.4 Other failures
+
+- **Write failed** (read-only `--config-dir`, permissions, disk full): see
+  §6.4. After a failure that means every write will fail (`EACCES`,
+  `EROFS`), the pane title gains `· read-only (permission denied)` until
+  a later write succeeds.
+- **Watching failed** (`ConfigError::Watch`): Files shows `! not watching:
+  <reason>`. Settings still works, because of §6.2 step 5.
+- **Symlinked `config.toml`**: Files shows `link → ~/dotfiles/hexe/config.toml`.
+  The write goes through the link (the link stays a link), and the
+  reload is requested explicitly (§6.2).
+
+## 9. The schema behind the screen
+
+One table in code (`config::schema`) drives everything: section, key path,
+label, widget kind, unit, range and step, choices with one-line docs,
+`applies` (`Now` or `Restart`), `secret`, the safety guard (§5.4), and
+the one-line doc (≤ 56 cells, so it fits the 80×24 footer). Defaults
+are **not** copied into it. They come from `default_settings()` (the
+embedded `config.default.toml`). Tests:
+
+- every leaf key of `config.default.toml` (including the commented-out
+  `[editors]` contexts) has a schema entry, and every schema entry is a
+  real key;
+- every doc line fits in 56 cells and every choice has a doc;
+- live message equals loader message for one bad value per key (§5.1);
+- `applies` matches CONFIG.md's "Read at startup" sections.
+
+### 9.1 Catalogue (J5 scope)
+
+| Section | Key | Label | Widget | Applies | Guard |
+|---|---|---|---|---|---|
+| Proxy | `listen` | Listen address | string `ip:port` | restart | non-loopback |
+| | `intercept_on_start` | Intercept on start | bool | restart | |
+| | `upstream_tls_verify` | Verify upstream TLS | bool | now (QA confirms) | off |
+| Display | `key_labels` | Key labels | enum physical, produced | now | |
+| | `theme` | Theme | enum auto, dark, light, ansi | now | |
+| | `color` | Colour depth | enum auto, truecolor, 256, 16, none | now | |
+| | `set_title` | Window title | bool | now | |
+| Mouse | `double_click_ms` | Double-click | number ms 50–2000, step 50 | now | |
+| | `scroll_lines` | Scroll lines | number 1–100 | now | |
+| | `hover` | Hover highlight | bool | now | |
+| Clipboard | `backend` | Clipboard | enum auto, osc52, native, internal | now | |
+| | `osc52_max_bytes` | OSC 52 limit | number B 1024–10485760, step 1024 | now | |
+| Editors | `default` | Default editor | enum builtin, $EDITOR, each template, `command…` | now | |
+| | `recast`, `ritual`, `body` | Recast request, Ritual base, Bodies | as above, plus `unset · uses default` | now | |
+| | *templates* | Templates ── | map name → string | now | |
+| Render | `enabled`, `image_backend`, `protocol`, `allow_tmux_passthrough`, `cache_mb` | Render view, Image backend, Protocol, tmux passthrough, Cache | bool, enum, enum, bool, number MiB 1–1024 | now | passthrough on |
+| | `renderer.{html,pdf,image,svg}` | HTML, PDF, Images, SVG | enum auto, off, ids | now | |
+| | `chromium.{binary,timeout_secs,viewport,images}` | Binary, Timeout, Viewport, Images | path (file), number s 1–30, auto or px, enum | now | |
+| | `pdf.{max_pages,dpi}` | Max pages, DPI | numbers 1–20, 36–200 | now | |
+| | `limits.max_body_mb.{html,svg,pdf,image}`, `limits.max_images` | Max HTML body … , Max images | numbers MiB (≤ 16, 8, 32, 32), 0–200 | now | |
+| Oracle | `backend`, `server_url`, `token`, `poll_interval_secs`, `accept_invalid_certs` | Backend, Server URL, Token, Poll interval, Invalid certs | enum, string URL, secret, number s 1–3600, bool | restart | plain http, invalid certs on |
+| Jobs | the seven keys of CONFIG.md `[jobs]` | §3.2 sketch | numbers, path (dir) | restart | |
+| Findings | `duplicate_title_similarity` | Duplicate similarity | number 0.0–1.0, step 0.05 | now | |
+| Wordlists | *names* | (the name) | map name → path (file) | now | |
+| Logging | `level` | Log level | enum error … trace | restart | |
+
+The Logging footer adds `HEXE_LOG and --debug win over this`. Display ›
+Theme adds `theme.toml inherits = "light" decides` when that is so.
+Clipboard › `native` is disabled without the `native-clipboard` feature.
+
+### 9.2 Read-only sections
+
+- **Tools**: one row per `[tools.<id>]`, showing the id, name, binary
+  (with a path status) and args as a string list. The footer reads `Edit
+  [tools.<id>] in config.toml · Ctrl+E opens it`. Tools that failed
+  validation show the loader's warning.
+- **Actions**: your `[[actions]]` (id, label, class in `danger` for
+  intrusive), then `+ N built-in` in muted text. These are commands hexe
+  runs against targets, so editing them stays a reviewed text edit for now
+  (open question 6).
+- **Files**: the config dir (`[ Copy path ]`), each of the three files
+  (`present · 0600`, `absent`, `link → …`), the layers line `built-in ›
+  config.toml › project acme (read-only)`, the time of the last reload with
+  its result, the watch state, and `[ Open config.toml ]`.
+
+## 10. Keys and mouse
+
+### 10.1 Keys
+
+| Action id | Title | Default | Context |
+|---|---|---|---|
+| `settings.show` | Go to Settings | (palette, tab bar) | global |
+| `settings.show_for_tool` | Open settings for this tool | (palette) | global: opens the active tool's section (Proxy → Proxy, Recast → Editors, Oracle → Oracle, Tools → Jobs, Findings → Findings, Proxy › Response → Render) |
+| `settings.edit` | Edit setting | `Enter` | `[settings_fields]`: edit / toggle / value menu / run button |
+| `settings.toggle` | Toggle or next value | `Space` | `[settings_fields]` |
+| `settings.next_value` / `settings.prev_value` | Next value / Previous value | `→` `l` / `←` `h` | `[settings_fields]` (step for numbers) |
+| `settings.next_value_big` / `…prev_value_big` | Step ×10 | `Shift+→` / `Shift+←` | `[settings_fields]` |
+| `settings.reset` | Reset to default | `Del` | `[settings_fields]` (on a map entry: remove it; on an unknown key: remove it) |
+| `settings.undo` | Undo last settings change | `Ctrl+Z` | `[settings]` |
+| `settings.reveal` | Show or hide secret | `v` | `[settings_fields]` |
+| `settings.open_file` | Open config.toml in external editor | `Ctrl+E` | `[settings]`: `[editors] default` if external, else `$EDITOR`, else toast `No external editor · Ctrl+C copies the path` |
+| `settings.copy_key` | Copy setting key | (menu, palette) | copies `mouse.scroll_lines` |
+| `nav.search` | Search or filter | `/` | both panes: searches labels, keys and docs across **all** sections |
+| `editor.copy` | Copy | `Ctrl+C` | the value (secrets: only revealed) |
+
+| `settings.section.<id>` (one per section) | Settings: Proxy, … | provisional letters (below) | `[settings_sections]`: opens that section and focuses its settings |
+
+- **Section letters** (`shell.md` L19 "second-level letters", 2026-11-20):
+  while Sections has focus each row draws one letter, highlighted as in the
+  quick menus (inside the name, `accent` bold underlined; a key not in the
+  name drawn before it); the letter opens the section with its settings
+  focused, as `Enter` on the row. Drawn plain whenever the list is not
+  focused. Arriving by `settings.show` (the navigation menu's Settings row,
+  the palette) puts the focus on Sections (a value being typed keeps it),
+  so ` Go to ` › Settings › letter is one visible chain. Provisional letters
+  (`docs/ux/keybindings.md` §3.11): Problems `q`·, Proxy `p`, Browser `b`,
+  Display `d`, Mouse `m`, Clipboard `c`, Editors `e`, Render `r`, Oracle `l`,
+  Apprentice `a`, Scanner `s`, Jobs `o`, Findings `f`, Target `t`, Wordlists
+  `w`, Startup `u`, Tutorial `h`·, Logging `n`, Tools `v`·, Actions `x`·,
+  Project `z`·, Keymap `y`, Files `i` (· drawn before the name: 23 sections,
+  19 free letters inside the names; `j k g` and `/ .` are the list's).
+  **As built (fix, 2026-11-20):** unfocused, a row whose key is drawn
+  before the name keeps that key cell blank, so no name moves when the list
+  gains or loses focus (before, Problems, Tutorial, Tools, Actions and
+  Project shifted two cells left; regression test
+  `no_section_name_moves_when_the_list_loses_focus_regression`).
+- `Enter`/`→` in Sections focus Settings. `Esc` in Settings returns to
+  Sections (and flips the deck at 60 columns). `Tab`/`Shift+Tab` as
+  everywhere.
+- **Search**: `/` opens a filter field at the top of the Settings pane. The
+  matching rows from every section are listed under section headings, and
+  the title reads `Settings · 4 matches for "tls"`. Sections without a match
+  are shown in `text_disabled` in the Sections pane. `Esc` clears the filter
+  and returns to the section that was selected.
+- No action is only reachable by key: every row action is also in the
+  row's context menu, and every `settings.*` action is in the palette.
+
+### 10.2 Mouse
+
+| Gesture | Effect |
+|---|---|
+| click a Sections row | show that section (focus Sections) |
+| click a Settings row | select it |
+| click `[x] on` / a chip / `‹` `›` / `v show` | toggle / set / step / reveal (one write each; guards still ask) |
+| double click a string or number value | inline input |
+| click `[ Reset to 3 ]` in the footer | reset |
+| click `+ add …` | the add input |
+| click a button row, a banner button | run it |
+| click outside an open input | commit if valid (§4.9) |
+| right click a row | context menu: Edit, Toggle, Reset to default (disabled with `not set`), Show/Hide (secret), Copy value, Copy setting key, Rename… / Move up / Move down (map, list), Open config.toml, Undo last settings change |
+| wheel | scrolls the hovered pane, never changes a value |
+| click a deck title (below 80 columns) | show that pane |
+
+### 10.3 Status bar hints (highest priority first)
+
+| Tool › pane, row | Hints |
+|---|---|
+| Settings › Sections | `Enter open` · `/ search` |
+| Settings › *section*, bool | `Space toggle` · `Del reset` (when set) · `^Z undo` (when the stack is not empty) |
+| … enum | `Right next` · `Left prev` · `Enter values` · `Del reset` |
+| … number | `Right more` · `Left less` · `Enter edit` · `Del reset` |
+| … string, path | `Enter edit` · `Del reset` |
+| … secret | `v show` / `v hide` · `Enter edit` · `Del reset` |
+| … map entry, `+ add` | `Enter edit` · `Del remove` / `Enter add` |
+| … button row | `Enter run` |
+| … read-only row, read-only section | `^E open file` |
+| input open | `Enter save` · `Esc cancel` |
+| conflict block shown | `Enter overwrite` · `Esc keep theirs` |
+
+## 11. Slots for later items
+
+### 11.1 Keymap editor (J2)
+
+In J5 the Keymap section is read-only. It shows `keymap.toml · 4
+overrides · 1 warning`, one row per override (context, action title, its
+chords as full labels), the keymap warnings, and two buttons,
+`[ Show keyboard shortcuts ]` (`app.help`) and `[ Open keymap.toml ]`.
+
+J2 replaced the section's content and kept the frame (built: see §11.1.1
+for what shipped and how it differs from this sketch):
+- Rows are actions grouped by category, with chips for the contexts
+  (`global proxy recast …`) at the top. Each row shows its chords as
+  full labels, with `•` when overridden in `keymap.toml`.
+- A new widget kind, **chord**: `Enter` opens a capture overlay (`Press the
+  new chord · Esc cancels`). Kitty-only chords are marked `(kitty)`, and
+  the legacy collapse is checked (`findings.md` §8 decision 4).
+- J2 writes `keymap.toml` through the same pipeline (§6.2) with
+  `file: Keymap`. The dry run is `keymap::layer`, so a new conflict is a
+  new warning and is refused by the same rule (§5.1). The message is the
+  loader's (`… conflicts with …`).
+- Reset, undo, the conflict handling of §7, Problems and the footer
+  all carry over unchanged. Nothing in J5 may assume that "file" means
+  `config.toml`: the edit carries the file.
+
+#### 11.1.1 As built (J2)
+
+Keymap is listed with the editable sections now (after Logging, above
+`── read-only ──`), with `•N` = entries in `keymap.toml`. The pane title is
+`Keymap · keymap.toml`.
+
+```
+┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃   Context               ‹ Recast ›   [recast] · inherit… ┃
+┃   Search                / an action's title, id or key   ┃
+┃   keymap.toml · 1 override · 0 warnings                  ┃
+┃                                                          ┃
+┃   Bound here ────────────────────────────────────────    ┃
+┃   Cast request        •  F9  + add                       ┃
+┃ ▸ Previous request i…   [Ctrl+Shift+, (kitty)]…  + add   ┃
+┃   Next Recast tab        Ctrl+. (kitty)  Alt+.  + add    ┃
+┃   …                                                      ┃
+┃   From Global ───────────────────────────────────────    ┃
+┃   Quit hexe              Ctrl+Q · global  + add          ┃
+┃ [recast] "recast.history_prev" ──────────────────────────┃
+┃ Previous request in history · Enter changes Ctrl+Shift+,…┃
+┃ Default Ctrl+Shift+,, Alt+Shift+,, Alt+← · [ Reset to default ] ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- **Context row** instead of 32 chips (they do not fit 80 columns):
+  `‹ Recast ›`, stepped with `←` `→` (or `Space`) and the `‹` `›`
+  clicks; `Enter` lists every context in a menu. The context's table name,
+  `inherits Global` and how many actions it binds follow, muted.
+- **Search row**: `/` (anywhere in the pane) or `Enter` on it opens the
+  field; typing filters live; every word must match the action's title,
+  its id or one of its keys, canonical or labelled (`ctrl+e`, `Ctrl+E`).
+  The word `alt-only` (or `/alt-only`) keeps only bindings whose keys are
+  all Alt chords, except a kitty-only primary with an Alt fallback
+  (`keymap-no-alt.md`); such a row's detail line reads `<full title> ·
+  Alt-only: unreliable on macOS and some multiplexers; add a Ctrl or
+  F-key`. `Enter` lands on the first match, `Esc` clears the search.
+- **Groups**: `Bound here` (the context has an entry, including an explicit
+  `[]`, shown `unbound here`), `From Global` (other contexts only: what
+  they inherit, keys muted with `· global`), `Not bound` (Global always;
+  other contexts only while searching, so any action can be bound there),
+  and `In other contexts` (search only, the other contexts' bindings,
+  tagged `in Recast`, edited in their context). Within a group, actions are
+  ordered by category, then palette order. Without a search a context
+  other than Global ends with `/ finds any action, to bind it in this
+  context too`.
+- **Key chips**: each key of the entry, in file order (the order the user
+  edits), as a full label; `(kitty)` and dimmed when this terminal cannot
+  send it. `←` `→` select a chip; the last chip is `+ add`. Keys that do
+  not fit are counted before `+ add` (`+2`); the selected chip and `+ add`
+  always stay, and a long kitty-only key gives way to shorter fallbacks.
+  Inherited Global keys are not chips: they are edited in Global.
+- **Width**: the title column is at most a third of the pane (titles are
+  cut, the keys matter more); at 140+ columns the action id is the doc
+  column.
+
+Keys (all through `Action`):
+
+| Key | On the context row | On a binding row |
+|---|---|---|
+| `Enter` / `Space` | context menu / next context | capture: change the selected key, or add on `+ add` |
+| `←` `→` | previous / next context | previous / next chip (`←` on the first goes back to Sections) |
+| `Del` | | remove the selected key; on `+ add`, reset to default |
+| `/` | search | search |
+| `Ctrl+C` | | copy the entry's keys (`ctrl+space, f5`) |
+| `Ctrl+Z` | undo the last Settings change (keymap writes included) | |
+| `Ctrl+E` | copy the `keymap.toml` path | |
+
+New palette actions, no default key: `settings.key_add` (Add key to
+action), `settings.key_remove` (Remove key from action),
+`settings.key_reset` (Reset action's keys to default). The row menu has
+Change key… / Add key… / Remove key / Reset to default / Copy keys / Copy
+action id / Copy keymap.toml path / Undo.
+
+Mouse: click a row to select it; click a chip to select it, double click to
+change it; click `+ add` to capture a new key; click `‹` `›` to step the
+context; the footer's `[ Reset to default ]`; the capture panel's buttons;
+right click for the menu. A click anywhere else cancels a capture.
+
+**Capture panel** (replaces the footer, 7 rows):
+
+```
+┃ Cast request · [recast] · change Ctrl+Space ─────────────┃
+┃ Press the new key · Esc cancels                          ┃
+┃ Every key counts, even Ctrl+Q and Ctrl+C · a click canc… ┃
+┃ No kitty keyboard protocol here: some chords arrive as … ┃
+┃                                                          ┃
+┃                                                          ┃
+┃ [ Cancel ]                                               ┃
+```
+
+While it waits, the input layer reads keys **raw** (the active tool's
+`captures_keys()`; keys become `Action::CapturedKey` with what crossterm
+decoded, before any binding), so `Ctrl+Q`, `Ctrl+C`, `Tab` and `?` can
+all be captured. `Esc` cancels (it cannot be bound here; write it in
+`keymap.toml`), as does any click. Key repeats are dropped.
+
+```
+┃ Cast request · [recast] · change Ctrl+Space ─────────────┃
+┃ Got Ctrl+I · the terminal sent 'i' + Ctrl                ┃
+┃ ! It hides [global] Send to Ritual (selection becomes a… ┃
+┃ ! Needs the kitty keyboard protocol, which is off here:… ┃
+┃                                                          ┃
+┃                                                          ┃
+┃ [ Bind ]  [ Bind, unbind it ]  [ Other key ]  [ Cancel ] ┃
+```
+
+The review names the chord and **what the terminal sent** (`'i' + Ctrl`,
+`Tab`, `LeftShift + Shift` for a key hexe cannot bind), then, most serious
+first:
+
+- `✗ Ctrl+Q is Quit hexe here: only one can have it`: the same context
+  binds it to another action; the loader would drop one, so there is no
+  plain `Bind`, only `Bind, unbind it` (both in one write).
+- `! In [editor] Alt+C is Insert Oracle payload, which wins there`: an
+  inner context hides the new key.
+- `! It hides [global] Toggle intercept wherever [recast] has focus`: the
+  new key hides an inherited one (legitimate; `Bind, unbind it` offers
+  to unbind the Global one too).
+- `! In Editor it types text instead` / `! x is typing in Editor: bound,
+  it no longer types`: text fields.
+- `! Needs the kitty keyboard protocol, which is off here: this terminal
+  sends Tab` (or `… a terminal without it sends Tab` when it is on;
+  `sends nothing` for Super and Menu).
+- `! Without the kitty protocol Ctrl+Shift+R arrives as Ctrl+R too`: the
+  legacy collapse the other way (`KeyChord::legacy_twins`).
+- `! AltGr types a character with this chord on some layouts`.
+- `Ctrl+Q is already a key of Quit hexe here` (muted; only Other key and
+  Cancel).
+
+Each `Bind…` button is dry-run against the loader when the review opens
+(§5.1); a refused one is dimmed and the loader's message is shown as `✗
+…`. **`Enter` binds only when `Bind` touches nothing else**; when the only
+way is `Bind, unbind it`, the default is `Other key`, so two Enters never
+take Quit's key away. A key that types (a letter, Space, Enter, Tab) may
+be pasted text on a terminal without bracketed paste, its newline arriving
+as `Enter`, so its review defaults to `Cancel` (QA-266): binding it takes
+`←` back to `Bind` and `Enter`, or a click. `←` `→` (and Tab) move between
+buttons. Review warnings wrap to a second line instead of being cut.
+
+**Writes.** Binding writes the action's whole key list in that context:
+a string for one key, an array otherwise, `[]` to unbind; when the list
+equals the default the entry is removed instead (the editor never writes a
+default back). Old spellings of the entry (`[repeater] "repeater.send"`,
+`[collaborator]`) are removed in the same write, so the new name never
+meets the old one. Binding in a context other than Global adds an entry
+to that context only: the Global keys keep working there. Toasts: `Bound
+Ctrl+I · ^Z undoes`, `Removed F9`, `Reset to default`; `Created
+keymap.toml · see Files` for the first write (a new file starts with a
+two-line header comment and is `0600`). `Ctrl+Z` undoes a write as one
+step, including the other action it unbound.
+
+**Way back** (QA-260). A write that leaves Quit hexe or Open command
+palette without a Global key every terminal sends (none, or only
+kitty-only chords) is refused: the review's `Bind, unbind it` is dimmed
+with `✗ Quit hexe needs a key` (`… needs a key without kitty`), `Del`
+toasts `Not saved · …`. A file that already lacks such a key is not judged
+again. The capture ends on a paste, focus loss or a resize as on `Esc`
+(QA-264); a keymap change waits while the previous write or its reload is
+on its way (QA-263); the other entries of a write (the binding it unbinds,
+old spellings) are conflict-checked like the main one (QA-262).
+
+**Live reload.** As for `config.toml`, Settings asks for a reload after
+the write; the app's keymap, the help overlay, the palette and the status
+hints all read the live keymap, so the new key works at once.
+
+Open questions: binding `Esc` from the capture (today: `keymap.toml`
+only); key sequences stay out (no leader key, `keymap-no-alt.md`); the
+emptied `[global]` header an undo leaves behind (open question 5).
+
+#### 11.1.2 J2 UX review (2026-11-08)
+Verdict: UX SIGN-OFF [J2], with should-fixes below (none block).
+- Learnable: the context row, `+ add`, the search hint and the Bound here / From Global / Not bound / In other contexts groups read without docs.
+- Capture says "Press the new key · Esc cancels · a click cancels" and has [ Cancel ]. The conflict flow offers only "Bind, unbind it"; it is never the Enter default.
+- Fits 80x24: 12 binding rows, detail block and "↓ N more" all visible.
+Should-fix:
+1. Wrap review warnings (up to 2 lines) instead of cutting at 80 columns (keymap_kitty_80x24: shadow and kitty lines lose their action).
+2. Show "+N" instead of a bare "…" for collapsed chips, so legacy fallbacks stay visible (keymap_recast_80x24).
+3. Repeat the full title of the selected row in the detail line.
+4. Add "Del remove · / search" to the binding-row status hint.
+5. Alt-only actions (docs/ux/keymap-no-alt.md): a muted detail-line note plus a "/alt-only" search filter. No per-row marker (about 15 rows would be noisy). Skip rows with a kitty-only primary followed by an Alt fallback.
+
+Fixed in `66c37e37` (`fix(settings): J2 review fixes [J2]`): all five should-fixes. Warnings wrap to two lines; cut chips show `+N` before `+ add`; the detail line keeps the full title; the binding-row hint is `Enter change · Del remove · / search`; the `alt-only` search word and the `Alt-only: unreliable on macOS and some multiplexers; add a Ctrl or F-key` note (kitty-only primary with an Alt fallback excluded). Same commit: QA-266, a typed key's review defaults to `Cancel`.
+
+### 11.2 Oracle settings (K7)
+
+```
+┏ ▸ Oracle · [oracle] · restart ━━━━━━━━━━━━━━━┓
+┃ Whoever runs the server sees every hit on your payloads: ┃
+┃ the IP addresses of the systems you test and of their    ┃
+┃ DNS resolvers, and full HTTP requests and SMTP sessions. ┃
+┃ Test only systems you are authorised to test.            ┃
+┃                                                          ┃
+┃   Backend            • [interactsh]  none                ┃
+┃   Server URL         • https://oast.example.internal     ┃
+┃ ▸ Token              • •••••••• set               v show ┃
+┃   Poll interval        5 s                        1–3600 ┃
+┃   Invalid certs        [ ] off                      asks ┃
+┃   [ Check server ]  ✓ reachable · 120 ms                 ┃
+┃                                                          ┃
+┃ [oracle] token ──────────────────────────────────  ┃
+┃ Authorization value for a token-protected server         ┃
+┃ Unset by default · set in config.toml:40 · restart       ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- J5 ships the section **without** the button. It has the five keys, the
+  privacy paragraph pinned above them (never scrolled away, wrapped to the
+  pane, `text`), the two §5.4 guards, and the inline insecure-setting rows
+  of `oracle.md` §12.1.
+- K7 adds: the backend choices `none · interactsh (public) · interactsh
+  (self-hosted) · hexe-oracle`. The public/self-hosted split is a UI
+  choice over the same `interactsh` value and only changes which
+  paragraph and copy are shown. Choosing public prefills nothing
+  (`oracle.md` §12.3). K7 also adds `Use for Scanner` (bool), the
+  `[ Check server ]` button row (§4.10, one poll with the *current file's*
+  values, result inline, the error cleaned, never the token), and the
+  keychain source for the token (§4.8).
+- Because Oracle is read at startup, K7 should add `Restart
+  Oracle` next to the button. Until then, `restart to apply`
+  (§6.4) is the honest state.
+
+### 11.3 Project overrides (now read-only; later editable)
+
+The layering is `built-in › config.toml › project`. Today
+`project.toml [settings]` holds only `actions.trusted`. J5 shows:
+
+- a **Project** section: the project name and the path of its
+  `project.toml`, the line `Project settings are read-only here`, and the
+  trusted actions (id and label) with the way back, `[ Ask again before
+  service actions… ]` (`target.md` §15 fold 9), when that action exists;
+- on any setting a project overrides (none today, but the row model
+  supports it): the marker `◆` (the project glyph of the status bar) in
+  the marker cell, the project's value shown, and a footer line `◆ Project
+  acme sets 10 · your 3 applies in other projects`. Editing such a row
+  still edits `config.toml`, and an inline `warn` line says so before the
+  write.
+
+Making project overrides editable later (per-key "this project only"
+toggle) is open question 8.
+
+## 12. Empty states
+
+| Pane | Headline | Teaching lines |
+|---|---|---|
+| Settings, no `config.toml` yet (all defaults) | (no headline; rows show defaults) | footer of the first row: `No config.toml yet · your first change creates it` |
+| Settings › Wordlists, none | No wordlists yet | `+ add wordlist` names one · service actions use `{wordlist}` |
+| Settings › Editors › Templates, none | (one row) | `+ add template` (e.g. `nvim = "nvim {file}"`) |
+| Settings › Tools, none | No custom tools | Add a [tools.<id>] table to config.toml / {settings.open_file} opens it |
+| Settings › Actions, none of yours | No actions of yours | {n} built-in actions · add your own with [[actions]] |
+| Settings › Project, nothing set | No project settings | Trusted actions and overrides appear here |
+| Settings › Keymap, no `keymap.toml` | (rows show the defaults) | `Default keys · no keymap.toml yet, your first change creates it` |
+| Settings › Keymap, search with no match | No matching actions | Esc clears the search |
+| Settings, search with no match | No matching settings | Esc clears the search |
+
+The shell's placeholder copy (`shell.md` §6, `Settings are files for now` /
+`Nothing to edit here yet`) is retired with J5. Its table rows point here.
+
+## 13. What to ship first (if scope must be cut)
+
+1. **Must** (J5 cannot be ticked without these): the pipeline (§6.2,
+   §6.3 with the decor fix), validation by dry run (§5.1), conflicts (§7),
+   error states (§8.1, §8.2, Problems), bool, enum and number widgets,
+   string and path, reset, undo, and the sections **Proxy, Display, Mouse,
+   Clipboard, Jobs, Findings, Logging**, plus **Files**. Every key in these
+   sections is a scalar.
+2. **Should**: **Oracle** (secret widget and the §5.4 dialogs, which
+   K7 builds on) and **Render** (nested headings, soft-validation copy).
+3. **Could**: **Editors** (the choice-plus-command widget, templates map)
+   and **Wordlists** (map widget). Their files are easy to edit by hand,
+   and the read-only rows still show the values.
+4. **Later**: Tools, Actions, Project and Keymap as read-only views; the
+   string-list widget (§4.7); the wide-mode doc column (§3.2), which
+   falls back to the footer.
+
+A section that is cut is still listed, as **read-only** with its values,
+so nothing seems to have disappeared.
+
+## 14. Snapshots and tests
+
+Snapshots: `settings_mouse_80x24`, `settings_render_80x24` (cycler,
+headings), `settings_jobs_200x60` (doc column), `settings_deck_60x16`
+(both deck faces), `settings_input_error_80x24`,
+`settings_conflict_80x24`, `settings_parse_error_80x24` (§8.1),
+`settings_bad_value_80x24` (§8.2), `settings_secret_hidden_80x24` and
+`_revealed`, `settings_problems_80x24`, `settings_search_80x24`, the
+§5.4 dialog at 80×24 and 60×16, and `settings_no_color_80x24` (markers
+carry every state).
+
+Behaviour tests (beyond §6.3 and §9): commit → write → reload round trip
+for each widget kind, driven by `Action`s and by clicks through the
+hit map; the step debounce collapses to one write; a conflict on the same
+key and none on a different key; the broken row can be fixed while the
+others are refused; undo restores absent keys by removal; a secret never
+appears in toasts, the log or `Debug`; the symlinked file stays a link
+and is reloaded without the watcher.
+
+## 15. Open questions (with recommendations)
+
+1. **Commit per field or explicit save?** *Recommend commit per field*
+   (§6.1). Revisit only if QA finds a real multi-field case where the
+   intermediate state is harmful. None exists today, because the loader
+   rejects no partial combination (§5.3).
+2. **Should Settings refuse values that load with a warning (render soft
+   validation, missing wordlist path)?** *Recommend refusing new loader
+   warnings* (§5.1), but treat path existence as a status, not a
+   warning (§4.5). Settings should write files that load cleanly.
+3. **What happens to an open input when the user clicks elsewhere?**
+   *Recommend commit-if-valid* (§4.9), as most form UIs do,
+   with the toast when it is dropped. The alternative, always discard,
+   is safer but loses typing for no visible reason.
+4. **Range wording: `1..=100` (loader) vs `1–100` / `1 to 100` (CONFIG.md)?**
+   *Recommend* keeping the loader's text as the inline message (it is
+   what the log and the startup error say) and `1–100` as the row hint.
+   A later cleanup may change the loader to `1 to 100` everywhere, in
+   one commit with its tests. Settings then follows automatically,
+   because it uses the same code.
+5. **Remove an emptied table header on reset?** *Recommend keeping it*
+   when the user wrote it (it may carry comments). Remove it only when
+   Settings created it in this session and it is now empty, so it does
+   not leave clutter behind.
+6. **Edit `[tools.*]` and `[[actions]]` in Settings?** *Recommend not in
+   J5.* They are commands hexe runs against targets, and the loader
+   rejects the whole file for a bad one. A form editor for them needs
+   its own review (argv preview, scope wording). Keep them read-only with
+   `Ctrl+E`.
+7. **Reveal timeout for secrets?** *Recommend 30 s plus hide on
+   leaving the row, on a tool switch and on focus loss* (§4.8). Do not
+   hide on every keystroke: a user comparing a token with a server
+   page needs it to stay visible.
+8. **Project overrides, editable later?** *Recommend* a per-row `◆ This
+   project only` toggle once `project.toml [settings]` holds real keys
+   (R10 is the first user). It would write `project.toml` through the
+   same pipeline with `file: Project`. Until then, read-only (§11.3).
+9. **A default chord for Go to Settings?** *Recommend none.* Settings is
+   rarely visited, `Alt+Shift+S` is better kept for Scanner, and the
+   palette's `Open settings for this tool` covers the common path.
+   `Alt+,` (the macOS habit) is already the Recast alternate.
+10. **Sections order: by frequency (as specified) or by file order of
+    `config.default.toml`?** *Recommend frequency*, Proxy first by
+    convention. The footer's key path and the search cover
+    users who think in file terms.
+11. **Should a step run (`→ → →`) apply live for `theme` and `color`?**
+    *Recommend yes* (300 ms debounce, §4.3). Seeing each theme is the
+    point, and one undo entry restores the start.
+12. **Should the 300 ms step debounce also apply to `restart` keys?**
+    *Recommend yes, for consistency*. Nothing visible changes for them
+    anyway.
+
+## 16. Review of the first build (J5, at `cdbb9b2`)
+
+Reviewed from the code (`tools/settings/`, `config/schema.rs`, the
+`settings_action` mapping in `app.rs`, `keymap.default.toml`) and the 15
+snapshots. I did not run the app.
+
+### 16.1 What matches the spec
+
+- **Must and Should tiers (§13) are all built.** That covers the
+  pipeline, dry-run validation, per-key conflicts, §8.1/§8.2/Problems,
+  bool/enum/number/string/path/secret widgets, reset, undo, the §5.4
+  guards, the Oracle privacy paragraph, and Render with its
+  headings. Editors and Wordlists (tier 3) are listed read-only, as
+  §13's last paragraph asks.
+- **Grid** (§3.1): the Sections width is `clamp(18, 24 %, 26)` (20 at
+  80, 26 at 200). The row grid is marker, label column, state glyph,
+  widget, right-edge hint. The footer has the key-path rule, the doc and
+  the info line, and the `[ Reset to … ]` button stays when info parts
+  drop. The 140+ doc column (§3.2) is built and reads well at 200×60.
+- **60×16 deck** (§3.3): both faces match the sketches. The footer
+  shrinks to one row (`<doc> · default 3`), and `↓ 5 more` appears on
+  the Sections face.
+- **Widgets.** Chips fall back to the cycler `‹ sixel ›`. Units and
+  special values work (`0 ms · no gap`). `unset · searches PATH` is
+  shown. An off-list enum value appears as `! [sepia]` with the loader's
+  warning below it. The input has a caret and a live loader message
+  (`0 is out of range 1..=100`). Path status is `✓` / `! not found`.
+  The secret shows 8 bullets, `v show`/`v hide` is clickable, the reveal
+  hides on row leave, tool switch and focus loss, and a hidden copy
+  toasts `Token hidden · v shows it first`.
+- **Guards** (§5.4): Cancel is the default, there are no accelerators,
+  and the key line `Tab, Enter <verb> · Esc cancels`, title, body and
+  verb match the spec table. Undo goes through the guard and Reset skips
+  it. The `asks` hint on guarded bools is a good addition. While a
+  guard's value holds, the footer shows the consequence in `warn`.
+- **Error states.** The parse banner has the right copy and puts
+  ` · read-only` in the title. For a bad value, the row shows the raw
+  text with `✗` and the loader's message, and its footer says
+  `Enter fixes it`. Unknown keys appear as `!` rows with `Del` and a
+  `[ Remove ]` button. The conflict block (`! Changed in config.toml to
+  9 meanwhile` / `Enter overwrites with 7 · Esc keeps 9`) and its hints
+  (`Enter overwrite · Esc keep theirs`) match §7 word for word.
+- **No colour**: every state has a glyph (`•`, `!`, `✗`, `…`, `[chip]`,
+  `[x] on`).
+- **Mouse.** Chips, `[x]`, `‹ ›`, `v show`, the footer and banner
+  buttons, Sections rows and deck titles are hit regions. A double click
+  edits. The wheel only scrolls. Right click opens a row menu with
+  disabled reasons (`not set`, `nothing to undo`). Hover comes from the
+  shell's hit-map styling, so it is consistent with every other tab.
+- **Discoverability.** Every bindable `settings.*` action is in the
+  palette under *Settings*, so it is in `?` too. KEYBINDINGS.md and
+  CONFIG.md describe the build honestly, including the `Ctrl+E` stand-in.
+  The value menu lists each choice with its doc, and unavailable choices
+  are greyed with their reason.
+
+### 16.2 Copy (`config/schema.rs` and toasts)
+
+The labels and docs are short, in sentence case, have no trailing full
+stop, fit 56 cells and use the loader's vocabulary. The guard bodies are
+good. Changes requested, all folds (F6):
+
+| Where | Now | Change to | Why |
+|---|---|---|---|
+| `oracle.accept_invalid_certs` label | `Invalid certs` | `Accept invalid certs` | `Invalid certs [ ] off` reads as a double negative |
+| `render.chromium.images` label | `Images` | `Page images` | duplicates Renderers › `Images`, so `Saved Images` / `Undid Images` is ambiguous |
+| `render.pdf.max_pages` doc | `Pages rendered` | `Most pages rendered per PDF` | says what the number limits |
+| `render.pdf.dpi` doc | `Resolution` | `Resolution PDF pages are drawn at` | a bare noun repeats the label |
+| `logging.level` choice `info` | `The default` | `Startup, reloads and failures` (or what `info` really logs) | the footer already says the default; the menu is where a user learns what the levels mean |
+| `clipboard.osc52_max_bytes` doc | `…; bigger copies stay here` | `…; bigger ones stay in hexe` | "here" has no referent in a footer |
+| `render.image_backend` doc | `Who draws pictures (images, SVG)` | `What draws pictures (images, SVG)` | it is a backend, not a person |
+| `ui.key_labels` doc | `…in the palette, help, menus` | `…in the palette, help and menus` | list grammar |
+| banner button (§8.1/§8.2) | `[ Copy path ]` | `[ Copy config.toml path ]` | Files already uses that label for the same button; `Copy path` next to the Files dir button names a different path |
+| read-only hint | `^E path` | `^E copy path` | a bare noun is not a verb |
+| Problems row hint | `Enter run` | `Enter go to` | a problem is not a button |
+| Problems jump toast | `Not a setting · fix it in config.toml` | `Not a setting · fix it in <file>` | keymap/theme warnings live in other files |
+
+### 16.3 Layout at 80×24, 60×16 and 200×60
+
+- **80×24.** The rhythm is right. Two defects: there is no overflow cue
+  on the Settings pane (fix-now 2), and the Render headings' rules end at
+  different columns (`Renderers ──…` stops one cell after `Chromium
+  ──…`) because the rule length is a fixed `min(40)`, not a fill to the
+  right padding (F1).
+- **60×16.** Good. The guard dialog fits and leaves the target row
+  visible under it.
+- **200×60.** The doc column works. The status bar reads
+  `Settings › Settings` (fix-now 1). The large empty area under seven
+  Jobs rows is acceptable: the full CONFIG.md paragraph in the footer
+  (J5+) is what fills it.
+- **Sections at 20 cells**: `Collaborat… •1` truncates the section
+  K7 will live in, and `↻` makes it worse. The label should win over
+  the count (F5).
+
+### 16.4 Affordances, hover, dialogs
+
+- **Enum hint.** `N of M` shows on chip rows when it fits (`Key labels`,
+  `Image backend`) and not when it does not (`Colour depth`). §4.2 has
+  it on the cycler only, where the position is hidden. Drop it for chips
+  (F2).
+- **Viewport.** It renders as plain `auto` with `320–2560`, and `Space`
+  silently jumps to 1280. Build the §4.3 chips `[auto]  pixels…`, or at
+  least make the jump discoverable (F7).
+- **Status hints are static** (`hints()` returns const slices). `v
+  show` stays while revealed, `Del reset` shows on unset rows, and `^Z
+  undo` shows with an empty stack. §10.3 makes all three state-aware
+  (F8).
+- **Read-only state** (parse error): the footer still offers `[ Reset
+  to 3 ]`, and clicking it only toasts `Read-only · the file does not
+  parse`. Hide the button while `read_only_reason()` is set (F4).
+- **Guards**: no changes.
+
+### 16.5 Error, conflict and Problems states
+
+- **Fix-now 3.** The shell's reload toasts (`app.rs` 661, 880) print the
+  absolute config dir. The status bar then cuts the message before the
+  error (`✗ Config not reloaded: /home/user/HEXE/.claude/…`), so in
+  the very state Settings exists to explain, the user never sees the
+  reason in the bar. The same text is in four snapshots (`bad_value`,
+  `parse_error`, `no_color`, `problems`), so they depend on the
+  machine's `TMPDIR`/checkout path, and they were recorded inside an
+  agent worktree. Shorten the dir to the file name, as `short_error`
+  already does in Settings, and re-record.
+- **Fix-now 4.** Problems rows are cut (`[ui] theme `sepia` is not
+  auto, dark,…` loses `using auto`), and the footer only says `Every
+  error and warning of the last load`. Nothing in hexe shows the full
+  message except the log. With a problem row selected, the footer should
+  show its full message, wrapped over the two info rows, and what
+  `Enter` does there (`Enter goes to Display › Theme` / `Not a setting ·
+  fix it in keymap.toml`).
+- Problems come in loader order (line 4 before line 2). Sort them by
+  file, then line (F13).
+- The conflict and input-error states are right as built.
+
+### 16.6 Open settings for this tool
+
+The mapping is Proxy → Proxy, Recast/Ritual → Editors,
+Oracle → Oracle, Tools → Jobs, Findings → Findings and
+Target → Wordlists. Target → Wordlists is a good addition. Two gaps
+(F10):
+
+- Proxy › Response (the Render view) → Render is missing.
+- Tools with no mapping (Dashboard, Scanner, Transmuter, Comparer, Logger,
+  Extensions) land silently on whatever section was open last. Land on
+  Display and toast `<Tool> has no settings of its own`.
+
+### 16.7 Rulings on the cuts
+
+1. **`Ctrl+E` copies the path instead of opening the file: accepted for
+   the first release.** The stand-in is honest everywhere: the palette
+   title is `Copy config.toml path`, and the help, KEYBINDINGS.md,
+   CONFIG.md, the keymap comment and the toasts all say "copies". Hot
+   reload closes the loop: paste the path into the editor, save, and
+   Settings follows. Every read-only section's way out runs through this
+   key, so **opening the file is the first J5+ item**. When it lands,
+   restore the §4.11 toast (`Ctrl+E opens config.toml`) and the
+   `[ Open config.toml ]` banner and Files buttons.
+2. **Editors and Wordlists read-only: accepted.** They were tier 3
+   ("Could") in §13, and every Must and Should item shipped. Both need
+   new widgets (choice-plus-command, map with add/rename/remove and
+   `used by …`) that deserve their own review. Their files are short and
+   easy to edit by hand. Condition (F9): the read-only rows must be
+   legible.
+   - Editors shows raw keys (`default`, `recast`) and TOML inline
+     tables for templates. Use the §9.1 labels, one row per template.
+   - Wordlists rows need the §4.5 path status (`✓` / `! not found`),
+     which the stat worker already provides.
+   - Drop the note `Edit [editors] in config.toml` that repeats the
+     footer.
+
+The other cuts (`/` search, string list, the 140+ paragraph, Project
+trusted actions, the Files details, `changed outside hexe at …`,
+removing an emptied header) are fine to defer. Recommended J5+ order:
+open file, then `/` search (about 60 keys in 11 sections), then
+Wordlists, then Editors, then the rest.
+
+### 16.8 Requests
+
+**Fix now** (small; all render or copy):
+
+1. **Breadcrumb.** With Settings focused, the status bar reads
+   `Settings › Settings` (`settings_input_error_80x24`,
+   `settings_jobs_200x60`). Override `focused_title` to return the
+   section title (`Settings › Mouse`, §3.1). `SectionId::title()` is
+   already `&'static str`.
+2. **Overflow cue on the Settings pane.** Render at 80×24 hides 11 lines
+   (PDF and Limits, 7 keys) with no sign that they exist. Draw the same
+   `↓ N more` the Sections pane draws, on the bottom border (both
+   layouts and the deck face). Add a snapshot of Render scrolled to the
+   end.
+3. **Reload toasts name `config.toml`, not the absolute dir**, so the
+   reason is visible in the status bar. Re-record the four Settings
+   snapshots so none contains a filesystem path (§16.5).
+4. **Problems footer shows the selected problem in full**, plus the
+   `Enter` outcome. Change the row hint `Enter run` to `Enter go to`
+   (§16.5).
+
+**Folds** (J5+ or the next touch of these files):
+
+- F1. Sub-table heading rules fill to the right padding, so they all end
+  in one column.
+- F2. `N of M` hint only on the cycler, never on chips.
+- F3. Footer info order. `No config.toml yet · your first change creates
+  it` (§12's teaching line) is dropped at 80 columns behind `Default on`
+  (`settings_guard_80x24` shows only `Default on`). Shorten it to `no
+  config.toml yet; a change creates it` so it fits after the default.
+- F4. Hide `[ Reset to … ]` while the file is read-only.
+- F5. Sections: the label wins over the count and `↻`.
+- F6. The copy table in §16.2.
+- F7. Viewport `[auto]  pixels…` chips (§4.3), or make `Space → 1280`
+  discoverable.
+- F8. State-aware status hints (`v hide`, `Del reset` only when set, `^Z
+  undo` only with a stack), and `^E copy path`.
+- F9. Legible read-only Editors and Wordlists (§16.7).
+- F10. `Open settings for this tool`: Response/Render → Render; unmapped
+  tools → Display with a toast.
+- F11. Value menu anchored at the value column, not the label (`row_cell`
+  uses `x + 2`).
+- F12. Read-only sections show entry counts in Sections when non-zero
+  (already coded). Add a snapshot with wordlists and tools so the counts
+  are covered.
+- F13. Problems sorted by file, then line.
+- F14. Missing §14 snapshots: Files, Keymap, Editors (read-only), an open
+  value menu, a restart-pending `↻` row, and a Problems jump.
+
+UX CHANGES REQUESTED [J5]
+
+## 17. Re-check of the fix-nows (J5, at `9bc1742`)
+
+Checked from the diff (`app.rs`, `config/mod.rs`, `tools/settings/`),
+the tests in `tools/settings/tests/qa.rs`, the two new snapshots
+(`settings_render_end_80x24`, `settings_problem_footer_80x24`) and the
+eight re-recorded ones. I did not build or run the app.
+
+1. **Breadcrumb: done.** `focused_title` returns the section title
+   (`Sections` while the Sections pane has focus). `input_error_80x24`,
+   `bad_value_80x24` and `deck_fields_60x16` read `Settings › Mouse`,
+   and `jobs_200x60` reads `Settings › Jobs`. At 80 columns, when the
+   hints are long (`render_end_80x24`: `Right more · Left less · Enter
+   edit`), the shell drops the breadcrumb before it drops hints, and the
+   bar reads `Settings │`. That is the shell's normal way of shrinking
+   the bar, applied the same way on every tab, so it does not block.
+2. **Overflow cue: done.** `render_80x24` shows `┗ ↓ 11 more ━━…`, in
+   the same muted style and place as the Sections cue. In
+   `render_end_80x24` the cue is gone and the selected last row's footer
+   reads `[render.limits] max_images`. The deck face goes through the
+   same `render_fields` path. There is no deck snapshot that overflows,
+   but the code path is shared, so that is fine.
+3. **Reload toasts: done.** `ConfigWarning::short` and
+   `ConfigError::short` cut the path down to the file name. The bar now
+   shows the reason (`✗ Config not reloaded: config.toml:2:16: invalid
+   typ…`, `! Config: config.toml: [ui] theme `sepia` is not aut…`). No
+   snapshot under `tools/settings/` contains `/home`, `/tmp` or
+   `worktree` any more.
+4. **Problems footer: done.** The rule line reads `config.toml:2 ·
+   Enter goes to Display › Theme`, and the full message wraps over the
+   two info rows (`…light or ansi;` / `using auto`). The row hint is
+   `Enter go to`. For an unknown key, the outcome names the raw key
+   (`Enter goes to Mouse › mouse.colour`), which matches the `!` row it
+   lands on. When there is no setting to jump to, the toast names the
+   problem's file. On the deck, the footer shows the message on one
+   row.
+
+Seen while checking, already filed as folds: the rule lengths of the
+Render headings differ in `render_end_80x24` (`PDF ──` ends five
+columns before `Chromium ──`, F1). `Images … 2 of 2` shows the chip `N
+of M` hint (F2) and the old `Images` label (F6). Optional follow-up, not
+requested: an `↑ N more` cue on the top border when the pane is
+scrolled.
+
+UX SIGN-OFF [J5]
+
+## Tutorial checklist (section letters, 2026-11-20)
+
+- Tutorial step: none new. Chapter 7 step 4 (the Look step over the Keymap and
+  Tutorial sections) adds one sentence naming the section letters, with the
+  key as a placeholder (`{settings.section.keymap@settings_sections}`), so it
+  follows a rebinding.
+- First-visit tour: none. Live tip: none. Practice task: none.
+- Last card/help row: none (the letters are in help under `Settings sections`
+  and in the palette as `Settings: <section>`).
+- Blank key cell when unfocused (fix): none (no step names the cell).
+
+## Tutorial checklist (broken config at startup, QA-2320, 2026-11-20)
+
+- Tutorial step: none (a broken file is an error state, not a lesson; the
+  tutorial runs in the example project, whose config loads).
+- First-visit tour: none. Live tip: none. Practice task: none.
+- Last card/help row: none.
+
+## Apprentice: set up the built-in model here (QA-2323, 2026-11-20)
+
+**As built.** `Model endpoint` and `Model` can be entered in either order:
+one without the other is a muted note under the Model row (`Built-in model
+needs a model · it stays off until both are set`), not a loader warning (the
+warning failed the dry run of whichever came first, playtest #9). Under it:
+`[ Test connection ]` (the endpoint as set, with or without a model; off the
+UI thread through the driver's own endpoint rules: loopback, or remote with
+`allow_remote` and this session's consent, never HEXE's own listeners, the
+key only where a round sends it, 10 s bound) answers `✓ 127.0.0.1:11434
+answers · 2 models · pick one below` with a `[ Use <id> ]` row per model (at
+most 8, ids escaped; a click or Enter writes `[apprentice] model` through the
+ordinary write), `✓ … lists no models · type the model id`, or `✗ <why>`. At
+the end of the section, heading `Server`: `[ Start · Tier 1, read-only ]`
+(`apprentice.start`), `[ Start · Tier 2, scope-caged send… ]` (asks first,
+Cancel the default, then `apprentice.start_tier2`) and `[ Stop ]`
+(`apprentice.halt`). No secret is written to `config.toml` (the API key keeps
+its keychain row).
+
+### Tutorial checklist (Apprentice setup rows, QA-2323)
+
+- Tutorial step: none (the tutorial never assumes a model endpoint).
+- First-visit tour: none. Live tip: none. Practice task: none.
+- Last card/help row: none (the rows run palette actions the help lists).
+
+## Preview footer (QA-2328, 2026-11-20)
+
+**As built.** While the tutorial previews a change in memory, a setting's
+footer reads `previewed · config.toml is not written` instead of naming a line
+of the in-memory text as if it were the file. Tutorial checklist: none (the
+Settings chapter's text is the tutorial lane's).

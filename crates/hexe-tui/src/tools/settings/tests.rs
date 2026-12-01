@@ -1,0 +1,1099 @@
+//! Settings tests (J5, `docs/ux/settings.md` §14): the write pipeline
+//! driven by actions and clicks through the whole UI (a fake engine that
+//! runs the real writer and loader), the step debounce, conflicts, the
+//! error states, undo, the guards, secrets, the live check against the
+//! loader for every key, and snapshots at 80×24, 60×16 and 200×60.
+
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use super::*;
+use crate::app::{AppState, Overlay};
+use crate::config::edit::SaveError;
+use crate::testkit::{assert_screen, App};
+
+/// The engine stand-in: records each call; [`Fake::run`] carries them out
+/// with the real writer and loader and delivers the answers.
+#[derive(Default)]
+struct Fake {
+    calls: Mutex<Vec<Call>>,
+    next: Mutex<RequestId>,
+    /// Test connection calls (playtest #9), with the config they carried.
+    probes: Mutex<Vec<(RequestId, crate::engine::apprentice::DriverConfig)>>,
+}
+
+enum Call {
+    Save(RequestId, PathBuf, SettingsEdit),
+    Reload(RequestId, PathBuf),
+    Stat(RequestId, String),
+}
+
+impl Fake {
+    fn id(&self) -> RequestId {
+        let mut n = self.next.lock().unwrap();
+        *n += 1;
+        *n
+    }
+
+    fn saves(&self) -> Vec<SettingsEdit> {
+        self.calls
+            .lock()
+            .unwrap()
+            .iter()
+            .filter_map(|c| match c {
+                Call::Save(_, _, e) => Some(e.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Runs every queued call (and the ones their answers cause).
+    fn run(&self, app: &mut App) {
+        for _ in 0..8 {
+            let calls: Vec<Call> = std::mem::take(&mut *self.calls.lock().unwrap());
+            if calls.is_empty() {
+                return;
+            }
+            for c in calls {
+                let notice = match c {
+                    Call::Save(request, dir, edit) => EngineNotice::SettingsSaved {
+                        request,
+                        result: crate::config::edit::write(&dir, &edit),
+                    },
+                    Call::Reload(request, dir) => {
+                        let sources = crate::config::Sources::read(&dir).ok();
+                        let result = sources
+                            .as_ref()
+                            .map_or_else(
+                                || Err(crate::config::ConfigError::Builtin("unreadable".into())),
+                                |s| crate::config::from_sources(&dir, s),
+                            )
+                            .map(Arc::new);
+                        EngineNotice::ConfigLoaded {
+                            request,
+                            sources,
+                            result,
+                        }
+                    }
+                    Call::Stat(request, path) => {
+                        let full = crate::engine::scope_file::expand_home(&path);
+                        let kind = match std::fs::metadata(full) {
+                            Ok(m) if m.is_dir() => PathKind::Dir,
+                            Ok(m) if m.is_file() => PathKind::File,
+                            Ok(_) => PathKind::Other,
+                            Err(_) => PathKind::Missing,
+                        };
+                        EngineNotice::PathStat {
+                            request,
+                            path,
+                            kind,
+                        }
+                    }
+                };
+                app.notice(notice);
+            }
+        }
+    }
+
+    /// Answers the queued saves with `result` instead of writing.
+    fn answer_saves(&self, app: &mut App, result: Result<crate::config::edit::Saved, SaveError>) {
+        let calls: Vec<Call> = std::mem::take(&mut *self.calls.lock().unwrap());
+        for c in calls {
+            if let Call::Save(request, ..) = c {
+                app.notice(EngineNotice::SettingsSaved {
+                    request,
+                    result: result.clone(),
+                });
+            }
+        }
+    }
+}
+
+impl SettingsApi for Fake {
+    fn save(&self, dir: PathBuf, edit: SettingsEdit) -> RequestId {
+        let id = self.id();
+        self.calls.lock().unwrap().push(Call::Save(id, dir, edit));
+        id
+    }
+
+    fn reload(&self, dir: PathBuf) -> RequestId {
+        let id = self.id();
+        self.calls.lock().unwrap().push(Call::Reload(id, dir));
+        id
+    }
+
+    fn stat(&self, path: String) -> RequestId {
+        let id = self.id();
+        self.calls.lock().unwrap().push(Call::Stat(id, path));
+        id
+    }
+
+    fn test_model(&self, cfg: crate::engine::apprentice::DriverConfig) -> Option<RequestId> {
+        let id = self.id();
+        self.probes.lock().unwrap().push((id, cfg));
+        Some(id)
+    }
+}
+
+/// A config dir holding `text` as config.toml (absent when `None`).
+fn dir_with(text: Option<&str>) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    if let Some(t) = text {
+        std::fs::write(dir.path().join("config.toml"), t).unwrap();
+    }
+    dir
+}
+
+/// The whole UI on `dir`'s config, Settings shown, with the fake engine.
+fn app_on(dir: &Path, w: u16, h: u16) -> (App, Arc<Fake>) {
+    let config = crate::config::load(dir).unwrap();
+    let mut state = AppState::from_config(&config);
+    let fake = Arc::new(Fake::default());
+    let mut tool = Settings {
+        test_api: Some(TestApi(fake.clone())),
+        ..Settings::default()
+    };
+    tool.set_config(&Arc::new(config), None);
+    if let Some(slot) = state.tools.get_mut(ToolId::Settings.index()) {
+        *slot = Box::new(tool);
+    }
+    let mut app = App::with_state(state, w, h);
+    // These snapshots are of the classic chrome: pinned explicitly (U7).
+    app.classic();
+    app.act(Action::Settings(SettingsCmd::Show));
+    app.settle();
+    // Path stats asked on the way in.
+    fake.run(&mut app);
+    (app, fake)
+}
+
+fn open(app: &mut App, section: SectionId) {
+    app.act(Action::Settings(SettingsCmd::OpenSection(section)));
+    app.settle();
+}
+
+fn file(dir: &Path) -> String {
+    std::fs::read_to_string(dir.join("config.toml")).unwrap_or_default()
+}
+
+/// Selects the row whose label is `label` by key (`j`).
+fn select(app: &mut App, label: &str) {
+    for _ in 0..40 {
+        let screen = app.screen();
+        if screen.lines().any(|l| l.contains(&format!("▸ {label}"))) {
+            return;
+        }
+        app.keys("j");
+    }
+    panic!("{label} not found:\n{}", app.screen());
+}
+
+#[test]
+fn layout_80x24_mouse() {
+    let dir = dir_with(Some("[mouse]\nscroll_lines = 5\n"));
+    let (mut app, _f) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Mouse);
+    select(&mut app, "Scroll lines");
+    assert_screen!(app, "settings_mouse");
+    assert_eq!(
+        app.chain(),
+        [Context::List, Context::SettingsFields, Context::Settings]
+    );
+}
+
+#[test]
+fn layout_80x24_render_headings_and_cycler() {
+    let dir = dir_with(Some(
+        "[render]\nprotocol = \"sixel\"\n[render.pdf]\ndpi = 90\n",
+    ));
+    let (mut app, _f) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Render);
+    select(&mut app, "Protocol");
+    assert_screen!(app, "settings_render");
+}
+
+#[test]
+fn layout_200x60_jobs_doc_column() {
+    let dir = dir_with(Some("[jobs]\nper_host_concurrent = 2\n"));
+    let (mut app, _f) = app_on(dir.path(), 200, 60);
+    open(&mut app, SectionId::Jobs);
+    select(&mut app, "Per host");
+    assert_screen!(app, "settings_jobs");
+    assert!(app.screen().contains("Jobs at once against the same host"));
+}
+
+#[test]
+fn layout_60x16_deck_both_faces() {
+    let dir = dir_with(Some("[mouse]\nscroll_lines = 5\n[ui]\ntheme = \"dark\"\n"));
+    let (mut app, _f) = app_on(dir.path(), 60, 16);
+    open(&mut app, SectionId::Mouse);
+    select(&mut app, "Scroll lines");
+    assert_screen!(app, "settings_deck_fields");
+    // Esc flips back to Sections.
+    app.keys("esc");
+    assert_screen!(app, "settings_deck_sections");
+    assert_eq!(
+        app.chain(),
+        [Context::List, Context::SettingsSections, Context::Settings]
+    );
+    // The other title is a click target.
+    let (x, y) = app.find(|t| {
+        matches!(t, HitTarget::Button(a) if **a == Action::Settings(SettingsCmd::ShowPane(FIELDS)))
+    });
+    app.click(x, y);
+    assert!(app.screen().contains("Scroll lines"));
+}
+
+/// §6.2/§6.3: a toggle by key is one write that keeps the file's comments,
+/// then an explicit reload; the toast names the undo key.
+#[test]
+fn bool_toggle_writes_reloads_and_keeps_comments() {
+    let dir = dir_with(Some("# mine\n[mouse]\nhover = true # pointer\n"));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Mouse);
+    select(&mut app, "Hover highlight");
+    app.keys("space");
+    assert_eq!(fake.saves().len(), 1);
+    assert!(app.screen().contains("…"), "pending marker");
+    fake.run(&mut app);
+    assert_eq!(
+        file(dir.path()),
+        "# mine\n[mouse]\nhover = false # pointer\n"
+    );
+    assert!(!app.state.mouse.hover, "reloaded without the watcher");
+    assert!(
+        app.toast().starts_with("Saved Hover highlight"),
+        "{}",
+        app.toast()
+    );
+    assert!(app.toast().contains("undoes"), "{}", app.toast());
+    assert!(app.screen().contains("[ ] off"));
+}
+
+/// §10.2: clicks on `[x] on`, a chip and the footer's reset write too.
+#[test]
+fn clicks_toggle_pick_and_reset() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Display);
+    let (x, y) = app.find_text("[x] on");
+    app.click(x + 1, y);
+    fake.run(&mut app);
+    let text = file(dir.path());
+    assert!(
+        text.starts_with(crate::config::edit::NEW_FILE_HEADER),
+        "{text}"
+    );
+    assert!(text.contains("set_title = false"), "{text}");
+    assert_eq!(app.toast(), "Created config.toml · see Files");
+    let (x, y) = app.find_text("light");
+    app.click(x + 1, y);
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("theme = \"light\""));
+    // The footer's reset button of the selected row (Theme).
+    let (x, y) = app.find_text("[ Reset to auto ]");
+    app.click(x + 2, y);
+    fake.run(&mut app);
+    assert!(!file(dir.path()).contains("theme"), "{}", file(dir.path()));
+    assert!(app.toast().starts_with("Reset Theme"), "{}", app.toast());
+}
+
+/// §4.3: a run of steps is written once, 300 ms after the last step.
+#[test]
+fn a_step_run_is_one_write() {
+    let dir = dir_with(Some("[mouse]\nscroll_lines = 5\n"));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Mouse);
+    select(&mut app, "Scroll lines");
+    app.keys("right right right shift+right");
+    app.tick(100);
+    assert!(fake.saves().is_empty(), "debounced");
+    assert!(app.screen().contains("18 lines"), "{}", app.screen());
+    app.tick(350);
+    assert_eq!(fake.saves().len(), 1);
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("scroll_lines = 18"));
+    assert_eq!(app.state.mouse.scroll_lines, 18);
+    // One undo entry restores the start.
+    app.keys("ctrl+z");
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("scroll_lines = 5"));
+    assert_eq!(app.toast(), "Undid Scroll lines");
+    // The wheel scrolls; it never changes a value.
+    let (x, y) = app.find_text("Scroll lines");
+    app.wheel(x, y, 3);
+    app.tick(400);
+    assert!(fake.saves().is_empty());
+}
+
+/// §4.3: steps stop at the range ends; the default is removed, not
+/// written.
+#[test]
+fn steps_stop_at_the_ends_and_defaults_are_removed() {
+    let dir = dir_with(Some("[mouse]\nscroll_lines = 4\n"));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Mouse);
+    select(&mut app, "Scroll lines");
+    app.keys("left");
+    app.tick(400);
+    fake.run(&mut app);
+    assert_eq!(file(dir.path()), "[mouse]\n", "3 is the default: removed");
+    for _ in 0..12 {
+        app.keys("shift+left");
+    }
+    app.tick(400);
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("scroll_lines = 1"));
+}
+
+/// §4.9: typed values get the loader's message live; Enter on an invalid
+/// one writes nothing; Esc cancels.
+#[test]
+fn input_live_validation_uses_the_loader_message() {
+    let dir = dir_with(Some("[mouse]\nscroll_lines = 5\n"));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Mouse);
+    select(&mut app, "Scroll lines");
+    app.keys("0");
+    assert_eq!(
+        app.chain(),
+        [
+            Context::TextInput,
+            Context::SettingsFields,
+            Context::Settings
+        ]
+    );
+    // The live loader dry-run is debounced (QA-173): it lands after typing
+    // settles, not on the keystroke itself.
+    app.tick(200);
+    assert!(app.screen().contains("0 is out of range 1..=100"));
+    assert_screen!(app, "settings_input_error");
+    app.keys("enter");
+    assert!(fake.saves().is_empty(), "refused inline");
+    app.keys("backspace 4 2 enter");
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("scroll_lines = 42"));
+    // Esc restores.
+    app.keys("enter ctrl+u 9 esc");
+    assert!(fake.saves().is_empty());
+    assert!(app.screen().contains("42 lines"));
+}
+
+/// §7: a reload that changes the key under an open input shows the
+/// conflict block; Enter overwrites explicitly.
+#[test]
+fn a_conflict_under_an_open_input_and_an_explicit_overwrite() {
+    let dir = dir_with(Some("[mouse]\nscroll_lines = 5\nhover = true\n"));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Mouse);
+    select(&mut app, "Scroll lines");
+    app.keys("enter ctrl+u 7");
+    // vim changes the same key meanwhile; the watcher reloads.
+    std::fs::write(
+        dir.path().join("config.toml"),
+        "[mouse]\nscroll_lines = 9\nhover = true\n",
+    )
+    .unwrap();
+    let c = crate::config::load(dir.path()).unwrap();
+    let _ = app
+        .state
+        .handle_config_event(crate::config::ConfigEvent::Reloaded(Arc::new(c)));
+    app.settle();
+    // The reload applies the file's (default, lens) shell; the snapshot
+    // is of the classic chrome (U7 pin).
+    app.classic();
+    assert!(app
+        .screen()
+        .contains("Changed in config.toml to 9 meanwhile"));
+    assert_screen!(app, "settings_conflict");
+    app.keys("enter");
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("scroll_lines = 7"));
+}
+
+/// §7: a write refused by `expect` (changed after the last reload) is a
+/// Warn toast; a change to another key is no conflict.
+#[test]
+fn conflicts_are_per_key_through_the_ui() {
+    let dir = dir_with(Some("[mouse]\nscroll_lines = 5\nhover = true\n"));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Mouse);
+    select(&mut app, "Hover highlight");
+    // Another key changed outside, not yet reloaded.
+    std::fs::write(
+        dir.path().join("config.toml"),
+        "[mouse]\nscroll_lines = 6\nhover = true\n",
+    )
+    .unwrap();
+    app.keys("space");
+    fake.run(&mut app);
+    assert_eq!(
+        file(dir.path()),
+        "[mouse]\nscroll_lines = 6\nhover = false\n"
+    );
+    // The same key changed outside: refused.
+    std::fs::write(
+        dir.path().join("config.toml"),
+        "[mouse]\nscroll_lines = 6\nhover = true\n",
+    )
+    .unwrap();
+    app.keys("space");
+    fake.run(&mut app);
+    assert_eq!(app.toast(), "Not saved · config.toml changed meanwhile");
+    assert_eq!(
+        file(dir.path()),
+        "[mouse]\nscroll_lines = 6\nhover = true\n"
+    );
+    assert!(app.screen().contains("[x] on"), "shows the file's value");
+}
+
+/// §8.1: a reload that fails to parse makes everything read-only with a
+/// banner and a Problems entry.
+#[test]
+fn a_parse_error_makes_everything_read_only() {
+    let dir = dir_with(Some("[mouse]\nscroll_lines = 5\n"));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    std::fs::write(dir.path().join("config.toml"), "[mouse]\nscroll_lines = \n").unwrap();
+    let e = crate::config::load(dir.path()).unwrap_err();
+    let _ = app
+        .state
+        .handle_config_event(crate::config::ConfigEvent::Error(e));
+    fake.run(&mut app);
+    // UX §16.8 #3: the toast names the file, not the absolute dir, so the
+    // reason fits the status bar (and snapshots never hold a path).
+    let toast = app.toast();
+    assert!(
+        toast.starts_with("Config not reloaded: config.toml:2:"),
+        "{toast}"
+    );
+    assert!(
+        !toast.contains(&dir.path().display().to_string()),
+        "{toast}"
+    );
+    open(&mut app, SectionId::Mouse);
+    select(&mut app, "Scroll lines");
+    assert_screen!(app, "settings_parse_error");
+    assert!(app.screen().contains("read-only"));
+    assert!(app.screen().contains("does not parse"));
+    app.keys("right");
+    app.tick(400);
+    assert!(fake.saves().is_empty(), "nothing written");
+    open(&mut app, SectionId::Problems);
+    assert!(app.screen().contains("config.toml:2"), "{}", app.screen());
+}
+
+/// §8.2: a bad value shows its raw text; it can be fixed in place while
+/// other rows are refused with `Fix config.toml:L:C first`.
+#[test]
+fn a_bad_value_can_be_fixed_while_others_are_refused() {
+    let dir = dir_with(Some("[mouse]\nscroll_lines = 5\n"));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    std::fs::write(
+        dir.path().join("config.toml"),
+        "[mouse]\nscroll_lines = \"three\"\ncolour = 1\n",
+    )
+    .unwrap();
+    let e = crate::config::load(dir.path()).unwrap_err();
+    let _ = app
+        .state
+        .handle_config_event(crate::config::ConfigEvent::Error(e));
+    fake.run(&mut app);
+    open(&mut app, SectionId::Mouse);
+    select(&mut app, "Scroll lines");
+    assert_screen!(app, "settings_bad_value");
+    // Another row: refused inline.
+    select(&mut app, "Hover highlight");
+    app.keys("space");
+    assert!(fake.saves().is_empty());
+    assert!(
+        app.screen().contains("Fix config.toml:2:"),
+        "{}",
+        app.screen()
+    );
+    // The broken row: fixed by typing a value.
+    app.keys("k enter ctrl+u 4 enter");
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("scroll_lines = 4"));
+    assert!(crate::config::load(dir.path()).is_ok());
+    // The unknown key: Del removes it.
+    select(&mut app, "colour");
+    app.keys("delete");
+    fake.run(&mut app);
+    assert_eq!(file(dir.path()), "[mouse]\nscroll_lines = 4\n");
+}
+
+/// QA-171: Ctrl+Z after Del on an unknown key says why it cannot come
+/// back (the dry run refuses its new warning), and the entry is dropped so
+/// older ones stay reachable.
+#[test]
+fn undoing_the_reset_of_an_unknown_key_says_why_not() {
+    let dir = dir_with(Some("[mouse]\nbogus = 1 # x\n"));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Mouse);
+    select(&mut app, "Hover highlight");
+    app.keys("space");
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("hover = false"));
+    select(&mut app, "bogus");
+    app.keys("delete");
+    fake.run(&mut app);
+    assert!(!file(dir.path()).contains("bogus"));
+    app.keys("ctrl+z");
+    assert_eq!(app.toast(), "Not undone · bogus is an unknown key");
+    assert!(fake.saves().is_empty());
+    // The next Ctrl+Z reaches the hover change.
+    app.keys("ctrl+z");
+    fake.run(&mut app);
+    assert!(!file(dir.path()).contains("hover"), "{}", file(dir.path()));
+    assert!(app.toast().starts_with("Undid"), "{}", app.toast());
+}
+
+/// §8.3: Problems lists the warnings and jumps to the row.
+#[test]
+fn problems_list_warnings_and_jump() {
+    let dir = dir_with(Some("[ui]\ntheme = \"sepia\"\n[mouse]\ncolour = 1\n"));
+    let (mut app, _f) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Problems);
+    assert_screen!(app, "settings_problems");
+    // UX §16.8 #1: the breadcrumb names the section.
+    assert_eq!(
+        app.state.tools[ToolId::Settings.index()].focused_title(),
+        "Problems"
+    );
+    app.keys("enter");
+    assert!(app.screen().contains("▸ colour"), "{}", app.screen());
+    open(&mut app, SectionId::Problems);
+    app.keys("j enter");
+    assert!(app.screen().contains("▸ Theme"), "{}", app.screen());
+    assert!(app.screen().contains("[sepia]"));
+}
+
+/// §6.5: undo removes a key that was absent before.
+#[test]
+fn undo_restores_an_absent_key_by_removal() {
+    let dir = dir_with(Some("# keep\n"));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Logging);
+    select(&mut app, "Log level");
+    app.keys("right");
+    app.tick(400);
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("level = \"debug\""));
+    assert_eq!(app.toast(), "Saved · applies on next start");
+    assert!(app.screen().contains("restart to apply"));
+    app.keys("ctrl+z");
+    fake.run(&mut app);
+    assert!(!file(dir.path()).contains("level"), "{}", file(dir.path()));
+    app.keys("ctrl+z");
+    assert_eq!(app.toast(), "Nothing to undo");
+}
+
+/// §5.4: an unsafe value asks first; Cancel is the default, no letter
+/// confirms, Esc writes nothing; confirming writes.
+#[test]
+fn unsafe_values_ask_first_with_cancel_as_default() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Proxy);
+    select(&mut app, "Verify upstream TLS");
+    app.keys("space");
+    let Some(Overlay::Dialog(d)) = &app.state.overlay else {
+        panic!("no dialog: {:?}", app.state.overlay);
+    };
+    assert_eq!(d.title, "Stop verifying upstream certificates?");
+    assert_eq!(d.selected, Button::Cancel);
+    assert!(!d.accelerators);
+    assert_screen!(app, "settings_guard");
+    app.keys("y enter");
+    assert!(app.state.overlay.is_none());
+    assert!(
+        fake.saves().is_empty(),
+        "y and Enter (on Cancel) write nothing"
+    );
+    app.keys("space tab enter");
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("upstream_tls_verify = false"));
+    // Back to the safe value never asks.
+    app.keys("space");
+    assert!(app.state.overlay.is_none());
+    fake.run(&mut app);
+    assert!(!file(dir.path()).contains("upstream_tls_verify"));
+}
+
+#[test]
+fn guard_dialog_at_60x16() {
+    let dir = dir_with(None);
+    let (mut app, _f) = app_on(dir.path(), 60, 16);
+    open(&mut app, SectionId::Oracle);
+    select(&mut app, "Invalid certs");
+    app.keys("space");
+    assert!(matches!(app.state.overlay, Some(Overlay::Dialog(_))));
+    assert_screen!(app, "settings_guard");
+}
+
+/// §5.4: the listen address asks for a non-loopback IP (typed).
+#[test]
+fn a_non_loopback_listen_address_asks() {
+    let dir = dir_with(Some(""));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Proxy);
+    select(&mut app, "Listen address");
+    app.keys("enter ctrl+u");
+    app.type_text("0.0.0.0:8080");
+    app.keys("enter");
+    let Some(Overlay::Dialog(d)) = &app.state.overlay else {
+        panic!("no dialog");
+    };
+    assert_eq!(d.title, "Listen on 0.0.0.0:8080?");
+    app.keys("tab enter");
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("listen = \"0.0.0.0:8080\""));
+    assert_eq!(app.toast(), "Saved · applies on next start");
+}
+
+/// §4.8: a secret is masked, revealed on request for 30 s, and never in a
+/// toast or `Debug`.
+#[test]
+fn secrets_are_masked_revealed_and_never_leak() {
+    let dir = dir_with(Some("[oracle]\ntoken = \"s3cr3t-value\"\n"));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Oracle);
+    select(&mut app, "Token");
+    assert!(app.screen().contains("•••••••• set"));
+    assert!(!app.screen().contains("s3cr3t"));
+    assert_screen!(app, "settings_secret_hidden");
+    app.keys("ctrl+c");
+    assert!(app.toast().starts_with("Token hidden"), "{}", app.toast());
+    app.keys("v");
+    assert!(app.screen().contains("s3cr3t-value"));
+    assert_screen!(app, "settings_secret_revealed");
+    app.tick(31_000);
+    assert!(!app.screen().contains("s3cr3t"), "hidden after 30 s");
+    // Editing: masked input, the value never in the toast.
+    app.keys("enter ctrl+u");
+    app.type_text("n3w-t0ken");
+    assert!(!app.screen().contains("n3w-t0ken"));
+    app.keys("enter");
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("token = \"n3w-t0ken\""));
+    assert!(!app.toast().contains("n3w"), "{}", app.toast());
+    let shown = format!("{:?}", app.state.tools[ToolId::Settings.index()]);
+    assert!(
+        !shown.contains("n3w-t0ken") && !shown.contains("s3cr3t"),
+        "{shown}"
+    );
+    app.keys("ctrl+z");
+    fake.run(&mut app);
+    assert_eq!(app.toast(), "Undid Token");
+}
+
+/// §5.1: for one bad value per key, the live message equals the loader's
+/// message (without its `config.toml:L:C: ` prefix and, for render's soft
+/// validation, the `; using …` tail).
+#[test]
+fn live_messages_equal_the_loader_for_every_key() {
+    let dir = dir_with(None);
+    let config = Arc::new(crate::config::load(dir.path()).unwrap());
+    let mut tool = Settings::default();
+    tool.set_config(&config, None);
+    let mut checked = 0;
+    for s in schema::SETTINGS {
+        let bad = match s.kind {
+            Kind::Bool => EditValue::Str("yes".into()),
+            Kind::Int { max, .. } => EditValue::Int(max + 1),
+            Kind::Float { .. } => EditValue::Float(2.5),
+            Kind::Enum(_) => EditValue::Int(3),
+            Kind::AutoOrInt { .. } => EditValue::Bool(true),
+            Kind::Str { .. } | Kind::Path { .. } | Kind::Secret => EditValue::Int(3),
+        };
+        let target = Target::of(s);
+        let op = EditOp::Set(bad.clone());
+        let live = tool.check(&target, &op, &[]).expect_err(&s.dotted());
+        let text =
+            crate::config::edit::apply("", &crate::config::edit::KeyEdit::set(s.path, s.key, bad))
+                .unwrap();
+        std::fs::write(dir.path().join("config.toml"), &text).unwrap();
+        let loader = match crate::config::load(dir.path()) {
+            Err(crate::config::ConfigError::Parse { message, .. }) => message,
+            Err(e) => panic!("{}: {e}", s.dotted()),
+            Ok(c) => c
+                .warnings
+                .first()
+                .map(|w| w.message.clone())
+                .unwrap_or_else(|| panic!("{} loads cleanly with {text}", s.dotted())),
+        };
+        assert_eq!(live, model::inline_message(&loader), "{}", s.dotted());
+        checked += 1;
+    }
+    assert_eq!(checked, schema::SETTINGS.len());
+}
+
+/// QA-173: typing must stay cheap. Each keystroke only inserts the
+/// character and queues the live check; it never runs the whole-config
+/// loader dry run, so a 200-key burst costs at most one run (when typing
+/// settles) instead of one per key.
+#[test]
+fn typing_defers_the_loader_dry_run() {
+    let dir = dir_with(Some("[oracle]\nbackend = \"interactsh\"\n"));
+    let config = Arc::new(crate::config::load(dir.path()).unwrap());
+    let mut tool = Settings::default();
+    tool.set_config(&config, None);
+    let s = schema::SETTINGS
+        .iter()
+        .find(|s| matches!(s.kind, Kind::Str { .. }))
+        .expect("a string setting to edit");
+    tool.input = Some(Input {
+        target: Target::of(s),
+        line: LineInput::default(),
+        expect: None,
+        error: None,
+        conflict: None,
+        adding: None,
+    });
+    let mut cx = ToolCx::at(None, std::time::Instant::now());
+    for _ in 0..200 {
+        if let Some(i) = tool.input.as_mut() {
+            i.line.insert("a"); // the character shows at once
+        }
+        tool.live_check(&mut cx); // only queues the dry run
+    }
+    assert_eq!(tool.live_checks, 0, "no loader dry run per key");
+    assert!(tool.live_due.is_some(), "one is queued instead");
+    // It runs once when typing settles.
+    tool.flush_live_check();
+    assert_eq!(tool.live_checks, 1);
+    assert!(tool.live_due.is_none());
+}
+
+/// §4.5: a path gets a status from a stat off the UI thread.
+#[test]
+fn paths_show_a_status() {
+    let tmp = tempfile::tempdir().unwrap();
+    let text = format!("[jobs]\ntemp_dir = \"{}\"\n", tmp.path().display());
+    let dir = dir_with(Some(&text));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Jobs);
+    fake.run(&mut app);
+    assert!(app.screen().contains(" ✓"), "{}", app.screen());
+    select(&mut app, "Temp dir");
+    app.keys("enter ctrl+u");
+    app.type_text("/no/such/dir");
+    app.keys("enter");
+    fake.run(&mut app);
+    open(&mut app, SectionId::Jobs);
+    fake.run(&mut app);
+    assert!(app.screen().contains("! not found"), "{}", app.screen());
+}
+
+/// §8.4: a write that fails for good marks the pane read-only.
+#[test]
+fn a_permission_error_is_shown_until_a_write_succeeds() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Mouse);
+    select(&mut app, "Hover highlight");
+    app.keys("space");
+    fake.answer_saves(&mut app, Err(SaveError::Io("permission denied".into())));
+    assert_eq!(app.toast(), "Not saved · permission denied");
+    assert!(app.screen().contains("read-only (permission denied)"));
+    assert!(app.screen().contains("✗ not saved: permission denied"));
+}
+
+/// QA-174: a server URL the interactsh client refuses is refused inline,
+/// with the client's reason, and nothing is written.
+#[test]
+fn oracle_server_urls_use_the_clients_check() {
+    let dir = dir_with(Some("[oracle]\nbackend = \"interactsh\"\n"));
+    let (mut app, fake) = app_on(dir.path(), 120, 30);
+    open(&mut app, SectionId::Oracle);
+    for (typed, why) in [
+        ("ftp://x", "scheme must be http or https"),
+        (
+            "http://evil.com\\@127.0.0.1",
+            "credentials in the URL are not allowed",
+        ),
+    ] {
+        select(&mut app, "Server URL");
+        app.keys("enter ctrl+u");
+        app.type_text(typed);
+        app.tick(200); // the live dry-run is debounced (QA-173)
+        assert!(app.screen().contains(why), "{typed}: {}", app.screen());
+        app.keys("enter");
+        assert!(fake.saves().is_empty(), "{typed}: refused inline");
+        assert!(app.state.overlay.is_none(), "{typed}: no guard dialog");
+        app.keys("esc");
+    }
+    assert!(!file(dir.path()).contains("server_url"));
+}
+
+/// QA-172: a locked config.toml reads `Not saved · config.toml is
+/// read-only` and titles the pane read-only (without repeating why).
+#[test]
+fn a_read_only_file_titles_the_pane_read_only() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Mouse);
+    select(&mut app, "Hover highlight");
+    app.keys("space");
+    fake.answer_saves(
+        &mut app,
+        Err(SaveError::Io(crate::config::edit::READ_ONLY_FILE.into())),
+    );
+    assert_eq!(app.toast(), "Not saved · config.toml is read-only");
+    let screen = app.screen();
+    assert!(screen.contains("Mouse · [mouse] · read-only"), "{screen}");
+    assert!(!screen.contains("read-only (config"), "{screen}");
+}
+
+/// Q9 §6.4 (QA-1703): Display's `[ Choose your terminal… ]` row opens the
+/// step (a reopen, not the first start) by mouse and by `Enter`.
+#[test]
+fn display_reopens_the_terminal_step() {
+    let dir = dir_with(None);
+    let (mut app, _f) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Display);
+    let (x, y) = app.find_text("[ Choose your terminal… ]");
+    app.click(x + 2, y);
+    match &app.state.overlay {
+        Some(Overlay::Terminal(t)) => assert!(!t.first_start),
+        other => panic!("no terminal step: {other:?}"),
+    }
+    assert!(!app.screen().contains("first start"), "{}", app.screen());
+    app.keys("esc");
+    assert!(app.state.overlay.is_none());
+    assert!(!app.state.terminal_seen, "a reopen's Esc writes nothing");
+}
+
+/// `onboarding.md` §7: Display's `[ Choose your colours… ]` row opens the
+/// card (a reopen) by mouse; `Esc` writes nothing.
+#[test]
+fn display_reopens_the_colours_card() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Display);
+    let (x, y) = app.find_text("[ Choose your colours… ]");
+    app.click(x + 2, y);
+    match &app.state.overlay {
+        Some(Overlay::Colours(c)) => assert!(!c.first_start),
+        other => panic!("no colours card: {other:?}"),
+    }
+    app.keys("down esc");
+    assert!(app.state.overlay.is_none());
+    assert!(fake.saves().is_empty(), "Esc writes nothing");
+}
+
+#[test]
+fn no_colour_markers_carry_every_state() {
+    let dir = dir_with(Some("[ui]\ntheme = \"sepia\"\n[mouse]\nscroll_lines = 5\n"));
+    let (mut app, _f) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Display);
+    let screen = app.screen();
+    // `!` for the off-list value, `•` for a set one, brackets for the
+    // current chip: readable without colour.
+    assert!(screen.contains("! [sepia]"), "{screen}");
+    assert_screen!(app, "settings_no_color");
+}
+
+/// U1/U7: `[ui] shell` is a Display enum that applies at once. With no file
+/// the row reads the default, lens, and the chrome is frameless; a click on
+/// `classic` writes the key and the reload switches the chrome (Settings
+/// itself redraws framed, the live preview); `lens` switches back.
+#[test]
+fn the_shell_switch_writes_and_previews_live() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    // `app_on` pins classic for the snapshots; the default is what the
+    // config says.
+    let default = app.state.config.as_ref().map(|c| c.settings.ui.shell());
+    assert_eq!(default, Some(crate::shell::Shell::Lens));
+    app.lens();
+    open(&mut app, SectionId::Display);
+    let screen = app.screen();
+    assert!(
+        !screen.contains('┌') && !screen.contains('┏'),
+        "frameless by default:\n{screen}"
+    );
+    let (x, y) = app.find_text("classic  [lens]");
+    app.click(x + 1, y);
+    fake.run(&mut app);
+    app.settle();
+    assert!(
+        file(dir.path()).contains("shell = \"classic\""),
+        "{}",
+        file(dir.path())
+    );
+    assert_eq!(app.state.theme.shell, crate::shell::Shell::Classic);
+    let screen = app.screen();
+    assert!(screen.contains('┌'), "classic frames now:\n{screen}");
+    assert!(screen.contains("[classic]  lens"), "{screen}");
+    let (x, y) = app.find_text("[classic]  lens");
+    app.click(x + 12, y);
+    fake.run(&mut app);
+    app.settle();
+    assert_eq!(app.state.theme.shell, crate::shell::Shell::Lens);
+    assert!(!app.screen().contains('┌'), "{}", app.screen());
+}
+
+/// U3: `[ui] glyphs` is a Display enum that applies at once: a click on
+/// `plain` writes the key and the reload switches the theme's glyphs.
+#[test]
+fn the_glyphs_setting_writes_and_applies_live() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 120, 40);
+    open(&mut app, SectionId::Display);
+    let (x, y) = app.find_text("[auto]  unicode  plain");
+    app.click(x + 17, y);
+    fake.run(&mut app);
+    app.settle();
+    assert!(
+        file(dir.path()).contains("glyphs = \"plain\""),
+        "{}",
+        file(dir.path())
+    );
+    assert_eq!(app.state.theme.glyphs, crate::shell::glyphs::Glyphs::Plain);
+    let (x, y) = app.find_text("auto  unicode  [plain]");
+    app.click(x + 7, y);
+    fake.run(&mut app);
+    app.settle();
+    assert_eq!(
+        app.state.theme.glyphs,
+        crate::shell::glyphs::Glyphs::Unicode
+    );
+}
+
+#[test]
+fn read_only_sections_list_values() {
+    let dir = dir_with(Some(
+        "[wordlists]\ncommon = \"~/w/common.txt\"\n[editors]\ndefault = \"nano\"\n",
+    ));
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Wordlists);
+    assert!(app.screen().contains("common"));
+    open(&mut app, SectionId::Editors);
+    assert!(app.screen().contains("read-only"));
+    app.keys("tab space");
+    assert!(fake.saves().is_empty());
+    assert!(app.screen().contains("nano"));
+    open(&mut app, SectionId::Files);
+    assert!(app.screen().contains("present"));
+    open(&mut app, SectionId::Keymap);
+    assert!(app.screen().contains("Default keys"));
+}
+
+/// `Open settings for this tool` goes to the active tool's section.
+#[test]
+fn settings_for_this_tool() {
+    let dir = dir_with(None);
+    let (mut app, _f) = app_on(dir.path(), 80, 24);
+    app.act(Action::SelectTab(ToolId::Tools.tab()));
+    app.act(Action::Settings(SettingsCmd::ShowForTool));
+    assert_eq!(app.active(), ToolId::Settings);
+    assert!(app.screen().contains("Jobs · [jobs]"), "{}", app.screen());
+}
+
+/// The value menu lists each choice with its doc; a pick writes it.
+#[test]
+fn the_value_menu_picks_a_choice() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Clipboard);
+    select(&mut app, "Clipboard");
+    app.keys("enter");
+    let Some(Overlay::Menu(m)) = &app.state.overlay else {
+        panic!("no menu");
+    };
+    assert!(m
+        .entries()
+        .iter()
+        .any(|e| e.label().contains("hexe's own clipboard")));
+    // The fourth row, run from the menu itself.
+    app.keys("down down down enter");
+    assert!(app.state.overlay.is_none());
+    fake.run(&mut app);
+    assert!(file(dir.path()).contains("backend = \"internal\""));
+}
+
+/// §5.4: each of the five guards trips on its unsafe value only, and its
+/// dialog defaults to Cancel with no letter accelerators.
+#[test]
+fn the_five_guards_trip_on_unsafe_values_only() {
+    let cases: [(&[&str], &str, Val, Val); 8] = [
+        (
+            &["proxy"],
+            "listen",
+            Val::Str("0.0.0.0:8080".into()),
+            Val::Str("127.0.0.1:9090".into()),
+        ),
+        (
+            &["proxy"],
+            "upstream_tls_verify",
+            Val::Bool(false),
+            Val::Bool(true),
+        ),
+        (
+            &["oracle"],
+            "accept_invalid_certs",
+            Val::Bool(true),
+            Val::Bool(false),
+        ),
+        (
+            &["oracle"],
+            "server_url",
+            Val::Str("http://oast.example".into()),
+            Val::Str("http://127.0.0.1:8000".into()),
+        ),
+        (
+            &["render"],
+            "allow_tmux_passthrough",
+            Val::Bool(true),
+            Val::Bool(false),
+        ),
+        // AP6: one guard, Cancel default, on both remote-model keys.
+        (
+            &["apprentice"],
+            "allow_remote",
+            Val::Bool(true),
+            Val::Bool(false),
+        ),
+        (
+            &["apprentice"],
+            "allow_remote_plaintext",
+            Val::Bool(true),
+            Val::Bool(false),
+        ),
+        // AP6 §15: the observer uploading in the background asks too.
+        (
+            &["apprentice"],
+            "observe_remote",
+            Val::Bool(true),
+            Val::Bool(false),
+        ),
+    ];
+    let mut titles = std::collections::HashSet::new();
+    for (path, key, unsafe_value, safe) in cases {
+        let s = schema::find(path, key).unwrap();
+        let g = guard_trips(s, &unsafe_value).unwrap_or_else(|| panic!("{key}"));
+        assert!(guard_trips(s, &safe).is_none(), "{key}");
+        let d = guard_dialog(g, &unsafe_value);
+        assert_eq!(d.selected, Button::Cancel, "{key}");
+        assert!(!d.accelerators, "{key}");
+        assert!(d.keys.ends_with("· Esc cancels"), "{}", d.keys);
+        titles.insert(d.title.clone());
+    }
+    assert_eq!(titles.len(), 7);
+    assert_eq!(
+        schema::SETTINGS
+            .iter()
+            .filter(|s| s.guard.is_some())
+            .count(),
+        8
+    );
+}
+
+mod api_key;
+mod letters;
+mod model_setup;
+mod qa;
+mod wordlists;
+
+mod keymap;

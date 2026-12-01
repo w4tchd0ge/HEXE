@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/s7_ux.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services 3   Scope   Credentials   Graph                            
+┌ Ser┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓cp ───────────────┐
+│ / f┃▸ Run                                               ▸ ┃/tcp on           │
+│    ┃──────────────────┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│    ┃  Send example req┃▸ nxc: host info · nxc 1.2.0                          ┃
+│    ┃  Replay ffuf hits┃  nxc: signing check · nxc 1.2.0                      ┃
+│    ┃  Create finding f┃  nxc: null session · nxc 1.2.0                       ┃
+│    ┃  Create finding f┃  nxc: guest session · nxc 1.2.0                      ┃
+│    ┃──────────────────┃  nxc: shares (null session) · nxc 1.2.0              ┃
+│    ┃  Add host to scop┃  nxc: shares (password) · nxc 1.2…  needs a password ┃
+│ ▸  ┃  Exclude host fro┃  nxc: shares (NTLM hash) · nxc 1.2…  needs NTLM hash ┃
+│    ┃  Undo scope chang┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│    ┃──────────────────────────────────────────────────────┃                  │
+│    ┃  Show in Site map                not an HTTP service ┃                  │
+│    ┃  Only microsoft-ds services                          ┃                  │
+│    ┃──────────────────────────────────────────────────────┃                  │
+│    ┃  Copy address                                        ┃                  │
+│    ┃  Copy address:port                                   ┃                  │
+│    ┃  Copy URL                        not an HTTP service ┃                  │
+│    ┃──────────────────────────────────────────────────────┃                  │
+│    ┃  Import scan…                                      i ┃                  │
+└─ ! ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛──────────────────┘
+ Target › Menu │ Intercept off               Enter run · Esc close · ^P palette

@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tests.rs
+expression: app.screen()
+---
+ ◆ temporary     │ inbox  thread  activity  cage  memory                        │ Nothing selected                                                              
+                 │ your pentest data never leaves this box                      │                                                                               
+  Traffic      – │ temporary project · handoffs are not kept                    │                                                                               
+  Held         0 │                                                              │                                                                               
+  Map          0 │ No handoffs yet                                              │                                                                               
+  Findings     – │ Recipes, notes and requests the Apprentice hands over land   │                                                                               
+  Signals      0 │ here.                                                        │                                                                               
+  Jobs         0 │ M-Sh-A opens the window.                                     │                                                                               
+                 │ Autonomous runs: palette › Tier 3 run panel.                 │                                                                               
+                 │                                                              │                                                                               
+  Bench          │                                                              │                                                                               
+  nothing pinned │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+▸ Apprentice   0 │                                                              │                                                                               
+  ○ off          │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Proxy          │                                                              │                                                                               
+  ○ 127.0.0.1    │                                                              │                                                                               
+    :8080        │                                                              │                                                                               
+  Intercept off  │                                                              │                                                                               
+ Apprentice › Apprentice off │ Intercept off                              M-Sh-A window · ^G go to · F8 mode · M-Right view · ^Q quit · ^P palette · Space menu

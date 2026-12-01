@@ -1,0 +1,59 @@
+# quick-web.profile.toml — a scan-profile manifest (spec §12: a payload library
+# is "a shareable collection of checks"). A profile is a first-class bundle: it
+# names its member checks and the run options that apply to them, so "Run scan
+# profile" is one scope-confirmed pass over the point under test. Load it and its
+# member checks register in the CheckRegistry; share it as a `hexe:profile:v1:…`
+# string (gzip → base64 → typed prefix), like `hexe:check:v1:…`.
+[profile]
+id = "quick-web"
+name = "Quick web scan"
+description = "Fast first pass: reflected input, header reflection, open redirect and Host-header injection."
+
+# --- Per-profile run options (all optional) ---
+
+# Only run member checks whose severity is at or above this threshold.
+severity_threshold = "info"
+# Cap each member check's own request budget to at most this for this profile
+# (a member can only ever send fewer requests than it declares, never more).
+max_requests = 40
+# Stop launching further member checks once the whole run has sent this many
+# requests. A hard ceiling on the cost of one "Run scan profile".
+request_budget = 200
+
+# Member ids to disable without deleting them from the bundle.
+disabled = []
+
+# --- Member checks ---
+# Each entry names exactly one of `id` (a check already in the registry — a
+# built-in or one loaded earlier), `ref` (a check TOML in the same dir/repo), or
+# `inline` (the check TOML embedded here).
+
+[[profile.check]]
+ref = "reflected-probe.toml"
+
+[[profile.check]]
+ref = "host-injection-probe.toml"
+
+[[profile.check]]
+ref = "open-redirect.toml"
+
+[[profile.check]]
+ref = "header-reflection.toml"
+
+# Reference a built-in by id instead of bundling its file:
+#   [[profile.check]]
+#   id = "time-blind"
+#
+# Or embed a check inline:
+#   [[profile.check]]
+#   inline = """
+#   [check]
+#   id = "demo-inline"
+#   kind = "single"
+#   payloads = ["x"]
+#   [check.detect]
+#   mode = "any"
+#     [[check.detect.of]]
+#     type = "signature"
+#     patterns = ["x"]
+#   """

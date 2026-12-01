@@ -1,0 +1,11 @@
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "L14_lib.py")).read())
+h = s5boot(rows, cols)   # s5boot wipes J (and -fx is a sibling, so fixtures survive)
+mkfx(); fake_nmap("real.xml")
+h.goto("Tools"); show(h, 1, rows, "tools")
+h.send(b"n", .8); show(h, 1, rows, "n form")
+h.paste(b"127.0.0.1", .3); h.send(ENTER, .8); show(h, 1, rows, "review")
+h.send(ENTER, .5)
+for i in range(6):
+    h.pump(.5); print(i, "BAR:", h.lines()[rows - 1])
+show(h, 1, rows, "after run")
+h.quit()

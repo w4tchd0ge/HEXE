@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/proxy/lens_tests.rs
+assertion_line: 207
+expression: app.screen()
+---
+ Traffic  proxy · 127.0.0.1:9000  / filter…   static  20 │ #11                                                          
+    # Method Path                           Status  Size │─ Request ────────────────────────────────────────────────────
+    1 GET    /                                 200   481 │                                                              
+    2 GET    /static/app.js                    200  3784 │                                                              
+    3 GET    /static/site.css                  200  3770 │                                                              
+    4 POST   /login                            302   217 │                                                              
+    5 GET    /account                          200   441 │                                                              
+    6 GET    /search?q=hexe&sort=name&page=1   200  2844 │                                                              
+    7 GET    /api/v1/users/42                  200   266 │                                                              
+    8 GET    /api/v1/users/1                   403   219 │                                                              
+    9 GET    /api/v1/users/9001                404   196 │                         Loading #11…                         
+   10 GET    /api/v1/orders                    200  2299 │                                                              
+▸  11 POST   /api/v1/cart                      201   193 │                                                              
+   12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 │                                                              
+   13 GET    /admin                            401   216 │                                                              
+   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 │                                                              
+   15 PUT    /api/v1/users/42                  200   266 │                                                              
+   16 DELETE /api/v1/users/42                  200   266 │                                                              
+   17 GET    /favicon.ico                      404   182 │                                                              
+   18 GET    /api/v1/orders                    200  2299 │                                                              
+   19 GET    /account                          200   441 │─ Response ───────────────────────────────────────────────────
+   20 GET    /search?q=shoes&sort=name&page=2  200  2844 │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                         Loading #11…                         
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+ 11/20 │ Intercept off   Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · F9 points · ^P palette · Space menu

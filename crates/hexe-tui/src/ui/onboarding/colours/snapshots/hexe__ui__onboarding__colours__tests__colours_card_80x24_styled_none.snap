@@ -1,0 +1,48 @@
+---
+source: crates/hexe-tui/src/ui/onboarding/colours/tests.rs
+expression: app.styled_at(depth)
+---
+ Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
+    · 0-1 @surface r | 1-9 accent@surface br | 9-10 @surface | 10-15 text_muted@surface | 15-22 text@surface bu | 22-32 text_muted@surface | 32-34 key@surface b | 34-50 text_disabled@surface | 50-80 text_muted@surface
+
+
+┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 0-2 border_focus@surface | 2-15 accent@surface b | 15-80 border_focus@surface
+┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃
+    · 0-2 border_focus@surface | 2-79 text_muted@surface | 79-80 border_focus@surface
+┃ is saved until Use this. Settings › Display changes them later.              ┃
+    · 0-2 border_focus@surface | 2-79 text_muted@surface | 79-80 border_focus@surface
+┃                                                                              ┃
+    · 0-80 border_focus@surface
+┃ Palette                                                                      ┃
+    · 0-2 border_focus@surface | 2-79 text@surface b | 79-80 border_focus@surface
+┃▸ Match my terminal   (detected: dark) follows your terminal's background     ┃
+    · 0-1 border_focus@surface | 1-23 text@surface br | 23-74 text_muted@surface | 74-79 @surface r | 79-80 border_focus@surface
+┃  Graphite            the dark workbench                                      ┃
+    · 0-3 border_focus@surface | 3-23 text@surface | 23-79 text_muted@surface | 79-80 border_focus@surface
+┃  Graphite light      the same on a light background                          ┃
+    · 0-3 border_focus@surface | 3-23 text@surface | 23-79 text_muted@surface | 79-80 border_focus@surface
+┃  Nightshade          violet-cast dark                                        ┃
+    · 0-3 border_focus@surface | 3-23 text@surface | 23-79 text_muted@surface | 79-80 border_focus@surface
+┃  High contrast       white on black, strongest contrast                      ┃
+    · 0-3 border_focus@surface | 3-23 text@surface | 23-79 text_muted@surface | 79-80 border_focus@surface
+┃  High contrast light black on white, strongest contrast                      ┃
+    · 0-3 border_focus@surface | 3-23 text@surface | 23-79 text_muted@surface | 79-80 border_focus@surface
+┃                                                                              ┃
+    · 0-80 border_focus@surface
+┃ Accent                                                                       ┃
+    · 0-2 border_focus@surface | 2-79 text@surface b | 79-80 border_focus@surface
+┃ Default  Ember  Plum  Berry  Indigo  Teal  Moss  Custom…                     ┃
+    · 0-2 border_focus@surface | 2-11 text@surface bu | 11-79 text@surface | 79-80 border_focus@surface
+┃ Colour is off ([ui] color) · these apply when colour is on                   ┃
+    · 0-2 border_focus@surface | 2-79 text_muted@surface | 79-80 border_focus@surface
+┃                                                                              ┃
+    · 0-80 border_focus@surface
+┃ [ Use this ]  [ Skip ]                                                       ┃
+    · 0-2 border_focus@surface | 2-14 accent@surface br | 14-16 @surface | 16-79 accent@surface | 79-80 border_focus@surface
+┗ ↑↓ palette · ←→ accent · Tab part · Enter use · Esc skip ━━━━━━━━━━━━━━━━━━━━┛
+    · 0-2 border_focus@surface | 2-59 text_muted@surface | 59-80 border_focus@surface
+
+
+ Colours │ first start │ Intercept off                     Enter use · Esc skip
+    · 0-1 @surface | 1-9 accent@surface b | 9-69 text_muted@surface | 69-71 border@surface | 71-80 text_muted@surface

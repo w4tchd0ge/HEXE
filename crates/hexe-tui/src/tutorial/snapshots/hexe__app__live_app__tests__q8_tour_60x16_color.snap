@@ -1,0 +1,31 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+expression: app.styled_at(depth)
+---
+ Transmuter
+    · 0-1 @accent | 1-12 accent_fg@accent b | 12-60 @surface
+━ ┏ Tour · Transmuter ━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━
+    · 0-1 border_focus | 2-4 border_focus@surface | 4-22 accent@surface b | 22-58 border_focus@surface | 58-60 border_focus
+ T┃ Paste a value here, or send one from any request.    ┃
+    · 0-1 @selection | 1-2 selection_fg@selection b | 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface
+  ┃ Alt+S peels the layers it recognises, one step of a  ┃
+    · 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface
+  ┃ chain at a time.                                     ┃
+    · 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface
+  ┃ any key carries on                                   ┃
+    · 2-4 border_focus@surface | 4-57 text_muted@surface | 57-58 border_focus@surface
+  ┃ [ OK ]                          [ Don't show again ] ┃
+    · 2-4 border_focus@surface | 4-10 accent_fg@accent b | 10-36 @surface | 36-57 accent@surface | 57-58 border_focus@surface
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 2-58 border_focus@surface
+                   Type or paste text here
+    · 19-42 text_muted
+       Alt+Shift+D sends a selection from any message
+    · 7-18 key b | 19-53 text_muted
+
+
+
+
+
+ Transmuter │ Intercept off  1:1      ^P palette · M-; menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-29 text_muted@surface | 29-38 text@surface | 38-41 key@surface b | 41-49 text@surface | 49-51 border@surface | 51-55 key@surface b | 55-60 text@surface

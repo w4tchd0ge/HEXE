@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/shell/space_tests.rs
+expression: a.screen()
+---
+ Map  surface  scope  creds   / filter…       in scope hide:404 hide:static   3 
+   Host, service, path                                          Req Status Sev. 
+▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
+   ▶ 192.0.2.20  25 smtp · 53/udp domain                                        
+   ▶ internal.example                                                           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Go                  Act on www.example  Find                App               
+  Traffic       20  ▸ include             / filter            bench          0  
+  Held           0    exclude             ; search bodies     event log         
+  Map            3    o run ▸             . pivot             extensions        
+  Findings            w in Traffic        go to id…           , settings        
+  Signals        0                        palette             variables…        
+  Jobs           0                                            hooks…            
+  Apprentice     0                                            ? keys            
+                                                              quit              
+ Map › Space │ Intercept off                             letter run · Esc close

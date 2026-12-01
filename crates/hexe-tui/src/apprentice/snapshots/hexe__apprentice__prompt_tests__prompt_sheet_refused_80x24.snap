@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/apprentice/prompt_tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+┌ HTTP history ────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                                No traffic yet                                │
+│                     Point your browser at 127.0.0.1:8080                     │
+│             Get the CA certificate at http://127.0.0.1:8080/cert             │
+│                           Ctrl+T toggles intercept                           │
+│                 Select a row · . pivots to every next action                 │
+│                                                                              │
+━ Apprentice ━━━━ Tier 1 read-only · remote · api.example.com:443 · not in use ━
+ about  no selection attached                                                   
+ Not ready · qwen on api.example.com:443 · remote                               
+ model endpoint refused · api.example.com:443 is not loopback · Settings ›      
+ Apprentice › Allow remote                                                      
+ Ask about what is on screen. It reads this project through read-only tools.    
+ Anything it hands over shows up here. Nothing is sent to a target.             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ > model endpoint refused · api.example.com:443 is not loopback · Settings › Ap…
+ Apprentice │ Intercept off                      z open · Sh-F9 halt · Esc hide

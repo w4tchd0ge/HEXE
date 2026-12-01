@@ -1,0 +1,80 @@
+//! The scanner **check model and runner** (spec §6, checklist M5).
+//!
+//! A *check* is a TOML definition (`kind = "single" | "sequence"`) that layers
+//! three orthogonal pieces on the shared send primitive (F2): **payloads** (dumb
+//! strings), an optional **recipe** (a transmutation chain, §7) that shapes them,
+//! and a **detect** matcher expression (M4) that decides whether a probe worked.
+//! "Payloads stay dumb; detection stays separate."
+//!
+//! **One execution path.** A `single` check is a *degenerate one-step sequence*:
+//! the loader synthesises a single `insertion` step and the [`runner`] always
+//! drives a sequence. `single` is terse sugar (payloads + detect at the root).
+//!
+//! The runner **consumes, never reimplements** the crate's existing engines:
+//! - [`send`](crate::send) (F2) runs the steps — capture → rewrite, the shared
+//!   cookie jar, the four send modes and the single-packet/last-byte race.
+//! - [`matcher`](crate::matcher) (M4) supplies the six matchers, the
+//!   `MatcherExpr`, calibration and the store-backed `HitRecord`.
+//! - [`insertion`](crate::insertion) (F3) places payloads at a point and
+//!   addresses `rewrite.point` by the context taxonomy.
+//! - [`history`](crate::history) (F1) persists every probe exchange with
+//!   `ToolSource::Scanner` and an `origin_ref` (`scan/check/step`).
+//! - [`findings`](crate::findings) maps a matched [`Issue`] to a `FindingDraft`
+//!   (`OriginKind::ScanIssue`) carrying the `HitRecord`.
+//!
+//! Scope is enforced on every probe send (the [`scope`](crate::scope) gate); a
+//! required capture that produces nothing yields an **`inconclusive`** verdict
+//! (distinct from "no vuln"). Nothing panics on a hostile response or check
+//! file; TOML errors are reported with their position.
+//!
+//! **Deferred to M6** (not built here): the request-byte hover layer, the
+//! checks∩context dropdown, the scanner results tab and the `ToolSource::Scanner`
+//! *producer* wiring — M5 is driven in tests by a local target plus an explicit
+//! insertion point or template.
+//!
+//! **Out-of-band (M8, [`oast`]):** a payload plants an Oracle payload with
+//! `{{oast.host}}` / `{{oast.url}}` / `{{oast.payload}}` / `{{oast.id}}`; the
+//! runner mints one per payload through an [`OastProbe`], waits the check's
+//! `oast_wait_secs`, correlates interactions back by payload id into the
+//! `callback` matcher, and carries them on the [`Issue`]. A miss is
+//! `inconclusive`.
+
+mod check;
+mod error;
+pub mod loader;
+pub mod oast;
+mod outcome;
+pub mod profile;
+mod registry;
+mod runner;
+pub mod share;
+mod spec;
+pub mod task;
+
+#[cfg(test)]
+mod task_tests;
+#[cfg(test)]
+mod tests;
+
+pub use check::{
+    builtin_check_files, builtin_check_sources, load_builtin_checks, payload_lines, Check,
+    CheckInfo, CheckKind, CheckStep, ControlKind, DirRecipeResolver, NoFileResolver,
+    NoRecipeResolver, OverrideError, PayloadResolver, RecipeResolver, RunConfig, RunOverrides,
+    DEFAULT_MAX_REQUESTS, DEFAULT_OAST_WAIT_SECS, MAX_CONTROL_SAMPLES, MAX_OAST_WAIT_SECS,
+    MAX_OVERRIDE_REQUESTS,
+};
+pub use error::{CheckLoadError, ScanError};
+pub use loader::{load_check_dir, CheckFileError, DirLoadReport, DirPayloadResolver};
+pub use oast::{ClientProbe, OastEvidence, OastProbe};
+pub use outcome::{Issue, RunReport, Verdict};
+pub use profile::{
+    load_builtin_profiles, CheckSource, MemberError, NoCheckSource, Profile, ProfileLoadError,
+    ProfileOptions, ProfileRunOutcome, SliceCheckSource,
+};
+pub use registry::CheckRegistry;
+pub use task::{
+    RecipeChoice, ScanId, ScanSpec, ScanTask, TaskBook, TaskBy, TaskChanges, TaskState,
+};
+
+pub use crate::plugin::scanner::ScanClass;
+pub use runner::{InsertionTarget, ScanRunner};

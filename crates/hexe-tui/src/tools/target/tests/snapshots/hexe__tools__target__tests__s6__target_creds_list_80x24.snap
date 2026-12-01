@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/s6.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services   Scope   Credentials 3   Graph                            
+┏ ▸ Credentials · 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Keychain: Secret Service · the project stores no secrets                     ┃
+┃ + Add  Edit  Test unlock  Delete                                             ┃
+┃   Label                 Kind      User                Secret Hosts           ┃
+┃ ▸ lab admin             Password  CORP\admin          stored 192.0.2.10, …   ┃
+┃   api token             Token     —                   stored —               ┃
+┃   deploy key            Key file  deploy              none   *.example       ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Target │ Intercept off      a add · F2 edit · t test · Del delete · ^P palette

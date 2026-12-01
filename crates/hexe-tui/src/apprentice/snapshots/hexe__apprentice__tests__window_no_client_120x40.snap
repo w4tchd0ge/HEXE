@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Intercept   HTTP history   WebSockets history                                                                          
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                    No traffic yet                                                    │
+│                                         Point your browser at 127.0.0.1:8080                                         │
+│                                 Get the CA certificate at http://127.0.0.1:8080/cert                                 │
+│                                               Ctrl+T toggles intercept                                               │
+│                                     Select a row · . pivots to every next action                                     │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                  ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓│
+│                                                  ┃ about  no selection attached                                     ┃│
+└──────────────────────────────────────────────────┃                                                                  ┃┘
+┌ Request ─────────────────────────────────────────┃ Listening on 127.0.0.1:8072 · Tier 1 read-only                   ┃┐
+│                                                  ┃ Point an MCP client at that address. What it hands over shows up ┃│
+│                                                  ┃ here.                                                            ┃│
+│                                                  ┃ Tier 1 never sends a packet to a target.                         ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                    No request selected           ┃                                                                  ┃│
+│                Select one in HTTP history        ┃                                                                  ┃│
+│               Ctrl+R Recast · Alt+I Ritual       ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃ > waiting for an MCP client · listening on 127.0.0.1:8072        ┃│
+│                                                  ┃                                                                  ┃│
+└──────────────────────────────────────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
+ Apprentice │ 127.0.0.1:8080 · Intercept off                                             z open · Sh-F9 halt · Esc hide

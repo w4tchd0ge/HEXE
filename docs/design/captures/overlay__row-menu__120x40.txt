@@ -1,0 +1,40 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   static  20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
+    # Method Path                           Status  Size │─ Request · 245 B ────────────────────────── brief  raw  hex ─
+    1 GET    /                                 200   481 │  1 POST /api/v1/cart HTTP/1.1
+    2 GET    /static/app.js                    200  3784 │  2 Host: 127.0.0.1:9000
+    3 GET    /static/site.css                  200  3770 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+    4 POST   /login                            302   217 │  4 Accept: */*
+    5 GET    /account                          200   441 │  5 Cookie: sid=c0ffee1234
+    6 GET    /search?q=hexe&sort=name&page=1   200  2844 │  6 Content-Type: application/json
+    7 GET    /api/v1/users/42                  200   266 │  7 Content-Length: 45
+    8 GET    /api/v1/users/1                   403   219 │  8
+    9 GET    /api/v1/users/9001                404   196 │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
+   10 GET    /api/v1/orders                    200  2299 │
+▸● 11 POST   /api/v1/cart                      201   193 │
+ ●┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓m=2026… 500   264 │
+  ┃▸ Send to Recast            Ctrl+R ┃        401   216 │
+  ┃  Send to Ritual             Alt+I ┃t=price 200  2852 │
+  ┃  Send to Transmuter   Alt+Shift+D ┃        200   266 │
+  ┃  Send to Comparer (request)       ┃        200   266 │
+  ┃  Send to Comparer (response)      ┃        404   182 │
+  ┃  Create finding from this   Alt+F ┃        200  2299 │
+  ┃  Add as evidence to…              ┃        200   441 │─ Response · 156 B · 56 ms ──────────────── raw  hex  render ─
+  ┃───────────────────────────────────┃page=2  200  2844 │  1 HTTP/1.1 201 Created
+  ┃  Copy URL                         ┃                  │  2 Server: shopd/2.4
+  ┃  Copy as curl command             ┃                  │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+  ┃  Copy as HTTP request             ┃                  │  4 Content-Type: application/json
+  ┃───────────────────────────────────┃                  │  5 Content-Length: 24
+  ┃  Highlight                      ▸ ┃                  │  6
+  ┃  Comment…                       c ┃                  │  7 {"ok": true, "items": 3}
+  ┃  Delete…                      Del ┃                  │
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                  │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+ Traffic › Menu │ Intercept off                                                      Enter run · Esc close · ^P palette

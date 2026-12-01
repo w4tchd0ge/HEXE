@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc da2dd462c001d49d982768e7446bdd3673bf6d02e8d136a22b56cdcc6df125ae # TV4: a span cut to nothing is dropped (clamp is idempotent)
+cc 77527a4a22f13e831a7cb6660f898f0ddb8fffbc74f96fe9d6a702de2f6877b6 # TV4: a span cut to nothing is dropped (clamp is idempotent)

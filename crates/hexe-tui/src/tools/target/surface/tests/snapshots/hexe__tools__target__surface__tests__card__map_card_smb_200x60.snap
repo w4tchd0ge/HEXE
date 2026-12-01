@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+assertion_line: 1491
+expression: app.screen()
+---
+ ◆               │ surface  scope 3  creds   / filter…     in scope hide:404  3 │ 445 smb on fs01.corp.acme.test                                                                     service · in scope 
+                 │   Host, service, path                        Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │ Product     Windows Server 2016                                                                                       
+  Held         0 │       22 ssh  OpenSSH 9.7p1                                  │ SMB         signing not required · SMBv1 on                                                                           
+▸ Map          3 │       80 http  nginx · not browsed                           │ Seen        Nov 18 11:06 to Nov 18 11:07 UTC                                                                          
+  Findings     – │     ▼ 443 https  nginx 1.24.0                 23 ▄▄▄▄▄▄      │─ Findings 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Signals      0 │         /  GET                                 1 ▄▄▄▄▄▄      │▸ HIGH  SMB signing not required  F-3                                                                                  
+  Jobs         0 │         /account  GET                          2 ▄▄▄▄▄▄      │─ Credentials 1 ───────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │         /admin  GET                            1 ▄▄▄▄▄▄      │  lab admin  password · CORP\admin  on host                                                                            
+                 │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │─ Jobs 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Bench          │           cart  POST                           4 ▄▄▄▄▄▄ HIGH │  #9 nxc: smb enumeration  Nov 18 11:36 · done                                                                         
+  nothing pinned │           debug  unseen · ffuf 403                           │─ Next ──────────────────────────────────────────────────────────────────────────────────────────────────── · r run ▸ ─
+                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │  nxc: list shares · on 445                                                                                            
+                 │           orders  GET                          2 ▄▄▄▄▄▄      │  nxc: spray · on 445  ! intrusive                                                                                     
+                 │         ▼ users                                5 ▄▄▄▄▄▄      │                                                                                                                       
+                 │             1  GET                             1 ▄▄▄▄▄▄      │                                                                                                                       
+                 │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │                                                                                                                       
+                 │             9001  GET                          1 ▄▄▄▄▄▄      │                                                                                                                       
+                 │         /backup  unseen · ffuf 200                           │                                                                                                                       
+                 │         /favicon.ico  GET                      1 ▄▄▄▄▄▄      │                                                                                                                       
+                 │         /login  POST                           1 ▄▄▄▄▄▄      │                                                                                                                       
+                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄▄      │                                                                                                                       
+                 │       ▶ /static  2 files                       2 ▄▄▄▄▄▄      │                                                                                                                       
+                 │       8080 http  Jetty 11 · not browsed                      │                                                                                                                       
+                 │ ● ▼ fs01.corp.acme.test  192.0.2.20                          │                                                                                                                       
+                 │▸      445 smb  Windows Server 2016                      HIGH │                                                                                                                       
+                 │       3389 rdp                                               │                                                                                                                       
+                 │       5985 winrm                                             │                                                                                                                       
+                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Apprentice   0 │                                                              │                                                                                                                       
+  ○ off          │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Proxy          │                                                              │                                                                                                                       
+  ○ 127.0.0.1    │                                                              │                                                                                                                       
+    :8080        │                                                              │                                                                                                                       
+  Intercept off  │                                                              │                                                                                                                       
+ Map › fs01.corp.acme.test:445 │ Intercept off                     Enter open · ^G go to · F8 mode · a include · e exclude · r run · t traffic · . pivot · / filter · ^Q quit · ^P palette · Space menu

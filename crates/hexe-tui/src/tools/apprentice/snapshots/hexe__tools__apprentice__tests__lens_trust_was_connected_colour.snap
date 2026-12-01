@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tests.rs
+expression: app.styled_at(depth)
+---
+ Apprentice  inbox  thread  activity  cage  memory
+    · 0-1 @accent | 1-12 accent_fg@accent b | 12-13 @selection | 13-19 selection_fg@selection b | 19-20 @surface | 20-80 text_muted@surface
+ tool results went to your MCP client
+    · 1-37 info
+ temporary project · handoffs are not kept
+    · 1-42 text_muted
+
+ No handoffs yet
+    · 1-16 text b
+ Recipes, notes and requests the Apprentice hands over land here.
+    · 1-65 text_muted
+ M-Sh-A opens the window.
+    · 1-25 text_muted
+ Autonomous runs: palette › Tier 3 run panel.
+    · 1-45 text_muted
+
+
+
+
+
+
+
+ T1 · local │ Intercept off             M-Sh-A window · Sh-F9 halt · Space menu
+    · 0-1 @surface | 1-12 text@surface | 12-40 text_muted@surface | 40-47 key@surface b | 47-54 text@surface | 54-56 border@surface | 56-62 key@surface b | 62-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

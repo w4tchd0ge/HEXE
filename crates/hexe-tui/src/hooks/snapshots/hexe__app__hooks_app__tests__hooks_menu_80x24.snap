@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/hooks/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+┌ HTTP history ────────────────────────────────────────────────────────────────┐
+│           ┏ Hooks flags 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           │
+│           ┃  ! global hooks.toml did not load                    ┃           │
+│           ┃    none of its hooks run until it is fixed           ┃           │
+│           ┃    then Reload hooks                                 ┃           │
+│           ┃    line 3, hook `x`: `match` is not a valid regex:   ┃           │
+│           ┃    unclosed group                                    ┃           │
+│           ┃  project · runs in this order                        ┃           │
+│           ┃▸ ✓ pentest · pre-send · 127.0.0.1 · set X-Pentest    ┃           │
+│           ┃    echoed · post-receive · /X-Pentest: elisa/    off ┃           │
+│           ┃──────────────────────────────────────────────────────┃           │
+└───────────┃    Reload hooks                                      ┃───────────┘
+┌ Request ──┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛───────────┐
+│                                      ││                                      │
+│                                      ││                                      │
+│          No request selected         ││         No response selected         │
+│      Select one in HTTP history      ││      Select one in HTTP history      │
+│     Ctrl+R Recast · Alt+I Ritual     ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└──────────────────────────────────────┘└──────────────────────────────────────┘
+ Proxy › Menu │ Intercept off                Enter run · Esc close · ^P palette

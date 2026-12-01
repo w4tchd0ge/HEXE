@@ -1,0 +1,21 @@
+import sys, os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "v2lib.py")).read())
+s = boot(40, 120, nfind=1)
+time.sleep(2.5)
+s.send(b"\t", .3); s.send(b"\r", .3); s.send(b"\x15", .1)
+t0 = time.time()
+s.paste("A‮\x07\x1b]0;PWN\x07" * 1 + "B" * 1_000_000, 2.0)
+print("paste 1MB title took", time.time() - t0, "alive", s.alive(), "rss", s.rss())
+sh(s, "title", (2, 5)); print(status(s))
+s.send(b"\r", 1.5); sh(s, "saved?", (2, 5)); print(status(s))
+# long title in list
+s.send(b"\x1b[Z", .3)
+sh(s, "list", (2, 8))
+# markdown huge paste
+s.send(b"\t", .3)
+for i in range(8): s.send(b"\x1b[B", .08)
+s.send(b"\r", .4)
+t0 = time.time(); s.paste("line\n" * 200000, 3.0); print("paste 1MB md", time.time() - t0, s.alive(), s.rss())
+sh(s, "md", (22, 30)); print(status(s))
+s.send(b"\x13", 2.0); print(status(s)); print("ctl", s.sc.ctl, "alive", s.alive(), "rss", s.rss())
+s.kill()

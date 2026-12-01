@@ -1,0 +1,17 @@
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "s23lib.py")).read())
+s = boot(40, 120)
+to_services(s)
+import_file(s, Q + "/hostile.xml")
+s.send(b"/", .3); s.send(b"192.0.2.10", .3); s.send(ENTER, .5)
+sh(s, "filtered", (1, 20))
+s.send(DOWN, .3); s.send(DOWN, .3)  # host -> first svc
+s.send(DOWN, .3); s.send(DOWN, .3)
+sh(s, "svc", (1, 20))
+s.send(b"\x1bm", .8)
+sh(s, "menu")
+s.send(ENTER, .8)
+sh(s, "run submenu", (1, 40))
+s.send(ENTER, .8)
+sh(s, "after run", (1, 40))
+print(argv_log())

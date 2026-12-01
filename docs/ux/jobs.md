@@ -1,0 +1,611 @@
+# Jobs panel spec (the Tools tab, S4)
+
+Owner: ux-engineer. Status: **built (S4); UX review at `a91cff5`: changes
+requested (section 8).** Follows
+`interaction.md` (keys, mouse, menus, dialogs) and `shell.md` (panes,
+status bar, empty states); this file records the Tools tab's own layout
+and copy. Subsumes G4-UI. Design: `docs/design/target-overhaul.md` §5, §7.
+Code: `crates/hexe-tui/src/tools/jobs/` (UI),
+`crates/hexe-core/src/jobs/` (manager), `crates/hexe-tui/src/engine/jobs.rs`
+(engine bridge and output forwarder).
+
+Domain model: a **job** is one run of an external tool (nmap, ffuf,
+subfinder today; the Target tab's service actions from S3/S5) against a
+target the user named, vetted by the scope guard and confirmed with its
+exact command. Jobs queue, run in the background within limits
+(`[jobs]` in CONFIG.md) and are stored in the project, so the table
+survives a restart.
+
+## 1. Layout
+
+```
+┏ ▸ Jobs · 1 running · 2 queued ━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━━┓
+┃   Status        #  Action       Target           UTC      Duration Exit ┃
+┃ ▸ ● running     #6 nmap         10.0.0.7         13:40:02 1m 03s   —    ┃
+┃   ◷ queued      #5 nmap         192.0.2.7        —        —        —    ┃
+┃   ✓ done        #1 nmap         10.0.0.1         13:34:22 1m 03s   0    ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Output ─────────────────────────────────────────────────────────────────┐
+│  Output   Results   #6 nmap · running · 214 lines                       │
+│ $ nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.7                          │
+│ Starting Nmap 7.94                                                      │
+│ banner: \x1b]52;c;ZXZpbA==\x07 copied?                                  │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Jobs table** (top, 45 %): newest first. A 2-cell `▸` marker column
+  shows the selected row (as in Logger and Findings); its status glyph
+  keeps its state colour. Columns: *Status* (glyph and
+  word: `◷ queued`, `● running`, `✓ done`, `✗ failed`, `✗ timed out`,
+  `■ cancelled`, `! interrupted`), *#*, *Action*, *Target*, *UTC*
+  (start time, UTC clock), *Duration* (`12s`, `1m 03s`, `2h 05m`; live
+  while running), *Exit* (code, `sig 15`, or `—`). Below 72 columns *UTC*
+  goes, below 60 *Duration* too. The title counts running and queued
+  jobs. `+ Run a tool` sits on the top border.
+- **Progress (L2).** A running job whose tool reports progress the way
+  ffuf does (`:: Progress: [412/4614] :: … 38 req/sec :: Duration:
+  [0:00:12] :: Errors: 0 ::`) shows its count in *Status* (`● 412/4614`,
+  or `● 9%` when `total/total` (`4614/4614`) is wider than the column:
+  decided on the total, so one run keeps one form from start to end)
+  and, when the Target cell keeps at least 12 cells for the target, the
+  rest right-aligned in it, muted: `38 req/s · ETA 1:51`, then `ETA
+  1:51`, then `38 req/s` (ETA = what is left at the reported rate). The
+  row never shows the tool's own run time (`0:12`): *Duration* says it.
+  The Output bar says it all when it fits
+  (`#7 ffuf: common paths · running · 412/4614 · 38 req/s · 0:12 · ETA
+  1:51 · 3 lines`), shorter forms otherwise, down to the count.
+- **Lower pane** (55 %): a bar with the **Output** and **Results** tabs
+  and what the job is (`#6 nmap · running · 214 lines`), the exact
+  command (`$ …`, secrets as `«cred:<label>»` or `«redacted»`; wrapped to at most 3
+  rows), then the text. Output and results **wrap** by default (by
+  cells, every character kept; continuation rows have no prefix and keep
+  the stream colour); `alt+z` (*Wrap job output*) cuts lines at the edge
+  instead. Following the tail and `… N earlier lines` count wrapped rows.
+  - *Output* follows new lines while scrolled to the end; scrolling up
+    stops following, `End` (or scrolling back down) resumes. Lines older
+    than the pane's scrollback say `… N earlier lines are stored with the
+    job`. stderr is drawn in the warn colour, hexe's own notes (`Exited
+    with code 1`, `Timed out after 3600 s · stopped`) muted italic.
+  - *Results* lists the parsed results (`host`, `port`, `url`, `domain`,
+    `note`, and `drop   14 ffuf hits · …` for dropped hits, not counted),
+    with the parse error, if any, in the danger colour. Under the count,
+    an nmap job says what became of its output in Target › Services (L1,
+    kept with the job so it reads the same after a restart): `Imported
+    into Target › Services as job #4 nmap · 2 new hosts · 9 services` (ok
+    colour), `Same output as an earlier import · nothing changed` (muted)
+    or `Not imported · <the full reason>` (warn, wrapped; the row then
+    reads `! done`). The first two have a `[ Show in Services ]` button
+    (click, `Enter` on Results, or `s`): Target › Services with the
+    import's hosts expanded and the first selected (filters that hid them
+    cleared).
+
+**Untrusted text.** Everything a tool prints, every result and every
+target or label is drawn through the escape model: control bytes as
+`\xNN`, invisible and reordering characters as `\u{…}`, in the escape
+colour. An OSC 52 sequence in a banner is shown, never executed.
+
+**Terminal-style output (L2).** Tools written for a terminal redraw a
+line in place (`\r`, then `\x1b[2K`) and colour their text. In Output a
+`\r` starts the line over (only the last redraw is kept as a line) and
+CSI sequences (colours, clear-line, cursor moves) are removed; every
+other control byte is still shown escaped. The line a tool is redrawing
+right now (ffuf's progress, which never ends in a newline) is the last
+row of Output, cut at the edge, in its stream's colour, only while
+Output follows the end: scrolled back, every row is a kept line, and the
+first step up from the end moves one line. It updates at
+most four times a second. Any format is shown as it is; only ffuf's is
+also read as progress. The stored raw output (what the parser reads) is
+kept byte for byte.
+
+## 2. Empty states
+
+- Table: `No jobs yet` / `{jobs.new} runs nmap, ffuf or subfinder on a
+  target` / `You see the exact command before it runs` / `Out-of-scope
+  targets ask first · excluded never run`.
+- Lower pane with no job: `No job selected` / `A job's live output and
+  results show here`. A queued job says `Waiting for a free slot…`; a
+  finished job with nothing printed, `No output`; results of a running
+  job, `Results arrive when the job ends`.
+
+## 3. Keys and mouse
+
+| Do | Keys | Mouse |
+|---|---|---|
+| Select a job | `↑`/`↓`, `j`/`k`, PgUp/PgDn, Home/End | click a row |
+| Show results | `Enter` (toggles) | double-click a row, the **Results** tab |
+| Show output | `Enter` (toggles) | the **Output** tab |
+| Wrap job output | `alt+z` | row menu |
+| Run a tool… | `n` | `+ Run a tool` |
+| Cancel job | `Del` (asks while running) | row menu |
+| Run job again… | `r` | row menu |
+| Copy job command | `c` | row menu |
+| Show job's hosts in Services (L1) | `s`, `Enter` on Results | `[ Show in Services ]` |
+| Scroll the output | `↑`/`↓`, PgUp/PgDn, Home/End in the lower pane | wheel |
+| Row menu | `Alt+M`, `Menu`, `Shift+F10` | right click |
+
+The row menu: *Run a tool…*, —, *Cancel job* (disabled: `job ended`),
+*Run job again…* (disabled: `command not kept` for jobs with secrets;
+`r` on such a job opens *Run a tool* with its tool and target filled in
+and a note quoting the stored, masked command to retype from),
+—, *Show job results* / *Show job output* (checked: the one shown),
+*Copy job command*, *Wrap job output* (checked while on). Status-bar
+hints: no job → `n run`; a queued or running job → `Del cancel`,
+`n run`, `Enter results`; a finished job → `r again`, `Enter results`,
+`n run`. While Results show, `Enter results` reads `Enter output`. A
+finished job whose output went into Services adds `s Services` first.
+
+## 4. Run a tool form
+
+```
+┏ Run a tool ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                                      ┃
+┃  Tool       nmap   ffuf   subfinder                                  ┃
+┃  Target     10.0.0.5_                                                ┃
+┃                                                                      ┃
+┃  Host, IP or CIDR · top 1000 ports, service versions                 ┃
+┃  Enter shows the command · Tab next field · Esc cancels              ┃
+┃                                                                      ┃
+┃                      [ Review ]   [ Cancel ]                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- *Tool* chips: `←`/`→` (or `Space`) while focused, or click. ffuf adds a
+  *Wordlist* field (`~` is your home). Placeholders show an example
+  target per tool. The last target and wordlist are kept for the next form.
+- `Tab` / `Shift+Tab` move between fields; `Enter` (or **Review**)
+  builds the command with the tool's adapter and checks every host it
+  connects to against the scope:
+  - **excluded** (or ffuf's `FUZZ` in the host, which could retarget the
+    run): the form says `<target> is excluded from scope · will not run`
+    and nothing is asked;
+  - an invalid target (`-oX…`, control characters, an nmap mix of IPv4
+    and IPv6) or a missing wordlist: the reason replaces the help line;
+  - otherwise the confirmation opens over the form.
+- The confirmation (`Run nmap?`) shows the **exact command** (POSIX
+  quoted; ffuf's `-o '{output_file}'` becomes a file in the job's private
+  directory) and the scope verdict:
+  - in scope: `In scope: 10.0.0.5`, **Run** is the default, `Enter runs
+    it · Esc cancels`;
+  - not in scope (including an empty scope): `Not in scope: … · runs only
+    if you confirm (recorded)`, drawn as a destructive dialog with
+    **Cancel** the default and no letter accelerator (`Tab then Enter
+    runs it · Esc cancels`). Confirming stores an override (who, when,
+    `confirmed in the run dialog`) with the job.
+  - extra arguments that send the run somewhere else (ffuf `-x`,
+    `-H Host:`, nmap `-iL`, …): a line `Also points the run elsewhere: -x
+    http://127.0.0.1:8080 · -H Host: evil.test` (exact, escaped) under the
+    command, and the dialog is always the destructive kind. The scope line
+    tells the truth about the target: `In scope: a.test · hexe cannot
+    check where those arguments go · runs only if you confirm (recorded)`
+    when the target is in scope, `Not in scope: …` only when it is not
+    (section 9, request 1).
+- If the scope got stricter between the dialog and the submit, nothing
+  runs: `Not run · scope changed: a.test is no longer in scope · review
+  it again` (or `… is now excluded from scope`), never the internal
+  verdict names (section 9, request 2).
+- **Run** closes the form and queues the job (`Job #7 queued`); the new
+  row is selected and its output follows. Cancel goes back to the form.
+
+**Run job again…** takes the stored command (jobs with secrets keep none:
+the item is disabled), checks scope **now** (an excluded target is
+refused with a toast) and shows the same confirmation.
+
+## 5. Cancel, finish, quit
+
+- `Del` on a **queued** job cancels it at once (`Cancelled job #5`); on a
+  **running** job it asks: `Cancel job #6?` / `nmap on 10.0.0.7 is
+  running` / `Its processes are stopped; output so far is kept`, Cancel
+  default, `Del or Y cancels · Esc keeps it running`. The process group
+  gets `SIGTERM`, then `SIGKILL` after `[jobs] kill_grace_ms`.
+- **Every job toasts when it ends, on any tab** (L2, QA-188), whoever
+  started it (this panel, Target's `Run ▸`, a re-run). The toast names
+  the action and ends with the key to go there, within the 44-cell
+  budget:
+  - `ffuf: common paths done · 37 URLs` (success; `URLs` for ffuf,
+    `domains` for subfinder, `results` otherwise);
+  - `… failed (exit 2)`, `… failed (sig 9)`, `… failed · not installed`,
+    `… timed out` (warn; an error longer than 24 characters reads `see
+    Output`);
+  - `… done · no output file` / `… done · output not readable` (warn: it
+    exited 0 but nothing could be read). The word is `done` in both
+    places: the row reads `! done` in the warning colour (not `✓ done`);
+  - `… cancelled`.
+  - ` · M-Sh-J shows it` follows when it fits; if it does not with the
+    label, the tool's name stands in (`ffuf done · 37 URLs · M-Sh-J shows
+    it`); if neither fits, the label alone. On the Tools tab there is no
+    key part.
+  - Jobs that end within 2 s of each other share one toast that is
+    replaced as they come: `5 jobs done`, `Jobs: 5 done · 1 failed`
+    (warn when any failed).
+  - An nmap job whose output went into Target › Services gets the
+    import's toast instead of the generic `done` (L1); it is a job end
+    toast in every other way (names, key, waiting, `jobs.show`).
+  - These are **background toasts**: one never replaces a toast of a
+    higher level, nor any other toast shown for less than 1.5 s. It
+    waits and shows when that one expires or has had its 1.5 s; the
+    newest waiting one replaces an older one (a burst stays one
+    summary). A background toast replaces an earlier background toast
+    of the same or a lower level at once.
+- **`jobs.show` (`M-Sh-J`) goes to the job the last end, import or
+  queued toast named**, from any tab: Tools is shown, that job is
+  selected (scrolled into view) and the lower pane switches to Output.
+  For a summary toast it is the burst's first failed job, else its
+  latest. With no such job it only switches to Tools.
+- The queued toast from Target keeps the run's name the same way:
+  `Queued nxc: info · M-Sh-J shows it`, else `Queued ffuf · M-Sh-J shows
+  it`, else `Job queued · …`.
+- Quitting with jobs queued or running lists `N jobs will stop` in the
+  quit dialog; they are cancelled and stored. Jobs that were still
+  running when hexe stopped (a crash) show as `! interrupted`.
+
+## 6. Palette
+
+Category **Tools**: Run a tool…, Cancel job, Run job again…, Show job
+results, Show job output, Copy job command (ids `jobs.*`).
+
+## 7. Not yet
+
+- *Create finding from this* on a job (design §5) waits for a job
+  evidence kind in Findings; S5 adds it for sslscan results.
+- Service actions (S3) submit jobs through the same manager; until then
+  the form is the only way in.
+- The Output pane does not scroll sideways (wrapping is the way to read
+  long lines; with wrap off they end in `…`, and the stored output keeps
+  them whole).
+
+## 8. UX review (S4, `a91cff5`, implementation `c089321`)
+
+Reviewed from the snapshots (`jobs_panel` 80x24 and 200x60, `jobs_empty`,
+`jobs_form`), `tests.rs`, `render.rs`, `mod.rs`, the `[jobs]` keymap and the
+dialog renderer, against `interaction.md`, `shell.md`, `logger.md`,
+`findings.md` and `proxy-history.md`. Nothing was built or run.
+
+### 8.1 Checklist
+
+1. **What it is and what to do next.** Yes. The empty table names the key,
+   the three tools and both safety promises (exact command first; scope).
+   The lower pane says what will appear there. The breadcrumb is
+   `Tools › Jobs`, the title counts running and queued jobs, and
+   `+ Run a tool` is on the border. Exactly one pane is focused (thick border
+   and `▸`). When the form opens, the table drops to a rounded border.
+2. **Keyboard and mouse parity.** Almost.
+   - Rows, the tabs, `+ Run a tool`, the chips, the fields, the buttons and
+     the row menu all work by mouse, and `the_mouse_reaches_every_control`
+     covers them.
+   - Gap: **Output** can be reached by mouse but has no key. `Enter` only
+     goes *to* Results, and the only way back from the keyboard is the
+     palette (request 2).
+3. **Hidden things.**
+   - Long output lines are cut with `…`, and you cannot get the rest back
+     in the app: there is no wrap, no sideways scroll and no export.
+   - This matters most for nmap. Its adapter runs `-oX -`, so the Output
+     tab is mostly long XML lines and is nearly unreadable at 80 columns
+     (request 1).
+   - Everything else can be found through the status bar, the palette or
+     the row menu.
+4. **Consistency.**
+   - `n` new and `Del` match Findings. `r` and `c` are new letters; no
+     other list binds bare `r`.
+   - `c` is *comment* in `[history]`/Logger, and here it is *copy command*.
+     That is acceptable, because a job has no comment, but the global copy
+     chord should work too (request 8).
+   - The table differs from Logger and Findings in two ways:
+     - the selected row has no `▸` marker column;
+     - the time header says `Started`, where Proxy history and Logger say
+       `UTC` (requests 3 and 4).
+5. **Sizes.**
+   - 80x24 is good: every column fits and only the ffuf URL is cut.
+   - At 200x60 the Target column takes all the spare width, which is fine
+     and the same as Logger.
+   - There is no 60x16 snapshot. By the code, below 60 columns *Started*
+     and *Duration* drop out, leaving about 3 table rows and 4 output lines.
+     That is acceptable, but it has not been checked on screen. Neither the
+     form at that width nor the confirm dialog at any size has a snapshot
+     (request 6).
+
+### 8.2 Decisions
+
+- **Empty state:** keep it as built.
+- **Tool availability in the form: S3.** `presence::detect` and install
+  hints belong to the action registry. The form should not guess. Until
+  then, the *failure* has to teach: today a missing binary prints
+  `failed to start "nmap": No such file or directory (os error 2)`
+  (request 5; the rest is request 7).
+- **Output wrapping: wrap by default, no sideways scroll.**
+  - The Output pane is a read-only viewer. Proxy history already set read-only
+    viewers to wrap on.
+  - Use `alt+z`, the editors' `editor.toggle_wrap` chord, as a
+    `jobs.toggle_wrap` action that turns wrapping off when you want one
+    line per output line.
+  - Following the tail and the scrollback count wrapped rows.
+  - Horizontal scrolling is not planned: it fights following the tail, and
+    shift+wheel is unreliable in terminals.
+  - Wrapped continuation rows get no prefix. The stderr colour carries over
+    onto them.
+- **Times: UTC, labelled.** This follows the proxy-history decision (it
+  matches `Date:` headers and has no timezone dependency). The header
+  becomes `UTC`, as in Proxy history and Logger. A local clock
+  (`[ui] clock`) and a date for older rows are the existing shared
+  deferral (proxy-history section 11 #20). Jobs survive restarts, so the
+  date matters more here (request 9).
+- **Keys:** keep `n`, `r`, `c` and `Del`.
+  - `Del` means *cancel* on a live job. Elsewhere `Del` deletes a row, so
+    Del on an ended job should later *remove* it, with a confirm. Until
+    then it shows a toast saying why nothing happened (request 11).
+- **Target › Services:** discoverability waits for S3's `Run ▸`, which
+  goes through this manager and the same confirmation (request 10).
+
+### 8.3 Requests
+
+Fix now (before S4 is ticked):
+
+1. **Wrap the output.**
+   - Wrap is on by default in both Output and Results, and that includes
+     the `$ command` line.
+   - `alt+z` toggles wrapping (`jobs.toggle_wrap`, palette *Wrap job
+     output*).
+   - Following the tail and `… N earlier lines` work in wrapped rows.
+   - Add a snapshot of a 200-character nmap XML line at 80x24 in both
+     modes.
+2. **`Enter` toggles Output and Results** in the table. The status hint
+   follows the current view: `Enter results` while Output is shown,
+   `Enter output` while Results is shown. A double-click keeps opening
+   Results.
+3. **Selection marker.**
+   - Add the 2-cell `▸` marker column that Logger and Findings use.
+   - On the selected row, keep the status glyph in its state colour
+     instead of `base`: today a failed row loses its red `✗` when it is
+     selected.
+   - Then `row_cell` really is "below the marker".
+4. **Rename the header** from `Started` to `UTC`, and update this spec's
+   section 1 to match.
+5. **Teach the missing-tool failure.**
+   - On spawn `NotFound`, the job's info line reads `nmap is not installed
+     (not found on PATH) · install it, then r runs the job again`.
+   - The end toast reads `Job #6 nmap failed · not installed`.
+   - Other spawn errors keep their text, without the Rust `os error`
+     wording if that is cheap.
+   - Add a regression test.
+6. **Snapshot the safety surfaces, and keep the exact command exact.**
+   - Add snapshots of:
+     - the panel at 60x16;
+     - the ffuf form (with the Wordlist field) at 60x16;
+     - the out-of-scope `Run ffuf?` confirmation at 80x24 and 60x16, with
+       the long ffuf command.
+   - The scope verdict and the key line must be fully visible at 60x16.
+   - The command paragraph must not go through `word_wrap` as it is
+     today, because that collapses runs of spaces: a quoted wordlist path
+     `'/x/my  lists/a.txt'` would be shown as `'/x/my lists/a.txt'`. Wrap
+     it by cells, keeping every byte.
+   - Draw the command through the escape model, because the wordlist path
+     is free text.
+
+Fold (later items, or tracked in section 7):
+
+7. **S3:** the form's tool chips show availability, for example
+   `nmap 7.94` or `ffuf · not installed` (muted, with the install hint
+   under the field). **Review** is disabled with the reason, and the same
+   `presence::detect` runs as for Services' `Run ▸`.
+8. `ctrl+c` in the table copies the job command when nothing is selected
+   (the global copy convention); `c` stays. Being able to select text in
+   the output pane and copy it with `ctrl+c` is a follow-up.
+9. A date for jobs from an earlier day (`11-01 22:14`) and `[ui] clock`,
+   together with proxy-history section 11 #20.
+10. **S3:**
+    - `Run ▸` in Target › Services queues through this manager and
+      toasts `Job #7 queued`, with a go-to-Tools key.
+    - Until then, the disabled reason on `Run ▸` names the Tools tab
+      (`Tools tab · n runs nmap, ffuf or subfinder`).
+    - *Run a tool…* from the palette in any tab switches to Tools and
+      opens the form.
+11. `Del` on an ended job: for now, a toast `Job #1 already ended`. Later,
+    *Remove job* (it asks), so that `Del` means delete as it does in every
+    other table.
+12. At widths of 160 or more, cap Target at about 80 cells and let Action
+    grow, so S3's action labels (`nmap · top 1000`) have room.
+
+UX CHANGES REQUESTED [S4] (`a91cff5`)
+
+## 9. Re-review (S4 QA fixes, `47a1d89`)
+
+Checked from the snapshots (`jobs_panel` 60x16/80x24/200x60,
+`jobs_xml_wrapped`/`jobs_xml_cut` 80x24, `jobs_form_ffuf` 60x16,
+`jobs_confirm_ffuf` 80x24/60x16), the new tests in `tools/jobs/tests.rs`,
+`tools/jobs/mod.rs` and `jobs/manager.rs`. Nothing was built or run.
+
+### 9.1 Section 8 fix-now items
+
+1. **Wrap: done.** The 200-character nmap line wraps over three rows by
+   cells at 80x24, and with wrapping off it is cut with `…`. `alt+z`
+   toasts `Output wraps` / `Output lines are cut at the edge`; the palette
+   lists *Wrap job output* (`jobs.toggle_wrap`). The scroll test counts
+   wrapped rows and goes back to following at the last screenful.
+2. **Enter toggles: done.** The hint changes between `Enter results` and
+   `Enter output` (tested). At 60 columns the hint drops out by priority,
+   leaving `r again · ^P palette`, which is fine.
+3. **Marker: done.** There is a `▸` column, and the selected failed row
+   keeps `✗` in `danger` (tested on the buffer cell).
+4. **UTC: done**, in the table and in section 1.
+5. **Missing tool: done.** The copy matches the request word for word,
+   and `(os error N)` is stripped from other spawn errors. Toast reasons
+   are capped at 24 characters, so long errors stay in the output.
+6. **Safety snapshots: done.**
+   - At 60x16 the confirmation shows the whole command, the scope verdict,
+     the key line and both buttons.
+   - The `my  lists` double space survives the cell wrap.
+   - Hostile bytes are drawn as `\u{202e}\x1b[2J` (tested).
+
+### 9.2 New copy
+
+- **The retarget line.** `Also points the run elsewhere: -x … · -H Host:
+  evil.test` is good. It is exact, redacted, and the dialog defaults to
+  Cancel.
+  - The scope line under it is wrong when the target *is* in scope. The
+    test (`AlwaysAllow`, `a.test`) shows `Not in scope:
+    https://a.test/FUZZ`.
+  - The dialog then claims something false on the one surface whose job
+    is to be trusted. It teaches users that the scope line lies, or that
+    their scope is broken (request 1).
+- **Scope changed at submit.** This is not a re-prompt, as reported. It is
+  an error toast built from `JobError`'s `Display`:
+  - `Not run · scope changed since you confirmed (Allowed is now
+    NeedsConfirmation) · review it again` shows Rust variant names to the
+    user;
+  - a now-excluded target reads `Not run · run not permitted: target
+    decision is Denied`, which says "not" twice and uses jargon.
+  - The behaviour is right: nothing runs. Only the words are wrong
+    (request 2).
+- **Override logging** writes `scope override: running a job against an
+  out-of-scope target` at warn, with tool, target, hosts, who and why.
+  That is fine for a log.
+
+### 9.3 Requests
+
+Fix now:
+
+1. **Truthful scope line when only the arguments retarget.**
+   - If the target's own hosts are `Allowed` and the downgrade comes only
+     from `retargeting_args`, the line reads `In scope: <target> · hexe
+     cannot check where those arguments go · runs only if you confirm
+     (recorded)`.
+   - Keep `Not in scope: …` when the target itself is not in scope.
+   - Keep the destructive dialog and Cancel as the default in both cases.
+   - Update the `retargeting_extra_args_are_named…` assertion to match.
+2. **Plain words when the submit is refused.**
+   - `ScopeChanged` reads `Not run · scope changed: <target> is no longer
+     in scope · review it again`.
+   - A target that is now `Denied` reads `Not run · <target> is now
+     excluded from scope`.
+   - No `{:?}` of `Decision` reaches the screen. Map the words in the TUI,
+     or give `Decision` a user-facing `Display`.
+   - Add a test on the toast text.
+
+Fold (polish, no re-review needed):
+
+3. Re-open the confirmation with the new verdict instead of only
+   toasting. That would be the re-prompt QA described; until then, a
+   *Run job again…* path is fine for a failed submit.
+4. The cut-mode toast teaches the way back: `Output lines are cut at the
+   edge · alt+z wraps`.
+5. The ffuf form at 60x16 cuts its key line (`Esc canc…`). Drop `Tab next
+   field` below 60 columns, which is the same priority rule the status
+   bar uses.
+6. Hostile tool names in toasts come out as `nmap· failed`, with the
+   cleaned character running into the next word. Use the escape model
+   (`nmap\u{202e} failed`), the same as the confirmation.
+
+UX CHANGES REQUESTED [S4]
+
+## 10. L2 UX review (2026-11-08, `7f173dde`)
+
+UX CHANGES REQUESTED [L2] — one must-fix; the rest may follow in Wave 3.
+
+Decisions:
+- Progress lives in *Status* (`● 412/4614`, `● 9%`) and right-aligned,
+  muted, in *Target*; no own column (empty for every non-ffuf row, no
+  room at 80 columns) and no gauge (shading fails at 16 colours).
+- End toasts carry no `#N`: `jobs.show` selects the job the toast named
+  (the first failed, else the latest, for a summary), so the key is the
+  way to the job.
+- CSI is removed from all job output; tool colours are never mapped onto
+  theme colours (tool or target text must not borrow `danger`/`ok`).
+  The raw capture stays reachable, escaped.
+- A job whose results an importer reports (L1 nmap-xml → Target) gets
+  no generic success toast; the importer's toast is the one (same name
+  fallback, same `jobs.show` key, quiet on Tools). Failures, timeouts
+  and cancels stay L2's. It still counts toward a burst summary.
+
+Requests:
+1. (must) `jobs.show` selects the job the last end/queued toast named
+   and shows its Output; test from another tab.
+2. Row tail without the tool's run time (`38 req/s · ETA 1:51`, then
+   `ETA 1:51`, then `38 req/s`); `0:12` only in the Output bar (it
+   duplicates *Duration*).
+3. Count vs percent decided on `total/total` width: one form per run.
+4. The live line shows only while Output follows; scrolling uses the
+   same row count as rendering (no 2-line first step).
+5. A background toast never replaces a higher-level or <1.5 s old
+   toast; it waits (still coalesced).
+6. A discoverable raw view of a job's output (palette/help), or
+   `· N escapes hidden` in the Output bar.
+7. One word for "exited 0 but nothing readable" in row and toast.
+
+Fixed in `0c79d07e` (L2 review fixes): 1 `jobs.show` selects the named job
+with Output shown (import toasts too); 2 row tail without the run time;
+3 count or percent decided on `total/total`; 4 live line only while
+following, one-line first step up; 5 background toasts wait
+(`toast::background_may_show`, shared with L1/L4 import toasts); 7 one
+word, `done` (`! done` in the row, `… done · no output file` in the
+toast). Request 6 (raw escape view) is an L12 follow-up.
+
+## As built: second playtest fixes (2026-11-20)
+
+- **Run a tool offers `[tools.<id>]`** (QA-2357): after nmap, ffuf and subfinder, every valid `[tools.<id>]` of the config in effect is a chip (`{target}` is what is typed, S3); it goes through the same review, scope confirm and exact-argv dialog. A tool the startup probe did not find reads `nmap ✗` on its chip and `nmap is not installed (not found on PATH) · <hint>` in the help line; Review refuses it before any confirm.
+- **One target, no spaces** (QA-2361): a target with whitespace is refused in the form.
+- **Re-running a job that used a credential** (QA-2355) is refused with `job N used credential «cred:x», whose secret is not kept after a run · run its action again from the Map or Services`: a finished job never re-runs with its wiped (empty) secret; the action reads the keychain again.
+- Tutorial checklist: none (no tutorial step runs a tool or a custom tool).
+
+## Example project empty state (QA-2326, 2026-11-20)
+
+**As built.** In the example project the empty Jobs table says `No jobs in the
+example project · External tools (nmap, ffuf, subfinder) are unavailable here:
+nothing leaves this machine · In your own project {jobs.new} runs one; you see
+the exact command first` instead of advertising a key that is refused.
+
+### Tutorial checklist (example empty state)
+
+- Tutorial step: none. First-visit tour: none (the Jobs tour's text is the tutorial lane's). Live tip: none. Practice task: none. Last card/help row: none.
+
+## Chaos findings: wide CIDR, missing tools, Add to scope (2026-11-29)
+
+As built for CQ-2, CQ-6 and CQ-4 (`docs/chaotic-qa/ISSUES.md`).
+
+- **CIDR targets in the review** (Run a tool and Run job again). A block
+  says what it covers, just before the scope line: `10.0.0.0/24 covers 256
+  addresses`. Typed with host bits set it first says what the prefix
+  means: `10.1.2.3/24 has host bits set · it means 10.1.2.0/24`.
+- **Wide blocks** (more than 65,536 addresses, IPv4 or IPv6 by count) get
+  a warn paragraph, `! Wide range: 0.0.0.0/0 covers 4 294 967 296 addresses
+  (every IPv4 address)`, and on the next line, only when host bits are
+  set, `127.0.0.1/0 has host bits set · it means 0.0.0.0/0`. Cancel is the
+  default and no letter runs it, in scope or not (`Tab then Enter runs it
+  · Esc cancels`). The Map's `Scan with nmap…` confirm keeps its own `Large
+  scan` line and gets the same Cancel default (`jobs::guard_wide_range`).
+  The scope line and the tool-scope rules are unchanged.
+- **Counts** are grouped with spaces, as the Map's scan confirm already
+  does (QA-312); the groups are joined by no-break spaces, so the dialog
+  never wraps inside a number. Above 2^64 a count reads `2^96 addresses`.
+- **Missing tools.** Jobs asks for the form's tools to be looked for (off
+  the UI thread) when the engine attaches, when the tab is shown and when
+  the form opens, and reads the answer on every action and on a short tick
+  until each tool the registry lists has one. The start-up probe never
+  covered them: it ran before the config's registry was installed. Chips
+  of missing tools read `nmap ✗`; reviewing one says `nmap is not
+  installed (not found on PATH) · <hint>` in the form and asks nothing.
+  Run job again on a job whose tool is missing toasts the same words and
+  asks nothing.
+- **Empty state with some tools installed** (QA-CQ1-T4): `No jobs yet` /
+  `{jobs.new} runs nmap on a target` (the installed ones) / `Not
+  installed: ffuf, subfinder` / the two usual lines. One-line places (the
+  form's help line and error, the re-run toast) show the install hint's
+  first way only (`sudo apt install nmap`), so it is not cut at 80
+  columns; the re-run toast reads `nmap is not installed · <hint>`.
+- **Empty state with no tool installed:** `No jobs yet` / `No tool is
+  installed yet (nmap, ffuf, subfinder)` / `{jobs.new} shows how to install
+  each one` / `Once one is installed, {jobs.new} runs it on a target`.
+- **Add to scope.** The out-of-scope review of one plain host (not a
+  block, not a run its arguments point elsewhere) has `[ Add to scope ]`
+  (letter `A`) and, as its last body line, `Add to scope adds the host ·
+  nothing runs`. Key line: `Tab, Enter runs it · A adds to scope · Esc
+  cancels` (50 cells, fits at 60 columns).
+  The host goes through Target's scope path, which says `In scope ·
+  <host>`; nothing runs and the form stays open, and reviewing again finds
+  the host in scope.
+
+## Tutorial checklist
+- Main tutorial:  none
+- First visit:    none
+- Live tip:       none
+- Practice:       none
+- Last card/help: none
+- Data and test:  not needed

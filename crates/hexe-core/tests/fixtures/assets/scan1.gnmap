@@ -1,0 +1,9 @@
+# Nmap 7.94 scan initiated Sun Nov  1 10:00:00 2026 as: nmap -sS -sU -sV -O --script=default -oA scan1 192.0.2.10 192.0.2.20 192.0.2.30 2001:db8::5
+Host: 192.0.2.10 (www.example)	Status: Up
+Host: 192.0.2.10 (www.example)	Ports: 22/open/tcp//ssh//OpenSSH 9.6p1 Ubuntu 3ubuntu13 (Ubuntu Linux; protocol 2.0)/, 80/open/tcp//http//Apache httpd 2.4.58 ((Ubuntu))/, 443/open/tcp//ssl|http//nginx 1.24.0/, 8080/closed/tcp//http-proxy///	Ignored State: filtered (65531)	OS: Linux 5.0 - 6.2	Seq Index: 260	IP ID Seq: All zeros
+Host: 192.0.2.20 (;rm -rf ~)	Status: Up
+Host: 192.0.2.20 (;rm -rf ~)	Ports: 25/open/tcp//smtp//Postfix smtpd/, 53/open/udp//domain//ISC BIND 9.18.18/
+Host: 192.0.2.30 ()	Status: Down
+Host: 2001:db8::5 ()	Status: Up
+Host: 2001:db8::5 ()	Ports: 3389/open/tcp//ms-wbt-server//Microsoft Terminal Services/
+# Nmap done at Sun Nov  1 10:01:40 2026 -- 4 IP addresses (3 hosts up) scanned in 100.00 seconds

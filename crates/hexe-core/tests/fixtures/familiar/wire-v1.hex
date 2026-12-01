@@ -1,0 +1,28 @@
+# Familiar <-> HEXE wire format, proto_version 1 -- golden frames.
+#
+# Shared by both repositories: HEXE (crates/hexe-core/tests/familiar_wire.rs)
+# and the Familiar check their own codec against this exact file. Change it
+# only together with a proto_version bump, in both repositories.
+#
+# Frame:  len (u32 LE, payload only) || tag (u8) || payload
+# Tags:   00 HANDSHAKE, 01 MCP, 02 API, 03 PROXY
+# Format: "<name> <hex of the whole frame>"; '#' starts a comment line.
+#
+# hello          Hello { proto_version: 1, token: "fixture-token" }
+# bind_ok        BindResponse::Ok(BindContext { project: {p1, demo},
+#                scope.targets: [10.0.0.0/24, https://app.example.test/],
+#                egress: {research, [research]},
+#                allowed_tools: [query_history, send_request] })
+# bind_rejected  BindResponse::Rejected { reason: "bind refused" }
+# mcp            one JSON-RPC line: {"jsonrpc":"2.0","id":1,"method":"ping"}\n
+# api            opaque payload "api-probe"
+# proxy          opaque binary payload 00 ff 80 0d 0a "raw"
+# empty          a zero-length MCP frame
+
+hello 2b000000007b2270726f746f5f76657273696f6e223a312c22746f6b656e223a22666978747572652d746f6b656e227d
+bind_ok d5000000007b22737461747573223a226f6b222c2270726f6a656374223a7b226964223a227031222c226e616d65223a2264656d6f227d2c2273636f7065223a7b2274617267657473223a5b2231302e302e302e302f3234222c2268747470733a2f2f6170702e6578616d706c652e746573742f225d7d2c22656772657373223a7b226d6f6465223a227265736561726368222c2274616773223a5b227265736561726368225d7d2c22616c6c6f7765645f746f6f6c73223a5b2271756572795f686973746f7279222c2273656e645f72657175657374225d7d
+bind_rejected 2d000000007b22737461747573223a2272656a6563746564222c22726561736f6e223a2262696e642072656675736564227d
+mcp 29000000017b226a736f6e727063223a22322e30222c226964223a312c226d6574686f64223a2270696e67227d0a
+api 09000000026170692d70726f6265
+proxy 080000000300ff800d0a726177
+empty 0000000001

@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+expression: app.screen()
+---
+ Traffic  proxy   / filter…   2xx 3xx 4xx 5xx  static scope 
+  ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  
+  ┃ How much help do you want? You can change this in    ┃  
+  ┃ Settings.                                            ┃  
+  ┃                                                      ┃  
+  ┃  Full tutorial     10 min   find three flaws in a de…┃  
+  ┃▸ Live tips only             one line, when it is use…┃  
+  ┃  No tutorial                no tour and no tips      ┃  
+  ┃                                                      ┃  
+  ┃ The demo shop runs on this machine. Nothing leaves   ┃  
+  ┃ it.                                                  ┃  
+  ┃                                                      ┃  
+  ┃  [ Start ]                                           ┃  
+  ┃                                                      ┃  
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
+ Welcome │ first start      Enter choose · Esc decide later

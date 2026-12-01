@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/ui/tests.rs
+assertion_line: 71
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ + New tab                                                                      
+┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────┐
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃            No request yet            ┃│                                      │
+┃  Ctrl+R on any message sends it here ┃│            No response yet           │
+┃  Or paste a request or curl command  ┃│  Appears after you send the request  │
+┃     Ctrl+N opens a blank request     ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
+ Recast › Request │ Intercept off  ^N new tab · M-M menu · ^Q quit · ^P palette

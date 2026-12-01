@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/render_view/tests.rs
+expression: screen
+---
+                                                                                
+                                                                                
+               ┏ ▸ Response · 200 · 1 KiB ━━━━━━━ Raw ━ Render ━┓               
+               ┃ HTML · Decoded body ▸ · Alt+N / F6 text        ┃               
+               ┃ ⚠ Content-Type says image/png; the bytes look  ┃               
+               ┃ like HTML                                      ┃               
+               ┃ ⚠ Decoded body is over 32 MiB; cut there       ┃               
+               ┃ HTML preview isn't in this build · showing the ┃               
+               ┃ decoded body                                   ┃               
+               ┃ <!doctype html>                                ┃               
+               ┃ <title>Login</title>                           ┃               
+               ┃ <form action=/login method=post>               ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

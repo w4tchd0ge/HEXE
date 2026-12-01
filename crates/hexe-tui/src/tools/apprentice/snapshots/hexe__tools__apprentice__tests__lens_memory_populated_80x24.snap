@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tests.rs
+expression: app.screen()
+---
+ Apprentice  inbox  thread  activity  cage  memory                        2 new 
+ tool results went to your MCP client                                           
+ temporary project · handoffs are not kept                                      
+ memory off · the Apprentice neither reads nor writes it  · Settings ›          
+ Files are not scrubbed: they hold what the agent wrote, target data and tokens 
+ included.                                                                      
+ Your prompts are kept as typed in threads/ and handoffs.jsonl: a token you     
+ paste into one is on disk there.                                               
+                                                                                
+ No project is open                                                             
+ Memory lives in the project folder (apprentice/memory/); open or create a      
+ project to keep it.                                                            
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ T1 · local │ Intercept off             Right version · Sh-F9 halt · Space menu

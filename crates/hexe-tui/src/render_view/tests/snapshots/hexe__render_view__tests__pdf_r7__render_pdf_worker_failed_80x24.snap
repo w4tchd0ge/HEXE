@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/render_view/tests/pdf_r7.rs
+expression: screen
+---
+                                                                                
+                                                                                
+               ┏ ▸ Response · 200 · 1 KiB ━━━━━━━ Raw ━ Render ━┓               
+               ┃ PDF · PDF (hayro)                              ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┃  ✗ PDF worker could not start (No such file or ┃               
+               ┃             directory (os error 2))            ┃               
+               ┃          Alt+R shows the raw response          ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

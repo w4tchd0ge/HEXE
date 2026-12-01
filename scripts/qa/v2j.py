@@ -1,0 +1,17 @@
+import sys, os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "v2lib.py")).read())
+fresh()
+op, log = vorigin()
+s = mk(40, 120)
+curl(s, "http://127.0.0.1:%d/a/b?x=1" % op)
+s.send(b"\x1bp"); s.click(30, 6)
+s.send(b"\x1bi", .8); s.send(b"\x1b4", .8)
+s.send(b"\x1bu", .5)
+s.send(b"\x1b[1;3C", .5); s.paste("p1\np2\np3\n", .6); s.send(b"\x1b[15~"[:0], .1)
+s.send(b"\x1b[14~", 2.0); sh(s, "after F4", (1, 40)); print(status(s))
+s.send(b"\t", .3); s.send(b"\r", 2.0); sh(s, "results", (1,40)); print(status(s))
+s.click(30, 7); 
+s.send(ALT_F, .6); print("INTR:", status(s), tool_of(s))
+go_findings(s); sh(s, "f", (1,16))
+s.send(b"\t", .3); s.send(b"\x1b[F", .3);  sh(s, "f", (1,18))
+s.kill()

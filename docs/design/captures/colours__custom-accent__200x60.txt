@@ -1,0 +1,60 @@
+ ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▸ Traffic      – │                                                              │
+  Held         0 │                                                              │
+  Map          0 │                                                              │
+  Findings     – │                                                              │
+  Signals      0 │                                                              │
+  Jobs         0 │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Bench          │                                                              │
+  nothing pinned │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │                                                  No request selected
+                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                          ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                 │                                          ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃
+                 │                                          ┃ is saved until Use this. Settings › Display changes them later.              ┃
+                 │                                          ┃                                                                              ┃
+                 │                                          ┃ Palette                                                                      ┃
+                 │                                          ┃  Match my terminal   (detected: dark) follows your terminal's background     ┃
+                 │                        No traffic yet    ┃▸ Graphite            the dark workbench                                      ┃
+                 │             Point your browser at 127.0.0┃  Graphite light      the same on a light background                          ┃
+                 │     Get the CA certificate at http://127.┃  Nightshade          violet-cast dark                                        ┃
+                 │                   Ctrl+T toggles intercep┃  High contrast       white on black, strongest contrast                      ┃────────────────────────────────────────────────────────────
+                 │         Select a row · . pivots to every ┃  High contrast light black on white, strongest contrast                      ┃
+                 │                                          ┃                                                                              ┃
+                 │                                          ┃ Accent                                                                       ┃
+                 │                                          ┃ █ Default  █ Ember  █ Plum  █ Berry  █ Indigo  █ Teal  █ Moss  █ Custom…     ┃
+                 │                                          ┃ Custom  #3355cc    adjusted to #6087f5 for this palette                      ┃
+                 │                                          ┃                                                                              ┃
+                 │                                          ┃ [ Use this ]  [ Skip ]                                                       ┃
+                 │                                          ┗ ↑↓ palette · ←→ accent · Tab part · Enter use · Esc skip ━━━━━━━━━━━━━━━━━━━━┛
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │                                                 No response selected
+                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Apprentice   0 │                                                              │
+  ○ off          │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Proxy          │                                                              │
+  ○ 127.0.0.1    │                                                              │
+    :8080        │                                                              │
+  Intercept off  │                                                              │
+ Colours │ first start │ Intercept off                                                                                                                                                         Esc skip

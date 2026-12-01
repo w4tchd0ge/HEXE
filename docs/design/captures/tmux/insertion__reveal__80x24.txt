@@ -1,0 +1,24 @@
+ Recast  1 POST /api/v1/cart  to http://127.0.0.1:9000    attempts 1 201  2 201
+ [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]
+━ ▸ Request · 306 B ━━ brief  raw  hex ━│─ Response · 329 B ────── raw  render ─
+  1 POST /api/v1/cart HTTP/1.1          │  1 HTTP/1.1 201 Created
+  2 Host: 127.0.0.1:9000                │  2 Server: shopd/2.4
+  3 User-Agent: Mozilla/5.0 (X11; Linux │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+    x86_64) Firefox/131.0               │  4 Content-Type: application/json
+  4 Accept: */*                         │  5 Content-Length: 24
+  5 Proxy-Connection: Keep-Alive        │  6 X-Content-Type-Options: nosniff
+  6 Cookie: sid=demo-0001; prefs=eyJ0aGV│  7 Content-Security-Policy: default-sr
+    tZSI6ImxpZ2h0In0=                   │    c 'none'; style-src 'self'; img-src
+  7 Content-Type: application/json      │     'self'; base-uri 'none'; form-acti
+  8 Content-Length: 45                  │    on 'self'; frame-ancestors 'none'
+  9                                     │  8
+ 10 {"sku":"A-1001","qty":3,"coupon":"WE│  9 {"ok": true, "items": 3}
+    LCOME10"}                           │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+     path.segment  path[0]=api   1/11   │
+ INSERTION  1/11 path.… Tab next · Enter checks · s repeat · m mark · Esc leave

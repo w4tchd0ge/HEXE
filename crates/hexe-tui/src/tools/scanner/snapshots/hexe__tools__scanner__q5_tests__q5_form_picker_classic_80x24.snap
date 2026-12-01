@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
+expression: app.screen()
+---
+‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger        ›
+┏ ▸ Scan tasks · 1 running ━━━━━━┓┌ Issues ────────────────────────────────────┐
+┃  #     Check         Requests  ┃│                                            │
+┃▸   1 ✓ Reflected in… 14/40     ┃│                                            │
+┃    2 ✓ ┏ Rerun scan ━━━━━━━━━━━━━━ was 14 of 40 requests · 1 issue ━┓        │
+┃    3 ↻ ┃                                                            ┃        │
+┃    4 ✗ ┃  Check            Reflected input ▾                        ┃fic     │
+┃        ┃  Point            param.value q = <script> ▾               ┃        │
+┃        ┃  Recipe          ┌───────────────────────────────┐         ┃estart  │
+┃        ┃  Max requests    │  path.segment path[0] = search│         ┃        │
+┃        ┃  Calibrate       │▸ param.value q = <script>     │         ┃        │
+┃        ┃  Shared cookies  │  header:Host = 127.0.0.1:9000 │         ┃        │
+┃        ┃  Target          └───────────────────────────────┘         ┃        │
+┗━━━━━━━━┃                                                            ┃────────┘
+┌ Ran · #┃  Changed fields are marked. The first run stays listed.    ┃────────┐
+│Result  ┃                                                            ┃        │
+│Request ┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃        │
+│Point   ┃                                                            ┃        │
+│Check   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛        │
+│Recipe         none                                                           │
+│Max requests   40                                                             │
+│Calibrate      on  2 control samples                                          │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Rerun scan │ Intercept off             Tab next field · Enter run · Esc cancel

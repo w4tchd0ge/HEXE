@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/proxy/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+┏ ▸ HTTP history · 0 of 20 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Filter: nothing-ma… 2xx 3xx 4xx 5xx  hide:static params scope mime:all clear ┃
+┃    #▲ Host           Method URL                Status Length MIME   UTC      ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                               No matching items                              ┃
+┃                         20 items hidden by the filter                        ┃
+┃                           / edit · x clear filters                           ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
+│                                      ││                                      │
+│                                      ││                                      │
+│          No request selected         ││         No response selected         │
+│      Select one in HTTP history      ││      Select one in HTTP history      │
+│     Ctrl+R Recast · Alt+I Ritual     ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└──────────────────────────────────────┘└──────────────────────────────────────┘
+ Proxy │ Intercept off              / filter · . pivot · ^R Recast · ^P palette

@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+expression: screen
+---
+ ◆               │ Recast  1 GET /search  to http://127.0.0.1:9000                                                                                                                                      
+                 │ [ Cast ]                                                                                                                                    [ Group… ]  [ Cast Settings ]  [ + New ] 
+  Traffic      – │━ ▸ Request · 134 B ━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────│─ Cast Settings ──── selection  request  response  options ─
+  Held         0 │  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1           │                                                           │   Selection   12 B · line 1, col 15 · param.value q        
+  Map          0 │  2 Host: 127.0.0.1:9000                                     │                                                           │   as sent     %3Cscript%3E                                 
+  Findings     – │  3 User-Agent: Mozilla/5.0                                  │                                                           │ ▸ url-decode  <script>   8 B · nothing left to decode      
+  Signals      0 │  4 Accept: */*                                              │                                                           │                                                            
+  Jobs         0 │  5 Cookie: sid=c0ffee1234                                   │                                                           │               [ Edit decoded ]  [ Transmute… ]             
+                 │  6                                                          │                                                           │               [ Copy decoded ]                             
+                 │  7                                                          │                                                           │                                                            
+  Bench          │                                                             │                                                           │   Query 2     q = <script>                                 
+▸ GET /search    │                                                             │                                                           │               sort = price                                 
+                 │                                                             │                                                           │   Cookies 1   sid = c0ffee1234                             
+                 │                                                             │                                                           │   Headers 4   Host · User-Agent · Accept · Cookie          
+                 │                                                             │                                                           │   Points 7    F9 reveals them                              
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │               Edit decoded changes the request: HEXE       
+                 │                                                             │                                                           │               encodes it back the same way.                
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                      No response yet                      │                                                            
+                 │                                                             │            Appears after you send the request             │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+  Apprentice   0 │                                                             │                                                           │                                                            
+  ○ off          │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+                 │                                                             │                                                           │                                                            
+  Proxy          │                                                             │                                                           │                                                            
+  ○ 127.0.0.1    │                                                             │                                                           │                                                            
+    :8080        │                                                             │                                                           │                                                            
+  Intercept off  │                                                             │                                                           │                                                            
+ Recast › Request │ Intercept off  1:27 · 26/134 B · 12 B sel            No body  ^Sh-Up expand · ^G go to · F8 mode · ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · ^P palette · M-; menu

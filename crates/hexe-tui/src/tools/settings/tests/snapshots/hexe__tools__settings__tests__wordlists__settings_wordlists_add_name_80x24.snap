@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/wordlists.rs
+assertion_line: 186
+expression: app.screen()
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+┌ Sections ────────┐┏ ▸ Wordlists · [wordlists] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│   Proxy          │┃   common                   /nonexis…mmon.txt ! not found ┃
+│   Browser        │┃   raft-small-directories   /nonexis…ries.txt ! not found ┃
+│   Display        │┃ ▸ name [▏                                           ]    ┃
+│   Mouse          │┃                                                          ┃
+│   Clipboard      │┃                                                          ┃
+│   Render         │┃                                                          ┃
+│   Oracle         │┃                                                          ┃
+│   Apprentice     │┃                                                          ┃
+│   Scanner        │┃                                                          ┃
+│   Jobs           │┃                                                          ┃
+│   Findings       │┃                                                          ┃
+│   Target         │┃                                                          ┃
+│ ▸ Wordlists    2 │┃                                                          ┃
+│   Startup        │┃                                                          ┃
+│     Tutorial     │┃                                                          ┃
+│   Logging        │┃                                                          ┃
+│   Keymap         │┃                                                          ┃
+│ ── read-only ──  │┃ [wordlists] new entry ───────────────────────────────────┃
+│   Editors        │┃ A name actions use for {wordlist}: 1-64 of a-z 0-9 _ -   ┃
+│     Tools        │┃ Enter goes on to the path · Esc drops it                 ┃
+└ ↓ 3 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings › Wordlists │ Intercept off      Enter save · Esc cancel · ^P palette

@@ -1,0 +1,60 @@
+ ◆               │ Transmuter
+                 │━ ▸ Input · 36 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Traffic      – │ Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
+  Held         0 │ WELCOME10%3D%3D%20%26%20admin%3Dtrue
+  Map          0 │
+  Findings     – │
+  Signals      0 │
+  Jobs         0 │
+                 │
+                 │
+  Bench          │
+  nothing pinned │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ○ 127.0.0.1    │
+    :8080        │
+  Intercept off  │
+ Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/36 B                                         M-S smart · ^G go to · F8 mode · M-D decode · M-E encode · M-H hash · ^Q quit · ^P palette · M-; menu

@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 336
+expression: app.screen()
+---
+ ◇ Host notes    host-notes                                                   3 
+━ ▸ Hosts · 3 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Host             Open ports  Last seen         Owner             Flag  Region 
+▸ api.shop.test             3  2026-11-27 09:14  platform          yes   eu-west
+  www.shop.test             1  2026-11-27 09:02  web                     eu-west
+  admin.shop.test          12  2026-11-26 17:40  platform and a …  yes   us-east
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ ◇ Host notes │ Intercept off      ^G go to · F8 mode · ^P palette · Space menu

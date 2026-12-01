@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/graph_view.rs
+expression: mask_ports(&app.screen())
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Site map   Services   Scope   Credentials   Graph                                                                      
+┏ ▸ Graph · shop.example ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Hosts                          │request to (2)                                    │Detail                            ┃
+┃   › shop.example               │  → GET /a?id=1  200 · shop.example               │GET /a?id=1                       ┃
+┃ tags · note  click to edit     │  → GET /b?id=2  200 · shop.example               │request to · Request              ┃
+┃                                │endpoint (2)                                      │200 · shop.example                ┃
+┃ Facets                         │  → GET /a  1 request                             │                                  ┃
+┃ hosts  1                       │  → GET /b  1 request                             │                                  ┃
+┃ endpoints  2                   │                                                  │                                  ┃
+┃ requests  2                    │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┃                                │                                                  │                                  ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Target › Graph │ 127.0.0.1:PORT · Intercept off · 2 logged    Enter focus · . pivot · Esc back · ^Q quit · ^P palette

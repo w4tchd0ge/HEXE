@@ -1,0 +1,40 @@
+ Traffic  proxy   / filter…                 static scope │
+                                                         │─ Request ────────────────────────────────────────────────────
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                    ┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                    ┃ HEXE could not tell which terminal this is. Pick yours, or choose Other if   ┃ry
+                    ┃ it isn't listed.                                                             ┃ual
+                    ┃  kitty                                                                       ┃
+                    ┃  WezTerm                                                                     ┃
+                    ┃  Ghostty                                                                     ┃
+                    ┃  Alacritty                                                                   ┃
+                    ┃  foot                                                                        ┃
+                    ┃  iTerm2                                                                      ┃
+          Point your┃  Terminal.app                                                                ┃
+  Get the CA certifi┃  Windows Terminal                                                            ┃
+                Ctrl┃  GNOME Terminal / VTE                                                        ┃────────────────────
+      Select a row ·┃  Konsole                                                                     ┃
+                    ┃  xterm                                                                       ┃
+                    ┃  Linux console                                                               ┃
+                    ┃▸ Other            (best guess)                                               ┃
+                    ┃                                                                              ┃
+                    ┃ Also inside:  [ ] tmux   [ ] zellij   [ ] screen                             ┃
+                    ┃ This sets: nothing; every auto follows the environment                       ┃
+                    ┃                                                                              ┃
+                    ┃ [ Use this ]  [ Skip ]                                                       ┃
+                    ┗ ↓ choose · Enter use · Esc skip (auto) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ry
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+ Terminal │ first start │ Intercept off                                                       Enter use · Esc keep auto

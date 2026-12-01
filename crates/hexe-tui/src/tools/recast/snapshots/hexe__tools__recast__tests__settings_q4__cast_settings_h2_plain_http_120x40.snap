@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 442
+expression: screen
+---
+ Recast  1 GET /search  to http://127.0.0.1:9000                                                                        
+ [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
+━ ▸ Request · 134 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
+  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1          │                                                           
+  2 Host: 127.0.0.1:9000                                    │                                                           
+  3 User-Agent: Mozilla/5.0                                 │                                                           
+  4 Accept: */*                                             │                                                           
+  5 Cookie: sid=c0ffee1234                                  │                                                           
+  6                                                         │                                                           
+  7                                                         │                                                           
+                                                            │                                                           
+                                                            │                      No response yet                      
+                                                            │            Appears after you send the request             
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │─ Cast Settings ──────────────────── sel  req  resp  opts ─
+                                                            │   HTTP version     HTTP/1.1  HTTP/2                       
+                                                            │                    HTTP/2 needs https (ALPN h2) · this    
+                                                            │                    target is sent HTTP/1.1                
+                                                            │                                                           
+                                                            │   Follow redirects on  off                                
+                                                            │                    a 3xx offers [ Follow redirect ] · one 
+                                                            │                    hop per click, scope checked           
+                                                            │                                                           
+                                                            │                    Saved with this tab.                   
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ Recast │ Intercept off                                               HTTP/2 needs https · this target is sent HTTP/1.1

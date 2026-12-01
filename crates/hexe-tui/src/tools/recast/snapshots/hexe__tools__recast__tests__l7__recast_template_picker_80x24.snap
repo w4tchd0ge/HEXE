@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/recast/tests.rs
+expression: "draw(&s, w, h)"
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ 1 GET /account  +                                                              
+ Target https://192.0.2.10:443                                          ^L edit 
+ Template: #1234 GET /account · Cookie, Authorization carried        M-T change 
+┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
+│  1 GET /ac┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           │
+│  2 Host: a┃▸ ✓ #1234 GET /account · Cookie, Auth · 200 · proxy … ┃           │
+│  3 User-Ag┃    #1201 GET /static/app.js · 200 · proxy 12:03      ┃           │
+│  4 Cookie:┃──────────────────────────────────────────────────────┃           │
+│  5 Authori┃    Plain GET (no session)                            ┃           │
+│  6        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           │
+│  7                                   ││                                      │
+│                                      ││            No response yet           │
+│                                      ││  Appears after you send the request  │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└─ Ln 1, Col 1 · 0/122 B ──── No body ─┘└──────────────────────────────────────┘
+ Recast › Menu │ Intercept off               Enter run · Esc close · ^P palette

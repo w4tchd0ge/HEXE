@@ -1,0 +1,14 @@
+
+
+
+
+
+                Terminal too small
+         50×14 · hexe needs at least 60×16
+    Enlarge the window or reduce the font size.
+                   Ctrl+Q quits
+
+
+
+
+

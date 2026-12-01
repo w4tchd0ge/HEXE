@@ -1,0 +1,6 @@
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "L6_lib.py")).read())
+f("md/")
+show(h, 3, 10, "md row")
+h.send(b"\x1bf", .8); print(h.lines()[rows-1])
+h.goto("Findings"); show(h, 1, rows, "findings")
+h.send(ENTER, .8); show(h, 1, rows, "finding")

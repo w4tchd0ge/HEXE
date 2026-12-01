@@ -1,0 +1,10 @@
+import sys, os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "v2lib.py")).read())
+fresh()
+op, log = vorigin()
+s = mk(40, 120)
+s.show("start")
+curl(s, "http://127.0.0.1:%d/a/b?x=1" % op)
+curl(s, "http://127.0.0.1:%d/login" % op, "-d", "u=1&p=2")
+s.send(b"\x1bp"); s.show("after alt-p")
+s.kill()

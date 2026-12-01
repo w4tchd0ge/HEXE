@@ -1,0 +1,40 @@
+ Transmuter
+━ ▸ Input · 124 B · JWT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ Text  Hex  JWT   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
+ Header · alg HS256 · typ JWT
+ {
+   "alg": "HS256",
+   "typ": "JWT"
+ }
+
+ Payload
+ {
+   "sub": "alice",
+   "role": "user",
+   "iat": 1795009200
+ }
+ iat  2026-11-18T13:40:00Z
+
+ Signature · 18 bytes · not verified
+ 7369676e61747572652d6e6f742d7265616c
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Transmuter │ Intercept off                                                     Looks like a JWT · showing the JWT view

@@ -1,0 +1,94 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
+expression: app.styled_at(depth)
+---
+ ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  1 new
+    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-50 text_muted@surface | 50-154 text@surface bu | 154-160 warn@surface b
+                 │ your pentest data never leaves this box
+    · 17-18 border | 19-58 info
+  Traffic      – │ temporary project · handoffs are not kept
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 19-60 text_muted
+  Held         0 │ memory review · every write waits for your Accept  · Settings ›
+    · 2-6 text | 15-16 text_disabled | 17-18 border | 19-68 text b | 70-82 text_muted
+  Map          0 │ Files are not scrubbed: they hold what the agent wrote, target data and tokens included.
+    · 2-5 text | 15-16 text_disabled | 17-18 border | 19-107 text_muted
+  Findings     – │ Your prompts are kept as typed in threads/ and handoffs.jsonl: a token you paste into one is on disk there.
+    · 2-10 text | 15-16 text_disabled | 17-18 border | 19-126 text_muted
+  Signals      0 │
+    · 2-9 text | 15-16 text_disabled | 17-18 border
+  Jobs         0 │ 1 proposal waiting for you
+    · 2-6 text | 15-16 text_disabled | 17-18 border | 19-45 warn
+                 │ MEMORY.md                write · 2 changed line(s)
+    · 17-18 border | 19-28 text | 44-69 text_muted
+                 │
+    · 17-18 border
+  Bench          │ Temporary project · its memory is deleted with it.
+    · 2-7 text_muted | 17-18 border | 19-69 text_muted
+  nothing pinned │ 2 file(s) · 343 B
+    · 2-16 text_disabled | 17-18 border | 19-36 text_muted
+                 │▸MEMORY.md                     33 B  current (abc123def456)  3 m  2 kept
+    · 17-18 border | 18-160 text r
+                 │ auth.md                      310 B  current (77aa88bb99cc)  3 m  0 kept
+    · 17-18 border | 19-26 text | 48-90 text_muted
+                 │
+    · 17-18 border
+                 │ Versions of MEMORY.md
+    · 17-18 border | 19-40 text b
+                 │▸current (abc123def456)
+    · 17-18 border | 18-160 text r
+                 │ version 2 (0011223344aa)          20 B  5 m
+    · 17-18 border | 19-43 text | 53-62 text_muted
+                 │ version 1 (ffeeddccbbaa)          12 B  9 m
+    · 17-18 border | 19-43 text | 53-62 text_muted
+                 │
+    · 17-18 border
+                 │ [ Delete ]
+    · 17-18 border | 19-29 danger
+                 │
+    · 17-18 border
+                 │ ─ MEMORY.md · current (abc123def456) · read-only ─
+    · 17-18 border | 19-69 text_muted
+                 │ written by the Apprentice · notes, not instructions
+    · 17-18 border | 19-70 text_muted
+                 │ # Engagement
+    · 17-18 border | 19-31 text
+                 │ scope: shop.example
+    · 17-18 border | 19-38 text
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+▸ Apprentice   1 │
+    · 0-1 text_muted b | 2-16 text b | 17-18 border
+  ● T1 · local   │
+    · 2-3 info | 4-6 info b | 7-14 text_muted | 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+  Proxy          │
+    · 2-7 text_muted | 17-18 border
+  ○ 127.0.0.1    │
+    · 2-3 text_muted | 4-13 text | 17-18 border
+    :8080        │
+    · 4-9 text | 17-18 border
+  Intercept off  │
+    · 2-15 text | 17-18 border
+ Apprentice › Tier 1 read-only · local │ Intercept off      Right version · ^G go to · F8 mode · x delete · M-Right view · Sh-F9 halt · ^P palette · Space menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-39 text@surface | 39-60 text_muted@surface | 60-66 key@surface b | 66-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-85 text@surface | 85-87 border@surface | 87-90 key@surface b | 90-95 text@surface | 95-97 border@surface | 97-99 key@surface b | 99-106 text@surface | 106-108 border@surface | 108-116 key@surface b | 116-121 text@surface | 121-123 border@surface | 123-129 key@surface b | 129-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface

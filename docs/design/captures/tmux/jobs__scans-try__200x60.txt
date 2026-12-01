@@ -1,0 +1,60 @@
+ ◆ example :9000 │ tools  scans                                                                                                                                                                  0 jobs
+                 │━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
+  Traffic     20 │
+  Held         0 │
+  Map          1 │
+  Findings     0 │
+  Signals      0 │
+▸ Jobs         0 │
+                 │
+                 │
+  Bench          │
+  nothing pinned │
+                 │
+                 │                                                                            No jobs in the example project
+                 │                                               External tools (nmap, ffuf, subfinder) are unavailable here: nothing leaves this machine
+                 │                                                            In your own project n runs one; you see the exact command first
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │─ Output ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │                                                                                    No job selected
+                 │                                                                       A job's live output and results show here
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ● 127.0.0.1    │
+    :8080        │
+  Intercept off  │
+ Jobs › 0/0 │ Intercept off                                                                                                              n run · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu

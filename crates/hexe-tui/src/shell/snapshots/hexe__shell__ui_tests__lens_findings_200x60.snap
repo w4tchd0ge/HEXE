@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/shell/ui_tests.rs
+assertion_line: 191
+expression: app.screen()
+---
+ ◆               │                                                                                                                                                                           5 findings 
+                 │─ Findings · 5 ────────────────────────────────────────────────────────────────────────────│─ Detail · F-3 · v1 ──────────────────────────────────────────────────────────────────────
+  Traffic      – │ / filter  crit high med low info none │ draft conf fp fixed retest                        │ Title       SQL injection in login                                                       
+  Held         0 │   #▼     Sev      Status         Title                   Host             CVSS Updated    │ Status      [Draft] Confirmed  False positive  Fixed  Retest                             
+  Map          0 │   F-5    Low      False positive Missing HSTS header     shop.test             2026-09-21 │ Severity    follows CVSS (Critical)                                                      
+▸ Findings     5 │   F-4    Critical Retest         Default credentials on… admin.shop.test       2026-09-21 │ CVSS 4.0    ▸ 9.3 Critical CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:
+  Signals      0 │ ▸ F-3    Critical Draft          SQL injection in login  api.shop.test     9.3 2026-09-21 │ Asset       api.shop.test                                                                
+  Jobs         0 │   F-2    Medium   Confirmed      Reflected XSS in search shop.test             2026-09-21 │             + add asset                                                                  
+                 │   F-1    Info     Draft          Verbose error page lea… shop.test             2026-09-21 │ Reference   CWE-89                                                                       
+                 │                                                                                           │             + add reference                                                              
+  Bench          │                                                                                           │ Tags        none                                                                         
+  nothing pinned │                                                                                           │ Description The `user` parameter is concatenated into SQL. · 2 lines                     
+                 │                                                                                           │ Risk        empty · Enter writes it                                                      
+                 │                                                                                           │ Remediation empty · Enter writes it                                                      
+                 │                                                                                           │ Evidence    1 Exchange POST /login · truncated · 2 highlights                            
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │━ ▸ Evidence 1 · Request │ Response ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                 │                                                                                           │ POST /login HTTP/1.1                                                                     
+                 │                                                                                           │ Host: api.shop.test                                                                      
+                 │                                                                                           │ Content-Type: application/x-www-form-urlencoded                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │ user=admin'--&pass=x                                                                     
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Apprentice   0 │                                                                                           │                                                                                          
+  ○ off          │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Proxy          │                                                                                           │                                                                                          
+  ○ 127.0.0.1    │                                                                                           │                                                                                          
+    :8080        │                                                                                           │                                                                                          
+  Intercept off  │                                                                                           │                                                                                          
+ Findings › 3/5 │ Intercept off  Ln 1, Col 1 · 0/114 B   read-only · Form · ascii · CRLF           M-Right response · ^G go to · F8 mode · M-Left request · ^R recast · ^Q quit · ^P palette · M-; menu

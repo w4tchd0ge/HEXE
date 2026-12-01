@@ -1,0 +1,60 @@
+ ◆               │ proxy 127.0.0.1:8080                                                                                                                                                       1 pending
+                 │ [ Forward ] [ Drop ] [ Forward all ]                                                                                                           [ Intercept is on ] [ Responses off ]
+  Traffic      – │━ ▸ Intercept · response 1 of 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+▸ Held         1 │ ← 200 for GET http://example.com/a · from 127.0.0.1:50001 · 22:13:21
+  Map          0 │  1 HTTP/1.1 200 OK
+  Findings     – │  2 Content-Type: text/plain
+  Signals      0 │  3 Content-Length: 38
+  Jobs         0 │  4
+                 │  5 {"id":42,"name":"Alice","role":"user"}
+                 │
+  Bench          │
+  nothing pinned │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ○ 127.0.0.1    │─ Pending · 1 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    :8080        │ ▸  1 ← 200     http://example.com/a                                                                                                                                          22:13:21
+ Intercept on · 1│
+ Held │ Intercept on · 1 pending  Ln 1, Col 1 · 0/103 B   Content-Type says Text, body looks like JSON   Text · ascii  ^F forward · ^G go to · F8 mode · ^D drop · ^T intercept · ^P palette · M-; menu

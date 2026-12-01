@@ -1,0 +1,60 @@
+ ◆ example :9000 │ Recast  1 POST /api/v1/cart  to http://127.0.0.1:9000                                                                                                          attempts 1 201  2 201
+                 │ [ Cast ]                                                                                                                                    [ Group… ]  [ Cast Settings ]  [ + New ]
+  Traffic     22 │─ Request · 306 B · auto length ───────────────────────────────────────── brief  raw  hex ─│─ Response · 329 B · 1 ms ────────────────────────────────────────────────── raw  render ─
+  Held         0 │  1 POST /api/v1/cart HTTP/1.1                                                             │  1 HTTP/1.1 201 Created
+  Map          1 │  2 Host: ┏ path.segment · 4 checks match ━━━━━━━━━━━━━━━━┓                                │  2 Server: shopd/2.4
+  Findings     0 │  3 User-A┃  Saved Casts                                  ┃.0                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+  Signals      0 │  4 Accept┃▸ Byte range %00–%ff · 256 requests            ┃                                │  4 Content-Type: application/json
+  Jobs         0 │  5 Proxy-┃  Byte range 0x00–0xff (raw) · 256 requests    ┃                                │  5 Content-Length: 24
+                 │  6 Cookie┃  Printable ASCII (0x20–0x7e) · 95 requests    ┃                                │  6 X-Content-Type-Options: nosniff
+                 │  7 Conten┃  Special characters · 28 requests             ┃                                │  7 Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; base-ur
+  Bench          │  8 Conten┃  Numbers 0–999 · 1,000 requests               ┃                                │    i 'none'; form-action 'self'; frame-ancestors 'none'
+▸ POST /api/v1/… │  9       ┃───────────────────────────────────────────────┃                                │  8
+                 │ 10 {"sku"┃  New Cast from file…                          ┃                                │  9 {"ok": true, "items": 3}
+                 │          ┃  New Cast…                                    ┃                                │
+                 │          ┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃                                │
+                 │          ┃───────────────────────────────────────────────┃                                │
+                 │          ┃  Checks for path.segment · 4                ▸ ┃                                │
+                 │          ┗ Enter starts at once · scope checked ━━━━━━━━━┛                                │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+  Apprentice   0 │                                                                                           │
+  ○ off          │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+  Proxy          │                                                                                           │
+  ● 127.0.0.1    │                                                                                           │
+    :8080        │                                                                                           │
+  Intercept off  │     path.segment  path[0]=api   1/11                                                      │
+ Recast │ Intercept off                                                                                                                       Insertion mode · Tab next · Enter for checks · Esc leaves

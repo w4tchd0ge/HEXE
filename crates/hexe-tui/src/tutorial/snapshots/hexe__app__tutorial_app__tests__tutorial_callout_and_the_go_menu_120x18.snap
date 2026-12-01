@@ -1,0 +1,22 @@
+---
+source: crates/hexe-tui/src/tutorial/app_tests.rs
+expression: app.screen()
+---
+ Tutorial · Getting around Each name has one bright letter. Press m. [ Show me ]    [ Back ]  [ Skip ]                  
+                                ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓────────────────────────────────
+                                ┃  Lenses                      Tools and pages         ┃                                
+                                ┃▸ Traffic               –     Recast                  ┃                                
+                                ┃  Held                  0     Ritual                  ┃st selected                     
+                                ┃  Map                   0     Transmuter              ┃n HTTP history                  
+                     No traffic ┃  Findings              –     Comparer                ┃ · Alt+I Ritual                 
+          Point your browser at ┃  Signals               0     Settings                ┃                                
+  Get the CA certificate at http┃  Jobs                  0     Extensions              ┃                                
+                Ctrl+T toggles i┃  Apprentice            0                             ┃────────────────────────────────
+      Select a row · . pivots to┃                              Bench                   ┃                                
+                                ┃  Learn                       nothing pinned          ┃                                
+                                ┃  k Start the tutorial                                ┃se selected                     
+                                ┃  b Practice tasks                                    ┃n HTTP history                  
+                                ┃  y Close example project                             ┃                                
+                                ┃                                                      ┃                                
+                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                
+ Tutorial │ tutorial test                                                                                     Esc leave

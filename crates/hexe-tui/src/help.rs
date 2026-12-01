@@ -1,0 +1,959 @@
+//! Keybinding help overlay (`?`, `F1`): state and content.
+//!
+//! The content is generated from the live keymap (defaults plus the user's
+//! `keymap.toml`) for the focus chain of the pane the overlay opened over
+//! (interaction spec sections 4–5):
+//!
+//! 1. **Here**: one group per context of the chain, innermost first
+//!    (`History table`, `List`, …), plus the built-in groups that apply
+//!    (the editor's caret keys, Proxy history's mouse paths, the Target
+//!    legend).
+//! 2. **Global**, split by category (`Global · Navigation`, …).
+//! 3. **Notes**: mouse gestures and terminal caveats (the kitty protocol,
+//!    macOS Option-as-Meta, no-colour mode).
+//! 4. **Elsewhere**: every other context's bindings, so the overlay doubles
+//!    as the whole keymap's documentation.
+//!
+//! Each row is an action title and its chords as full labels, deliverable
+//! ones first; chords that need the kitty protocol when it was not
+//! negotiated are marked `(kitty)` and dimmed. A chord the chain takes for
+//! something else is listed under the row in the spec's phrasing,
+//! `Alt+. (in Recast: Next Recast tab)`, and one a text field keeps as
+//! typing as `? (types text in Editor)`.
+//!
+//! The overlay is a filterable, scrolling list: typing filters (every word
+//! must appear in the group, title, keys or note), arrows, PgUp/PgDn,
+//! Home/End and the wheel scroll, `Esc`, `?` or `F1` close, and a click
+//! outside closes. It reads keys through the `[palette]` context, the
+//! other filterable overlay.
+
+use std::collections::{HashMap, HashSet};
+
+use crate::action::{Action, Category, ScrollDir};
+use crate::hit::HitTarget;
+use crate::keymap::chord::Key;
+use crate::keymap::label::Labeler;
+use crate::keymap::{levels, Context, KeyChord, Mods};
+
+/// Longest filter kept (paste can be huge).
+const MAX_QUERY_CHARS: usize = 120;
+
+/// Where a group sits in the overlay.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Section {
+    /// Contexts of the focused pane's chain (and built-ins for them).
+    Here,
+    /// `[global]`, by category.
+    Global,
+    /// Mouse and terminal notes.
+    Notes,
+    /// Contexts not in the chain.
+    Elsewhere,
+}
+
+/// One chord (or gesture) as shown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyText {
+    /// Full label (`Ctrl+Shift+R`, `Right click`).
+    pub label: String,
+    /// False for a chord that needs the kitty protocol when it was not
+    /// negotiated: drawn dimmed with `(kitty)`.
+    pub deliverable: bool,
+    /// The mark after an undeliverable key: `kitty`, or the multiplexer
+    /// that takes it (`zellij`, Q9).
+    pub marker: &'static str,
+}
+
+impl KeyText {
+    fn plain(label: &str) -> Self {
+        Self {
+            label: label.to_owned(),
+            deliverable: true,
+            marker: "kitty",
+        }
+    }
+}
+
+/// One row: an action or built-in key with its keys, or a note (no keys).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Row {
+    /// Action title or note text.
+    pub title: String,
+    /// Keys, in display order.
+    pub keys: Vec<KeyText>,
+    /// Chords declared for the action that do something else here:
+    /// `Alt+. Ctrl+. (in Recast: Next Recast tab)`.
+    pub aside: Option<String>,
+}
+
+impl Row {
+    fn note(text: impl Into<String>) -> Self {
+        Self {
+            title: text.into(),
+            keys: Vec::new(),
+            aside: None,
+        }
+    }
+
+    fn keys(title: &str, keys: &[&str]) -> Self {
+        Self {
+            title: title.to_owned(),
+            keys: keys.iter().map(|k| KeyText::plain(k)).collect(),
+            aside: None,
+        }
+    }
+
+    /// Lowercased text the filter searches.
+    fn haystack(&self) -> String {
+        let mut s = self.title.clone();
+        for k in &self.keys {
+            s.push(' ');
+            s.push_str(&k.label);
+        }
+        if let Some(a) = &self.aside {
+            s.push(' ');
+            s.push_str(a);
+        }
+        s.to_lowercase()
+    }
+}
+
+/// A titled group of rows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Group {
+    /// Heading (`List`, `Global · Navigation`, `Mouse`).
+    pub title: String,
+    /// Where it sits.
+    pub section: Section,
+    /// Its rows.
+    pub rows: Vec<Row>,
+}
+
+/// One display line of the overlay body.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Line {
+    /// Starts the Elsewhere section.
+    Divider(&'static str),
+    /// A group heading.
+    Heading(String),
+    /// An action, built-in key or note.
+    Row(Row),
+    /// The aside under the previous row.
+    Aside(String),
+    /// Space between groups.
+    Blank,
+}
+
+/// Why colours are off, for the no-colour note (`theme.md` §9 #3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoColor {
+    /// `NO_COLOR` is set (and `[ui] color` is `auto`).
+    Env,
+    /// `[ui] color = "none"`.
+    Setting,
+}
+
+/// Terminal facts the notes depend on.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Env {
+    /// On macOS, or `TERM_PROGRAM` is `Apple_Terminal` or `iTerm.app`
+    /// ([`crate::app::macos_terminal`]).
+    pub macos: bool,
+    /// Colours are off, and why.
+    pub no_color: Option<NoColor>,
+}
+
+/// The terminal facts help's Terminal group names (Q9, `onboarding.md`
+/// §6.4), built by the app ([`crate::app::AppState::terminal_note`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TerminalNote {
+    /// `Terminal: kitty (detected · KITTY_WINDOW_ID) · what it sets`.
+    pub line: Option<String>,
+    /// The multiplexer's note (`zellij takes some Ctrl keys · …`).
+    pub multiplexer: Option<&'static str>,
+    /// The multiplexer's id, the mark on the keys it takes (`zellij`).
+    pub marked: Option<&'static str>,
+    /// The choice expects the kitty keyboard protocol, the probe said no.
+    pub disagreement: Option<String>,
+}
+
+/// What the content is generated from.
+#[derive(Debug, Clone)]
+pub struct Source<'a> {
+    /// The live keymap and terminal capabilities.
+    pub labels: Labeler<'a>,
+    /// Focus chain of the pane under the overlay, innermost first.
+    pub chain: Vec<Context>,
+    /// Terminal facts for the notes.
+    pub env: Env,
+    /// The open project, for the header (`None`: history in memory).
+    pub project: Option<ProjectLine>,
+    /// The terminal profile's notes (Q9).
+    pub terminal: TerminalNote,
+    /// The lens shell is drawn: its own actions (the peek, the view
+    /// switches, U4) are listed; under the classic shell they do nothing
+    /// and are left out.
+    pub lens: bool,
+    /// The plugin tab under the overlay, if the active tab is one (TV4):
+    /// its section leads the overlay.
+    pub plugin: Option<PluginHelp>,
+}
+
+/// The help section of the plugin tab on screen (`plugin-views.md`
+/// section 5.5): hexe's words around the plugin's cleaned labels.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PluginHelp {
+    /// `◇ <plugin> · <Title>`.
+    pub heading: String,
+    /// One row per action of the view, per key that was asked for and is
+    /// not bound, and the way to the actions menu.
+    pub rows: Vec<PluginHelpRow>,
+}
+
+/// One row of [`PluginHelp`].
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PluginHelpRow {
+    /// The action's label, or what the row says.
+    pub title: String,
+    /// Its live keys, as labels (empty: none).
+    pub keys: Vec<String>,
+    /// A muted word after the keys (`suggested`, `no key · …`).
+    pub aside: Option<String>,
+}
+
+/// The open project as the header names it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectLine {
+    /// Its name (raw; the renderer cleans it).
+    pub name: String,
+    /// Its directory for display (`~/…`), if known.
+    pub dir: Option<String>,
+}
+
+/// True for actions the help never lists (pointer and input plumbing).
+fn hidden(action: &Action) -> bool {
+    matches!(
+        action.category(),
+        Category::Input | Category::Mouse | Category::Terminal
+    )
+}
+
+/// Position of each bindable action in palette order, by id.
+fn palette_order() -> HashMap<&'static str, usize> {
+    Action::all()
+        .iter()
+        .enumerate()
+        .map(|(i, a)| (a.id(), i))
+        .collect()
+}
+
+/// Keys of `chords` in display order, kitty ones marked.
+fn key_texts(labels: &Labeler, chords: &[KeyChord]) -> Vec<KeyText> {
+    labels
+        .order(chords)
+        .iter()
+        .map(|c| KeyText {
+            label: labels.full(c),
+            deliverable: labels.deliverable(c),
+            marker: labels.marker(c),
+        })
+        .collect()
+}
+
+/// The row for `action` declared with `chords` at `level` of `chain`:
+/// live chords as keys, the others in the aside. `shown` holds the
+/// `(action, chord)` pairs already listed at an inner level. `None` when
+/// nothing is left to say.
+fn here_row(
+    src: &Source,
+    level: Context,
+    action: &Action,
+    chords: &[KeyChord],
+    shown: &mut HashSet<(&'static str, KeyChord)>,
+) -> Option<Row> {
+    let km = src.labels.keymap;
+    let chain = &src.chain;
+    let mut live = Vec::new();
+    // Aside parts, in first-seen order: (what it does here, chords).
+    let mut asides: Vec<(String, Vec<KeyChord>)> = Vec::new();
+    for chord in chords {
+        if !shown.insert((action.id(), *chord)) {
+            continue;
+        }
+        let why = match km.lookup(chain, chord) {
+            Some(a) if a == action => {
+                live.push(*chord);
+                continue;
+            }
+            Some(other) => {
+                // The innermost level binding it is the one that won.
+                let at = levels(chain)
+                    .take_while(|c| *c != level)
+                    .find(|c| km.bound(*c, chord) == Some(other))
+                    .unwrap_or(level);
+                format!("in {}: {}", at.title(), other.title())
+            }
+            None => {
+                let at = levels(chain)
+                    .find(|c| c.is_text_entry())
+                    .unwrap_or(Context::TextInput);
+                format!("types text in {}", at.title())
+            }
+        };
+        match asides.iter_mut().find(|(w, _)| *w == why) {
+            Some((_, v)) => v.push(*chord),
+            None => asides.push((why, vec![*chord])),
+        }
+    }
+    if live.is_empty() && asides.is_empty() {
+        return None;
+    }
+    let aside = (!asides.is_empty()).then(|| {
+        asides
+            .iter()
+            .map(|(why, chords)| {
+                let keys: Vec<String> = src
+                    .labels
+                    .order(chords)
+                    .iter()
+                    .map(|c| src.labels.full(c))
+                    .collect();
+                format!("{} ({why})", keys.join(" "))
+            })
+            .collect::<Vec<_>>()
+            .join("; ")
+    });
+    Some(Row {
+        title: row_title(level, action),
+        keys: key_texts(&src.labels, &live),
+        aside,
+    })
+}
+
+/// A row's title for `action` bound at `ctx`: the action title, narrowed
+/// where one context binding reaches only part of that context. `[proxy]`
+/// covers HTTP history too, but Fix Content-Length acts only on an
+/// intercepted message (C5 UX review #5).
+fn row_title(ctx: Context, action: &Action) -> String {
+    match (ctx, action) {
+        (Context::Proxy, Action::FixContentLength) => "Fix Content-Length (intercept)".to_owned(),
+        _ => action.title().to_owned(),
+    }
+}
+
+/// Actions declared at `ctx`, in palette order, help-visible only.
+fn declared_sorted<'k>(
+    src: &Source<'k>,
+    ctx: Context,
+    order: &HashMap<&'static str, usize>,
+) -> Vec<(&'k Action, &'k [KeyChord])> {
+    let mut v: Vec<(&Action, &[KeyChord])> = src
+        .labels
+        .keymap
+        .declared_in(ctx)
+        .into_iter()
+        .filter(|(a, _)| !hidden(a))
+        .filter(|(a, _)| src.lens || !matches!(a, Action::View(_)))
+        .collect();
+    v.sort_by_key(|(a, _)| order.get(a.id()).copied().unwrap_or(usize::MAX));
+    v
+}
+
+/// Rank of a category among the global groups: application, navigation
+/// and the cross-tool sends first, then the tools in tab order.
+fn category_rank(c: Category) -> u8 {
+    match c {
+        Category::App => 0,
+        Category::Navigation => 1,
+        Category::Message => 2,
+        Category::Proxy => 3,
+        Category::Recast => 4,
+        Category::Ritual => 5,
+        Category::Target => 6,
+        Category::Transmuter => 7,
+        Category::Comparer => 8,
+        Category::Logger => 9,
+        Category::Findings => 10,
+        Category::Tools => 11,
+        Category::Oracle => 12,
+        Category::Canary => 13,
+        Category::Scanner => 14,
+        Category::Extensions => 15,
+        Category::Apprentice => 16,
+        Category::Settings => 17,
+        Category::Editor => 18,
+        Category::Input | Category::Mouse | Category::Terminal => 19,
+    }
+}
+
+/// The editor's built-in caret keys (not rebindable), with the notes of
+/// `editor.md` §9 #11.
+fn editor_group(src: &Source, section: Section) -> Group {
+    let mut rows = vec![
+        Row::keys("Move by character or line", &["←", "→", "↑", "↓"]),
+        Row::keys("Move by word", &["Ctrl+←", "Ctrl+→"]),
+        Row::keys("Start or end of line", &["Home", "End"]),
+        Row::keys("Start or end of message", &["Ctrl+Home", "Ctrl+End"]),
+        Row::keys("Page up or down", &["PgUp", "PgDn"]),
+        Row::keys("Scroll without moving the caret", &["Ctrl+↑", "Ctrl+↓"]),
+        Row::keys("Select while moving", &["Shift+ a move key"]),
+        Row::keys("Delete a word", &["Ctrl+Backspace", "Ctrl+Del"]),
+    ];
+    if !src.labels.enhanced {
+        rows.push(Row::note(
+            "Without kitty, Ctrl+Shift+Z arrives as Ctrl+Z (undo)",
+        ));
+    }
+    rows.push(Row::note(
+        "A tmux or screen prefix on Ctrl+A takes Select all",
+    ));
+    rows.push(Row::note(
+        "macOS may take Ctrl+↑ and Ctrl+↓ for Mission Control",
+    ));
+    Group {
+        title: "Editor (built-in)".to_owned(),
+        section,
+        rows,
+    }
+}
+
+/// The history table's mouse-only paths (`proxy-history.md` #18), plus
+/// the Logger's border buttons while it is the tool (`logger.md` §10 #6).
+fn history_group(section: Section, logger: bool) -> Group {
+    let mut rows = vec![
+        Row::keys("Sort by a column, again to reverse", &["Click header"]),
+        Row::keys("Turn a filter chip on or off", &["Click chip"]),
+        Row::keys("Jump to the newest items", &["Click N new"]),
+    ];
+    if logger {
+        rows.push(Row::keys(
+            "Pause or resume logging (top border)",
+            &["Click pause", "Click resume"],
+        ));
+        rows.push(Row::keys("Clear the log (top border)", &["Click clear…"]));
+    }
+    Group {
+        title: "History table (mouse)".to_owned(),
+        section,
+        rows,
+    }
+}
+
+/// The Logger's filter terms (`logger.md` §10 #6): the placeholder is
+/// the only other place they show.
+fn logger_terms_group(section: Section) -> Group {
+    Group {
+        title: "Logger filter terms".to_owned(),
+        section,
+        rows: vec![
+            Row::keys("Exact host", &["host:shop.test"]),
+            Row::keys("Method", &["method:post"]),
+            Row::keys(
+                "Status, class or range",
+                &["status:404", "status:4xx", "status:200-204"],
+            ),
+            Row::keys("Tool", &["source:recast", "tool:recast"]),
+            Row::note("Other words search the URL, host and headers"),
+        ],
+    }
+}
+
+/// The site map legend (`target.md` §13 #19).
+fn target_group(section: Section) -> Group {
+    Group {
+        title: "Site map legend".to_owned(),
+        section,
+        rows: vec![
+            Row::keys("In scope", &["●"]),
+            Row::keys("Partly in scope (something below is)", &["○"]),
+            Row::keys("Collapsed or expanded", &["▶", "▼"]),
+        ],
+    }
+}
+
+/// The entity graph's tag and note actions (EG5b, `entity-graph.md` §9
+/// last-card/help row): each with its live keys in the focused chain,
+/// else the way to it without one (they have no default chord).
+fn graph_edit_group(src: &Source, section: Section) -> Group {
+    use crate::entity_edit::GraphEditCmd;
+    let km = src.labels.keymap;
+    let rows = GraphEditCmd::ALL
+        .into_iter()
+        .map(|cmd| {
+            let action = Action::GraphEdit(cmd);
+            let live = km.bindings_for(&action, &src.chain);
+            let elsewhere = km.elsewhere(&action, &src.chain);
+            let click = match cmd {
+                GraphEditCmd::NoteEdit => "click Note",
+                GraphEditCmd::TagAdd | GraphEditCmd::TagRemove => "click Tags",
+            };
+            let aside = if live.is_empty() && elsewhere.is_empty() {
+                Some(format!("no key · {click} · palette"))
+            } else {
+                let parts: Vec<String> = elsewhere
+                    .iter()
+                    .map(|(ctx, chords)| {
+                        let keys: Vec<String> = src
+                            .labels
+                            .order(chords)
+                            .iter()
+                            .map(|c| src.labels.full(c))
+                            .collect();
+                        format!("{} (in {})", keys.join(" "), ctx.title())
+                    })
+                    .collect();
+                (!parts.is_empty()).then(|| parts.join("; "))
+            };
+            Row {
+                title: action.title().to_owned(),
+                keys: key_texts(&src.labels, &live),
+                aside,
+            }
+        })
+        .collect();
+    Group {
+        title: "Tags and notes".to_owned(),
+        section,
+        rows,
+    }
+}
+
+/// Title of the help row that opens the first-run walkthrough (J3); the
+/// renderer makes that row a button.
+pub const WALKTHROUGH_ROW: &str = "First-run walkthrough: trust the CA, set up the proxy";
+
+/// Title of the help row that reopens "Your terminal" (Q9); the renderer
+/// makes it a button.
+pub const TERMINAL_ROW: &str = "Choose your terminal";
+
+/// Title of the help row that reopens "Your colours"; the renderer makes it
+/// a button.
+pub const COLOURS_ROW: &str = "Choose your colours";
+
+/// Getting started (J3): the walkthrough, a click away.
+fn start_group() -> Group {
+    Group {
+        title: "Getting started".to_owned(),
+        section: Section::Notes,
+        rows: vec![
+            Row::keys(WALKTHROUGH_ROW, &["Click", "palette"]),
+            Row::keys(TERMINAL_ROW, &["Click", "palette"]),
+            Row::keys(COLOURS_ROW, &["Click", "palette"]),
+        ],
+    }
+}
+
+/// Mouse gestures (interaction spec section 6).
+fn mouse_group() -> Group {
+    Group {
+        title: "Mouse".to_owned(),
+        section: Section::Notes,
+        rows: vec![
+            Row::keys("Focus a pane and act on what is there", &["Click"]),
+            Row::keys(
+                "Select a token or a line",
+                &["Double-click", "Triple-click"],
+            ),
+            Row::keys("Select text", &["Drag"]),
+            Row::keys("Open the context menu", &["Right click"]),
+            Row::keys("Scroll the pane under the pointer", &["Wheel"]),
+            Row::keys("Close an overlay", &["Click outside"]),
+            Row::note("Hold Shift to use your terminal's own selection and middle-click paste"),
+        ],
+    }
+}
+
+/// Terminal notes: the kitty protocol, macOS, colours, shadowed keys.
+fn terminal_group(src: &Source) -> Group {
+    let mut rows = Vec::new();
+    if src.labels.enhanced {
+        rows.push(Row::note(
+            "Kitty keyboard protocol on: every key listed works",
+        ));
+    } else {
+        rows.push(Row::note(
+            "Keys marked (kitty) need the kitty keyboard protocol; use the others",
+        ));
+    }
+    rows.push(Row::note(
+        "Keys after ↳ under a row do something else in this pane",
+    ));
+    let t = &src.terminal;
+    if let Some(line) = &t.line {
+        rows.push(Row::note(line.clone()));
+    }
+    if let Some(text) = &t.disagreement {
+        rows.push(Row::note(text.clone()));
+    }
+    if let Some(note) = t.multiplexer {
+        rows.push(Row::note(note));
+        if let Some(id) = t.marked {
+            rows.push(Row::note(format!(
+                "Keys marked ({id}) are taken by {id}; use the others"
+            )));
+        }
+    }
+    if src.env.macos {
+        rows.push(Row::note(
+            "macOS: Alt+ keys need \"Use Option as Meta key\" in the terminal",
+        ));
+    }
+    match src.env.no_color {
+        Some(NoColor::Env) => rows.push(Row::note(
+            "Colours are off because NO_COLOR is set ([ui] color overrides it)",
+        )),
+        Some(NoColor::Setting) => rows.push(Row::note(
+            "Colours are off: [ui] color = \"none\" in config.toml",
+        )),
+        None => {}
+    }
+    let palette = src
+        .labels
+        .primary_full(&Action::CommandPalette, &src.chain)
+        .map_or_else(
+            || "Actions without a key are in the command palette".to_owned(),
+            |k| format!("Actions without a key are in the command palette ({k})"),
+        );
+    rows.push(Row::note(palette));
+    Group {
+        title: "Terminal".to_owned(),
+        section: Section::Notes,
+        rows,
+    }
+}
+
+/// Every group, in display order (see the module docs).
+pub fn groups(src: &Source) -> Vec<Group> {
+    let order = palette_order();
+    let chain_levels: Vec<Context> = levels(&src.chain).collect();
+    let has = |c: Context| chain_levels.contains(&c);
+    let mut shown: HashSet<(&'static str, KeyChord)> = HashSet::new();
+    let mut out = Vec::new();
+
+    // A plugin tab's own section leads (TV4): the view's actions with
+    // their live keys. Its keymap context declares no rows of its own
+    // below: a plugin action has no palette title to list it under.
+    if let Some(plugin) = &src.plugin {
+        out.push(Group {
+            title: plugin.heading.clone(),
+            section: Section::Here,
+            rows: plugin
+                .rows
+                .iter()
+                .map(|r| Row {
+                    title: r.title.clone(),
+                    keys: r.keys.iter().map(|k| KeyText::plain(k)).collect(),
+                    aside: r.aside.clone(),
+                })
+                .collect(),
+        });
+    }
+
+    // Here (J1 UX review, shell spec §7.2): the tool's own contexts
+    // innermost first, then their built-ins, then the generic widget
+    // contexts, then the editor's caret keys. The `Here:` breadcrumb keeps
+    // the chain order.
+    let mut here_level = |level: Context, out: &mut Vec<Group>| {
+        let rows: Vec<Row> = declared_sorted(src, level, &order)
+            .into_iter()
+            .filter_map(|(a, chords)| here_row(src, level, a, chords, &mut shown))
+            .collect();
+        if !rows.is_empty() {
+            out.push(Group {
+                title: level.title().to_owned(),
+                section: Section::Here,
+                rows,
+            });
+        }
+    };
+    let chain_only = || {
+        chain_levels
+            .iter()
+            .copied()
+            .filter(|c| *c != Context::Global)
+    };
+    for level in chain_only().filter(|c| !c.is_generic()) {
+        here_level(level, &mut out);
+    }
+    if has(Context::History) {
+        out.push(history_group(Section::Here, has(Context::Logger)));
+    }
+    if has(Context::Logger) {
+        out.push(logger_terms_group(Section::Here));
+    }
+    if has(Context::Sitemap) {
+        out.push(target_group(Section::Here));
+        out.push(graph_edit_group(src, Section::Here));
+    }
+    for level in chain_only().filter(|c| c.is_generic()) {
+        here_level(level, &mut out);
+    }
+    if has(Context::Editor) {
+        out.push(editor_group(src, Section::Here));
+    }
+
+    // Global, by category.
+    let mut global: Vec<(Category, Row)> = declared_sorted(src, Context::Global, &order)
+        .into_iter()
+        .filter_map(|(a, chords)| {
+            here_row(src, Context::Global, a, chords, &mut shown).map(|r| (a.category(), r))
+        })
+        .collect();
+    global.sort_by_key(|(c, _)| category_rank(*c));
+    for (cat, row) in global {
+        let title = format!("Global · {}", cat.title());
+        match out.last_mut() {
+            Some(g) if g.title == title => g.rows.push(row),
+            _ => out.push(Group {
+                title,
+                section: Section::Global,
+                rows: vec![row],
+            }),
+        }
+    }
+
+    out.push(start_group());
+    out.push(mouse_group());
+    out.push(terminal_group(src));
+
+    // Elsewhere: every other context, as declared.
+    // The rail exists under the lens shell only (U5).
+    let shown_here = |c: &Context| src.lens || *c != Context::Rail;
+    // Every context there is now: the built-in ones and the live plugin
+    // views' (which declare nothing here; see above).
+    for ctx in src
+        .labels
+        .keymap
+        .contexts()
+        .filter(|c| !has(*c))
+        .filter(shown_here)
+    {
+        let rows: Vec<Row> = declared_sorted(src, ctx, &order)
+            .into_iter()
+            .map(|(a, chords)| Row {
+                title: row_title(ctx, a),
+                keys: key_texts(&src.labels, chords),
+                aside: None,
+            })
+            .collect();
+        if !rows.is_empty() {
+            out.push(Group {
+                title: ctx.title().to_owned(),
+                section: Section::Elsewhere,
+                rows,
+            });
+        }
+        if ctx == Context::Editor {
+            out.push(editor_group(src, Section::Elsewhere));
+        }
+    }
+    if !has(Context::History) {
+        out.push(history_group(Section::Elsewhere, false));
+    }
+    if !has(Context::Sitemap) {
+        out.push(target_group(Section::Elsewhere));
+        out.push(graph_edit_group(src, Section::Elsewhere));
+    }
+    out
+}
+
+/// `groups` narrowed to `query`: every whitespace-separated word must
+/// appear (case-insensitively) in the group title, the row title, its keys
+/// or its aside. A group whose title matches keeps all its rows.
+pub fn filter(groups: Vec<Group>, query: &str) -> Vec<Group> {
+    let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
+    if words.is_empty() {
+        return groups;
+    }
+    groups
+        .into_iter()
+        .filter_map(|mut g| {
+            let title = g.title.to_lowercase();
+            if words.iter().all(|w| title.contains(w.as_str())) {
+                return Some(g);
+            }
+            g.rows.retain(|r| {
+                let hay = format!("{title} {}", r.haystack());
+                words.iter().all(|w| hay.contains(w.as_str()))
+            });
+            (!g.rows.is_empty()).then_some(g)
+        })
+        .collect()
+}
+
+/// Display lines for `groups`: a blank line between groups, the
+/// Elsewhere divider before the first group of that section.
+pub fn lines(groups: &[Group]) -> Vec<Line> {
+    let mut out = Vec::new();
+    let mut divided = false;
+    for (i, g) in groups.iter().enumerate() {
+        if i > 0 {
+            out.push(Line::Blank);
+        }
+        if g.section == Section::Elsewhere && !divided {
+            divided = true;
+            out.push(Line::Divider("Elsewhere · not active in this pane"));
+            out.push(Line::Blank);
+        }
+        out.push(Line::Heading(g.title.clone()));
+        for r in &g.rows {
+            out.push(Line::Row(r.clone()));
+            if let Some(a) = &r.aside {
+                out.push(Line::Aside(a.clone()));
+            }
+        }
+    }
+    out
+}
+
+/// The overlay's body for `src` and `query`.
+pub fn content(src: &Source, query: &str) -> Vec<Line> {
+    lines(&filter(groups(src), query))
+}
+
+/// Result of feeding the overlay an action.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    /// Stay open.
+    Open,
+    /// Close.
+    Close,
+    /// Close and run this action (the palette, quit).
+    Run(Action),
+}
+
+/// Help overlay state.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Help {
+    /// Filter text.
+    pub query: String,
+    /// First body line shown.
+    pub scroll: usize,
+    /// Largest useful `scroll` for the last frame (body lines less the
+    /// viewport); `usize::MAX` until a frame was drawn.
+    pub max_scroll: usize,
+    /// Body rows of the last frame (the page step).
+    pub page: usize,
+}
+
+impl Default for Help {
+    fn default() -> Self {
+        Self {
+            query: String::new(),
+            scroll: 0,
+            max_scroll: usize::MAX,
+            page: 10,
+        }
+    }
+}
+
+impl Help {
+    /// A fresh overlay at the top with no filter.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Records the last frame's geometry: `lines` body lines in a body
+    /// `rows` tall. Clamps the scroll offset to it.
+    pub fn laid_out(&mut self, lines: usize, rows: usize) {
+        self.page = rows.max(1);
+        self.max_scroll = lines.saturating_sub(rows);
+        self.scroll = self.scroll.min(self.max_scroll);
+    }
+
+    fn scroll_by(&mut self, delta: isize) {
+        let cur = isize::try_from(self.scroll).unwrap_or(isize::MAX);
+        let max = isize::try_from(self.max_scroll).unwrap_or(isize::MAX);
+        self.scroll = usize::try_from(cur.saturating_add(delta).clamp(0, max)).unwrap_or(0);
+    }
+
+    fn page_delta(&self) -> isize {
+        isize::try_from(self.page.saturating_sub(1).max(1)).unwrap_or(1)
+    }
+
+    fn set_query(&mut self, query: String) {
+        self.query = query;
+        self.scroll = 0;
+    }
+
+    fn push_text(&mut self, text: &str) {
+        let mut q = self.query.clone();
+        // Controls, bidi overrides and zero-width characters never match a
+        // label and would garble the filter line (QA J1).
+        let shown = |c: &char| !hexe_core::http::display::is_hidden_char(*c);
+        for c in text.chars().filter(shown) {
+            if q.chars().count() >= MAX_QUERY_CHARS {
+                break;
+            }
+            q.push(c);
+        }
+        self.set_query(q);
+    }
+
+    /// Handles an action while the overlay is open; it traps everything.
+    /// `scroll_lines` is the wheel step.
+    pub fn handle(&mut self, action: &Action, scroll_lines: u16) -> Outcome {
+        let wheel = isize::try_from(scroll_lines).unwrap_or(1).max(1);
+        match action {
+            Action::Cancel | Action::Help => return Outcome::Close,
+            Action::CommandPalette
+            | Action::Quit
+            | Action::Walkthrough(crate::onboarding::WalkCmd::Open)
+            | Action::Terminal(crate::onboarding::terminal::TermCmd::Choose)
+            | Action::Colours(crate::onboarding::colours::ColCmd::Choose) => {
+                return Outcome::Run(action.clone())
+            }
+            Action::ScrollUp | Action::FocusPrev => self.scroll_by(-1),
+            Action::ScrollDown | Action::FocusNext => self.scroll_by(1),
+            Action::PageUp => self.scroll_by(-self.page_delta()),
+            Action::PageDown => self.scroll_by(self.page_delta()),
+            Action::ScrollTop => self.scroll = 0,
+            Action::ScrollBottom => self.scroll = self.max_scroll,
+            Action::Paste(text) => self.push_text(text),
+            Action::Key(chord) => {
+                let typing = !(chord.mods.ctrl || chord.mods.alt || chord.mods.super_);
+                match chord.key {
+                    // No title has a `?`, so it always closes (as it opens).
+                    Key::Char('?') if typing => return Outcome::Close,
+                    Key::Char(c) if typing => {
+                        let c = if chord.mods.shift {
+                            c.to_uppercase().next().unwrap_or(c)
+                        } else {
+                            c
+                        };
+                        self.push_text(&c.to_string());
+                    }
+                    Key::Backspace if chord.mods == Mods::NONE => {
+                        let mut q = self.query.clone();
+                        q.pop();
+                        self.set_query(q);
+                    }
+                    Key::Backspace if chord.mods.ctrl || chord.mods.alt => {
+                        self.set_query(String::new());
+                    }
+                    Key::Up if typing => self.scroll_by(-1),
+                    Key::Down if typing => self.scroll_by(1),
+                    Key::Home if typing => self.scroll = 0,
+                    Key::End if typing => self.scroll = self.max_scroll,
+                    _ => {}
+                }
+            }
+            Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
+                if at.target == Some(HitTarget::Backdrop) {
+                    return Outcome::Close;
+                }
+            }
+            // The wheel scrolls the body only, never from the backdrop.
+            Action::Scroll { at, dir } if at.target == Some(HitTarget::Overlay) => match dir {
+                ScrollDir::Up => self.scroll_by(-wheel),
+                ScrollDir::Down => self.scroll_by(wheel),
+                ScrollDir::Left | ScrollDir::Right => {}
+            },
+            _ => {}
+        }
+        Outcome::Open
+    }
+}
+
+#[cfg(test)]
+mod tests;

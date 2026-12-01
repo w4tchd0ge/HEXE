@@ -1,0 +1,42 @@
+---
+source: crates/hexe-tui/src/tutorial/app_tests.rs
+expression: app.styled_at(depth)
+---
+ Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
+    · 0-1 @surface | 1-10 accent@surface | 10-15 text_muted@surface | 15-22 text@surface | 22-32 text_muted@surface | 32-34 key@surface | 34-50 text_disabled@surface | 50-80 text_muted@surface
+
+
+
+
+
+
+
+
+                                 No traffic yet
+    · 33-47 text
+                      Point your browser at 127.0.0.1:8080
+    · 22-58 text_muted
+              Get the CA certificate at http://127.0.0.1:8080/cert
+    · 14-66 text_muted
+                            Ctrl+T toggles intercept
+    · 28-34 key | 35-52 text_muted
+                  Select a row · . pivots to every next action
+    · 18-32 text_muted | 33-34 key | 35-62 text_muted
+
+
+        ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓
+    · 8-10 border_focus@surface | 10-33 accent@surface b | 33-51 border_focus@surface | 51-70 text_muted@surface | 70-72 border_focus@surface
+        ┃ Someone browsed the Acme demo shop for you. These are the    ┃
+    · 8-10 border_focus@surface | 10-71 text@surface | 71-72 border_focus@surface
+        ┃ requests HEXE saw.                                           ┃
+    · 8-10 border_focus@surface | 10-71 text@surface | 71-72 border_focus@surface
+        ┃ Not yet · Enter goes on                                      ┃
+    · 8-10 border_focus@surface | 10-71 warn@surface | 71-72 border_focus@surface
+        ┃                                                              ┃
+    · 8-72 border_focus@surface
+        ┃ [ Show me ]  [ Take me back ]   [ Next ]  [ Back ]  [ Skip ] ┃
+    · 8-10 border_focus@surface | 10-71 accent@surface | 71-72 border_focus@surface
+        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 8-72 border_focus@surface
+ Tutorial │ tutorial test                                             Esc leave
+    · 0-1 @surface | 1-10 accent@surface b | 10-70 text@surface | 70-74 key@surface b | 74-80 text@surface

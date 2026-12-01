@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services   Scope 4   Credentials   Graph                            
+┏ ▸ Scope · 3 include · 1 exclude ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ + Include  + Exclude  Edit  Remove  Import…  Export…                         ┃
+┃                                                                              ┃
+┃ Include (3)                                                                  ┃
+┃   [x] *.shop.test /api                                                       ┃
+┃ ▸ [x] https 10.0.0.0/8 port 443,8443                                         ┃
+┃   [ ] staging.shop.test  # staging, ask Ana first                            ┃
+┃                                                                              ┃
+┃ Exclude (1)                                                                  ┃
+┃   [x] any host /logout                                                       ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━ Saved to /data/projects/default/scope.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Target │ Intercept off       a include · e exclude · Space toggle · ^P palette

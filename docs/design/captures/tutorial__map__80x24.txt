@@ -1,0 +1,24 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+    # Method Path                                  Status  Size      Type  Time
+    1 GET    /                                        200   481 ▌    html 16 ms
+    2 GET    /static/app.js                           200  3784 ████ js   29 ms
+    3┏ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ leads found 1 of 3 ━┓2 ms
+    4┃                                                                    ┃5 ms
+    5┃▸ 1 Look around        1 min   top line, bottom line, help          ┃8 ms
+    6┃✓ 2 Traffic            2 min   filter, peek, open, back             ┃1 ms
+    7┃  3 Getting around     1 min   navigation menu, Space, palette      ┃4 ms
+    8┃  4 Map                1 min   the tree and the card                ┃7 ms
+    9┃  5 Recast             3 min   change a request and send it         ┃0 ms
+   10┃  6 Insertion points   1 min   where a test value can go            ┃3 ms
+▸● 11┃  7 Scan               2 min   run a check, read the evidence       ┃6 ms
+ ● 12┃  8 Settings           1 min   make it yours                        ┃9 ms
+   13┃                                                                    ┃2 ms
+   14┃                                                                    ┃5 ms
+   15┃  [ Continue ]  [ Start over ]  [ Close ]                           ┃8 ms
+   16┃                                                                    ┃1 ms
+   17┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛4 ms
+   18 GET    /api/v1/orders                           200  2299 ██▍  json 57 ms
+   19 GET    /account                                 200   441 ▌    html 70 ms
+   20 GET    /search?q=shoes&sort=name&page=2         200  2844 ███  html 83 ms
+
+ Tutorial │ capture                                  Enter continue · Esc close

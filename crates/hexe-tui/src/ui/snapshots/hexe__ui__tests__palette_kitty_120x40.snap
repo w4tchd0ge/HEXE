@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/ui/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Intercept   HTTP history   WebSockets history                                                                          
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                      │
+│                                                                                                                      │
+│               ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓               │
+│               ┃› Type to filter actions                                                              ┃               │
+│               ┃▸ Proxy: Toggle intercept                                                      Ctrl+T ┃               │
+│               ┃  Proxy: Forward intercepted message                                           Ctrl+F ┃               │
+│               ┃  Proxy: Drop intercepted message                                              Ctrl+D ┃               │
+│               ┃  Proxy: Sort history by next column                                                s ┃               │
+│               ┃  Proxy: Reverse history sort order                                           Shift+S ┃               │
+│               ┃  Proxy: Highlight history item (next colour)                                       h ┃               │
+│               ┃  Proxy: Highlight history item (previous colour)                             Shift+H ┃               │
+│               ┃  Proxy: Comment on history item                                                    c ┃               │
+│               ┃  Proxy: Delete history item                                                      Del ┃               │
+│               ┃  Proxy: Restart proxy                                                                ┃               │
+│               ┃  Proxy: Forward all intercepted messages                                             ┃               │
+│               ┃  Proxy: Toggle intercepting responses                                                ┃               │
+│               ┃  Proxy: Select newest history item                                                   ┃               │
+│               ┃  Proxy: Toggle intercepting WebSocket messages to the server                         ┃               │
+└───────────────┃  Proxy: Toggle intercepting WebSocket messages to the client                         ┃───────────────┘
+┌ Request ──────┃  Proxy: Cycle WebSockets direction filter                    t in WebSockets history ┃───────────────┐
+│               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛               │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                    No request selected                   ││                   No response selected                   │
+│                Select one in HTTP history                ││                Select one in HTTP history                │
+│               Ctrl+R Recast · Ctrl+I Ritual              ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+└──────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────┘
+ Proxy › Command palette │ 127.0.0.1:8080 · Intercept off                                         Enter run · Esc close

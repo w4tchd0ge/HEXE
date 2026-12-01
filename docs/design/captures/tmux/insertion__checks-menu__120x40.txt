@@ -1,0 +1,40 @@
+ Recast  1 POST /api/v1/cart  to http://127.0.0.1:9000                                            attempts 1 201  2 201
+ [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
+─ Request · 306 B · auto length ────────── brief  raw  hex ─│─ Response · 329 B · 2 ms ─────────────────── raw  render ─
+  1 POST /api/v1/cart HTTP/1.1                              │  1 HTTP/1.1 201 Created
+  2 Host: ┏ path.segment · 4 checks match ━━━━━━━━━━━━━━━━┓ │  2 Server: shopd/2.4
+  3 User-A┃  Saved Casts                                  ┃.│  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+    0     ┃▸ Byte range %00–%ff · 256 requests            ┃ │  4 Content-Type: application/json
+  4 Accept┃  Byte range 0x00–0xff (raw) · 256 requests    ┃ │  5 Content-Length: 24
+  5 Proxy-┃  Printable ASCII (0x20–0x7e) · 95 requests    ┃ │  6 X-Content-Type-Options: nosniff
+  6 Cookie┃  Special characters · 28 requests             ┃ │  7 Content-Security-Policy: default-src 'none'; style-src
+  7 Conten┃  Numbers 0–999 · 1,000 requests               ┃ │    'self'; img-src 'self'; base-uri 'none'; form-action 's
+  8 Conten┃───────────────────────────────────────────────┃ │    elf'; frame-ancestors 'none'
+  9       ┃  New Cast from file…                          ┃ │  8
+ 10 {"sku"┃  New Cast…                                    ┃ │  9 {"ok": true, "items": 3}
+          ┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃ │
+          ┃───────────────────────────────────────────────┃ │
+          ┃  Checks for path.segment · 4                ▸ ┃ │
+          ┗ Enter starts at once · scope checked ━━━━━━━━━┛ │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+     path.segment  path[0]=api   1/11                       │
+ Recast │ Intercept off                                       Insertion mode · Tab next · Enter for checks · Esc leaves

@@ -1,0 +1,60 @@
+ ◆               │ tools  scans · 2 tasks                                                                                                                                                     1 running
+                 │━ ▸ Scan tasks · 1 running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues (1) · Path traversal (Unix) ─────────────────────────────────────────────────────
+  Traffic      – │  #     Check                  Point                         Requests  Issues  State       │  sev  conf     # payload                                                 point
+  Held         0 │▸     ✓ Path traversal (Unix)  param.value                   7         1 HIGH  done        │  high  90%  #204 –                                                       param.value
+  Map          0 │      ↻ Reflected input        header.value:custom           0         0       running     │
+  Findings     – │                                                                                           │
+  Signals      0 │                                                                                           │
+  Jobs         0 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+  Bench          │                                                                                           │
+▸ Path traver… ✓ │                                                                                           │
+  Reflected i… ↻ │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │─ Issue detail ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │                                                                                   No issue selected
+                 │                                                                                Select a row in Issues
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ○ 127.0.0.1    │
+    :8080        │
+  Intercept off  │
+ Jobs › 1/2 │ Intercept off                                                                                               Del cancel · ^G go to · F8 mode · x clear · ^Q quit · ^P palette · Space menu

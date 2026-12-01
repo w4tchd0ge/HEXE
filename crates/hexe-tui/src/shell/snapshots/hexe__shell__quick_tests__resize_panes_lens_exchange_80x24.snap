@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/shell/quick_tests.rs
+assertion_line: 814
+expression: a.screen()
+---
+ Traffic  #2 · proxy · 11-14 22:13 UTC                                          
+━ ▸ Request · 103 B ━━━━━ brief  raw  hex ━┃─ Response ────── raw  hex  render ─
+  1 GET /api/v1/users/42 HTTP/1.1          ┃  1 HTTP/1.1 200 OK                 
+  2 Host: www.example.com                  ┃  2 Content-Type: text/html         
+  3 User-Agent: hexe-test                  ┃  3 Content-Length: 38              
+  4 Cookie: session=abc123                 ┃  4                                 
+  5                                        ┃  5 <html><title>Hello</title>hi</ht
+  6                                        ┃    ml>                             
+                                           ┃  6                                 
+                                           ┃                                    
+                                           ┃                                    
+                                           ┃                                    
+                                           ┃                                    
+                                           ┃                                    
+                                           ┃                                    
+                                           ┃                                    
+                                           ┃                                    
+                                           ┃                                    
+                                           ┃                                    
+                                           ┃                                    
+                                           ┃                                    
+                                           ┃                                    
+                                           ┃                                    
+ Resize panes · 53/47 % │ Intercept off   ←→ move · o turn · 0 reset · Esc done

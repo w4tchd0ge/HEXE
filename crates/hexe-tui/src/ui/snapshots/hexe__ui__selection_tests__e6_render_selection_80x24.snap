@@ -1,0 +1,22 @@
+---
+source: crates/hexe-tui/src/ui/selection_tests.rs
+expression: styled
+---
+14| ┌ Request · 103 B ─────────────────────┐┏ ▸ Response · 404 ━━━━━ Raw ━ Render ━┓
+    · 0-1 border | 2-17 text | 18-40 border | 40-41 border_focus | 42-58 accent b | 59-64 border_focus | 65-68 text_muted | 69-70 border_focus | 70-71 @selection | 71-78 selection_fg@selection b | 78-80 border_focus
+15| │ GET /api/v1/users/42 HTTP/1.1        │┃ HTML · Decoded body                  ┃
+    · 0-1 border | 2-5 http.method b | 6-7 plain | 7-10 http.path | 10-11 plain | 11-13 http.path | 13-14 plain | 14-19 http.path | 19-20 plain | 20-22 http.path | 23-31 http.version | 39-40 border | 40-41 border_focus | 42-61 text_muted | 79-80 border_focus
+16| │ Host: www.example.com                │┃ ⚠ Content-Type says image/png; the   ┃
+    · 0-1 border | 2-6 http.header_name | 6-7 http.header_separator | 8-23 http.header_value | 39-40 border | 40-41 border_focus | 42-76 warn | 79-80 border_focus
+17| │ User-Agent: hexe-test                │┃ bytes look like HTML                 ┃
+    · 0-1 border | 2-12 http.header_name | 12-13 http.header_separator | 14-23 http.header_value | 39-40 border | 40-41 border_focus | 42-62 warn | 79-80 border_focus
+18| │ Cookie: session=abc123               │┃ ⚠ Decoding stopped: corrupt gzip     ┃
+    · 0-1 border | 2-8 http.header_name | 8-9 http.header_separator | 10-17 http.cookie_name | 17-18 http.header_value | 18-24 http.cookie_value | 39-40 border | 40-41 border_focus | 42-43 warn | 44-75 warn@selection | 79-80 border_focus
+19| │                                      │┃ stream                               ┃
+    · 0-40 border | 40-41 border_focus | 42-44 warn@selection | 44-48 warn | 79-80 border_focus
+20| │                                      │┃ HTML preview isn't in this build ·   ┃
+    · 0-40 border | 40-41 border_focus | 42-76 text_muted | 79-80 border_focus
+21| │                                      │┃ showing the decoded body             ┃
+    · 0-40 border | 40-41 border_focus | 42-66 text_muted | 79-80 border_focus
+22| └─ 1:1 · 0/103 B ────────── read-only ─┘┗━ 33 ch sel ━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 0-2 border | 3-16 text_muted | 17-27 border | 28-37 text_muted | 38-40 border | 40-42 border_focus | 43-52 text_muted | 53-80 border_focus

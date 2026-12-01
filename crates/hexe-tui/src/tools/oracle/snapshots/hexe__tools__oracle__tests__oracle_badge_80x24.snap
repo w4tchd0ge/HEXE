@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/oracle/tests.rs
+assertion_line: 1395
+expression: app.screen()
+---
+‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings     ›
+ Interactions 16    Payloads 2             oast.fun ✓ 22:23:32 UTC [ Poll now ] 
+ Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun         [ Copy new ] 
+┏ ▸ Interactions · 16 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃dns http smtp  payload:all                                                    ┃
+┃  UTC      Type Payload   Custom Client IP          Detail                    ┃
+┃▸ 22:23:30 DNS  …a5g00001 —      192.0.2.53         NS query                  ┃
+┃  22:23:31 DNS  …a5g00001 ssrf1  192.0.2.53         A query                   ┃
+┃  22:23:32 HTTP …a5g00001 ssrf1  203.0.113.7        GET /x HTTP/1.1           ┃
+┃  22:23:40 SMTP …a5g00002 —      2001:db8…:370:7334 220 oast.fun ESMTP        ┃
+┃  22:40:00 DNS  …a5g00001 ssrf1  192.0.2.53         AAAA query                ┃
+┃  22:40:01 DNS  …a5g00001 ssrf1  192.0.2.53         AAAA query                ┃
+┃  22:40:02 DNS  …a5g00001 ssrf1  192.0.2.53         AAAA query                ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9 new ↓ ━┛
+┌ Interaction #10 · DNS ───────────────────────────────────────────────────────┐
+│ from 192.0.2.53:51544 · NS (2) · Copied · 22:23:30 UTC                       │
+│ Likely a resolver's NS lookup (query minimisation)                           │
+│ ;; opcode: QUERY, status: NOERROR, id: 4242                                  │
+│ ;; flags: rd; QUERY: 1, ANSWER: 0                                            │
+│                                                                              │
+│ ;; QUESTION SECTION:                                                         │
+│ ;ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun.» IN»  A                   │
+└─ Ln 1, Col 1 · 0/157 B ────────────────────── read-only · Text · ascii · LF ─┘
+ Oracle │ Intercept off  M-C copy payload · F5 poll · p by payload · ^P palette

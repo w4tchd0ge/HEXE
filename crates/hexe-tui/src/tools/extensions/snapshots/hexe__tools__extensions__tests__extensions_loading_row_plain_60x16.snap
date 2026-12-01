@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests.rs
+expression: app.screen()
+---
+‹  Oracle  Canary  Extensions  Settings  Apprentice         
+┏ ▸ Extensions (4) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃  ● ENABLED  Demo                                         ┃
+┃  ○ DISABLED Demo (Rhai)                                  ┃
+┃  ✖ FAULTED  broken                                       ┃
+┃▸ ~ LOADING  Demo slow start (HEXE…                       ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Details ─────────────────────────────────────────────────┐
+│Demo slow start (HEXE_DEMO_PLUGINS)                       │
+│id       hexe.demo.slow_start                             │
+│version  1.0  api      1.0                                │
+│source   native  state    LOADING                         │
+│surfaces none                                             │
+│                                                          │
+└──────────────────────────────────────────────────────────┘
+ Extensions │ Intercept off  l load · e enable · ^P palette

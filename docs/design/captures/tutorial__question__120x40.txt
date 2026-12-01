@@ -1,0 +1,40 @@
+ Traffic  proxy   / filter…                 static scope │
+                                                         │─ Request ────────────────────────────────────────────────────
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │                      No request selected
+                                                         │                  Select one in HTTP history
+                                                         │                 Ctrl+R Recast · Alt+I Ritual
+                                                         │
+                                                         │
+                         ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                         ┃ How much help do you want? You can change this in Settings.        ┃
+                         ┃                                                                    ┃
+                     No t┃▸ Full tutorial     10 min   find three flaws in a demo shop        ┃
+          Point your brow┃  Live tips only             one line, when it is useful            ┃
+  Get the CA certificate ┃  No tutorial                no tour and no tips                    ┃
+                Ctrl+T to┃                                                                    ┃─────────────────────────
+      Select a row · . pi┃ The demo shop runs on this machine. Nothing leaves it.             ┃
+                         ┃                                                                    ┃
+                         ┃  [ Start ]                                                         ┃
+                         ┃                                                                    ┃
+                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                                                         │
+                                                         │
+                                                         │
+                                                         │                     No response selected
+                                                         │                  Select one in HTTP history
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+ Welcome │ first start                                                                  Enter choose · Esc decide later

@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/s6/fixes.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services 3   Scope   Credentials   Graph                            
+┌ Ser┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┏━━━━━━━━━━━━━━━━━━━━━━━━━━┓┐
+│ / f┃▸ Run                                     ▸ ┃┃▸ nxc: host info with   ▸ ┃│
+│    ┃──────────────────┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│    ┃  Send example req┃▸ lab admin · CORP\admin                for this host ┃
+│    ┃  Replay ffuf hits┃  spare · backup                                      ┃
+│ ▸  ┃  Create finding f┃  a rather lon… · EXAMPLE-DOMAI…  credential unusable ┃
+│    ┃──────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│    ┃  Add host to scope                       a ┃on     1.24.0               │
+│    ┃  Exclude host from scope                 e ┃       https://www.example/ │
+│    ┃  Undo scope change         nothing to undo ┃       [ Show in Site map ] │
+│    ┃────────────────────────────────────────────┃         not browsed yet    │
+│    ┃  Show in Site map                        s ┃       no include rule ·    │
+│    ┃  Only ssl/http services                    ┃       tools ask first      │
+│    ┃────────────────────────────────────────────┃       2026-11-01 10:00 →   │
+│    ┃  Copy address                              ┃       2026-11-01 11:00     │
+│    ┃  Copy address:port                         ┃                            │
+│    ┃  Copy name · www.example                   ┃vations                     │
+│    ┃  Copy URL                                  ┃ding…                       │
+│    ┃────────────────────────────────────────────┃                            │
+│    ┃  Import scan…                            i ┃ts                          │
+└─ ! ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛────────────────────────────┘
+ Target › Menu │ Intercept off               Enter run · Esc close · ^P palette

@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/recast/group_tests.rs
+expression: "app.styled_at(crate::theme::Depth::C16)"
+---
+ Recast  1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000
+    · 0-1 @surface r | 1-8 accent@surface br | 8-9 @surface | 9-39 text_muted@surface | 39-54 text@surface bu | 54-77 text_muted@surface | 77-120 text@surface
+ [ Cast ]  [ Cast group ]  group login flow · 3 of 3 ▾                         [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 accent br | 11-25 accent | 27-32 text_muted | 33-43 text | 44-45 text_muted | 46-52 text | 53-54 text_muted | 79-119 accent
+━ ▸ Request · 72 B ━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
+    · 0-1 border_focus | 2-11 accent b | 12-18 text_muted | 19-42 border_focus | 43-48 text_muted | 50-53 text bu | 55-58 text_muted | 59-60 border_focus | 60-62 border | 63-71 text | 72-120 border
+  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1          │
+    · 2-3 text | 4-7 http.method b | 8-9 plain | 9-15 http.path | 15-16 http.delimiter | 16-17 http.query_name | 17-18 http.delimiter | 18-30 http.query_value | 30-31 http.delimiter | 31-35 http.query_name | 35-36 http.delimiter | 36-41 http.query_value | 42-50 http.version | 60-61 border
+  2 Host: 127.0.0.1:9000                                    │
+    · 2-3 text_muted | 4-8 http.header_name | 8-9 http.header_separator | 10-24 http.header_value | 60-61 border
+  3                                                         │
+    · 2-3 text_muted | 60-61 border
+  4                                                         │
+    · 2-3 text_muted | 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │                      No response yet
+    · 60-61 border | 83-98 text b
+                                                            │            Appears after you send the request
+    · 60-61 border | 73-107 text_muted
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+ Recast › login flow · 3 of 3 │ Intercept off  1:1      ^Space cast · ^G go to · M-Sh-. history · ^P palette · M-; menu
+    · 0-1 @surface | 1-30 text@surface | 30-47 text_muted@surface | 47-56 text@surface | 56-63 key@surface b | 63-68 text@surface | 68-70 border@surface | 70-73 key@surface b | 73-79 text@surface | 79-81 border@surface | 81-88 key@surface b | 88-96 text@surface | 96-98 border@surface | 98-101 key@surface b | 101-109 text@surface | 109-111 border@surface | 111-115 key@surface b | 115-120 text@surface

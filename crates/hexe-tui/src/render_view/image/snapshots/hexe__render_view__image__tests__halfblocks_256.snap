@@ -1,0 +1,6 @@
+---
+source: crates/hexe-tui/src/render_view/image/tests.rs
+expression: "dump(&cells, 4)"
+---
+▀ i196/i196  ▀ i203/i203  ▀ i217/i217  ▀ i231/i231
+▀ i16/i16  ▀ i240/i240  ▀ i248/i248  ▀ i231/i231

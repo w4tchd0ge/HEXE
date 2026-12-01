@@ -1,0 +1,60 @@
+ ◆               │ surface  scope  creds                                                                                                                                                        3 rules
+                 │━ ▸ Scope · 2 include · 1 exclude ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Traffic      – │ + Include  + Exclude  Edit  Remove  Import…  Export…
+  Held         0 │
+▸ Map          3 │ ▸ [x] 192.0.2.0/24
+  Findings     – │   [x] *.acme.test
+  Signals      0 │
+  Jobs         0 │ Exclude (1)
+                 │   [x] cdn.acme.test
+                 │
+  Bench          │
+  nothing pinned │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ○ 127.0.0.1    │
+    :8080        │
+  Intercept off  │
+ Scope │ Intercept off                                                                         a include · ^G go to · F8 mode · e exclude · Space toggle · Del remove · ^Q quit · ^P palette · M-; menu

@@ -1,0 +1,40 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…      static scope  20 │ #13 · proxy · 22:56:27 UTC
+    # Method Path                          Status  Size      Type ┃─ Request · 262 B ───────────────── brief  raw  hex ─
+    1 GET    /                                200   914 █▊   html ┃  1 GET /admin HTTP/1.1
+    2 GET    /static/app.js                   200  2031 ████ js   ┃  2 Host: 127.0.0.1:9000
+    3 GET    /static/site.css                 200  1551 ███  css  ┃  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firef
+    4 POST   /login                           302   462 ▉    -    ┃    ox/131.0
+    5 GET    /account                         200   815 █▋   html ┃  4 Accept: text/html,application/xhtml+xml,applicati
+    6 GET    /search?q=hexe&sort=name&page=1  200   890 █▊   html ┃    on/xml;q=0.9,*/*;q=0.8
+    7 GET    /api/v1/users/42                 200   418 ▉    json ┃  5 Proxy-Connection: Keep-Alive
+    8 GET    /api/v1/users/1                  403   339 ▋    json ┃  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0
+    9 GET    /api/v1/users/9001               404   342 ▋    json ┃    In0=
+   10 GET    /api/v1/orders                   200   936 █▉   json ┃  7
+   11 POST   /api/v1/cart                     201   329 ▋    json ┃  8
+   12 GET    /api/v1/export?fmt=csv&from=202… 500   641 █▎   text ┃
+▸  13 GET    /admin                           401   743 █▌   html ┃
+   14 GET    /search?q=%3Cscript%3E&sort=pri… 200   788 █▌   html ┃
+   15 PUT    /api/v1/users/42                 200   418 ▉    json ┃
+   16 DELETE /api/v1/users/42                 200   363 ▊    json ┃
+   17 GET    /favicon.ico                     404   678 █▍   html ┃
+   18 GET    /api/v1/orders                   200   936 █▉   json ┃
+   19 GET    /account                         200   815 █▋   html ┃─ Response · 743 B · 0 ms ──────── raw  hex  render ─
+   20 GET    /search?q=shoes&sort=name&page=2 200   891 █▊   html ┃  1 HTTP/1.1 401 Unauthorized
+                                                                  ┃  2 Server: shopd/2.4
+                                                                  ┃  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                                                                  ┃  4 Content-Type: text/html; charset=utf-8
+                                                                  ┃  5 Content-Length: 380
+                                                                  ┃  6 X-Content-Type-Options: nosniff
+                                                                  ┃  7 Content-Security-Policy: default-src 'none'; styl
+                                                                  ┃    e-src 'self'; img-src 'self'; base-uri 'none'; fo
+                                                                  ┃    rm-action 'self'; frame-ancestors 'none'
+                                                                  ┃  8 WWW-Authenticate: Basic realm="acme admin"
+                                                                  ┃  9
+                                                                  ┃ 10 <!doctype html>
+                                                                  ┃ 11 <html lang="en">
+                                                                  ┃ 12 <head>
+                                                                  ┃ 13 <meta charset="utf-8">
+                                                                  ┃ 14 <title>Sign in required · Acme demo shop</title>
+                                                                  ┃ 15 <link rel="stylesheet" href="/static/site.css">
+                                                                  ┃ 16 </head>
+ Resize panes · 55/45 % │ Intercept off                                           ←→ move · o turn · 0 reset · Esc done

@@ -1,0 +1,18 @@
+---
+source: crates/hexe-tui/src/editor/tests.rs
+expression: "render_annotated(&mut e, 48, 7)"
+---
+POST /x HTTP/1.1
+    · 0-4 http.method b | 5-6 plain | 6-7 http.path | 8-16 http.version
+X-Tab:» a»  b
+    · 0-5 http.header_name | 5-6 http.header_separator | 6-7 control | 8-9 http.header_value | 9-10 control | 12-13 http.header_value
+X-Bad: \x01
+    · 0-5 http.header_name | 5-6 http.header_separator | 7-11 escape u
+
+k=日本&v=\u{202e}evil
+    · 0-3 plain | 4-5 plain | 6-9 plain | 9-17 escape u | 17-21 plain
+ÿ\xff\xc3
+    · 0-1 plain | 1-9 escape u
+Ln 1, Col 1 · 0/66 B     Text · non-UTF-8 · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-18 muted | 19-20 muted | 25-29 muted | 30-31 muted | 32-41 muted | 42-43 muted | 44-48 muted
+cursor at (0, 0)

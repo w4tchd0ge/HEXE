@@ -1,0 +1,36 @@
+# Time-based blind probe. Ships delay *shapes* (placeholders), never working
+# injection strings: supply a real payload file (e.g. payloads = "@sqli/time.txt")
+# for live testing. Detection is calibrated — the test RTT must exceed the
+# measured baseline by the injected delay — with a known-DB-error signature as a
+# secondary, non-blind signal.
+[check]
+id = "time-blind"
+name = "Time-based blind injection (template)"
+kind = "single"
+severity = "high"
+tags = ["injection", "blind", "time"]
+contexts = ["param.value", "body.form.value", "body.json.value", "header.value:custom"]
+payloads = ["hexeTIMING_DELAY_SHAPE_A", "hexeTIMING_DELAY_SHAPE_B"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "time"
+  threshold_ms = 5000
+  samples = 2
+  weight = 1.0
+  [[check.detect.of]]
+  type = "signature"
+  patterns = [
+    "SQL syntax.*MySQL",
+    "ORA-[0-9]{5}",
+    "PostgreSQL.*ERROR",
+    "Microsoft OLE DB Provider",
+  ]
+  case_insensitive = true
+  weight = 0.9
+
+[check.run]
+calibrate = true
+control_samples = 1
+max_requests = 30

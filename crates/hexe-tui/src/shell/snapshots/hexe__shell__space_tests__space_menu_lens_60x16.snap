@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/shell/space_tests.rs
+expression: a.screen()
+---
+ Traffic  proxy   / filter…         static scope   20 flows 
+    # Method Host             Path           Status  Size   
+    1 POST   www.example.com  /login?next=/acc… 302  1037  ▀
+▸   2 GET    www.example.com  /api/v1/users/42  404  1074  ▀
+━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Go             Act on #2      Find           App          
+  Traffic   20 ▸ recast         / filter       bench      0 
+  Held       0   ritual         ; in bodies    event log    
+  Map        0   scan points    . pivot        extensions   
+  Findings       z cast check   go to id…      , settings   
+  Signals    0   d compare…     palette        variables…   
+  Jobs       0   x transmute…                  hooks…       
+  Apprentice 0   v pipe…                       ? keys       
+                 copy as…                      quit         
+                 make finding                               
+ Traffic › Space │ Intercept off     letter run · Esc close

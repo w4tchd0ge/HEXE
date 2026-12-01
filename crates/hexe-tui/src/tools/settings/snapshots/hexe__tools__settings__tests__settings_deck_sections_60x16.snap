@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests.rs
+expression: app.screen()
+---
+‹  Oracle  Canary  Extensions  Settings  Apprentice         
+┏ ▸ Sections │ Settings · Mouse ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃   Proxy                                                  ┃
+┃   Browser                                                ┃
+┃   Display                                             •1 ┃
+┃ ▸ Mouse                                               •1 ┃
+┃   Clipboard                                              ┃
+┃   Render                                                 ┃
+┃   Oracle                                                 ┃
+┃   Apprentice                                             ┃
+┃   Scanner                                                ┃
+┃   Jobs                                                   ┃
+┃   Findings                                               ┃
+┃   Target                                                 ┃
+┗ ↓ 11 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings │ Intercept off           Enter open · ^P palette

@@ -1,0 +1,24 @@
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services 3   Scope   Credentials   Graph
+┏ ▸ Services · 3 hosts ━━━━━━━━━━━━━━━━━━━━┓┌ Host · 192.0.2.10 ───────────────┐
+┃ / filter…              scope open closed ┃│ Address     192.0.2.10           │
+┃ ▸  ▼ 192.0.2.10  www.example · Linux … 3 ┃│ Names       www.example  user    │
+┃      ▶ 22/tcp    open     ssh OpenSSH 9… ┃│             ! -oX /tmp/x  ptr ·  │
+┃      ▶ 80/tcp    closed   http Apache h… ┃│             unverified           │
+┃      ▶ 443/tcp   open     ssl/ht… unseen ┃│ OS          Linux 5.0 - 6.2      │
+┃    ▼ 192.0.2.20  !a\x1b]52;c;aGk=\x07  2 ┃│             (96%)                │
+┃      ▶ 25/tcp    open     smtp Postfix … ┃│ State       up                   │
+┃      ▶ 53/udp    open|flt domain         ┃│ Scope       no include rule ·    │
+┃    ▼ internal.example                  1 ┃│             tools ask first      │
+┃      ▶ 21/tcp    filtered ftp            ┃│ Seen        2026-11-01 10:00 →   │
+┃                                          ┃│             2026-11-01 11:00     │
+┃                                          ┃│ Services    3 · 2 open           │
+┃                                          ┃│                                  │
+┃                                          ┃│ Host scripts                     │
+┃                                          ┃│   clock-skew                     │
+┃                                          ┃│     0s                           │
+┃                                          ┃│                                  │
+┃                                          ┃│ Imports                          │
+┃                                          ┃│   None yet                       │
+┗━ ! unverified name · ⚑ TLS ━━━━━━━━━━━━━━┛└──────────────────────────────────┘
+ Target › Services │ Intercept off  / filter · i import · M-M menu · ^P palette

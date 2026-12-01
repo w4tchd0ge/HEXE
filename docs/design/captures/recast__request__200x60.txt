@@ -1,0 +1,60 @@
+ ◆               │ Recast  1 POST /api/v1/cart  to http://127.0.0.1:9000
+                 │ [ Cast ]                                                                                                                                    [ Group… ]  [ Cast Settings ]  [ + New ]
+  Traffic      – │━ ▸ Request · 245 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────────────────────────────────────────────
+  Held         0 │  1 POST /api/v1/cart HTTP/1.1                                                             │
+  Map          0 │  2 Host: 127.0.0.1:9000                                                                   │
+  Findings     – │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0                              │
+  Signals      0 │  4 Accept: */*                                                                            │
+  Jobs         0 │  5 Cookie: sid=c0ffee1234                                                                 │
+                 │  6 Content-Type: application/json                                                         │
+                 │  7 Content-Length: 45                                                                     │
+  Bench          │  8                                                                                        │
+▸ POST /api/v1/… │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                                          │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │                                      No response yet
+                 │                                                                                           │                            Appears after you send the request
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+  Apprentice   0 │                                                                                           │
+  ○ off          │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+  Proxy          │                                                                                           │
+  ○ 127.0.0.1    │                                                                                           │
+    :8080        │                                                                                           │
+  Intercept off  │                                                                                           │
+ Recast › Request │ Intercept off  Ln 1, Col 1 · 0/245 B   JSON · ascii · CRLF          ^Space cast · ^G go to · F8 mode · M-Sh-. history · M-. next tab · ^N new tab · ^Q quit · ^P palette · M-; menu

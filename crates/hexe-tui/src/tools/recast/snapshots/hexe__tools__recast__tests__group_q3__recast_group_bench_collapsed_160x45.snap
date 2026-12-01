@@ -1,0 +1,50 @@
+---
+source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 767
+expression: app.screen()
+---
+ ◆               │ Recast  1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                            
+                 │ [ Cast ]  [ Cast group ]  group login flow · 1 of 3 · sequence, one connection ▾                    [ Group… ]  [ Cast Settings ]  [ + New ] 
+  Traffic      – │━ ▸ Request · 45 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────────────────────────
+  Held         0 │  1 GET /login HTTP/1.1                                                │                                                                      
+  Map          0 │  2 Host: 127.0.0.1:9000                                               │                                                                      
+  Findings     – │  3                                                                    │                                                                      
+  Signals      0 │  4                                                                    │                                                                      
+  Jobs         0 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Bench          │                                                                       │                                                                      
+  ▶ (3) login f… │                                                                       │                                                                      
+▸   GET /login   │                                                                       │                                                                      
+  GET /api/v1/c… │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                            No response yet                           
+                 │                                                                       │                  Appears after you send the request                  
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Apprentice   0 │                                                                       │                                                                      
+  ○ off          │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Proxy          │                                                                       │                                                                      
+  ○ 127.0.0.1    │                                                                       │                                                                      
+    :8080        │                                                                       │                                                                      
+  Intercept off  │                                                                       │                                                                      
+ Recast › login flow · 1 of 3 │ Intercept off                                                                      Collapsed login flow · Ctrl+Shift+F5 toggles

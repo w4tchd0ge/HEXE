@@ -1,0 +1,24 @@
+ Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
+┏ First-run walkthrough · 1 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check         ┃
+┃                                                                              ┃
+┃ hexe intercepts, changes and replays web traffic, and runs scanners and      ┃
+┃ external tools against the targets you give it.                              ┃
+┃                                                                              ┃
+┃ Use it only on systems you own or have written permission to test. Testing   ┃
+┃ anything else may be illegal where you are. hexe keeps to scope and asks     ┃
+┃ before it runs a tool against a target, but you are responsible for what you ┃
+┃ point it at.                                                                 ┃
+┃                                                                              ┃
+┃ The next steps show how to trust hexe's CA and use its proxy. hexe never     ┃
+┃ changes a trust store or your proxy settings: you run the commands yourself. ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                             [ I understand ] ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter I understand · Esc: ask again next start ┛
+ Traffic › First-run walkthrough │ Intercept off

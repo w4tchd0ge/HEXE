@@ -1,0 +1,50 @@
+---
+source: crates/hexe-tui/src/apprentice/prompt_tests.rs
+assertion_line: 341
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice             
+ Intercept   HTTP history   WebSockets history                                                                                                                  
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                        No traffic yet                                                                        │
+│                                                             Point your browser at 127.0.0.1:8080                                                             │
+│                                                     Get the CA certificate at http://127.0.0.1:8080/cert                                                     │
+│                                                                   Ctrl+T toggles intercept                                                                   │
+│                                                         Select a row · . pivots to every next action                                                         │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                             ┏ Remote model endpoint ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                             │
+│                             ┃                                                                                                  ┃                             │
+│                             ┃  Your prompt and what it reads are sent to api.example.com:443.                                  ┃                             │
+│                             ┃  The model reads this project through the Apprentice's tools. You are asked again next session   ┃                             │
+│                             ┃  and after the endpoint changes.                                                                 ┃                             │
+│                             ┃                                     Esc keeps the prompt here                                    ┃                             │
+└─────────────────────────────┃                                                                                                  ┃mote · api.example.com:443 ━┓┘
+┌ Request ────────────────────┃                                      [ Send ]   [ Cancel ]                                       ┃                            ┃┐
+│                             ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                            ┃│
+│                                                                              ││          ┃ Ready · qwen on api.example.com:443 · remote                     ┃│
+│                                                                              ││          ┃ Your questions and what it reads go to that server.              ┃│
+│                                                                              ││          ┃ Ask about what is on screen. It reads this project through       ┃│
+│                                                                              ││          ┃ read-only tools.                                                 ┃│
+│                                                                              ││          ┃ Anything it hands over shows up here. Nothing is sent to a       ┃│
+│                                                                              ││          ┃ target.                                                          ┃│
+│                              No request selected                             ││          ┃                                                                  ┃│
+│                          Select one in HTTP history                          ││          ┃                                                                  ┃│
+│                         Ctrl+R Recast · Alt+I Ritual                         ││          ┃                                                                  ┃│
+│                                                                              ││          ┃                                                                  ┃│
+│                                                                              ││          ┃                                                                  ┃│
+│                                                                              ││          ┃                                                                  ┃│
+│                                                                              ││          ┃                                                                  ┃│
+│                                                                              ││          ┃                                                                  ┃│
+│                                                                              ││          ┃ > hello                                                          ┃│
+│                                                                              ││          ┃                                                                  ┃│
+└──────────────────────────────────────────────────────────────────────────────┘└──────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
+ Proxy › Remote model endpoint │ 127.0.0.1:8080 · Intercept off                                                          Enter choose · Tab switch · Esc cancel

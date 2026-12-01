@@ -1,0 +1,24 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃› filter                                                                      ┃
+┃ Here: global > proxy > history > list                                        ┃
+┃                                                                              ┃
+┃ History table                                                                ┃
+┃   Clear history filters ·················································· x ┃
+┃                                                                              ┃
+┃ History table (mouse)                                                        ┃
+┃   Turn a filter chip on or off ·································· Click chip ┃
+┃                                                                              ┃
+┃ List                                                                         ┃
+┃   Search or filter ······················································· / ┃
+┃                                                                              ┃
+┃ ── Elsewhere · not active in this pane ──                                    ┃
+┃                                                                              ┃
+┃ Interactions                                                                 ┃
+┃   Clear Oracle filters ··················································· x ┃
+┃                                                                              ┃
+┃ Ritual results                                                               ┃
+┃   Clear results filters ·················································· x ┃
+┃                                                                              ┃
+┗ ↓ 20 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+ Traffic › Keyboard shortcuts │ Intercept off            Esc close · ^P palette

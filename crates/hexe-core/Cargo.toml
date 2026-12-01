@@ -1,0 +1,220 @@
+[package]
+name = "hexe-core"
+description = "Engine for hexe: HTTP message model, proxy, request engine, tools. No terminal dependencies."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+readme.workspace = true
+categories = ["network-programming", "web-programming"]
+keywords = ["security", "http", "proxy", "mitm"]
+
+[dependencies]
+tracing = "0.1.44"
+bytes = "1.12.1"
+thiserror = "2.0.21"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
+tokio = { version = "1.54.1", features = ["rt", "macros", "process", "io-util", "sync", "time", "net"] }
+# Local CA + leaf signing. `ring` backend (rcgen default); `x509-parser` lets us
+# rebuild the issuer from a persisted CA certificate and validate it on load.
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring", "x509-parser"] }
+ring = "0.17"
+pem = "4"
+rustls-pki-types = { version = "1.12", features = ["std"] }
+x509-parser = "0.18"
+time = { version = "0.3", default-features = false, features = ["std", "parsing", "formatting"] }
+lru = { version = "0.16", default-features = false }
+# Transmuter transforms.
+base64 = "0.22"
+flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"] }
+# Decoded body view (R1): pure-Rust, decode-only Brotli and zstd (no C, no
+# encoder). ruzstd 0.9 needs Rust 1.87.
+brotli-decompressor = "6"
+ruzstd = "0.9"
+md-5 = "0.11.0"
+sha1 = "0.11.0"
+sha2 = "0.11.1"
+# Jobs (S4): a private 0700 working directory per job. Already in the tree.
+tempfile = "3"
+# Tool adapters.
+quick-xml = { version = "0.37", features = ["serialize", "overlapped-lists"] }
+# Proxy + upstream client. rustls pinned to the `ring` provider (same as the
+# CA) with default features off so aws-lc-rs is never pulled in. HTTP/1 is
+# framed by hand for byte fidelity; `h2` handles HTTP/2 framing only.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+h2 = "0.4"
+http = "1"
+webpki-roots = "1"
+tokio-util = { version = "0.7", default-features = false }
+# Proxy history (B4). `bundled` compiles SQLite in (FTS5 enabled); 0.40 is
+# the newest line whose MSRV fits ours (0.41 needs 1.89). `hooks` (no extra
+# deps) gives the progress handler a superseded facet pass is stopped by (U3).
+# `blob` (no extra deps) reads the start of a stored message without the rest (EG4).
+rusqlite = { version = "0.40", features = ["blob", "bundled", "functions", "hooks"] }
+# Intercept rules (B3) and scope rules (B6): linear-time engine, size-limited.
+regex = "1.13"
+# Cauldron Find & replace (N1): structured parse errors (kind + span) for
+# concise messages like `regex: unclosed group at 7`. Already in the tree
+# under `regex`, same version.
+regex-syntax = "0.8"
+# Fast byte scan for the job-output redaction matcher's plain-text fast path
+# (QA-207): skip to the next possible secret start instead of stepping the NFA
+# over every byte. Already in the tree under `regex`, same version.
+memchr = "2"
+# Canary cross-surface token tracking (M7): one Aho-Corasick automaton over
+# every stored request/response blob matches all active canary variants in a
+# single O(blob length) pass at insert time and on retroactive sweeps. Pure
+# Rust, no C, Apache-2.0 OR MIT, MSRV well under ours; already a transitive
+# dep via `regex`, same major line.
+aho-corasick = "1.1"
+# Scope list import/export (B6); recipe `[[steps]]` files (N2) read via `toml`,
+# written with `toml_edit` to keep key order (op first) — the same `toml_edit`
+# the `toml` crate already compiles, so a direct dep adds no build cost.
+toml = "0.8"
+toml_edit = "0.22"
+# Display column widths for the editor offset map (C3); same version the TUI stack uses.
+unicode-width = "0.2"
+# OAST client state (K2): wipe persisted secrets from memory on drop.
+zeroize = "1.8"
+# interactsh OAST client (K2): RSA-2048 key + OAEP-SHA256 unwrap of the server's
+# AES key, AES-256-CTR interaction decryption (CTR hand-rolled over the block
+# cipher in crypto.rs, a dozen lines). rsa 0.9 is the stable line (MSRV 1.65;
+# RUSTSEC-2023-0071 assessed in oast/interactsh/crypto.rs); aes 0.8 shares its
+# cipher 0.4 stack (aes 0.9.3 needs Rust 1.89).
+rsa = { version = "0.9.10", default-features = false, features = ["std", "u64_digit", "getrandom", "sha2"] }
+aes = "0.8.4"
+# Plugin scripting bridge (I1): Rhai is pure Rust (no C, no `unsafe` in the
+# sandbox we use), MIT OR Apache-2.0, and sandboxed by default — a script
+# has no file/net/process access unless the host registers it, which we never
+# do. `sync` makes `Engine`/`AST`/`Dynamic` `Send + Sync` so a compiled
+# script can live behind an `Arc<dyn …>` in the registry. Operation and time
+# budgets are enforced per call (see `plugin::rhai_bridge`). MSRV: builds on
+# 1.88 (checked by the gate).
+rhai = { version = "1.21", default-features = false, features = ["std", "sync"] }
+# Findings (V1): CVSS v4.0 scoring (MacroVector lookup + interpolation,
+# checked upstream against Red Hat's full vector suite). RustSec crate, no
+# dependencies, MSRV 1.85; v4 only. hexe validates vectors itself first.
+cvss = { version = "3.0.0", default-features = false, features = ["std", "v4"] }
+
+# Render images (R3): pure-Rust decoders only (png, zune-jpeg, gif,
+# image-webp; BMP and ICO are built in). No AVIF (dav1d is C), no rayon.
+# image 0.25.10 needs Rust 1.88.
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "ico"] }
+# Render SVG (R3): resvg/usvg without `text` (no font database at all, so
+# no system font is ever read and `<text>` is not drawn), without system
+# fonts or svgz; `raster-images` decodes `data:` images that our own href
+# resolver let through (external hrefs are refused). MSRV 1.85.
+resvg = { version = "0.49", default-features = false, features = ["raster-images"] }
+# SVG bomb guard (R3): a capped pre-parse (node count, nesting, `<use>`
+# expansion) before usvg sees the document. Same version usvg uses.
+roxmltree = "0.21"
+# Render HTML as text (R4): html5ever parse, own depth/node caps on the DOM
+# before layout; no `css` feature (no style sheets), no network or files.
+# MIT, MSRV 1.85.
+html2text = { version = "0.17.4", default-features = false }
+# HTML charset (R4): BOM → Content-Type → <meta> prescan, then decode with the
+# WHATWG Encoding Standard. (Apache-2.0 OR MIT) AND BSD-3-Clause, MSRV 1.88.
+encoding_rs = "0.8.44"
+
+# Chromium HTML renderer (R5, feature `render-chromium`, off by default).
+chromiumoxide = { version = "=0.9.1", default-features = false, optional = true }
+futures-util = { version = "0.3", default-features = false, features = ["std"], optional = true }
+
+# PDF rasteriser (R7, feature `render-pdf-hayro`, off by default). Pure
+# Rust, `#![forbid(unsafe_code)]`, no external binary, Apache-2.0, and
+# pinned `=0.4.0`: that is the newest release whose dependency tree still
+# builds on MSRV 1.88 — hayro 0.5+ pulls `vello_cpu`/`fearless_simd`, which
+# need Rust 1.92. `embed-fonts` so the standard-14 fonts draw without any
+# filesystem lookup. Only ever reached from the `hexe --render-worker pdf`
+# subprocess.
+hayro = { version = "=0.4.0", optional = true }
+# Content-stream access for `pdf.text` (R8): the typed operator iterator over
+# a page's decoded content stream. Already in the tree (pulled by `hayro`
+# 0.4 via hayro-interpret), pinned to the same `=0.4.0`, Apache-2.0, builds
+# on MSRV 1.88. hayro 0.4 does not re-export it, so it is named explicitly;
+# no new crate is compiled, it just gives us the operator types. hayro has no
+# text API and its `Device` only yields glyph outlines, so text is extracted
+# from the content stream (best effort, font-naive — see `render::pdf::extract`).
+hayro-syntax = { version = "=0.4.0", optional = true }
+
+# Credential store (S6): secrets live in the OS keychain. Linux uses the
+# Secret Service over zbus (pure Rust, no libdbus) with `crypto-rust`
+# (aes/cbc/hkdf, no openssl); zbus runs its own `async-io` executor, as
+# keyring's API is blocking (called on the blocking pool). macOS Keychain and Windows
+# Credential Manager are native. keyring 3.6 needs Rust 1.75.
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["async-secret-service", "async-io", "crypto-rust"] }
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["apple-native"] }
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
+
+# Project lock (V0): flock(2) on the project's lock file, and the owner check
+# of a project directory (geteuid). Already in the tree
+# via tempfile.
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1", features = ["fs", "process"] }
+
+[features]
+# Chromium HTML renderer (R5, off by default).
+render-chromium = ["dep:chromiumoxide", "dep:futures-util"]
+# PDF rasteriser + text extraction in a sandboxed subprocess (R7/R8, off by
+# default). `pdf.hayro` draws pages; `pdf.text` extracts text from the same
+# worker. Both need `hayro` (rasteriser) and `hayro-syntax` (content stream).
+render-pdf-hayro = ["dep:hayro", "dep:hayro-syntax"]
+# Further PDF engine seams (R8). Both are **reserved, not implemented**: they
+# register an always-unavailable stub (`render::pdf_stub`) that says "engine
+# not built — see docs", so the `[render.renderer] pdf` ids exist and `auto`
+# falls through. Neither pulls any dependency.
+#
+# `render-pdf-pdfium` would need the system `libpdfium` shared library.
+#
+# `render-pdf-mupdf` is **AGPL-3.0**: a build with it must be distributed
+# under AGPL terms (source for network use). It must NEVER be in default
+# features, release binaries or `cargo install` defaults. It is kept out of
+# `default` on purpose; CI must not enable it for published artifacts.
+render-pdf-pdfium = []
+render-pdf-mupdf = []
+# Test scaffolding for other crates' tests (mock interactsh server, K4).
+test-support = []
+
+[dev-dependencies]
+tempfile = "3"
+# F5 store-convergence tests: craft genuine pre-F5 standalone findings/assets
+# files and inspect the one engagement DB directly (indexes, refcounts, blobs).
+rusqlite = { version = "0.40", features = ["bundled", "functions", "hooks"] }
+rustls-webpki = { version = "0.103", default-features = false, features = ["std", "ring"] }
+proptest = "1.12.0"
+# Brotli encoder for R1 decode tests only.
+brotli = "9"
+# B5 tests: a real WebSocket peer (echo server, client) behind the proxy.
+# The proxy itself relays frames with its own codec (see `websocket`).
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "process", "io-util", "sync", "time"] }
+toml = "0.8"
+# V5 tests: render the Markdown export with a real CommonMark/GFM parser
+# and assert on the HTML (no raw HTML, links, images, hijacked fences).
+pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
+
+# Test budgets count the thread's CPU time, not wall time, so a loaded
+# machine cannot fail them (`test_clock`).
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { version = "1", default-features = false, features = ["std", "time"] }
+
+# Ingest benchmark (docs/arch/entity-graph-ecs.md §13): its own timing loop,
+# no harness dependency.
+[[bench]]
+name = "ingest"
+harness = false
+
+# World micro-benchmark (docs/arch/entity-graph-ecs.md §5, EG1): same style.
+[[bench]]
+name = "world"
+harness = false
+
+[lints]
+workspace = true

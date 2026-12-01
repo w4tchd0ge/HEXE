@@ -1,0 +1,706 @@
+//! Rendering. Pure functions of [`AppState`]: no I/O, no blocking.
+//!
+//! [`render`] returns the frame's [`HitMap`] so mouse input can be resolved
+//! against exactly what is on screen. Layout, top to bottom: tab bar (one
+//! row; the context line under the lens shell, U2), the active tool, status
+//! bar (one row); modal overlays on top.
+//! Below [`MIN_WIDTH`]×[`MIN_HEIGHT`] a "terminal too small" notice
+//! replaces everything but overlays.
+//!
+//! Hover (E5) is a last pass over the finished frame: the control under
+//! the pointer in *this* frame's map ([`HitMap::hover_at`]) is restyled
+//! with [`crate::theme::Theme::hovered`]. Widgets know nothing about it,
+//! and the highlight always sits on what is drawn, even right after a
+//! layout change the pointer has not moved since.
+
+pub mod cast_form;
+pub mod entity_edit;
+pub mod escape;
+pub mod help;
+pub mod live;
+pub mod menu;
+pub mod onboarding;
+pub(crate) mod overlay;
+pub mod quick_menu;
+mod status_bar;
+mod tab_bar;
+pub mod tutorial;
+
+/// The verbs of the status line's hints for `state` (tests outside `ui`).
+#[cfg(test)]
+pub(crate) fn status_hint_verbs(state: &AppState) -> Vec<&'static str> {
+    status_bar::hints(state).iter().map(|h| h.verb).collect()
+}
+
+#[cfg(test)]
+mod hover_tests;
+#[cfg(test)]
+mod selection_tests;
+
+use ratatui::buffer::Buffer;
+use ratatui::layout::{Alignment, Constraint, Layout, Position, Rect};
+use ratatui::style::{Modifier, Style};
+use ratatui::text::Line;
+use ratatui::widgets::{Block, Paragraph, Wrap};
+use ratatui::Frame;
+
+use crate::action::Action;
+use crate::app::{AppState, Overlay};
+use crate::hit::{HitMap, HitTarget};
+use crate::tools::tab::TabId;
+
+/// The overflow window of a tab strip (shared by the tool tab bar and
+/// Recast's tab strip).
+pub(crate) use tab_bar::{project_name, strip};
+
+/// Narrowest terminal the full layout is drawn at.
+pub const MIN_WIDTH: u16 = 60;
+/// Shortest terminal the full layout is drawn at.
+pub const MIN_HEIGHT: u16 = 16;
+
+/// The layout note slot carrying the frame's size ([`AppState::drawn`]).
+pub const SCREEN_NOTE: usize = usize::MAX - 1;
+
+/// Draws the whole UI for `state` into `frame` and returns its hit regions.
+pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
+    let mut hits = HitMap::new();
+    let area = frame.area();
+    hits.note(SCREEN_NOTE, 0, crate::hit::LayoutNote::Area(area));
+    frame.render_widget(Block::default().style(state.theme.base()), area);
+    if area.width < MIN_WIDTH || area.height < MIN_HEIGHT {
+        render_too_small(state, area, frame);
+    } else {
+        // Q8: a live tip is a strip above the status line, in the layout
+        // (the panes give up its rows, so nothing is covered).
+        let strip_rows = if state.tip_up() { live::STRIP_ROWS } else { 0 };
+        let [tabs, body, tip_strip, status] = Layout::vertical([
+            Constraint::Length(1),
+            Constraint::Fill(1),
+            Constraint::Length(strip_rows),
+            Constraint::Length(1),
+        ])
+        .areas(area);
+        let lens = state.theme.shell.is_lens();
+        if !lens {
+            tab_bar::render(state, tabs, frame, &mut hits);
+        }
+        // U5 (L3, L10): from 150 cells the rail takes the left 17 cells and
+        // its `│`, rows 0..h-2; the tool and its context line get the rest.
+        let rail_on = lens && state.rail_shown_at(area.width);
+        let (tabs, body) = if rail_on {
+            let carve = |r: Rect| Rect {
+                x: r.x.saturating_add(crate::shell::levels::RAIL_COLS),
+                width: r.width.saturating_sub(crate::shell::levels::RAIL_COLS),
+                ..r
+            };
+            let rail = Rect::new(
+                area.x,
+                area.y,
+                crate::shell::levels::RAIL,
+                area.height.saturating_sub(1 + strip_rows),
+            );
+            let model = state.rail_model();
+            crate::shell::rail::render(&model, rail, frame.buffer_mut(), &mut hits, &state.theme);
+            let sep = Rect {
+                x: rail.right(),
+                width: 1,
+                ..rail
+            };
+            crate::shell::draw_separator(frame.buffer_mut(), rail, sep_right(sep), &state.theme);
+            (carve(tabs), carve(body))
+        } else {
+            (tabs, body)
+        };
+        let mut left = None;
+        let mut left_lens = None;
+        // L12 (U6 review): the bare left segment, the lens's name.
+        let mut lens_name = None;
+        if let Some(tool) = state.active_tool() {
+            // An open overlay owns focus; the panes under it render
+            // unfocused (shell spec section 3); so does a focused rail
+            // (exactly one focus cue, L6).
+            let rail_focus = rail_on && state.rail.focused;
+            let mut cx =
+                state.render_cx(state.overlay.is_none() && state.scry.is_none() && !rail_focus);
+            cx.level = crate::shell::levels::Level::of(area.width);
+            let cx = cx;
+            // Lens (U2): a tool whose first row is a sub-tab strip draws
+            // from the context line's row, so its layout is the classic
+            // one; it leaves that row to the context line.
+            let tool_area = if lens && tool.lens_data().is_some_and(|l| l.strip_row()) {
+                Rect {
+                    y: tabs.y,
+                    height: body.height.saturating_add(1),
+                    ..body
+                }
+            } else {
+                body
+            };
+            tool.render(state.active, tool_area, frame, &mut hits, &cx);
+            // Q8: a first-visit tour's `region:tool` anchor.
+            hits.name(tool_area, crate::tutorial::anchor::Region::Tool);
+            // M6: insertion-reveal mode draws over the host editor (the
+            // candidate overlays are already on it): record the point hit
+            // regions and the legend row. Pure — reads the just-rendered
+            // editor view, writes the frame and the hit map (rule 4).
+            render_insertion(state, tool_area, frame, &mut hits);
+            // Q1: the marked rows' `+` and the active split's heavy gutter.
+            render_modes(state, frame.buffer_mut(), &hits);
+            // Lens: a stacked splitter drags from its rule fill only; the
+            // title and rule text keep their press (focus the pane).
+            if lens {
+                hits.trim_rule_gutters(frame.buffer_mut());
+                // Row 0 is the context line (shell.md L7): one per column
+                // (U5): the tool's over its list column, the exchange
+                // header over the exchange column (or, opened, over both).
+                let mut line = crate::tools::context_line_of(tool, &cx);
+                // With a rail the rail names the lens: no chip (L7).
+                line.rail = rail_on;
+                // TV5: a plugin view that asks for this lens is listed
+                // last in its view switcher (`◇ Title`).
+                if let Some(lens) = line.lens.filter(|_| !line.owned) {
+                    let hinted = state.hinted_views(lens);
+                    if !hinted.is_empty() {
+                        match &mut line.switcher {
+                            // Views only: a strip of the tool's own tabs
+                            // (Recast items) is no view switcher.
+                            Some(sw) if sw.tabs.is_none() => sw.items.extend(hinted),
+                            Some(_) => {}
+                            None => {
+                                // A lens with one view of its own shows it
+                                // as the active item beside the plugin's.
+                                let mut items = vec![crate::shell::context_line::Item::view(
+                                    lens.title().to_ascii_lowercase(),
+                                    true,
+                                    lens.go_action(),
+                                )];
+                                items.extend(hinted);
+                                line.switcher =
+                                    Some(crate::shell::context_line::Switcher::views(items));
+                            }
+                        }
+                    }
+                }
+                // QA-2052: a chip the tutorial step lights stays on.
+                for chip in &mut line.chips {
+                    if state.tutorial_lights(&chip.action) {
+                        chip.held = true;
+                    }
+                }
+                left = Some(status_bar::lens_left(state, &line));
+                lens_name = line.lens.map(crate::shell::lens::Lens::title);
+                // L12: with a rail the left reads `Traffic › 11/20`.
+                left_lens = line
+                    .lens
+                    .filter(|_| rail_on && line.position.is_some())
+                    .map(crate::shell::lens::Lens::title);
+                let (list_col, exchange_col) = context_columns(&hits, state.active, tabs);
+                // Q6: the tutorial's `region:context line` anchor.
+                hits.name(tabs, crate::tutorial::anchor::Region::ContextLine);
+                if let Some(rect) = list_col.filter(|_| !line.owned) {
+                    let caret = crate::shell::context_line::render(
+                        &line,
+                        rect,
+                        frame.buffer_mut(),
+                        &mut hits,
+                        &state.theme,
+                    );
+                    if let Some(c) = caret.filter(|_| cx.show_focus) {
+                        frame.set_cursor_position(c);
+                    }
+                }
+                if let Some(rect) = exchange_col {
+                    if let Some(mut ex) = tool.lens_data().and_then(|l| l.exchange_line(cx.now)) {
+                        // An opened exchange with no rail: the line stands
+                        // alone and names the lens (mock 5, L7).
+                        if list_col.is_none() && !rail_on {
+                            ex.chip = line.lens.map(|l| l.title().to_owned());
+                        }
+                        crate::shell::exchange_line::render(
+                            &ex,
+                            rect,
+                            frame.buffer_mut(),
+                            &mut hits,
+                            &state.theme,
+                        );
+                    }
+                    // The column separator crosses the context line's row.
+                    if let Some(l) = list_col {
+                        crate::shell::draw_separator(frame.buffer_mut(), l, rect, &state.theme);
+                    }
+                }
+            }
+        }
+        status_bar::render(
+            state,
+            status,
+            frame,
+            &mut hits,
+            status_bar::Left {
+                text: left.flatten(),
+                lens: left_lens,
+                name: lens_name,
+            },
+        );
+        // Q8: a first-visit tour's `region:status line` anchor.
+        hits.name(status, crate::tutorial::anchor::Region::StatusLine);
+        if strip_rows > 0 {
+            live::draw_tip(state, tip_strip, frame.buffer_mut(), &mut hits);
+        }
+    }
+    // QA-195: a context menu (and the palette/help browsers) make no sense
+    // drawn over the "terminal too small" notice — they are anchored to a
+    // layout that is not there. A Dialog still shows: it may need an answer
+    // (a quit confirm). The menu returns when the terminal grows back; so
+    // does the Apprentice window, its state kept (AP2).
+    let too_small = area.width < MIN_WIDTH || area.height < MIN_HEIGHT;
+    // The Scry overlay sits over the tool; dialogs, the palette and help
+    // open on top of it.
+    if let (Some(scry), false) = (&state.scry, too_small) {
+        crate::scry::render::render(scry, area, frame, &mut hits, &state.theme, &state.labeler());
+    }
+    if let Some(overlay) = &state.overlay {
+        let hide = too_small
+            && matches!(
+                overlay,
+                Overlay::Menu(_)
+                    | Overlay::Palette(_)
+                    | Overlay::Help(_)
+                    | Overlay::Apprentice(_)
+                    | Overlay::Quick(_)
+                    | Overlay::GoToId(_)
+                    | Overlay::Tutorial(_)
+                    // QA-1884: "Your terminal" waits behind the too-small
+                    // screen (its words are never cut below 60×16).
+                    | Overlay::Terminal(_)
+                    | Overlay::Colours(_)
+            );
+        if !hide {
+            overlay::render(state, overlay, area, frame, &mut hits);
+        }
+    }
+    // Q6: the tutorial's layer (anchor lit, the rest dimmed, the callout)
+    // over everything, resolved from this frame's hit map.
+    tutorial::render(state, frame, &mut hits);
+    // Q8: a first-visit tour step over the finished frame (no dimming).
+    if !too_small && state.tour_up() {
+        live::draw_tour(state, frame, &mut hits);
+    }
+    paint_hover(state, &hits, frame.buffer_mut());
+    hits
+}
+
+/// The rectangle just right of `sep` that [`crate::shell::draw_separator`]
+/// draws the `│` before (the rail's separator, which has no pane right of
+/// it when the tool is narrower).
+fn sep_right(sep: Rect) -> Rect {
+    Rect {
+        x: sep.x.saturating_add(1),
+        ..sep
+    }
+}
+
+/// Where the context lines go on row `tabs` (U5): the tool's line over its
+/// list column and the exchange header over its exchange column, as the
+/// tool noted them ([`crate::shell::levels::LINE_SLOT`] /
+/// [`crate::shell::levels::EXCHANGE_SLOT`]); with neither noted the tool's
+/// line takes the whole row; an exchange column alone (an opened exchange)
+/// takes it all.
+fn context_columns(hits: &HitMap, tool: TabId, tabs: Rect) -> (Option<Rect>, Option<Rect>) {
+    use crate::shell::levels::{EXCHANGE_SLOT, LINE_SLOT};
+    let on_row = |r: Rect| {
+        let x = r.x.max(tabs.x);
+        let right = r.right().min(tabs.right());
+        Rect::new(x, tabs.y, right.saturating_sub(x), tabs.height.min(1))
+    };
+    let mut list = None;
+    let mut exchange = None;
+    for (slot, note) in hits.notes_for(tool) {
+        if let crate::hit::LayoutNote::Area(r) = note {
+            match slot {
+                LINE_SLOT => list = Some(on_row(r)),
+                EXCHANGE_SLOT => exchange = Some(on_row(r)),
+                _ => {}
+            }
+        }
+    }
+    match (list, exchange) {
+        (None, None) => (Some(tabs), None),
+        other => other,
+    }
+}
+
+/// Records the insertion-point hit regions over the host editor and draws the
+/// legend row (M6). Does nothing when insertion mode is off or its host tool is
+/// not the active one.
+fn render_insertion(state: &AppState, body: Rect, frame: &mut Frame, hits: &mut HitMap) {
+    let Some(view) = &state.insertion else {
+        return;
+    };
+    if view.tool() != state.active {
+        return;
+    }
+    let Some(fe) = state.active_tool().and_then(|t| t.focused_editor()) else {
+        return;
+    };
+    // The legend names the hot point's taxonomy label and value, so users learn
+    // the vocabulary the checks use (menu-layout §4.4). It replaces the host
+    // editor's own status row — inside the pane border — so it never paints
+    // over the pane's bottom edge (QA-1153). A tiny editor with no status row
+    // falls back to the last text row.
+    let ev = fe.editor.view();
+    let row = ev
+        .status
+        .unwrap_or_else(|| {
+            let t = ev.text;
+            Rect::new(t.x, t.bottom().saturating_sub(1), t.width, t.height.min(1))
+        })
+        .intersection(body);
+    if row.height >= 1 && row.width >= 1 {
+        hits.name(row, crate::tutorial::anchor::Region::InsertionLegend);
+        let bar = state.theme.base().bg(state.theme.surface);
+        frame.render_widget(Block::default().style(bar), row);
+        frame.render_widget(
+            Paragraph::new(view.legend_line(&state.theme)).style(bar),
+            row,
+        );
+        // The pane hit under the legend, pushed BEFORE the point hits so a
+        // click on a point that happens to sit on this row still wins (later
+        // pushes are topmost, QA-1153).
+        hits.push(
+            row,
+            HitTarget::Pane {
+                tool: state.active,
+                pane: view.pane(),
+            },
+        );
+    }
+    // Point hit regions last, so they beat the legend/pane fill underneath.
+    view.record_hits(fe.editor, hits);
+}
+
+/// Q1 mode cues over the drawn tool (pure; reads this frame's hit map):
+/// Mark rows puts a bold `+` in the marker's second cell of every marked row
+/// (`info` in colour; the glyph is the cue in 16 colours and `none`,
+/// shell.md L22); Resize panes draws the active split's gutter heavy in
+/// `border_focus` (`┃`, `━`; L23).
+fn render_modes(state: &AppState, buf: &mut Buffer, hits: &HitMap) {
+    use crate::shell::quick_menu::ShellMode;
+    let theme = &state.theme;
+    let Some(tool) = state.active_tool() else {
+        return;
+    };
+    let active = state.active;
+    if crate::tools::marks_of(tool).marked_count() > 0 {
+        let colour = !theme.reverse_states();
+        for (rect, target) in hits.regions() {
+            let HitTarget::Row { tool: t, pane, row } = target else {
+                continue;
+            };
+            if *t != active
+                || !crate::tools::marks_of(tool).is_marked_row(*pane, *row)
+                || rect.width < 2
+            {
+                continue;
+            }
+            if let Some(cell) = buf.cell_mut(Position::new(rect.x.saturating_add(1), rect.y)) {
+                cell.set_symbol("+");
+                let mut st = cell.style().add_modifier(Modifier::BOLD);
+                if colour {
+                    st = st.fg(theme.info);
+                }
+                cell.set_style(st);
+            }
+        }
+    }
+    if let Some(ShellMode::Resize { boundary, .. }) = state.mode {
+        for (rect, target) in hits.regions() {
+            if target.gutter() != Some((active, boundary)) {
+                continue;
+            }
+            let r = rect.intersection(buf.area);
+            for y in r.top()..r.bottom() {
+                for x in r.left()..r.right() {
+                    if let Some(cell) = buf.cell_mut(Position::new(x, y)) {
+                        let heavy = match cell.symbol() {
+                            "│" | "┃" => "┃",
+                            "─" | "━" => "━",
+                            _ => continue,
+                        };
+                        cell.set_symbol(heavy);
+                        cell.set_style(
+                            cell.style()
+                                .fg(theme.border_focus)
+                                .remove_modifier(Modifier::DIM),
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Draws the startup prompt (`[startup] mode = "prompt"`): an empty screen
+/// with hexe's name on top, the authorised-use line at the bottom and the
+/// project picker ([`AppState::overlay`]) over it. Pure, like [`render`].
+pub fn render_startup(state: &AppState, frame: &mut Frame) -> HitMap {
+    let mut hits = HitMap::new();
+    let area = frame.area();
+    hits.note(SCREEN_NOTE, 0, crate::hit::LayoutNote::Area(area));
+    frame.render_widget(Block::default().style(state.theme.base()), area);
+    let line = |y: u16| Rect {
+        y: area.y.saturating_add(y),
+        height: 1,
+        ..area
+    };
+    if area.height >= 3 {
+        frame.render_widget(
+            Paragraph::new(Line::styled(
+                ellipsize("hexe · HTTP EXploitation Engine", area.width),
+                state.theme.accented(),
+            ))
+            .alignment(Alignment::Center),
+            line(1),
+        );
+        frame.render_widget(
+            Paragraph::new(Line::styled(
+                ellipsize(
+                    "Only test systems you own or are authorised to test",
+                    area.width,
+                ),
+                state.theme.muted(),
+            ))
+            .alignment(Alignment::Center),
+            line(area.height - 1),
+        );
+    }
+    if let Some(overlay) = &state.overlay {
+        overlay::render(state, overlay, area, frame, &mut hits);
+    }
+    hits
+}
+
+/// Restyles the control under the pointer (see the module docs). A
+/// disabled menu row never lights up: it cannot run.
+fn paint_hover(state: &AppState, hits: &HitMap, buf: &mut Buffer) {
+    let Some(p) = &state.pointer else { return };
+    let Some(region) = hits.hover_at(p.column, p.row) else {
+        return;
+    };
+    if let (HitTarget::MenuRow { level, row }, Some(Overlay::Menu(m))) =
+        (&region.target, &state.overlay)
+    {
+        let enabled = m
+            .levels()
+            .get(*level)
+            .and_then(|l| l.entries.get(*row))
+            .is_some_and(crate::menu::Entry::selectable);
+        if !enabled {
+            return;
+        }
+    }
+    let rect = region.rect.intersection(buf.area);
+    for y in rect.top()..rect.bottom() {
+        for x in rect.left()..rect.right() {
+            if let Some(cell) = buf.cell_mut(Position::new(x, y)) {
+                let st = state.theme.hovered(cell.style());
+                cell.set_style(st);
+            }
+        }
+    }
+}
+
+/// The notice shown when the terminal is below the minimum size.
+fn render_too_small(state: &AppState, area: Rect, frame: &mut Frame) {
+    let theme = &state.theme;
+    let quit = state
+        .labeler()
+        .primary_full(&Action::Quit, &state.chain())
+        .unwrap_or_else(|| "Ctrl+Q".to_owned());
+    let lines = vec![
+        Line::styled(
+            "Terminal too small",
+            Style::default().fg(theme.warn).add_modifier(Modifier::BOLD),
+        ),
+        Line::styled(
+            format!(
+                "{}×{} · hexe needs at least {MIN_WIDTH}×{MIN_HEIGHT}",
+                area.width, area.height
+            ),
+            Style::default().fg(theme.text),
+        ),
+        Line::styled("Enlarge the window or reduce the font size.", theme.muted()),
+        Line::styled(format!("{quit} quits"), theme.muted()),
+    ];
+    let rows = u16::try_from(lines.len()).unwrap_or(u16::MAX);
+    let top = area.height.saturating_sub(rows) / 2;
+    let body = Rect {
+        y: area.y.saturating_add(top),
+        height: area.height.saturating_sub(top),
+        ..area
+    };
+    frame.render_widget(
+        Paragraph::new(lines)
+            .alignment(Alignment::Center)
+            .wrap(Wrap { trim: true }),
+        body,
+    );
+}
+
+/// Display width of `s` in cells.
+pub(crate) fn width(s: &str) -> u16 {
+    u16::try_from(Line::raw(s).width()).unwrap_or(u16::MAX)
+}
+
+/// `s` word-wrapped to lines of at most `max` cells, breaking at spaces;
+/// a word wider than `max` is split between characters. Nothing is
+/// dropped or replaced with `…` (only the spaces a line breaks at).
+pub(crate) fn word_wrap(s: &str, max: u16) -> Vec<String> {
+    use unicode_width::UnicodeWidthChar;
+    let max = usize::from(max.max(1));
+    let mut lines = Vec::new();
+    let mut line = String::new();
+    let mut used = 0usize;
+    for word in s.split(' ').filter(|w| !w.is_empty()) {
+        let w = usize::from(width(word));
+        let gap = usize::from(!line.is_empty());
+        if used + gap + w <= max {
+            if gap == 1 {
+                line.push(' ');
+            }
+            line.push_str(word);
+            used += gap + w;
+            continue;
+        }
+        if !line.is_empty() {
+            lines.push(std::mem::take(&mut line));
+            used = 0;
+        }
+        // On its own line; split it if it is still too wide.
+        for c in word.chars() {
+            let cw = c.width().unwrap_or(0);
+            if used + cw > max && !line.is_empty() {
+                lines.push(std::mem::take(&mut line));
+                used = 0;
+            }
+            line.push(c);
+            used += cw;
+        }
+    }
+    if !line.is_empty() || lines.is_empty() {
+        lines.push(line);
+    }
+    lines
+}
+
+/// Why a TOML file did not load, on one line: a `toml` error's position
+/// and message without its source excerpt (the `|`, `3 | oops = 1` and
+/// caret rows), the lines joined with ` · ` (`TOML parse error at line 3,
+/// column 8 · invalid type: …`).
+pub(crate) fn one_line_reason(why: &str) -> String {
+    why.lines()
+        .map(str::trim)
+        .filter(|l| {
+            let gutter = l
+                .trim_start_matches(|c: char| c.is_ascii_digit())
+                .trim_start();
+            !l.is_empty() && !gutter.starts_with('|')
+        })
+        .collect::<Vec<_>>()
+        .join(" · ")
+}
+
+/// `s` cut **from the left** to at most `max` cells, starting with `…`
+/// when cut (`…/eng/acme`: for paths, whose tail is what the user typed).
+pub(crate) fn ellipsize_left(s: &str, max: u16) -> String {
+    use unicode_width::UnicodeWidthChar;
+    if width(s) <= max {
+        return s.to_owned();
+    }
+    if max == 0 {
+        return String::new();
+    }
+    let room = usize::from(max) - 1;
+    let mut used = 0usize;
+    let mut start = s.len();
+    for (i, c) in s.char_indices().rev() {
+        let w = c.width().unwrap_or(1);
+        if used + w > room {
+            break;
+        }
+        used += w;
+        start = i;
+    }
+    let out = format!("…{}", s.get(start..).unwrap_or_default());
+    // Clusters can measure wider than their chars: never overflow.
+    if width(&out) <= max {
+        out
+    } else {
+        ellipsize(s, max)
+    }
+}
+
+/// `s` cut to at most `max` cells, ending in `…` when cut.
+///
+/// One pass with a running width, so it stays linear on long runs of
+/// zero-width characters (the old prefix-rewidth loop was quadratic).
+pub(crate) fn ellipsize(s: &str, max: u16) -> String {
+    use unicode_width::UnicodeWidthChar;
+    if width(s) <= max {
+        return s.to_owned();
+    }
+    if max == 0 {
+        return String::new();
+    }
+    // Keep one cell for the ellipsis.
+    let room = usize::from(max) - 1;
+    let mut out = String::new();
+    let mut used = 0usize;
+    for c in s.chars() {
+        let w = c.width().unwrap_or(0);
+        if used + w > room {
+            break;
+        }
+        used += w;
+        out.push(c);
+    }
+    // The per-char sum can under-count what `width` measures (a control
+    // char is a cell there, an emoji + VS16 two): then keep the longest
+    // prefix that fits, found by bisection so it stays O(n log n).
+    if usize::from(width(&out)) > room {
+        let ends: Vec<usize> = out
+            .char_indices()
+            .map(|(i, _)| i)
+            .skip(1)
+            .chain(std::iter::once(out.len()))
+            .collect();
+        let fits = |k: usize| {
+            let end = if k == 0 {
+                0
+            } else {
+                ends.get(k - 1).copied().unwrap_or(0)
+            };
+            usize::from(width(out.get(..end).unwrap_or_default())) <= room
+        };
+        let (mut lo, mut hi) = (0, ends.len());
+        while lo < hi {
+            let mid = (lo + hi).div_ceil(2);
+            if fits(mid) {
+                lo = mid;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        let end = if lo == 0 {
+            0
+        } else {
+            ends.get(lo - 1).copied().unwrap_or(0)
+        };
+        out.truncate(end);
+    }
+    out.push('…');
+    out
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,94 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+expression: app.styled_at(depth)
+---
+ ◆               │ Transmuter
+    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface r | 19-30 accent@surface br | 30-160 @surface
+                 │━ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┏ Tour · Transmuter ━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    · 17-18 border | 18-19 border_focus | 20-27 accent b | 28-57 border_focus | 57-59 border_focus@surface | 59-77 accent@surface b | 77-121 border_focus@surface | 121-160 border_focus
+  Traffic      – │ Text  Hex   Decode as ▾  Encode as ▾  ┃ Paste a value here, or send one from any request. Alt+S      ┃
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 18-19 r | 19-24 text br | 25-28 text_muted | 31-55 text b | 57-59 border_focus@surface | 59-120 text@surface | 120-121 border_focus@surface
+  Held         0 │                                       ┃ peels the layers it recognises, one step of a chain at a     ┃
+    · 2-6 text | 15-16 text_disabled | 17-18 border | 57-59 border_focus@surface | 59-120 text@surface | 120-121 border_focus@surface
+  Map          0 │                                       ┃ time.                                                        ┃
+    · 2-5 text | 15-16 text_disabled | 17-18 border | 57-59 border_focus@surface | 59-120 text@surface | 120-121 border_focus@surface
+  Findings     – │                                       ┃ any key carries on                                           ┃
+    · 2-10 text | 15-16 text_disabled | 17-18 border | 57-59 border_focus@surface | 59-120 text_muted@surface | 120-121 border_focus@surface
+  Signals      0 │                                       ┃ [ OK ]                                  [ Don't show again ] ┃
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 57-59 border_focus@surface | 59-65 accent@surface br | 65-99 @surface | 99-120 accent@surface | 120-121 border_focus@surface
+  Jobs         0 │                                       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 2-6 text | 15-16 text_disabled | 17-18 border | 57-121 border_focus@surface
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+  Bench          │
+    · 2-7 text_muted | 17-18 border
+  nothing pinned │
+    · 2-16 text_disabled | 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │                                                             Nothing to decode yet
+    · 17-18 border | 79-100 text b
+                 │                                                            Type or paste text here
+    · 17-18 border | 78-101 text_muted
+                 │                                                Alt+Shift+D sends a selection from any message
+    · 17-18 border | 66-77 key b | 78-112 text_muted
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+  Apprentice   0 │
+    · 2-12 text | 15-16 text_disabled | 17-18 border
+  ○ off          │
+    · 2-7 text_muted | 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+  Proxy          │
+    · 2-7 text_muted | 17-18 border
+  ○ 127.0.0.1    │
+    · 2-3 text_muted | 4-13 text | 17-18 border
+    :8080        │
+    · 4-9 text | 17-18 border
+  Intercept off  │
+    · 2-15 text | 17-18 border
+ Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/0 B                                                   ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-107 text_muted@surface | 107-110 key@surface b | 110-116 text@surface | 116-118 border@surface | 118-121 key@surface b | 121-126 text@surface | 126-128 border@surface | 128-131 key@surface b | 131-136 text@surface | 136-138 border@surface | 138-141 key@surface b | 141-149 text@surface | 149-151 border@surface | 151-155 key@surface b | 155-160 text@surface

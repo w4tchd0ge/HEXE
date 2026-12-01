@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+expression: app.screen()
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice  ◇ Host notes          
+┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃› Type to filter keys and actions                                                                 ┃
+┃ Here: global > plugin-host-notes-hosts > list                                                    ┃
+┃                                                                                                  ┃
+┃ ◇ host-notes · Host notes                                                                        ┃
+┃   Keys here are the plugin's suggestions · yours win                                             ┃
+┃   Refresh ···················································································· r ┃
+┃   ↳ suggested                                                                                    ┃
+┃   Add note                                                                                       ┃
+┃   ↳ no key · its button, the actions menu                                                        ┃
+┃   Export                                                                                         ┃
+┃   ↳ no key · its button, the actions menu                                                        ┃
+┃   Export · g taken by Move to top                                                                ┃
+┃   Add note · Ctrl+E taken by Open in external editor                                             ┃
+┃   List the view's actions                                                                        ┃
+┃   ↳ the [ ⋯ ] button · the palette                                                               ┃
+┃                                                                                                  ┃
+┃ List                                                                                             ┃
+┃   Move up ················································································· ↑  k ┃
+┃   Move down ··············································································· ↓  j ┃
+┃   Move to top ·········································································· Home  g ┃
+┃   Move to bottom ·································································· End  Shift+G ┃
+┃   Page up ················································································· PgUp ┃
+┃   Page down ··············································································· PgDn ┃
+┃   Pivot (next actions) ······································································· . ┃
+┃   Search or filter ··········································································· / ┃
+┃                                                                                                  ┃
+┃ Global · Application                                                                             ┃
+┃   Quit hexe ············································································· Ctrl+Q ┃
+┃   Open command palette ············································ Ctrl+P  Ctrl+Shift+P (kitty) ┃
+┃   Show keyboard shortcuts ································································ ?  F1 ┃
+┃   Redraw the screen ······················································· Ctrl+Shift+L (kitty) ┃
+┃                                                                                                  ┃
+┃ Global · Navigation                                                                              ┃
+┃   Focus next pane ·········································································· Tab ┃
+┃   Focus previous pane ································································ Shift+Tab ┃
+┃   Grow focused pane ·································································· Shift+F11 ┃
+┗ ↓ 652 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+ ◇ Host notes › Keyboard shortcuts │ 127.0.0.1:8080 · Intercept off          Esc close · ^P palette

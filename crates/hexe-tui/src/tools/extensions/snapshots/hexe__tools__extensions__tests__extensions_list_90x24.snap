@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests.rs
+assertion_line: 181
+expression: app.screen()
+---
+‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+┏ ▸ Extensions (3) ━━━━━━━━━━━━━━━━━━━━━┓┌ Details ──────────────────────────────────────┐
+┃  ● ENABLED  Demo                      ┃│broken                                         │
+┃  ○ DISABLED Demo (Rhai)               ┃│id       script.broken                         │
+┃▸ ✖ FAULTED  broken                    ┃│version  1.0  api      1.0                     │
+┃                                       ┃│source   Rhai  state    FAULTED                │
+┃                                       ┃│surfaces passive check                         │
+┃                                       ┃│                                               │
+┃                                       ┃│broken sample                                  │
+┃                                       ┃│                                               │
+┃                                       ┃│fault: demo panic check                        │
+┃                                       ┃│                                               │
+┃                                       ┃│                                               │
+┃                                       ┃│                                               │
+┃                                       ┃│                                               │
+┃                                       ┃│                                               │
+┃                                       ┃│                                               │
+┃                                       ┃│                                               │
+┃                                       ┃│                                               │
+┃                                       ┃│                                               │
+┃                                       ┃│                                               │
+┃                                       ┃│                                               │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└───────────────────────────────────────────────┘
+ Extensions › Extensions │ Intercept off        l load · e enable · x unload · ^P palette

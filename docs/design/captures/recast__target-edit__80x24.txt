@@ -1,0 +1,24 @@
+ Recast  1 POST /api/v1/cart  to http://127.0.0.1:9000
+ [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]
+─ Request · 245 B ──── brief  raw  hex ─│─ Response ────────────────────────────
+  1 POST /api/v1/cart HTTP/1.1          │
+  2 Host: 127.0.0.1:9000                │
+  3 User-Agent: Mozilla/5.0 (X11; Linux │
+    x86_64) Firefox/131.0               │
+  4 Accept: */*                         │
+  5 Cookie: sid=c0ffee1234              │
+  6 Content-Type: application/json      │
+  7 Content-Length: 45                  │
+  8                                     │
+  9 {"sku":"A-1001","qty":3,"coupon":"WE│            No response yet
+    LCOME10"}                           │  Appears after you send the request
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+ Recast › Target │ Intercept off  Esc cancel · ^G go to · ^P palette · M-; menu

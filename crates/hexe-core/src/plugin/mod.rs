@@ -1,0 +1,262 @@
+//! Plugin API (I1): the small, versioned boundary a plugin registers against.
+//!
+//! HEXE's extension model is **a native Rust trait base plus a sandboxed
+//! [Rhai](https://rhai.rs) scripting bridge** (CLAUDE.md "Plugins (I1)"). Both
+//! produce plugins that are indistinguishable to the engine: a Rhai script
+//! registers through the exact same boundary as native Rust (see
+//! [`rhai_bridge`]).
+//!
+//! The boundary holds to the whole-crate architecture rules:
+//!
+//! - **Engine ⟂ TUI (rule 1).** A plugin acts on the core model (raw bytes,
+//!   parsed fields with byte spans, [`findings`](crate::findings)) and only
+//!   *declares* UI surfaces ([`MenuItem`], [`PluginEffect`]); it never draws
+//!   and never touches the terminal. I2 renders the declared surfaces.
+//! - **Raw bytes are authoritative (rule 2).** A plugin reads
+//!   [`HttpMessage`](crate::http::HttpMessage) and returns byte-range
+//!   [`Annotation`]s / [`Highlight`](Annotation::span)s; it never mutates the
+//!   authoritative bytes.
+//! - **Registry-with-handles (rule 8).** Every registration returns a
+//!   [`Registration`] handle that deregisters on drop; unloading a plugin
+//!   drops all of its handles ([`PluginHost::unload`]).
+//!
+//! ## Versioning
+//!
+//! The boundary carries an [`ApiVersion`] ([`API_VERSION`]) that is **not** the
+//! crate semver: it is bumped only when the boundary types change. A plugin
+//! declaring an incompatible major version is refused at load with a clear
+//! reason ([`PluginError::IncompatibleApi`]).
+//!
+//! ## Safety
+//!
+//! - A hook that panics is caught at the boundary ([`crate::contain`]); it
+//!   never trips HEXE's terminal-restore panic hook (rule 6) and never brings
+//!   down the engine. The offending plugin is disabled and the panic surfaced
+//!   as a [`PluginFault`]; every other plugin keeps running.
+//! - Rhai scripts run under an operation **and** time budget; a runaway script
+//!   is stopped, not allowed to hang the engine.
+//! - A plugin never receives a raw [`net`](crate::net) client or
+//!   [`oast`](crate::oast) handle, so it cannot bypass scope, rate limits or
+//!   the request budget.
+
+use std::fmt;
+
+pub mod graph;
+pub mod graph_driver;
+mod host;
+mod registry;
+pub mod rhai_bridge;
+mod rhai_graph;
+pub mod scanner;
+mod surface;
+pub mod view;
+
+pub mod demo;
+pub mod faulty;
+mod rhai_views;
+
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod tests_tv5;
+
+pub use graph::{
+    ChangeKind, GraphComponent, GraphCx, GraphInterest, GraphOps, GraphPivotProvider,
+    GraphRelation, GraphSystem, PivotItem, PluginChange,
+};
+pub use graph_driver::{GraphDriver, GraphOrigin, Submission};
+pub use host::{LoadedPlugin, PendingRegister, PluginHost, PluginState, PluginView, Registered};
+pub use registry::{
+    GraphStats, GraphSystemEntry, GraphWake, PluginFault, PluginPivots, PluginRegistry,
+    RefusedView, RegisteredView, Registrar, Registration, Surface, ViewCallError, ViewNotifier,
+};
+pub use scanner::{
+    BuiltinInsertionDetector, DetectedPoint, InsertionDetector, InsertionDetectorMeta,
+};
+pub use view::{
+    ViewEffect, ViewEvent, ViewId, ViewModel, ViewProvider, ViewResponse, ViewSpec,
+    VIEW_API_VERSION,
+};
+
+pub use surface::{
+    Annotation, ContextMenuContributor, FindingSide, HttpHandler, HttpOutcome, MenuContext,
+    MenuItem, MenuSurface, NoteLevel, ObservedExchange, PassiveCheck, PluginEffect, PluginFinding,
+    Selection, SurfaceMeta,
+};
+
+/// The current plugin-boundary version.
+///
+/// Bumped **only** when the boundary types change, independently of the crate
+/// version. 1.1 (EG6) added the entity-graph surfaces ([`graph`]); the TV5
+/// plugin lifecycle and Rhai views kept 1.0 (defaulted additions), so the
+/// merged boundary is one value, 1.1. Bump the major on a breaking change (a
+/// trait method added/removed, a boundary type reshaped); bump the minor on a
+/// purely additive change.
+pub const API_VERSION: ApiVersion = ApiVersion { major: 1, minor: 1 };
+
+/// A plugin-boundary version: `major.minor`, independent of the crate semver.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ApiVersion {
+    /// Breaking boundary changes bump this.
+    pub major: u32,
+    /// Additive boundary changes bump this.
+    pub minor: u32,
+}
+
+impl ApiVersion {
+    /// Creates a version.
+    pub const fn new(major: u32, minor: u32) -> Self {
+        Self { major, minor }
+    }
+
+    /// True if a plugin built against `self` can load into `host`.
+    ///
+    /// Same major, and the plugin's minor is not newer than the host's (the
+    /// host may add surfaces the plugin does not know about, but a plugin must
+    /// not require a surface the host does not provide).
+    pub const fn compatible_with(self, host: ApiVersion) -> bool {
+        self.major == host.major && self.minor <= host.minor
+    }
+}
+
+impl fmt::Display for ApiVersion {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}.{}", self.major, self.minor)
+    }
+}
+
+/// Where a plugin's code comes from (shown by the Extensions tab, I2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PluginSource {
+    /// Native Rust, compiled into hexe.
+    Native,
+    /// A [Rhai](https://rhai.rs) script loaded from disk.
+    Rhai,
+}
+
+impl PluginSource {
+    /// Short lower-case label for the Extensions tab.
+    pub const fn label(self) -> &'static str {
+        match self {
+            PluginSource::Native => "native",
+            PluginSource::Rhai => "Rhai",
+        }
+    }
+}
+
+impl fmt::Display for PluginSource {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.label())
+    }
+}
+
+/// Static description of a loaded plugin.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PluginMeta {
+    /// Stable, namespaced id (`vendor.name`).
+    pub id: String,
+    /// Human-readable name.
+    pub name: String,
+    /// The plugin's own version string (free-form).
+    pub version: String,
+    /// The boundary version the plugin was built against.
+    pub api_version: ApiVersion,
+    /// One-line description for the Extensions tab (I2).
+    pub description: String,
+}
+
+/// Which tool/pane a hook is running on behalf of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Source {
+    /// The intercepting proxy / proxy history.
+    Proxy,
+    /// The Recast tool.
+    Recast,
+    /// The Ritual tool.
+    Ritual,
+    /// A context not otherwise named.
+    Other,
+}
+
+/// What a plugin may do during a native [`Plugin::register`] call, and the
+/// read-only context a hook runs with.
+///
+/// Intentionally minimal: a plugin acts on the model passed to its hook and
+/// may log. It gets no `net`/`oast`/filesystem handle (rule-respecting
+/// isolation — the engine owns all sending).
+#[derive(Debug, Clone)]
+pub struct PluginContext {
+    /// Which tool invoked the hook.
+    pub source: Source,
+}
+
+impl PluginContext {
+    /// A context for `source`.
+    pub fn new(source: Source) -> Self {
+        Self { source }
+    }
+
+    /// Records a diagnostic line (goes to the log file, never the terminal).
+    pub fn log(&self, plugin_id: &str, message: &str) {
+        tracing::debug!(plugin = plugin_id, ?self.source, "{message}");
+    }
+}
+
+/// The lifecycle contract: construct → [`meta`](Plugin::meta) →
+/// [`register`](Plugin::register) → (handles dropped on unload).
+///
+/// Object-safe so a boxed native plugin and the Rhai bridge are the same type.
+pub trait Plugin: Send + Sync {
+    /// Static description; cheap, no I/O.
+    fn meta(&self) -> PluginMeta;
+
+    /// Where the plugin's code comes from (native Rust by default; the Rhai
+    /// bridge overrides it). Shown by the Extensions tab (I2).
+    fn source(&self) -> PluginSource {
+        PluginSource::Native
+    }
+
+    /// One-time setup: register handlers on the surfaces this plugin wants.
+    /// Each `registrar` call returns a handle the host keeps; dropping the
+    /// handles (on unload) removes every handler.
+    fn register(&self, registrar: &Registrar<'_>) -> Result<(), PluginError>;
+
+    /// Called before `register` on a **reload** (never on a first load or
+    /// an enable): forget what was kept between calls, so the plugin
+    /// starts from scratch. The default keeps everything; the Rhai bridge
+    /// empties the script's store. Runs contained, with no lock held.
+    fn forget_state(&self) {}
+}
+
+/// Why a plugin could not be loaded or a surface could not be registered.
+#[derive(Debug, thiserror::Error)]
+pub enum PluginError {
+    /// The plugin's boundary major version is incompatible with the host.
+    #[error("plugin '{id}' needs plugin API v{needs}, host provides v{host}")]
+    IncompatibleApi {
+        /// The plugin (or surface) id.
+        id: String,
+        /// The version the plugin requires.
+        needs: ApiVersion,
+        /// The version the host provides.
+        host: ApiVersion,
+    },
+    /// A plugin with this id is already loaded.
+    #[error("a plugin with id '{0}' is already loaded")]
+    Duplicate(String),
+    /// A Rhai script failed to compile or declared nothing to register.
+    #[error("rhai plugin '{id}': {reason}")]
+    Script {
+        /// The plugin id.
+        id: String,
+        /// The compile/validation reason.
+        reason: String,
+    },
+    /// A surface registration was rejected.
+    #[error("plugin registration rejected: {0}")]
+    Registration(String),
+    /// The plugin's `register` is still running: only an unload is taken.
+    #[error("plugin '{0}' is busy: it is still registering")]
+    Busy(String),
+}

@@ -1,0 +1,16 @@
+---
+source: crates/hexe-tui/src/shell/context_ui_tests.rs
+expression: at_every_size(&mut t)
+---
+80x24:
+ Map  surface  scope 1  creds   / filter…     in scope hide:404 hide:static   2 
+ cdn.test │ Intercept off         Enter open · v peek · ^P palette · Space menu 
+120x40:
+ Map  surface  scope 1  creds   / filter…    in scope  2 │ cdn.test                                 host · out of scope 
+ cdn.test │ Intercept off             Enter open · ^G go to · F8 mode · a include · e exclude · ^P palette · Space menu 
+200x60:
+ ◆               │ surface  scope 1  creds   / filter…     in scope hide:404  2 │ cdn.test                                                                                          host · out of scope 
+ Map › cdn.test │ Intercept off                                            Enter open · ^G go to · F8 mode · a include · e exclude · t traffic · . pivot · / filter · ^Q quit · ^P palette · Space menu 
+60x16:
+ Map  surface  scope 1  creds   / filter…       in scope  2 
+ cdn.test │ Intercept off  Enter open · v peek · Space menu

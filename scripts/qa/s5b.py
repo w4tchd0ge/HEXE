@@ -1,0 +1,8 @@
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "s5lib.py")).read())
+PORT = freeport(); srv = serve(PORT)
+h = s5boot(40, 120)
+nmap_xml(J + "/scan.xml", [(PORT, "http", False), (8443, "http", True)])
+to_services(h); import_file(h, J + "/scan.xml")
+sel(h, PORT)
+h.send(b"\x1bm", .8); h.send(ENTER, .8); show(h, 1, 40, "Run submenu")
+h.quit()

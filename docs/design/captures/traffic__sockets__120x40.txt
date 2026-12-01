@@ -1,0 +1,40 @@
+ Traffic  all  proxy  sockets   / filter…                                  both ways all types edited hex   12 messages
+     # Conn Dir      Type    Length UTC      Flags URL
+    #1   #3 → server text      21 B 22:13:21       wss://chat.example.com/socket?room=1
+    #2   #3 ← client text      22 B 22:13:22       wss://chat.example.com/socket?room=1
+    #3   #3 → server binary    23 B 22:13:23       wss://chat.example.com/socket?room=1
+    #4   #3 ← client text      24 B 22:13:24 Z     wss://chat.example.com/socket?room=1
+ ▸  #5   #3 → server text      25 B 22:13:25 E     wss://chat.example.com/socket?room=1
+    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/socket?room=1
+    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/socket?room=1
+    #8   #3 ← client text      28 B 22:13:28       wss://chat.example.com/socket?room=1
+    #9   #3 → server text      29 B 22:13:29       wss://chat.example.com/socket?room=1
+   #10   #4 ← client binary    30 B 22:13:30       wss://chat.example.com/socket?room=1
+   #11   #4 → server text      31 B 22:13:31       wss://chat.example.com/socket?room=1
+   #12   #4 ← client text      32 B 22:13:32       wss://chat.example.com/socket?room=1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 5/12 │ Intercept off       Enter open · ^G go to · F8 mode · v peek · / filter · t direction · ^P palette · Space menu

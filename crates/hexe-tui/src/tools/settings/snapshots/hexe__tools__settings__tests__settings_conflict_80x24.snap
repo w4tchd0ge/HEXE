@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests.rs
+assertion_line: 400
+expression: app.screen()
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+┌ Sections ────────┐┏ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│   Proxy          │┃   Double-click      400 ms                       50–2000 ┃
+│   Browser        │┃ ▸ Scroll lines    • [7▏                         ]  1–100 ┃
+│   Display        │┃   ! Changed in config.toml to 9 meanwhile                ┃
+│ ▸ Mouse       •2 │┃   Enter overwrites with 7 · Esc keeps 9                  ┃
+│   Clipboard      │┃   Hover highlight • [x] on                               ┃
+│   Render         │┃                                                          ┃
+│   Oracle         │┃                                                          ┃
+│   Apprentice     │┃                                                          ┃
+│   Scanner        │┃                                                          ┃
+│   Jobs           │┃                                                          ┃
+│   Findings       │┃                                                          ┃
+│   Target         │┃                                                          ┃
+│   Wordlists      │┃                                                          ┃
+│   Startup        │┃                                                          ┃
+│     Tutorial     │┃                                                          ┃
+│   Logging        │┃                                                          ┃
+│   Keymap         │┃                                                          ┃
+│ ── read-only ──  │┃ [mouse] scroll_lines ────────────────────────────────────┃
+│   Editors        │┃ Lines scrolled per mouse-wheel notch                     ┃
+│     Tools        │┃ Default 3 · set in config.toml:2 · [ Reset to 3 ]        ┃
+└ ↓ 3 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings │ Intercept off                                     ✓ Config reloaded

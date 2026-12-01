@@ -1,0 +1,5 @@
+---
+source: crates/hexe-tui/src/render_view/image/tests.rs
+expression: show(&out)
+---
+␛]1337;File=inline=1;size=82;width=3;height=1;preserveAspectRatio=0;doNotMoveCursor=1:iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAGUlEQVR4AQEOAPH/AP8AAAD/AAAAAP8AAAAZ9AL+abrRaQAAAABJRU5ErkJggg==␇

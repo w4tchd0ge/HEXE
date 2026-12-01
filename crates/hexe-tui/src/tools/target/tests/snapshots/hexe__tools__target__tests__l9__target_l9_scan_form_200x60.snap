@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l9.rs
+assertion_line: 537
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Site map   Services   Scope   Credentials   Graph                                                                                                                                                      
+┌ Services ──────────────────────────────────────────────────────────────────────────────────────────────────┐┌ Details ───────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                   ┏ Scan with nmap ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                   │
+│                                                   ┃                                                                                              ┃                                                   │
+│                                                   ┃  Target › host, address or CIDR · space between targets                                      ┃                                                   │
+│                                                   ┃           No include rule · add scope first, or type a target                                ┃                                                   │
+│                                                   ┃                                                                                              ┃                                                   │
+│                                                   ┃                                                                                              ┃                                                   │
+│                                            No scan┃  ▸ Quick (top 1000)            -sV -T4 --top-ports 1000                                      ┃                                                   │
+│                                    Hosts, ports an┃    All TCP ports               -p- -sV -T4                                                   ┃othing selected                                    │
+│                                       nmap -sV -oX┃    Scripts + versions          -sC -sV                                                       ┃nd services show here                              │
+│                                                   ┃    UDP top 100 (root)          -sU --top-ports 100                                           ┃                                                   │
+│                                   [ Scan with nmap┃                                                                                              ┃                                                   │
+│                                                   ┃  Runs as a job after you review the command                                                  ┃                                                   │
+│                                                   ┃                                                                                              ┃                                                   │
+│                                                   ┃  Enter reviews · ↑↓ profile · Tab target/profiles · Esc cancels                              ┃                                                   │
+│                                                   ┃                                                                                              ┃                                                   │
+│                                                   ┃                                   [ Review ]   [ Cancel ]                                    ┃                                                   │
+│                                                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                   │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+└────────────────────────────────────────────────────────────────────────────────────────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────┘
+ Target › Scan with nmap │ 127.0.0.1:8080 · Intercept off

@@ -1,0 +1,30 @@
+---
+source: crates/hexe-tui/src/tutorial/app_tests.rs
+expression: app.styled_at(depth)
+---
+ Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
+    · 0-1 @accent | 1-9 border@accent | 9-10 @surface | 10-14 border@surface | 14-15 @selection | 15-21 border@selection | 21-22 @surface | 22-80 border@surface
+
+
+
+
+                                 No traffic yet
+    · 33-47 border
+                      Point your browser at 127.0.0.1:8080
+    · 22-58 border
+              Get the CA certificate at http://127.0.0.1:8080/cert
+    · 14-66 border
+                            Ctrl+T toggles intercept
+    · 28-52 border
+                  Select a row · . pivots to every next action
+    · 18-62 border
+
+
+━ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━
+    · 0-2 border_focus@surface | 2-25 accent@surface b | 25-72 border_focus@surface | 72-79 text_muted@surface | 79-80 border_focus@surface
+ ? lists every key for this place.
+    · 0-1 @surface | 1-80 text@surface
+ [ Show me ]                                                 [ Back ]  [ Skip ]
+    · 0-1 @surface | 1-80 accent@surface
+ Tutorial │ tutorial test                                    ? help · Esc leave
+    · 0-1 @surface | 1-10 accent@surface b | 10-61 text@surface | 61-63 key@surface b | 63-68 text@surface | 68-70 text_muted@surface | 70-74 key@surface b | 74-80 text@surface

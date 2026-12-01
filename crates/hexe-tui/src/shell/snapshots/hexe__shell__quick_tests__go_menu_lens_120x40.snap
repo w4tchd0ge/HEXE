@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/shell/quick_tests.rs
+expression: a.screen()
+---
+ Traffic  proxy   / filter…      static scope   20 flows │ #2 · proxy · 11-14 22:13 UTC                                 
+    # Method Host             Path          Status  Size │─ Request · 103 B ────────────────────────── brief  raw  hex ─
+    1 POST   www.example.com  /login?next=/ac… 302  1037 │  1 GET /api/v1/users/42 HTTP/1.1                             
+▸   2 GET    www.example.com  /api/v1/users/42 404  1074 │  2 Host: www.example.com                                     
+ ●  3 GET    api.example.com  /static/app.js   500  1111 │  3 User-Agent: hexe-test                                     
+ *  4 GET    www.example.com  /search?q=hexe   200  1148 │  4 Cookie: session=abc123                                    
+    5 POST   www.example.com  /                200  1185 │  5                                                           
+    6 GET    api.example.com  /login?next=/ac… 302  1222 │  6                                                           
+    7 GET    www.example.com  /a┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                 
+    8 GET    www.example.com  /s┃  Lenses                     Tools and pages         ┃                                 
+    9 POST   api.example.com  /s┃▸ Traffic             20     Recast                  ┃                                 
+   10 GET    www.example.com  / ┃  Held                 0     Ritual                  ┃                                 
+   11 GET    www.example.com  /l┃  Map                  0     Transmuter              ┃                                 
+   12 GET    api.example.com  /a┃  Findings             –     Comparer                ┃                                 
+   13 POST   www.example.com  /s┃  Signals              0     Settings                ┃                                 
+   14 GET    www.example.com  /s┃  Jobs                 0     Extensions              ┃                                 
+   15 GET    api.example.com  / ┃  Apprentice           0                             ┃                                 
+   16 GET    www.example.com  /l┃                             Bench                   ┃                                 
+   17 POST   www.example.com  /a┃  Learn                      nothing pinned          ┃                                 
+   18 GET    api.example.com  /s┃  k Start the tutorial                               ┃                                 
+   19 GET    www.example.com  /s┃  b Practice tasks                                   ┃────────────── raw  hex  render ─
+   20 GET    www.example.com  / ┃  w Open example project                             ┃                                 
+                                ┃                                                     ┃                                 
+                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                 
+                                                         │  4                                                           
+                                                         │  5 <html><title>Hello</title>hi</html>                       
+                                                         │  6                                                           
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+ Traffic › Go to │ Intercept off                                                       letter go · Enter go · Esc close

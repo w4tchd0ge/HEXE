@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/ritual/task_tests.rs
+expression: masked(&app.screen())
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ 1 GET /  +                                                                     
+ Target http://127.0.0.1:#####                                          ^L edit 
+┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
+│  1 GET /?q=x HTTP/1.1                ││                                      │
+│  2 Host: sho┏ Quick Cast · 1 byte: x → 127.0.0.1:##### ━━━━━┓                │
+│  3          ┃  Saved Casts                                  ┃                │
+│  4          ┃▸ Byte range %00–%ff · 256 requests            ┃                │
+│             ┃  Byte range 0x00–0xff (raw) · 256 requests    ┃                │
+│             ┃  Printable ASCII (0x20–0x7e) · 95 requests    ┃                │
+│             ┃  Special characters · 28 requests             ┃                │
+│             ┃  Numbers 0–999 · 1,000 requests               ┃                │
+│             ┃───────────────────────────────────────────────┃e yet           │
+│             ┃  New Cast from file…                          ┃nd the request  │
+│             ┃  New Cast…                                    ┃                │
+│             ┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃                │
+│             ┃───────────────────────────────────────────────┃                │
+│             ┃  Checks for param.value · 11                ▸ ┃                │
+│             ┗ Enter starts at once · scope checked ━━━━━━━━━┛                │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└─ 1:10 · 9/39 B · 1 B sel ── No body ─┘└──────────────────────────────────────┘
+ Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

@@ -1,0 +1,52 @@
+---
+source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
+expression: "app.styled_at(crate::theme::Depth::C16)"
+---
+ Jobs  tools  scans · 4 tasks                                         1 running
+    · 0-1 @surface r | 1-6 accent@surface br | 6-7 @surface | 7-14 text_muted@surface | 14-20 text@surface bu | 20-22 border@surface | 22-70 text@surface | 70-72 text@surface b | 72-80 text_muted@surface
+━ ▸ Scan tasks · 1 running ━━━━━━━│─ Issues ────────────────────────────────────
+    · 0-1 border | 2-14 border b | 15-80 border
+  #     Check           Requests  │
+    · 2-35 border
+▸   1 ✓ Reflected input 14/40     │
+    · 0-34 border r | 34-35 border
+    2 ✓ T┏ Rerun scan ━━━━━━━━━━━━━━ was 14 of 40 requests · 1 issue ━┓
+    · 4-9 border | 9-11 border_focus@surface | 11-22 accent@surface b | 22-37 border_focus@surface | 37-69 text_muted@surface | 69-71 border_focus@surface
+    3 ↻ H┃                                                            ┃
+    · 4-9 border | 9-71 border_focus@surface
+    4 ✗ R┃  Check            Reflected input ▾                        ┃fic
+    · 4-9 border | 9-10 border_focus@surface | 12-29 text_muted@surface | 29-44 text | 44-45 @surface | 45-70 text_muted@surface | 70-71 border_focus@surface | 71-74 border b
+         ┃  Point            param.value q = <script> ▾               ┃
+    · 9-10 border_focus@surface | 12-29 text_muted@surface | 29-53 text | 53-54 @surface | 54-70 text_muted@surface | 70-71 border_focus@surface
+         ┃  Recipe           none ▾                                   ┃estart
+    · 9-10 border_focus@surface | 12-29 text_muted@surface | 29-33 text | 33-34 @surface | 34-70 text_muted@surface | 70-71 border_focus@surface | 71-77 border
+         ┃▸ Max requests     5  ▎ was 40                              ┃
+    · 9-10 border_focus@surface | 10-12 text r | 12-29 text_muted@surface r | 29-30 text r | 30-32 @surface r | 32-34 warn@surface r | 34-70 text_muted@surface r | 70-71 border_focus@surface
+         ┃  Calibrate        on  2 control samples                    ┃
+    · 9-10 border_focus@surface | 12-29 text_muted@surface | 29-50 text | 50-70 @surface | 70-71 border_focus@surface
+         ┃  Shared cookies   on                                       ┃
+    · 9-10 border_focus@surface | 12-29 text_muted@surface | 29-31 text | 31-70 @surface | 70-71 border_focus@surface
+         ┃  Target           http://127.0.0.1:9000  in scope          ┃
+    · 9-10 border_focus@surface | 12-29 text_muted@surface | 29-50 text | 50-52 @surface | 52-70 text_muted@surface | 70-71 border_focus@surface
+         ┃                                                            ┃
+    · 9-71 border_focus@surface
+─ Ran · #┃  Changed fields are marked. The first run stays listed.    ┃─────────
+    · 0-9 border | 9-12 border_focus@surface | 12-70 text_muted@surface | 70-71 border_focus@surface | 71-80 border
+Result   ┃                                                            ┃
+    · 0-6 border | 9-71 border_focus@surface
+Request  ┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃
+    · 0-7 border | 9-12 border_focus@surface | 12-19 accent@surface br | 19-21 @surface | 21-38 text | 38-40 @surface | 40-50 text | 50-70 @surface | 70-71 border_focus@surface
+Point    ┃                                                            ┃
+    · 0-5 border | 9-71 border_focus@surface
+Check    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 0-5 border | 9-71 border_focus@surface
+Recipe         none
+    · 0-19 border
+Max requests   40
+    · 0-17 border
+Calibrate      on  2 control samples
+    · 0-36 border
+Shared cookies on
+    · 0-17 border
+ Rerun scan │ Intercept off             Tab next field · Enter run · Esc cancel
+    · 0-1 @surface | 1-12 accent@surface b | 12-40 text_muted@surface | 40-44 key@surface b | 44-55 text@surface | 55-57 border@surface | 57-63 key@surface b | 63-67 text@surface | 67-69 border@surface | 69-73 key@surface b | 73-80 text@surface

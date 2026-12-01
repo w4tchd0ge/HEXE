@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/menu/tests.rs
+expression: app.screen()
+---
+   Das┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓Scanner  Transmuter  Comparer     ›
+ 1 GET┃    Cast request          Ctrl+Space ┃                                   
+ Targe┃─────────────────────────────────────┃                           ^L edit 
+┌ Requ┃    Send to Recast            Ctrl+R ┃ponse ────────────────────────────┐
+│  1 G┃    Send to Ritual             Alt+I ┃                                  │
+│  2 H┃    Send to Transmuter   Alt+Shift+D ┃                                  │
+│  3 C┃    Quick Cast…                      ┃                                  │
+│  4  ┃    Selection                      ▸ ┃                                  │
+│  5  ┃    Send to Comparer                 ┃                                  │
+│     ┃    Create finding from this   Alt+F ┃                                  │
+│     ┃    Add as evidence to…              ┃                                  │
+│     ┃─────────────────────────────────────┃                                  │
+│     ┃    Cut                       Ctrl+X ┃        No response yet           │
+│     ┃    Copy                      Ctrl+C ┃pears after you send the request  │
+│     ┃    Paste                     Ctrl+V ┃                                  │
+│     ┃    Select all                Ctrl+A ┃                                  │
+│     ┃    Expand selection    Ctrl+Shift+↑ ┃┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    │
+│     ┃▸   Convert selection              ▸ ┃┃▸ URL-decode                ┃    │
+│     ┃    Insert Oracle payload          ▸ ┃┃  URL-encode key characters ┃    │
+│     ┃─────────────────────────────────────┃┃  Base64-decode             ┃    │
+│     ┃    Copy URL                         ┃┃  Base64-encode             ┃    │
+│     ┃    Copy as curl command             ┃┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    │
+└─ 5:1┗━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 8 more ┛──────────────────────────────────┘
+ Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

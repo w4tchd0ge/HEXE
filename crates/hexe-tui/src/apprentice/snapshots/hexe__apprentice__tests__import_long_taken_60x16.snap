@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
+ ┏ Import recipe ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+┌┃                                                        ┃┐
+│┃  recipes/abcdefghijabcdefghijabcdefghijabcdefghijabcd  ┃│
+│┃  efghijabcdefghijabcd.toml already exists.             ┃│
+│┃  Import as                                             ┃│
+│┃  recipes/abcdefghijabcdefghijabcdefghijabcdefghijabcd  ┃│
+━┃  efghijabcdefghijabcd-2.toml instead? The existing     ┃━
+ ┃  file is not changed.                                  ┃ 
+ ┃  the config directory/recipes                          ┃ 
+ ┃               Enter imports · Esc cancels              ┃p
+ ┃                                                        ┃ 
+ ┃  [ Import as abcdefghija…efghijabcd-2 ]   [ Cancel ]   ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ > prompts come from your MCP client · 1 connected          
+ Proxy › Import recipe │ Intercept off

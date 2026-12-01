@@ -1,0 +1,30 @@
+---
+source: crates/hexe-tui/src/apprentice/tier3_tests.rs
+expression: text
+---
+┏ Apprentice · Tier 3 run ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Tier 3 · running · 42s · allow always ON · every send, check and tool run                        ┃
+┃ ⚠ remote · leaves this box · api.example.com:443                                                 ┃
+┃ Run  Plan  Activity  Facts  Coverage  Approvals 3                                                ┃
+┃ [mutating] POST shop.example:80 /cart                                                   [y] [n]  ┃
+┃   → http://shop.example/cart                                                                     ┃
+┃   [ Read all ] 3 lines                                                                           ┃
+┃ [mutating] check sqli-probe on request #12                                              [y] [n]  ┃
+┃ [mutating] tool nmap on 10.0.0.5:445                                                    [y] [n]  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃ [ Clear rule ]  allow always ON · these rows still ask you                                       ┃
+┃ waiting rows are denied if you hide, open the lens, stop or quit                                 ┃
+┃ [ Approve ]  [ Deny ]  [ Deny all ]  [ Read all ]                                                ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

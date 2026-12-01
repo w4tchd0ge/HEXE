@@ -1,0 +1,21 @@
+---
+source: crates/hexe-tui/src/tools/oracle/tests.rs
+assertion_line: 1204
+expression: app.screen()
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions     ›
+┏ ▸ Oracle ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃  Oracle is off                                           ┃
+┃                                                          ┃
+┃  Payloads that report DNS, HTTP and SMTP callbacks from  ┃
+┃  targets                                                 ┃
+┃  Turn it on in Settings › Oracle, or in                  ┃
+┃  ~/.config/hexe/config.toml, then restart hexe:          ┃
+┃                                                          ┃
+┃    [oracle]                                              ┃
+┃    backend = "interactsh"                                ┃
+┃    server_url = "https://your-server.example"            ┃
+┃                                                          ┃
+┃  Public servers see every hit · see docs/CONFIG.md       ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Oracle › Off │ Intercept off          ^Q quit · ^P palette

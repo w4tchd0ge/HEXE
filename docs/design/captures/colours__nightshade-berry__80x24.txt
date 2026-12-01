@@ -1,0 +1,24 @@
+ Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
+
+
+┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃
+┃ is saved until Use this. Settings › Display changes them later.              ┃
+┃                                                                              ┃
+┃ Palette                                                                      ┃
+┃  Match my terminal   (detected: dark) follows your terminal's background     ┃
+┃  Graphite            the dark workbench                                      ┃
+┃  Graphite light      the same on a light background                          ┃
+┃▸ Nightshade          violet-cast dark                                        ┃
+┃  High contrast       white on black, strongest contrast                      ┃
+┃  High contrast light black on white, strongest contrast                      ┃
+┃                                                                              ┃
+┃ Accent                                                                       ┃
+┃ █ Default  █ Ember  █ Plum  █ Berry  █ Indigo  █ Teal  █ Moss  Custom…       ┃
+┃                                                                              ┃
+┃ [ Use this ]  [ Skip ]                                                       ┃
+┗ ↑↓ palette · ←→ accent · Tab part · Enter use · Esc skip ━━━━━━━━━━━━━━━━━━━━┛
+
+
+
+ Colours │ first start │ Intercept off                     Enter use · Esc skip

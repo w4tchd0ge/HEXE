@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/scanner/tests.rs
+expression: "draw_tool(&tool, 90, 24)"
+---
+┏ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━━━━┓┌ Issues ──────────────────────────────────────────┐
+┃                                    ┃│                                                  │
+┃                                    ┃│                                                  │
+┃                                    ┃│                                                  │
+┃                                    ┃│                                                  │
+┃            No scans yet            ┃│                   No issues yet                  │
+┃          Reveal points: F9         ┃│             Matched checks show here             │
+┃          then pick a check         ┃│            with severity and evidence            │
+┃                                    ┃│                                                  │
+┃                                    ┃│                                                  │
+┃                                    ┃│                                                  │
+┃                                    ┃│                                                  │
+┃                                    ┃│                                                  │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────────┘
+┌ Issue detail ──────────────────────────────────────────────────────────────────────────┐
+│                                                                                        │
+│                                                                                        │
+│                                                                                        │
+│                                    No issue selected                                   │
+│                                 Select a row in Issues                                 │
+│                                                                                        │
+│                                                                                        │
+│                                                                                        │
+└────────────────────────────────────────────────────────────────────────────────────────┘

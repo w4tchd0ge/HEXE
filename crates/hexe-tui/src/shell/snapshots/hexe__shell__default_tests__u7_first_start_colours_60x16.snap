@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/shell/default_tests.rs
+expression: app.screen()
+---
+ Traffic  proxy   / filter…   2xx 3xx 4xx 5xx  static scope 
+┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃▸ Match my terminal   (detected: dark)                    ┃
+┃  Graphite            the dark workbench                  ┃
+┃  Graphite light      the same on a light background      ┃
+┃  Nightshade          violet-cast dark                    ┃
+┃  High contrast       white on black, strongest contrast  ┃
+┃  High contrast light black on white, strongest contrast  ┃
+┃ Accent                                                   ┃
+┃ Default  Ember  Plum  Berry  Indigo  Teal  Moss  Custom… ┃
+┃ Your terminal shows 16 colours · palettes and accents    ┃
+┃ differ only a little here                                ┃
+┃                                                          ┃
+┃ [ Use this ]  [ Skip ]                                   ┃
+┗ ←→ accent · Tab part · Enter use · Esc skip ━━━━━━━━━━━━━┛
+ Colours │ first start │ Intercept off             Esc skip

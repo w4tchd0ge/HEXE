@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 2172
+expression: app.screen()
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice  ◇ Host notes          
+ ◇ host-notes · waiting for host-notes…                   [ Refresh ] [ Add note ] [ Export ] [ ⋯ ] 
+┏ ▸ Hosts · 5 rows · stale ━━━━━━━━━━━━┓┌ Notes · stale ───────────────────────────────────────────┐
+┃▸ api.shop.test  3                    ┃│ host    api.shop.test                                    │
+┃  www.shop.test  1                    ┃│ scope   in scope                                         │
+┃  cdn.shop.test  0                    ┃│ notes   3                                                │
+┃  admin.shop.test  2                  ┃│ owner   –                                                │
+┃  mail.shop.test  0                   ┃│ first   token in the URL of /v1/export, seen twice on    │
+┃                                      ┃│         Monday and once more later                       │
+┃                                      ┃│                                                          │
+┃                                      ┃│                                                          │
+┃                                      ┃│                                                          │
+┃                                      ┃│                                                          │
+┃                                      ┃│                                                          │
+┃                                      ┃│                                                          │
+┃                                      ┃│                                                          │
+┃                                      ┃│                                                          │
+┃                                      ┃│                                                          │
+┃                                      ┃│                                                          │
+┃                                      ┃│                                                          │
+┃                                      ┃│                                                          │
+┃                                      ┃│                                                          │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────────────────┘
+ ◇ host-notes: Host notes › Hosts │ 127.0.0.1:8080 · Intercept off  M-M menu · ^Q quit · ^P palette

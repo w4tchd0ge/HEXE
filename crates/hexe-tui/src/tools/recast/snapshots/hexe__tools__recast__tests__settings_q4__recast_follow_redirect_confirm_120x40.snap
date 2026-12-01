@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 943
+expression: mask(app.screen())
+---
+ Recast  1 GET /start  to http://127.0.0.1:PORT_                                                         attempts 1 302 
+ [ Cast ]  [ Follow redirect ]                                                 [ Group… ]  [ Cast Settings ]  [ + New ] 
+─ Request · 37 B ───────────────────────── brief  raw  hex ─│─ Response · 112 B · N ms ─────────────────── raw  render ─
+  1 GET /start HTTP/1.1                                     │  1 HTTP/1.1 302 Found                                     
+  2 Host: a.test                                            │  2 Location: http://169.254.169.254/latest/meta-data/     
+  3                                                         │  3 Content-Length: 0                                      
+  4                                                         │  4 Connection: close                                      
+                                                            │  5                                                        
+                                                            │  6                                                        
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                               ┏ Follow redirect? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                               
+                               ┃                                                        ┃                               
+                               ┃ http://169.254.169.254 is link-local or cloud metadata ┃                               
+                               ┃   An internal address: never followed without a yes.   ┃                               
+                               ┃           Nothing is sent unless you follow.           ┃                               
+                               ┃            Y follows it · Esc sends nothing            ┃                               
+                               ┃                                                        ┃                               
+                               ┃                [ Follow ]   [ Cancel ]                 ┃──────── sel  req  resp  opts ─
+                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                               
+                                                            │   Size        0 B (112 B with headers)                    
+                                                            │   Time        N ms                                        
+                                                            │   Redirect    → http://169.254.169.254/latest/meta-data/  
+                                                            │               [ Follow redirect ]                         
+                                                            │   Headers 3                                               
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ Recast › Follow redirect? │ Intercept off

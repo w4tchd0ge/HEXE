@@ -1,0 +1,22 @@
+import sys, os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "v2lib.py")).read())
+fresh()
+op, log = vorigin()
+s = mk(40, 120)
+curl(s, "http://127.0.0.1:%d/a/b?x=1" % op)
+curl(s, "http://127.0.0.1:%d/c/d" % op)
+s.send(b"\x1b9", .8)
+rclick(s, 30, 5)
+check("logger unselected rclick has create", bool(s.find("Create finding")))
+sh(s, "m", (7,16))
+s.send(ESC, .3)
+s.send(b"\x1bp", .5)
+rclick(s, 30, 6)
+check("proxy hist unselected rclick has create", bool(s.find("Create finding")))
+s.send(ESC, .3)
+# palette add evidence with no findings
+s.send(b"\x10", .5); s.send("Add as evidence", .4); s.send(b"\r", .5); print(status(s))
+# no-findings menu row
+s.click(30, 6); rclick(s, 30, 6)
+sh(s, "m2", (7,18))
+s.kill()

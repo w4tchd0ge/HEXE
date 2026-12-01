@@ -1,0 +1,40 @@
+[1;7m Recast [0m[1;4m 1 POST /api/v1/cart [0m to http://127.0.0.1:9000                                                                  [0m
+ [0m[1;7m[ Cast ][0m                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] [0m
+━[0m[1m ▸ Request[0m · 245 B[0m[1m [0m━━━━━━━━━━━━━━━━━━━━━━ brief [0m[1;4m raw [0m hex ━│─ Response ────────────────────────────────────────────────[0m
+  1 [0m[1mPOST[0m /[0m[4mapi[0m/[0m[4mv1[0m/[0m[4;7mcart[0m HTTP/1.1                              │                                                           [0m
+  2 Host: [0m[4m127.0.0.1:9000[0m                                    │                                                           [0m
+  3 User-Agent: [0m[4mMozilla/5.0 (X11; Linux x86_64) Firefox/131.[0m│                                                           [0m
+    [0m[4m0[0m                                                       │                                                           [0m
+  4 Accept: [0m[4m*/*[0m                                             │                                                           [0m
+  5 Cookie: sid=[0m[4mc0ffee1234[0m                                  │                                                           [0m
+  6 Content-Type: application/json                          │                                                           [0m
+  7 Content-Length: 45                                      │                                                           [0m
+  8                                                         │                                                           [0m
+  9 {"sku":"[0m[4mA-1001[0m","qty":[0m[4m3[0m,"coupon":"[0m[4mWELCOME10[0m"}           │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                      [0m[1mNo response yet[0m                      [0m
+                                                            │            Appears after you send the request             [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+                                                            │                                                           [0m
+    [0m[1m path.segment[0m  path[2]=cart   3/10                      │                                                           [0m
+[1m INSERTION [0m 3/10 path.segment                                   [0m[1mTab[0m next · [0m[1mEnter[0m checks · [0m[1ms[0m repeat · [0m[1mm[0m mark · [0m[1mEsc[0m leave [0m

@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/canary/tests.rs
+assertion_line: 272
+expression: screen
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+┌ Canaries ──────────────────┐┌ Forms ─────────────────────────────────────────┐
+│ ● cnry_AAAAbbbb00  c0      ││[x]raw·20 [x]url-encode·0 [x]url-encode-all·0   │
+│ ● cnry_AAAAbbbb01  c1      ││[x]double-url·0 [x]base64·0 [x]hex·0            │
+│ ● cnry_AAAAbbbb02  c2      │└────────────────────────────────────────────────┘
+│ ● cnry_AAAAbbbb03  c3      │┏ ▸ Hits (20) · src all ━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│ ● cnry_AAAAbbbb04  c4      │┃ #   Source Side Form Request                   ┃
+│ ● cnry_AAAAbbbb05  c5      │┃ #7  Proxy  resp raw  GET shop.test/t/7         ┃
+│ ● cnry_AAAAbbbb06  c6      │┃ #6  Proxy  resp raw  GET shop.test/t/6         ┃
+│ ● cnry_AAAAbbbb07  c7      │┃ #5  Proxy  resp raw  GET shop.test/t/5         ┃
+│ ● cnry_AAAAbbbb08  c8      │┃ #4  Proxy  resp raw  GET shop.test/t/4         ┃
+│ ● cnry_AAAAbbbb09  c9      │┃ #3  Proxy  resp raw  GET shop.test/t/3         ┃
+│ ● cnry_AAAAbbbb10  c10     │┃ #2  Proxy  resp raw  GET shop.test/t/2         ┃
+│ ● cnry_AAAAbbbb11  c11     │┃ #1  Proxy  req  raw  GET shop.test/t/1         ┃
+└─ ↓ 18 more ────────────────┘┗━ ↑ 13 above ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Hit detail ──────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                                No hit selected                               │
+│                             Select a row in Hits                             │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Canary › Hits │ Intercept off     t source · Enter show · . pivot · ^P palette

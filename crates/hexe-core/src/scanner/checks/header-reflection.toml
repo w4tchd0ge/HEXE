@@ -1,0 +1,21 @@
+# Input echoed into a response header. A plain alphanumeric marker: it reports
+# only that the value reaches a header (a response-splitting / cache-poisoning
+# / open-redirect lead to verify by hand), it injects nothing.
+[check]
+id = "header-reflection"
+name = "Input reflected in a response header"
+kind = "single"
+severity = "low"
+tags = ["reflection", "header"]
+contexts = ["param.value", "body.form.value", "body.json.value", "body.multipart.value", "cookie.value", "header.value"]
+payloads = ["hexeHdrR3flect0r5"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "reflect"
+  where = "headers"
+
+[check.run]
+calibrate = false
+max_requests = 4

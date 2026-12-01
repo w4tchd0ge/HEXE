@@ -1,0 +1,24 @@
+ Ritual  1 POST /api/v1/cart  +
+ Positions  Payloads  Options  Results                   0 requests  ▶ Start F4
+━ ▸ Options ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ Requests
+  Concurrency   8 at once
+  Delay         ‹ none ›
+  Timeout       30 s
+  Retries       3
+  Retry delay   1 s
+                [ ] Also retry POST, PATCH, …
+                Only GET, HEAD, PUT, DELETE… are resent after a send
+  Redirects     ‹ never ›
+                [ ] Fix Content-Length per payload
+                [x] Keep connections alive
+                [x] Send the unmodified request first (baseline)
+ Grep · match
+                + Add match · /regex/ or text
+                [ ] Body only
+ Grep · extract
+                + Add extract · start|end or /regex/
+
+
+
+ Ritual │ Intercept off         F4 start · M-Right view · ^P palette · M-; menu

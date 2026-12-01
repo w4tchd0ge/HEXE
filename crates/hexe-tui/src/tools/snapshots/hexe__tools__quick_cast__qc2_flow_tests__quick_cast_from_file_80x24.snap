@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/quick_cast_qc2_tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ 1 GET /  +                                                                     
+ Target https://a.test:443                                              ^L edit 
+┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
+│  1 GET /?q=abc HTTP/1.1              ││                                      │
+│  2 Host: a.test                      ││                                      │
+│  3                                   ││                                      │
+│ ┏ Quick Cast from file → a.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
+│ ┃ File        ~/wordlists/words.txt                                        ┃ │
+│ ┃ Save as     (empty: run once)                                            ┃ │
+│ ┃                                                                          ┃ │
+│ ┃ type the path of a wordlist                                              ┃ │
+│ ┃ A wordlist, one payload per line · ~ is your home                        ┃ │
+│ ┃ Enter runs · Tab next field · Esc cancels                                ┃ │
+│ ┃                           [ Run ]   [ Cancel ]                           ┃ │
+│ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└─ 1:12 · 11/38 B · 3 B sel ─ No body ─┘└──────────────────────────────────────┘
+ Recast › New Cast from file │ Intercept off

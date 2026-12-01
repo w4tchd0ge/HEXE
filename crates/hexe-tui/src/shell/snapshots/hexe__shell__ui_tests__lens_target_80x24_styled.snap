@@ -1,0 +1,42 @@
+---
+source: crates/hexe-tui/src/shell/ui_tests.rs
+expression: app.styled()
+---
+ Map  surface  scope 1  creds   / filter…     in scope hide:404 hide:static   2
+    · 0-1 @accent | 1-5 accent_fg@accent b | 5-6 @selection | 6-14 selection_fg@selection b | 14-15 @surface | 15-32 text_muted@surface | 32-34 key@surface b | 34-46 text_disabled@surface | 46-78 text_muted@surface | 78-80 text@surface b
+   Host, service, path                                          Req Status Sev.
+    · 3-79 text_muted
+▸  ▶ cdn.test  443 https                                          1 ▄▄▄▄▄▄
+    · 0-3 accent@selection b | 3-5 text_muted@selection | 5-68 selection_fg@selection | 68-80 border@selection
+ ● ▼ shop.test                                                    6 ▄▄▄▄▄▄
+    · 1-4 text_muted | 5-14 text b | 66-67 text | 68-72 border | 72-73 info | 73-74 warn
+     ▼ 443 https                                                  5 ▄▄▄▄▄▄
+    · 5-6 text_muted | 7-67 text | 68-72 border | 72-73 info | 73-74 warn
+ ○       /  GET                                                   1 ▄▄▄▄▄▄
+    · 1-2 text_muted | 9-10 text | 12-15 text_muted | 66-67 text | 68-74 border
+       ▼ /api                                                     2 ▄▄▄▄▄▄
+    · 7-8 text_muted | 9-67 text | 68-71 border | 71-74 info
+           login  GET                                             1 ▄▄▄▄▄▄
+    · 11-16 text | 18-21 text_muted | 66-67 text | 68-74 info
+           users  GET  ?id ?page                                  1 ▄▄▄▄▄▄
+    · 11-16 text | 18-32 text_muted | 66-67 text | 68-74 border
+         /missing  GET                                            1 ▄▄▄▄▄▄
+    · 9-22 text_muted | 66-67 text | 68-74 warn
+         /static/app.css  GET                                     1 ▄▄▄▄▄▄
+    · 9-29 text_muted | 66-67 text | 68-74 border
+     ▼ 8080 http                                                  1 ▄▄▄▄▄▄
+    · 5-6 text_muted | 7-67 text | 68-74 border
+         /admin  GET                                              1 ▄▄▄▄▄▄
+    · 9-20 text_muted | 66-67 text | 68-74 border
+
+
+
+
+
+
+
+
+
+
+ cdn.test │ Intercept off         Enter open · v peek · ^P palette · Space menu
+    · 0-1 @surface | 1-10 text@surface | 10-34 text_muted@surface | 34-40 key@surface b | 40-45 text@surface | 45-47 border@surface | 47-49 key@surface b | 49-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/ui/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃› Type to filter keys and actions                                             ┃
+┃ Here: global > proxy > history > list                                        ┃
+┃                                                                              ┃
+┃ History table                                                                ┃
+┃   Open Space menu ···················································· Space ┃
+┃   Sort history by next column ············································ s ┃
+┃   Reverse history sort order ······································· Shift+S ┃
+┃   Highlight history item (next colour) ··································· h ┃
+┃   Highlight history item (previous colour) ························· Shift+H ┃
+┃   Comment on history item ················································ c ┃
+┃   Delete history item ·················································· Del ┃
+┃   Clear history filters ·················································· x ┃
+┃                                                                              ┃
+┃ Proxy                                                                        ┃
+┃   Fix Content-Length (intercept) ··············· Alt+K  Ctrl+Shift+K (kitty) ┃
+┃                                                                              ┃
+┃ History table (mouse)                                                        ┃
+┃   Sort by a column, again to reverse ·························· Click header ┃
+┃   Turn a filter chip on or off ·································· Click chip ┃
+┃   Jump to the newest items ····································· Click N new ┃
+┗ ↓ 655 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+ Proxy › Keyboard shortcuts │ Intercept off              Esc close · ^P palette

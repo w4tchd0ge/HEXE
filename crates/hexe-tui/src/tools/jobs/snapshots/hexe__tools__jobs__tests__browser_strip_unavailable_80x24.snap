@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+expression: app.screen()
+---
+‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions   ›
+┏ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━┓
+┃ ! HEXE's browser: No Chromium found · install your distribution's chromium   ┃
+┃   package · then Open HEXE's browser… in the palette · looked for chromium,… ┃
+┃                                                                              ┃
+┃                                  No jobs yet                                 ┃
+┃                  n runs nmap, ffuf or subfinder on a target                  ┃
+┃                   You see the exact command before it runs                   ┃
+┃              Out-of-scope targets ask first · excluded never run             ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Output ──────────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                No job selected                               │
+│                   A job's live output and results show here                  │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Tools │ Intercept off                ! HEXE's browser cannot start · see Tools

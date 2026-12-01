@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/recast/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ 1 POST /api/login  +                                                           
+ Target https://shop.test:443                                           ^L edit 
+┏ ▸ Request · 1/1 ━━━━━━━━━━━━━━━━━━━━━┓┌ Response ─ Raw ─ Render ─ 200 · 97 B ┐
+┃  1 POST /api/login HTTP/1.1          ┃│ HTML · Decoded body                  │
+┃  2 Host: shop.test                   ┃│ ⚠ Content-Type says image/png; the   │
+┃  3 Content-Type: application/json    ┃│ bytes look like HTML                 │
+┃  4 Content-Length: 27                ┃│ ⚠ Decoding stopped: corrupt gzip     │
+┃  5 Cookie: sid=abc123                ┃│ stream                               │
+┃  6                                   ┃│ HTML preview isn't in this build ·   │
+┃  7 {"user":"alice","pass":"x"}       ┃│ showing the decoded body             │
+┃                                      ┃│ <!doctype html>                      │
+┃                                      ┃│ <title>Login</title>                 │
+┃                                      ┃│ <h1>Welcome</h1>                     │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┗━ 1:1 · 0/144 B ━━━━━━━ JSON · ascii ━┛└──────────────────────────────────────┘
+ Recast › Request │ Intercept off     ^Space cast · M-Sh-. history · ^P palette

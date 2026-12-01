@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/render_view/tests.rs
+expression: draw(&p).0
+---
+                                                                                
+                                                                                
+               ┏ ▸ Response · 200 · 1 KiB ━━━━━━━ Raw ━ Render ━┓               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┃               Render unavailable               ┃               
+               ┃         Waiting for the engine to start        ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┃                                                ┃               
+               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

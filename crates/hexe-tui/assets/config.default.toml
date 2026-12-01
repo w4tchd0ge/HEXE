@@ -1,0 +1,523 @@
+# hexe configuration: the built-in defaults.
+#
+# This file is compiled into hexe and doubles as the reference for every
+# key. Print it with `hexe --print-default-config` and save it as
+# `config.toml` in your config directory to start customising:
+#
+#   Linux    ~/.config/hexe/config.toml          ($XDG_CONFIG_HOME/hexe)
+#   macOS    ~/Library/Application Support/hexe/config.toml
+#   Windows  %APPDATA%\hexe\config\config.toml
+#
+# or point hexe at another directory with `--config-dir <path>`.
+#
+# Your file is layered over these defaults: keep only the keys you change.
+# Unknown keys are reported as warnings and ignored, so a config written for
+# a newer hexe still loads. A value of the wrong type is an error that names
+# the file, line and column. hexe watches the directory and applies changes
+# on save; a broken edit is reported and the last good config stays active.
+#
+# Keybindings live in `keymap.toml` and colours in `theme.toml`, next to this
+# file. See docs/CONFIG.md for the full description.
+
+[ui]
+# How key chords are labelled in the palette, help and menus.
+#   "physical"  shifted punctuation as the US key you press: Ctrl+Shift+.
+#               ("full" is accepted as an alias)
+#   "produced"  the character the chord produces: Ctrl+>
+#               (closer to what non-US layouts print on the key cap)
+key_labels = "physical"
+# Colour theme:
+#   "auto"                 graphite or graphite-light, from the terminal's
+#                          background colour (asked with an OSC 11 query at
+#                          startup, else $COLORFGBG, else dark)
+#   "graphite"             the graphite workbench on a dark background
+#                          ("dark" is an alias)
+#   "graphite-light"       graphite on a light background ("light" is an alias)
+#   "nightshade"           violet-cast graphite with the same ember accent
+#   "high-contrast"        high contrast on black (text 21:1, borders 5:1)
+#   "high-contrast-light"  high contrast on white
+#   "ansi"                 the terminal's own 16 colours (dark or light
+#                          column by the background); for TERM=linux,
+#                          serial consoles, custom schemes
+# `inherits` in theme.toml, when set, takes precedence.
+theme = "auto"
+# The accent ("primary colour": focus, the active tool, palette matches):
+#   "default"  the palette's own: ember orange on dark palettes, plum on light
+#   "ember", "plum", "berry", "indigo", "teal", "moss"   presets, readable
+#              in every palette (each has a dark and a light value)
+#   "#rrggbb"  your own colour; its lightness is adjusted per palette until
+#              it reads (the colours card shows the adjusted value)
+# In 16 colours and "none" the terminal's own colours are used. An explicit
+# accent / border_focus in theme.toml wins. Anything else is a warning and
+# means "default". The first start's "Your colours" card and the palette's
+# "Choose your colours" set it with the theme. Applies at once.
+accent = "default"
+# Colour depth:
+#   "auto"       NO_COLOR set -> none; COLORTERM=truecolor|24bit -> truecolor;
+#                TERM containing 256color -> 256; anything else -> 16
+#   "truecolor", "256", "16"   force a depth
+#   "none"       no colours at all: bold, underline and reverse only
+color = "auto"
+# Show the open project in the terminal's window title ("acme · hexe").
+# The previous title is saved on start and restored on exit (xterm title
+# stack); terminals without one ignore it.
+set_title = true
+# Which shell (screen chrome) hexe draws:
+#   "lens"     the default: no tool tab bar, frameless panes (a header rule
+#              plus content, side-by-side panes split by one `│` you can
+#              drag), a context line per column, the rail and the Space
+#              menu
+#   "classic"  framed panes, the tool tab bar and sub-tab strips (the
+#              default before this release; still fully supported)
+# Settings › Display › Shell changes it too. Anything else is a warning and
+# means "lens". Applies at once.
+shell = "lens"
+# Which glyphs the lens shell draws for the Traffic list's size bars and
+# minimap and the peek's dashed rule:
+#   "auto"     plain on the Linux console (TERM=linux) or when the locale
+#              (LC_ALL, LC_CTYPE, LANG) is not UTF-8, Unicode otherwise
+#   "unicode"  block glyphs: size bars in eighths (▏▎▍▌▋▊▉█), minimap ▀
+#   "plain"    ASCII: bars as #, the dashed rule as -, no minimap
+# Anything else is a warning and means "auto". Applies at once.
+glyphs = "auto"
+# The terminal hexe runs in (the first start's "Your terminal" step, or the
+# palette's "Choose your terminal"). It sets defaults and hints only: which
+# of an action's keys is shown first, and what "auto" means for color,
+# glyphs and [render] protocol. It never changes the keymap, what hexe sends
+# or scope; an explicit color/glyphs/protocol key always wins, and the kitty
+# keyboard protocol is only turned on when the terminal confirms it.
+#   "auto"   detected from TERM, TERM_PROGRAM and the terminals' own
+#            variables (KITTY_WINDOW_ID, WT_SESSION, VTE_VERSION, ...)
+#   "kitty", "wezterm", "ghostty", "alacritty", "foot", "iterm2",
+#   "terminal-app", "windows-terminal", "gnome", "konsole", "xterm",
+#   "linux-console", "other"   your choice, over detection
+# Anything else is a warning and means "auto". Applies at once.
+terminal = "auto"
+# The multiplexer hexe runs under, if any: "auto" (detected from TMUX,
+# ZELLIJ, STY and TERM), "none", "tmux", "zellij" or "screen". The keys a
+# multiplexer takes before hexe sees them (zellij's Ctrl keys, a prefix)
+# are shown after an action's other keys, marked with its name.
+# Anything else is a warning and means "auto". Applies at once.
+multiplexer = "auto"
+# The headers the lens shell's brief view (the Traffic peek, `brief` in an
+# opened exchange) folds into its one `+N name · name` line: a
+# comma-separated list (or an array of strings) of header names, matched
+# without regard to case; a `*` at the end matches by prefix (`Sec-*`). An
+# empty string folds nothing. A bad entry (a space, a `*` in the middle) is a
+# warning and means this default. Applies at once. The bytes never change:
+# `raw` shows every header.
+brief_fold_headers = "Host, User-Agent, Accept*, Connection, Proxy-Connection, Content-Length, Date, Server, Sec-*"
+
+[mouse]
+# Two clicks on the same cell within this many milliseconds are a
+# double-click (select token, or open a list row). Range 50..=2000.
+double_click_ms = 400
+# Lines scrolled per mouse-wheel notch. Range 1..=100.
+scroll_lines = 3
+# Slightly highlight the button, tab, row or menu item under the pointer.
+# false: hexe asks the terminal for no pointer-motion reports at all.
+hover = true
+
+# [layout.<tool>] remembers a tool's split pane layout (resizable split panes).
+# hexe writes it for you when you resize a split with the mouse (drag the
+# divider) or the keyboard (Shift+F11 / Ctrl+F11 grow / shrink the focused pane,
+# Ctrl+Shift+F11 swaps rows <-> columns). <tool> is the stable id (recast,
+# extensions, target, oast, ...). orientation = "cols" | "rows"; ratio is the
+# per-pane percentages (summed to 100, clamped so no pane vanishes). A bad or
+# stale entry is ignored. Example:
+# [layout.recast]
+# orientation = "cols"
+# ratio = [70, 30]
+
+[editors]
+# Which editor opens a message on "Open in external editor" (Ctrl+E).
+#
+# Each value is one of:
+#   "builtin"   hexe's own request-aware editor (keeps highlighting and
+#               payload-position overlays)
+#   "$EDITOR"   the command in the EDITOR environment variable
+#   a template name defined in this table (see `nvim` below)
+#   a command, e.g. "hx" or "code --wait {file}"
+#
+# Commands and templates may contain {file}, which is replaced by the path of
+# a temporary file holding the message. Without {file} the path is appended.
+#
+# `default` applies wherever no per-context entry is set. If the chosen
+# external editor cannot be started, hexe falls back to $EDITOR and then to
+# the built-in editor. External editors edit plain text: syntax regions and
+# payload-position markers are not shown there.
+default = "builtin"
+# Per-context overrides (unset by default):
+# recast = "nvim"        # Recast request editor
+# ritual = "hx"         # Ritual base request
+# body     = "nano"        # message bodies opened on their own
+#
+# Named command templates (any other key in this table):
+# nvim = "nvim {file}"
+# code = "code --wait {file}"
+
+[proxy]
+# Address the intercepting proxy listens on. Use 0.0.0.0 only on networks
+# you trust: anyone who can reach the port can use the proxy.
+listen = "127.0.0.1:8080"
+# Start with interception turned on.
+intercept_on_start = false
+# Verify upstream TLS certificates. Turning this off lets you test hosts with
+# self-signed certificates but hides man-in-the-middle attacks on you.
+upstream_tls_verify = true
+
+[startup]
+# What hexe opens when started without --project or --temp:
+#   "prompt"     ask: a recent project, a path, a new project or a
+#                temporary one (the default)
+#   "temporary"  a new temporary project, deleted on quit unless saved
+#                with "Save project as…" (like --temp)
+#   "last"       the project opened last, else "default"
+# Without a data directory there is nothing to choose from: hexe keeps
+# history in memory. Applied at startup only.
+mode = "prompt"
+# The first-run walkthrough (authorized use, trusting the CA, proxy
+# settings) is shown at start until its statement is acknowledged; hexe
+# then sets this to true. Set it to false to see it again at the next
+# start (the palette's "First-run walkthrough" opens it any time). Not
+# shown for --temp runs.
+walkthrough_seen = false
+# The first start's "Your terminal" step was answered (or skipped); hexe
+# then sets this to true. Detection runs at every start anyway; the
+# palette's "Choose your terminal" reopens the step.
+terminal_seen = false
+
+[logging]
+# Log level for hexe's own modules: "error", "warn", "info", "debug" or
+# "trace". Libraries never log above "info". `--debug` and the HEXE_LOG
+# environment variable take precedence. Applied at startup only.
+level = "info"
+
+[oracle]
+# Oracle (OAST): out-of-band payloads whose DNS / HTTP / SMTP
+# callbacks are collected from a server. Off by default.
+#   "none"        Oracle off
+#   "interactsh"  an interactsh server (public or self-hosted) at server_url
+# Privacy: the server operator sees every interaction with your payloads,
+# including the IP addresses of the systems you test. Self-host for
+# sensitive work. Applied at startup.
+backend = "none"
+# server_url = "https://oast.example"    # required for interactsh; no default
+# token = "..."                           # for token-protected servers
+# Seconds between polls; failures back off up to 60 s. Range 1..=3600.
+poll_interval_secs = 5
+# Skip TLS certificate checks, only for a self-hosted server with a
+# self-signed certificate: anyone on the path can then read and change
+# interactions. hexe warns at startup while this is on (and for a plain
+# http:// server_url that is not on this machine).
+accept_invalid_certs = false
+
+[apprentice]
+# The Apprentice: HEXE as a local MCP server a separate local LLM connects to
+# (opt-in and loud; the server binds loopback only). Read at startup.
+#
+# Which agent sends the operator must confirm. The scope cage is independent
+# of this: an out-of-scope send is always dropped before it leaves the box,
+# whatever this says. `confirm` only gates the human approval of an in-scope
+# send.
+#   "mutations"  only state-changing (non-safe) sends confirm (the default)
+#   "all"        every agent send is confirmed, safe methods (GET/HEAD/…) too
+#   "none"       no agent send is confirmed (the cage still drops out-of-scope)
+confirm = "mutations"
+# Hold every agent run_check for your confirm, whatever its request's method
+# (a check sends many probes). true by default: stricter is safer. false
+# lets a check on a GET/HEAD request run without asking (under "mutations").
+confirm_checks = true
+# Per-request send timeout, in seconds. A slow in-scope target holds an agent
+# tool call at most this long (off the UI thread). Range 1..=600.
+timeout_secs = 30
+#
+# The built-in model (the prompt line): an OpenAI-compatible chat-completions
+# server HEXE talks to itself. Off until both endpoint and model are set (no
+# defaults). Every key below applies at the next prompt, not at restart.
+# Examples: Ollama "http://127.0.0.1:11434/v1", llama.cpp
+# "http://127.0.0.1:8081/v1" (not 8080: that is HEXE's proxy).
+# endpoint = "http://127.0.0.1:11434/v1"   # base URL; HEXE posts to <endpoint>/chat/completions
+# model = "qwen2.5-coder:14b"               # the server's model id
+# A non-loopback endpoint is refused unless allow_remote = true: prompts,
+# tool results (target data) go to that machine. HEXE asks once per session.
+allow_remote = false
+# Plain http to a remote endpoint (a LAN server) additionally needs this; the
+# window then says "unencrypted". The API key is never sent over plain http
+# to another machine.
+allow_remote_plaintext = false
+# ca_file = "~/certs/model-ca.pem"         # extra trust roots for an https endpoint (PEM, <= 1 MiB)
+# Send "Authorization: Bearer <key>". The key is never in this file: HEXE
+# reads it from the OS keychain (set it in Settings), else from the
+# HEXE_APPRENTICE_API_KEY environment variable (read once at start, then
+# removed from HEXE's environment; still visible in /proc/<pid>/environ).
+use_api_key = false
+# Budgets (bytes, not tokens: about 4 bytes per token of English). A value
+# out of range is clamped with a warning.
+answer_timeout_secs = 120    # model time per answer, tool calls excluded; 10..=1800
+idle_timeout_secs = 30       # silence between stream bytes; 5..=600
+max_rounds = 8               # model requests per answer; 1..=32
+answer_bytes = 16384         # prose per answer; 4096..=262144
+tool_result_bytes = 8192     # one tool result given to the model; 2048..=262144
+context_exchanges = 6        # earlier exchanges in the context; 0..=64
+context_bytes = 32768        # context per request; 8192..=2097152
+# Project memory: <project>/apprentice/memory/ (MEMORY.md + topic files,
+# 0600). "on": the main thread writes it on its own judgement and you review
+# afterwards (the lens memory view: versions, revert, delete); "review":
+# each write waits for your Accept; "off": no memory tools, nothing sent.
+# The files hold what the agent wrote and are NOT scrubbed: tokens or
+# cookie values it quoted sit there, and a remote endpoint gets MEMORY.md
+# with every prompt.
+memory = "on"
+memory_context_bytes = 8192  # MEMORY.md bytes sent with each prompt; 0..=262144
+# Task threads (tabs beside the main thread) open at once; the main agent
+# may start them too (task_start). 0 turns tasks off; 0..=8.
+max_tasks = 2
+# The observer: a background turn of the built-in model that reads a digest
+# of new traffic (method, host, path with parameter names, status, sizes,
+# timing; never bodies, header or parameter values) and keeps a "Current
+# state" section in MEMORY.md. Always Tier 1: it never sends anything. Runs
+# only with a model configured and memory not "off"; skipped while the model
+# is busy; no new traffic, no model call. Pause it from the Apprentice lens.
+observe = true
+observe_interval_secs = 300  # at most this long between turns (50 new requests come sooner); 60..=3600
+# With a remote endpoint the observer uploads traffic digests and memory in
+# the background, so it runs there only with this and your OK each session.
+observe_remote = false
+# Let the Apprentice name Recast tabs on its own from what each request does
+# (method, host, path, parameter names). Never a tab you named; shown with a
+# marker; "Restore automatic title" undoes it. Loopback models only.
+name_recast_tabs = false
+
+[browser]
+# HEXE's browser (browser.launch): a Chromium already installed here, opened
+# with a profile of its own that goes through its own HEXE listener, trusts
+# this project's own certificate authority in that profile only (nothing is
+# added to the system or your own browser), and has its background services
+# switched off; what is left is refused at the listener. Every launch shows
+# the exact command first. Read at each launch; block_out_of_scope also
+# applies to a running browser at once. Global only: never read from a
+# project.
+#
+# The browser: a name on PATH or an absolute path. Unset searches PATH for
+# chromium, chromium-browser, ungoogled-chromium, brave-browser,
+# google-chrome, google-chrome-stable, chrome, microsoft-edge (open-source
+# builds first). Snap and Flatpak builds cannot use HEXE's profile.
+# binary = "/usr/bin/chromium"
+# Where the profile lives:
+#   "project"    <project>/browser/profile, kept with the project (its
+#                cookies and saved logins are engagement data)
+#   "throwaway"  a fresh profile per launch, removed when the browser closes
+profile = "project"
+# Refuse sites outside the project scope (they get HEXE's block page). Takes
+# effect once the scope has an include rule; until then every site loads.
+# The browser's own background traffic is refused either way.
+block_out_of_scope = true
+# Extra command-line flags (--flag or --flag=value). Flags that weaken the
+# sandbox, route around HEXE or override what HEXE sets (profile, proxy,
+# certificate pin, feature lists) are refused and block the launch.
+# extra_flags = ["--lang=de"]
+# Feature names added to the one --disable-features HEXE passes.
+# extra_disable_features = []
+
+[tutorial]
+# How much help appears by itself (docs/ux/tour.md):
+#   "full"  the tutorial is offered at first start; live tips and first-visit
+#           tours afterwards
+#   "tips"  live tips and first-visit tours only
+#   "off"   nothing appears by itself
+# Unset until the first-start question answers it, and read as "tips" then.
+# tutorial.start (palette, menus) starts the tutorial whatever the mode. What
+# the tutorial remembers (chapters, leads, tips, tours, practice) lives in
+# the machine-local state directory's tutorial.toml, never here.
+# mode = "tips"
+
+[launch]
+# `hexe launch` opens HEXE in its own terminal window with a HEXE-owned
+# terminal config, so the terminal's own shortcuts do not take Ctrl/Alt keys.
+#   "auto"     the first of kitty, ghostty, wezterm found on PATH (ghostty
+#              on Linux only)
+#   "kitty", "wezterm", "ghostty"   that terminal (`hexe launch --term` wins)
+# Overrides, loaded last: kitty.local.conf, wezterm.local.lua or
+# ghostty.local.conf next to this file.
+# terminal = "auto"
+
+[scanner]
+# Scanner checks are TOML files: the built-ins, then `checks/*.toml` next to
+# this file, then `checks/*.toml` in the project directory. Read at startup.
+#
+# Offer and run checks whose class is "intrusive": they change state on the
+# target (a poisoned cache entry, a spent one-time action) or can lock an
+# account. Off by default; the Apprentice agent can never run one.
+intrusive_checks = false
+
+[clipboard]
+# Where Copy, Cut, Copy URL, Copy as curl and the like put text.
+#   "auto"      OSC 52 (the terminal sets your clipboard; works over SSH)
+#               plus the native clipboard on a local desktop session
+#   "osc52"     OSC 52 only. In tmux, `set -g set-clipboard on` lets it
+#               through; terminals that do not support it ignore it silently
+#   "native"    the native clipboard only (X11/XWayland, macOS, Windows)
+#   "internal"  hexe's own clipboard only: nothing leaves hexe
+# Whatever the backend, hexe keeps its own copy for Paste (Ctrl+V), which
+# reads the native clipboard when it is in use. hexe never asks the
+# terminal for its clipboard (OSC 52 reads are a data leak): paste text from
+# elsewhere with your terminal's own paste.
+backend = "auto"
+# Largest OSC 52 sequence hexe sends, in bytes (about 4/3 of the text).
+# Many terminals drop longer ones; bigger copies stay in hexe with a
+# warning. Range 1024..=10485760.
+osc52_max_bytes = 100000
+
+[jobs]
+# External tools started from the Tools tab (nmap, ffuf, subfinder) run as
+# background jobs. Read at startup.
+#
+# Jobs running at once, over all hosts. Range 1..=64.
+max_concurrent = 4
+# Jobs running at once against the same host. Range 1..=16.
+per_host_concurrent = 1
+# Least time between two job starts against the same host, in
+# milliseconds; 0 starts them as soon as a slot is free. Range 0..=3600000.
+per_host_min_interval_ms = 0
+# Stop a job that runs longer than this many seconds (0: never).
+# Range 0..=604800.
+timeout_secs = 3600
+# Cancelling sends SIGTERM to the job's processes, then SIGKILL after this
+# many milliseconds. Range 100..=60000.
+kill_grace_ms = 3000
+# Output lines kept per job in the live output pane (the full output is
+# stored with the job). Range 100..=100000.
+scrollback_lines = 5000
+# Where each job's private working directory (mode 0700, deleted when the
+# job is stored) is made. Default: the system temp directory ($TMPDIR).
+# temp_dir = "~/hexe-jobs"
+
+[findings]
+# The Findings tool (docs/ux/findings.md). Applied on reload.
+#
+# Possible-duplicate hints: findings on a shared host count as duplicates
+# when they share a CWE, or when their normalised titles are at least this
+# similar (0.0..=1.0; 1.0 only exact titles). Hints never merge anything.
+duplicate_title_similarity = 0.75
+
+[target]
+# Target and the URLs it found. Applied on reload.
+#
+# What a discovered URL (an ffuf hit, "Send example request to Recast")
+# opens with in Recast: "session" carries the headers (Cookie,
+# Authorization, X-*) of the newest same-origin, in-scope Proxy or Recast
+# request, else the ffuf run's own headers, else a bare GET; "plain" is
+# always a bare GET. Alt+T in the Recast tab picks another. Never sends.
+url_template = "session"
+
+[render]
+# The Render view of responses (Raw | Render chips on Proxy history,
+# Recast and Oracle responses). Every response body is treated as
+# hostile: renderers run off the UI thread with hard caps, and the sandbox,
+# JavaScript and network isolation are always on. There is no setting for
+# them; a key that tries is reported and ignored. Applied on save.
+#
+# false hides the Raw | Render chips.
+enabled = true
+# Who draws pictures (images, SVG):
+#   "builtin"        hexe's own kitty / iTerm2 / Sixel / half-block encoders
+#   "ratatui-image"  the ratatui-image crate; only in builds with the cargo
+#                    feature render-ratatui-image (Rust >= 1.90), otherwise
+#                    builtin is used with a notice
+image_backend = "builtin"
+# How pictures reach the terminal (was `graphics`, still read):
+#   "auto"        detected at startup (kitty graphics query, Sixel in the
+#                 device attributes, iTerm2 from TERM_PROGRAM / LC_TERMINAL)
+#   "kitty", "iterm2", "sixel"   force a protocol (tmux, SSH)
+#   "halfblocks"  Unicode half blocks only (works everywhere)
+protocol = "auto"
+# ratatui-image inside tmux runs `tmux set -p allow-passthrough on`, which
+# changes your pane's tmux option. It is only used in tmux when this is
+# true; otherwise builtin draws (it never changes tmux settings).
+allow_tmux_passthrough = false
+# One terminal cell in pixels, [width, height], each 1..=64. Unset (or
+# "auto"): asked at startup (CSI 16 t / CSI 14 t). Set it when tmux or SSH
+# gives no answer and pictures or Chromium screenshots look blurry; it wins
+# over the terminal's answer. Measure: printf '\033[16t' replies
+# ESC[6;<h>;<w>t, or window pixels / columns and rows.
+# cell_px = [20, 40]
+# Memory for rendered results, MiB (least recently used dropped first).
+# Range 1..=1024; larger values are clamped with a warning.
+cache_mb = 128
+
+[render.renderer]
+# Per kind of content (decided by the body's bytes, never Content-Type):
+#   "auto"   the best renderer available here
+#   "off"    do not render this kind
+#   an id    that renderer (falls back along auto, with a notice, when it
+#            is unavailable)
+# Renderer ids: image; svg, svg.source; html.chromium, html.text,
+# html.source; pdf.hayro, pdf.pdfium, pdf.mupdf, pdf.text; and body (the
+# decoded body as text or hex, which renders anything). Every build has
+# image, svg, svg.source, html.text, html.source and body; html.chromium
+# needs the cargo feature render-chromium, pdf.hayro and pdf.text need
+# render-pdf-hayro; pdf.pdfium and pdf.mupdf are not built yet. An id this
+# build lacks falls back along auto with a notice.
+# "Save renderer as default for <kind>" in the palette writes these.
+html = "auto"
+pdf = "auto"
+image = "auto"
+svg = "auto"
+
+[render.chromium]
+# Browser for html.chromium (feature render-chromium): empty searches PATH
+# for chromium, chromium-browser and google-chrome.
+binary = ""
+# Seconds before a render is abandoned. Also bounds every other renderer.
+# Range 1..=30.
+timeout_secs = 10
+# Screenshot width: "auto" (pane width) or pixels, 320..=2560.
+viewport = "auto"
+# Images in rendered HTML: "none", or "history-only" (served from this
+# project's history; nothing is fetched).
+images = "history-only"
+
+[render.pdf]
+# Pages rendered, 1..=20.
+max_pages = 5
+# Resolution, 36..=200.
+dpi = 110
+
+[render.limits]
+# Largest decoded body rendered per kind, MiB; anything bigger is shown as
+# text. Hard maxima: html 16, svg 8, pdf 32, image 32.
+max_body_mb = { html = 5, svg = 2, pdf = 32, image = 16 }
+# Images one HTML render may load, 0..=200.
+max_images = 50
+
+# [tools.<id>] defines an external tool without code. Example:
+#
+# [tools.httpx]
+# name = "httpx"                       # display name (default: the id)
+# binary = "httpx"                     # executable name or path
+# args = ["-u", "{target}", "-json"]   # must mention {target} or {host}
+# output = "jsonl"                     # "lines", "jsonl" or "none"
+# field = "url"                        # jsonl: the field holding the entry
+# finding = "url"                      # "host", "url" or "note"
+# install_hint = "go install github.com/projectdiscovery/httpx/cmd/httpx@latest"
+# version_args = ["-version"]          # default ["--version"]
+
+# [wordlists] names the wordlists service actions use ({wordlist}):
+#
+# [wordlists]
+# common = "~/wordlists/common.txt"
+# raft-small-directories = "~/wordlists/raft-small-directories.txt"
+# smtp-users = "~/wordlists/smtp-users.txt"
+
+# [[actions]] adds a service action (Target › Services, "Run"). See
+# docs/CONFIG.md for the placeholders and the safety rules. Example:
+#
+# [[actions]]
+# id = "web.whatweb"
+# label = "whatweb: fingerprint"
+# tool = "whatweb"
+# class = "passive"                    # passive | active | intrusive
+# match = { service = ["http*", "ssl/http*"] }
+# args = ["--color=never", "{scheme}://{host}:{port}/"]
+# output = "lines"

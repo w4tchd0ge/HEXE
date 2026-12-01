@@ -1,0 +1,16 @@
+# Every byte 0x00–0xff, raw: the byte itself goes on the wire, unencoded (a
+# NUL, CR or LF included), for parsers that see bytes rather than escapes.
+# `encoding = "none"` is the explicit "send exactly these bytes" switch: a
+# space, CR or LF in the request line or a header breaks HTTP framing, on
+# purpose.
+[cast]
+id = "bytes-00-ff-raw"
+name = "Byte range 0x00–0xff (raw)"
+description = "One request per raw byte value 0x00–0xff, inserted unencoded — a space, CR or LF can break HTTP framing on purpose."
+insert = "replace"
+encoding = "none"
+
+[cast.payloads]
+kind = "bytes"
+from = 0
+to = 255

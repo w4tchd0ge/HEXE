@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/graph_view.rs
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice             
+ Site map   Services   Scope   Credentials   Graph                                                                                                              
+┏ ▸ Graph · PUT /api/v1/users/42 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Hosts                                     │on host (1)                                                        │Detail                                        ┃
+┃   › PUT /api/v1/users/42                  │  → shop.acme.test  host                                           │shop.acme.test                                ┃
+┃ tags · note  none · click to edit         │request to (1)                                                     │on host · Host                                ┃
+┃                                           │  → GET /api/v1/users/42  200 · #15                                │host                                          ┃
+┃ Facets                                    │param (1)                                                          │                                              ┃
+┃ hosts  3                                  │  → role  json                                         +2 elsewhere│                                              ┃
+┃ services  4                               │                                                                   │                                              ┃
+┃ endpoints  5                              │                                                                   │                                              ┃
+┃ requests  23                              │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Target › Graph │ 127.0.0.1:8080 · Intercept off                                                        Enter focus · . pivot · Esc back · ^Q quit · ^P palette

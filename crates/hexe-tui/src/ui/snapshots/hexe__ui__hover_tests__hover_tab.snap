@@ -1,0 +1,25 @@
+---
+source: crates/hexe-tui/src/ui/hover_tests.rs
+expression: "hovered(&mut app, at, &[0], true)"
+---
+before
+truecolor:
+ 0|    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
+    · 0-3 @surface | 3-13 text_muted@surface | 13-14 @accent | 14-20 accent_fg@accent b | 20-21 @surface | 21-99 text_muted@surface | 99-100 accent@surface b
+16 colours:
+ 0|    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
+    · 0-3 @surface | 3-13 text_muted@surface | 13-14 @surface r | 14-20 accent@surface br | 20-21 @surface | 21-99 text_muted@surface | 99-100 accent@surface b
+no colour:
+ 0|    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
+    · 3-12 default | 13-14 r | 14-20 default br | 21-92 default | 99-100 default b
+
+hovered at (20, 0)
+truecolor:
+ 0|    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
+    · 0-3 @surface | 3-13 text_muted@surface | 13-14 @accent | 14-20 accent_fg@accent b | 20-21 @hover | 21-28 text_muted@hover | 28-29 @surface | 29-99 text_muted@surface | 99-100 accent@surface b
+16 colours:
+ 0|    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
+    · 0-3 @surface | 3-13 text_muted@surface | 13-14 @surface r | 14-20 accent@surface br | 20-21 @surface | 21-29 text_muted@surface u | 29-99 text_muted@surface | 99-100 accent@surface b
+no colour:
+ 0|    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
+    · 3-12 default | 13-14 r | 14-20 default br | 21-27 default u | 29-92 default | 99-100 default b

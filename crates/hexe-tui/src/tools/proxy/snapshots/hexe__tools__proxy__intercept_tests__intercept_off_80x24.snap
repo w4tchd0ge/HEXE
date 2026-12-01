@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+ [ Forward ] [ Drop ] [ Forward all ]    [ Intercept is off ] [ Responses off ] 
+┏ ▸ Intercept ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                               Intercept is off                               ┃
+┃                              Ctrl+T turns it on                              ┃
+┃                     Requests then wait here to be edited                     ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Pending ─────────────────────────────────────────────────────────────────────┐
+│                                Nothing pending                               │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Proxy › Intercept │ Intercept off          ^T intercept · ^Q quit · ^P palette

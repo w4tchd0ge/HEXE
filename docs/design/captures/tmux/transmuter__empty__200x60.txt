@@ -1,0 +1,60 @@
+ ◆ example :9000 │ Transmuter
+                 │━ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Traffic     20 │ Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
+  Held         0 │
+  Map          1 │
+  Findings     0 │
+  Signals      0 │
+  Jobs         0 │
+                 │
+                 │
+  Bench          │
+  nothing pinned │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │                                                                                 Nothing to decode yet
+                 │                                                                                Type or paste text here
+                 │                                                                    Alt+Shift+D sends a selection from any message
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ● 127.0.0.1    │
+    :8080        │
+  Intercept off  │
+ Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/0 B                                                                                           ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu

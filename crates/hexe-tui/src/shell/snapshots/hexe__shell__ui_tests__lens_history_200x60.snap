@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/shell/ui_tests.rs
+assertion_line: 155
+expression: app.screen()
+---
+ ◆               │ proxy   / filter…   2xx 3xx 4xx 5xx  static scope   20 flows │ #2 · proxy · 11-14 22:13 UTC                                                                                          
+                 │    # Method Host             Path               Status  Size │─ Request · 103 B ─────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
+▸ Traffic     20 │    1 POST   www.example.com  /login?next=/account  302  1037 │  1 GET /api/v1/users/42 HTTP/1.1                                                                                      
+  Held         0 │▸   2 GET    www.example.com  /api/v1/users/42      404  1074 │  2 Host: www.example.com                                                                                              
+  Map          0 │ ●  3 GET    api.example.com  /static/app.js        500  1111 │  3 User-Agent: hexe-test                                                                                              
+  Findings     – │ *  4 GET    www.example.com  /search?q=hexe        200  1148 │  4 Cookie: session=abc123                                                                                             
+  Signals      0 │    5 POST   www.example.com  /                     200  1185 │  5                                                                                                                    
+  Jobs         0 │    6 GET    api.example.com  /login?next=/account  302  1222 │  6                                                                                                                    
+                 │    7 GET    www.example.com  /api/v1/users/42      ERR       │                                                                                                                       
+                 │    8 GET    www.example.com  /static/app.js        500  1296 │                                                                                                                       
+  Bench          │    9 POST   api.example.com  /search?q=hexe        200  1333 │                                                                                                                       
+  nothing pinned │   10 GET    www.example.com  /                     200  1370 │                                                                                                                       
+                 │   11 GET    www.example.com  /login?next=/account  302  1407 │                                                                                                                       
+                 │   12 GET    api.example.com  /api/v1/users/42      404  1444 │                                                                                                                       
+                 │   13 POST   www.example.com  /static/app.js        500  1481 │                                                                                                                       
+                 │   14 GET    www.example.com  /search?q=hexe        200  1518 │                                                                                                                       
+                 │   15 GET    api.example.com  /                     200  1555 │                                                                                                                       
+                 │   16 GET    www.example.com  /login?next=/account  302  1592 │                                                                                                                       
+                 │   17 POST   www.example.com  /api/v1/users/42      404  1629 │                                                                                                                       
+                 │   18 GET    api.example.com  /static/app.js        500  1666 │                                                                                                                       
+                 │   19 GET    www.example.com  /search?q=hexe        200  1703 │                                                                                                                       
+                 │   20 GET    www.example.com  /                     200  1740 │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │─ Response · 101 B · 32 ms ───────────────────────────────────────────────────────────────────────── raw  hex  render ─
+                 │                                                              │  1 HTTP/1.1 200 OK                                                                                                    
+                 │                                                              │  2 Content-Type: text/html                                                                                            
+                 │                                                              │  3 Content-Length: 38                                                                                                 
+                 │                                                              │  4                                                                                                                    
+                 │                                                              │  5 <html><title>Hello</title>hi</html>                                                                                
+                 │                                                              │  6                                                                                                                    
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Apprentice   0 │                                                              │                                                                                                                       
+  ○ off          │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+  Proxy          │                                                              │                                                                                                                       
+  ○ 127.0.0.1    │                                                              │                                                                                                                       
+    :8080        │                                                              │                                                                                                                       
+  Intercept off  │                                                              │                                                                                                                       
+ Traffic › 2/20 │ Intercept off                                           Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · ^Q quit · ^P palette · Space menu

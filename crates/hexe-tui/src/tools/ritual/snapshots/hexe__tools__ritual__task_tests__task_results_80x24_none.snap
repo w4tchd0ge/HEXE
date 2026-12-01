@@ -1,0 +1,52 @@
+---
+source: crates/hexe-tui/src/tools/ritual/task_tests.rs
+expression: plain
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+    · 0-3 @surface | 3-28 text_muted@surface | 28-29 @surface r | 29-36 accent@surface br | 36-37 @surface | 37-79 text_muted@surface | 79-80 accent@surface b
+ 1 Quick Cast: Byte range …  +
+    · 1-27 text bu | 29-30 accent b
+ Positions  Payloads  Options  Results 256         256/256 finished  ▶ Start F4
+    · 1-29 text_muted | 31-42 text bu | 51-67 text_muted | 69-79 accent b
+┏ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 0-1 border_focus | 2-11 accent b | 12-80 border_focus
+┃  256/256 · finished · 5 outliers       differs refl outliers 2xx 3xx 4xx 5xx ┃
+    · 0-1 border_focus | 3-34 text | 41-78 text_muted | 79-80 border_focus
+┃    #▲ Payload       Status   Length      W     L Δ  ◆    Time Error          ┃
+    · 0-1 border_focus | 5-7 text b | 8-69 text_muted b | 79-80 border_focus
+┃    41 %28           200         310     26     4 =        3ms                ┃
+    · 0-1 border_focus | 5-7 text_muted | 8-11 text | 22-25 ok | 34-37 text | 42-63 text_muted | 79-80 border_focus
+┃    42 %29           200         310     26     4 =        3ms                ┃
+    · 0-1 border_focus | 5-7 text_muted | 8-11 text | 22-25 ok | 34-37 text | 42-63 text_muted | 79-80 border_focus
+┃    43 %2A           200         310     26     4 =        3ms                ┃
+    · 0-1 border_focus | 5-7 text_muted | 8-11 text | 22-25 ok | 34-37 text | 42-63 text_muted | 79-80 border_focus
+┃    44 %2B           200         310     26     4 =        3ms                ┃
+    · 0-1 border_focus | 5-7 text_muted | 8-11 text | 22-25 ok | 34-37 text | 42-63 text_muted | 79-80 border_focus
+┃    45 %2C           200         310     26     4 =        3ms                ┃
+    · 0-1 border_focus | 5-7 text_muted | 8-11 text | 22-25 ok | 34-37 text | 42-63 text_muted | 79-80 border_focus
+┃ ▸▌ 46 %2D           200         337     28     5 ≠        3ms                ┃
+    · 0-1 border_focus | 2-78 text br | 79-80 border_focus
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 0-80 border_focus
+┌ Request ─────────────────────────────┐┌ Response · Δ ≠ differs 90% · 28 W · 5┐
+    · 0-1 border | 2-9 text | 10-41 border | 42-79 text | 79-80 border
+│  1 GET /?q=%2D HTTP/1.1              ││  1 HTTP/1.1 200 OK                   │
+    · 0-1 border | 3-4 text_muted | 5-8 http.method b | 9-10 plain | 10-11 http.delimiter | 11-12 http.query_name | 12-13 http.delimiter | 13-16 http.query_value | 17-25 http.version | 39-41 border | 43-44 text_muted | 45-53 http.version | 54-57 http.status_2xx b | 58-60 http.reason | 79-80 border
+│  2 Host: shop.test                   ││  2 Content-Type: text/html           │
+    · 0-1 border | 3-4 text_muted | 5-9 http.header_name | 9-10 http.header_separator | 11-20 http.header_value | 39-41 border | 43-44 text_muted | 45-57 http.header_name | 57-58 http.header_separator | 59-68 http.header_value | 79-80 border
+│  3                                   ││  3 Content-Length: 253               │
+    · 0-1 border | 3-4 text_muted | 39-41 border | 43-44 text_muted | 45-59 http.header_name | 59-60 http.header_separator | 61-64 http.header_value | 79-80 border
+│  4                                   ││  4 Connection: close                 │
+    · 0-1 border | 3-4 text_muted | 39-41 border | 43-44 text_muted | 45-55 http.header_name | 55-56 http.header_separator | 57-62 http.header_value | 79-80 border
+│                                      ││  5                                   │
+    · 0-41 border | 43-44 text_muted | 79-80 border
+│                                      ││  6 <html><head><title>Shop</title></h│
+    · 0-41 border | 43-44 text_muted | 45-46 markup.punctuation | 46-50 markup.tag_name | 50-52 markup.punctuation | 52-56 markup.tag_name | 56-58 markup.punctuation | 58-63 markup.tag_name | 63-64 markup.punctuation | 64-68 markup.text | 68-70 markup.punctuation | 70-75 markup.tag_name | 75-78 markup.punctuation | 78-79 markup.tag_name | 79-80 border
+│                                      ││    ead><body><h1>Welcome to the shop<│
+    · 0-41 border | 45-48 markup.tag_name | 48-50 markup.punctuation | 50-54 markup.tag_name | 54-56 markup.punctuation | 56-58 markup.tag_name | 58-59 markup.punctuation | 59-78 markup.text | 78-79 markup.punctuation | 79-80 border
+│                                      ││    /h1>                              │
+    · 0-41 border | 45-46 markup.punctuation | 46-48 markup.tag_name | 48-49 markup.punctuation | 79-80 border
+└─ 1:1 · 0/41 B ─ read-only · No body ─┘└─ 1:1 · 0/337 B ─── read-only · HTML ─┘
+    · 0-2 border | 3-15 text_muted | 16-17 border | 18-37 text_muted | 38-42 border | 43-56 text_muted | 57-60 border | 61-77 text_muted | 78-80 border
+ Ritual │ Intercept off         o outlier · b vs baseline · s sort · ^P palette
+    · 0-1 @surface | 1-8 accent@surface b | 8-32 text_muted@surface | 32-34 key@surface b | 34-42 text@surface | 42-44 border@surface | 44-46 key@surface b | 46-58 text@surface | 58-60 border@surface | 60-62 key@surface b | 62-67 text@surface | 67-69 border@surface | 69-72 key@surface b | 72-80 text@surface

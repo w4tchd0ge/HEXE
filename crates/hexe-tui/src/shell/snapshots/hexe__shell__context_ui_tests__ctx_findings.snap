@@ -1,0 +1,17 @@
+---
+source: crates/hexe-tui/src/shell/context_ui_tests.rs
+assertion_line: 123
+expression: at_every_size(&mut f)
+---
+80x24:
+ Findings                                                            5 findings 
+ 3/5 │ Intercept off  1:1              M-Right response · ^P palette · M-; menu 
+120x40:
+ Findings                                                                                                    5 findings 
+ 3/5 │ Intercept off  1:1    M-Right response · ^G go to · F8 mode · M-Left request · ^R recast · ^P palette · M-; menu 
+200x60:
+ ◆               │                                                                                                                                                                           5 findings 
+ Findings › 3/5 │ Intercept off  Ln 1, Col 1 · 0/114 B   read-only · Form · ascii · CRLF           M-Right response · ^G go to · F8 mode · M-Left request · ^R recast · ^Q quit · ^P palette · M-; menu 
+60x16:
+ Findings                                        5 findings 
+ 3/5 │ Intercept off            M-Right response · M-; menu

@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/ua1.rs
+expression: app.screen()
+---
+ Map  surface  scope  creds                                                                                       1 URL 
+━ ▸ Map › 192.0.2.10:443 › URLs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ URL ───────────────────────────────────────
+ URLs · 1 · sort path                                                     │ URL         https://shop.acme.test/backup   
+ / filter…                                         2xx 3xx 401/403 5xx new│ Status      200                             
+     St       Size    Words   Lines        Type  Path▾                    │ Body        512 bytes · 40 words · 9 lines  
+ ▸  200        512       40       9  html        /backup                  │ Type        text/html                       
+                                                                          │ Found       2026-11-18 11:07 → 2026-11-18   
+                                                                          │             11:07                           
+                                                                          │                                             
+                                                                          │   [ Send to Recast ]                        
+                                                                          │   [ Show in Site map ]                      
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+                                                                          │                                             
+ Discovered URLs │ Intercept off           ^R recast · ^G go to · F8 mode · Esc back · / filter · ^P palette · M-; menu

@@ -1,0 +1,134 @@
+[package]
+name = "hexe-tui"
+description = "HEXE, a terminal workbench for web application security testing (intercepting proxy, request replay, fuzzer, and more). Installs the `hexe` binary."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+readme.workspace = true
+categories = ["command-line-utilities", "web-programming"]
+keywords = ["security", "http", "proxy", "pentest", "tui"]
+
+[[bin]]
+name = "hexe"
+path = "src/main.rs"
+
+[features]
+default = ["native-clipboard"]
+# The native clipboard (E2) through arboard: X11 (and XWayland), macOS and
+# Windows, in pure Rust (x11rb, no libxcb). Without it hexe copies through
+# OSC 52 and its own clipboard only.
+native-clipboard = ["dep:arboard"]
+# The second image backend of the Render view (R3): `ratatui-image`'s
+# protocols, chosen with `[render] image_backend = "ratatui-image"`.
+# Off by default: building with it needs Rust >= 1.90 (its Sixel encoder,
+# icy_sixel -> quantette, needs 1.90); the default build and the 1.88 MSRV
+# job never compile it. Under tmux it is only used with
+# `[render] allow_tmux_passthrough = true` (it runs
+# `tmux set -p allow-passthrough on`).
+render-ratatui-image = ["dep:ratatui-image"]
+# The Chromium HTML renderer of the Render view (R5, `html.chromium`):
+# chromiumoxide (pinned) driving a system Chromium in a sandbox, a network
+# namespace (bwrap or unshare) and a fresh profile. Off by default.
+render-chromium = ["hexe-core/render-chromium"]
+# The PDF renderers of the Render view (R7/R8): the pure-Rust `hayro`
+# rasteriser (`pdf.hayro`) and content-stream text extraction (`pdf.text`),
+# both driven in a sandboxed `hexe --render-worker pdf` subprocess (rlimits,
+# kill timeout, network namespace where available, hard page/DPI/size/text
+# caps). Off by default; building it needs the `render-pdf-hayro` feature
+# only (hayro 0.4 builds on MSRV 1.88).
+render-pdf-hayro = ["hexe-core/render-pdf-hayro"]
+# Further PDF engine seams (R8), reserved and not implemented — they only
+# register an always-unavailable stub. `render-pdf-mupdf` is **AGPL-3.0** and
+# must never be in default features, release binaries or `cargo install`
+# defaults. See docs/CONFIG.md.
+render-pdf-pdfium = ["hexe-core/render-pdf-pdfium"]
+render-pdf-mupdf = ["hexe-core/render-pdf-mupdf"]
+
+[dependencies]
+anyhow = "1.0.104"
+# Pinned findings blobs (V1) arrive as `Bytes`; already in the tree via core.
+bytes = "1.12.1"
+# Native clipboard (E2), text only: no image support, no Wayland
+# data-control (Wayland sessions use XWayland or OSC 52).
+arboard = { version = "3.7", default-features = false, optional = true }
+# `use-dev-tty` (QA-251): the default mio source reads 1 KiB per
+# edge-triggered wake-up and strands the rest of a burst in the kernel; this
+# source polls level-triggered. Read on our own thread (`terminal::reader`).
+crossterm = { version = "0.29", features = ["event-stream", "use-dev-tty"] }
+directories = "6.0.0"
+futures = "0.3.34"
+# S6: the credential form wipes the typed secret (already in the tree via core).
+zeroize = "1.8"
+# Config hot reload (A5): inotify/FSEvents/ReadDirectoryChanges file watching.
+notify = "8.2"
+ratatui = "0.30"
+# Render view pictures (R3): scaling and PNG encoding for the builtin
+# encoders; the decoders live in hexe-core (same crate, features unify).
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+# Kitty graphics / iTerm2 payloads (R3). Already in the tree via core.
+base64 = "0.22"
+flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"] }
+# Optional image backend (feature `render-ratatui-image`, Rust >= 1.90).
+# No default features: no chafa, no image formats beyond PNG, no stdio
+# queries are ever made (the picker is built from the probe's cell size).
+ratatui-image = { version = "11.1", default-features = false, features = ["crossterm"], optional = true }
+serde = { version = "1.0.229", features = ["derive"] }
+# Unknown config keys become warnings, not errors (A5).
+serde_ignored = "0.1.14"
+# "Save renderer as default for <category>" (R2) edits config.toml in place,
+# keeping the user's comments and layout. Already in the tree via toml.
+toml_edit = "0.22"
+# Editor command templates are split into argv, never run through a shell (A5).
+shlex = "2"
+# Private temp file for the external editor round trip (C4).
+tempfile = "3.27.0"
+thiserror = "2"
+tokio = { version = "1.53.3", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
+toml = "0.8"
+tracing = "0.1.44"
+tracing-appender = "0.2.5"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
+hexe-core.workspace = true
+# Fitting history cells to column widths in one pass (B7); also used by
+# editor snapshots (C3). Already in the tree via ratatui.
+unicode-width = "0.2"
+
+# Non-blocking terminal probes (A6) and the steady-state input reader
+# (QA-360/QA-5): poll(2) + raw read on stdin, safely. Already in the tree via
+# tempfile/crossterm.
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1", features = ["event", "stdio"] }
+# SIGWINCH → self-pipe for the input reader's resize events (replacing
+# crossterm's own reader on unix). Already in the tree via crossterm.
+signal-hook = "0.3"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+insta = "1.49.0"
+proptest = "1.12.0"
+# Recast tabs round-trip through the project-file format (D1).
+serde_json = "1.0.154"
+# The mock interactsh server for the Oracle engine tests (K4).
+hexe-core = { workspace = true, features = ["test-support"] }
+# Engine wiring tests (W1): hold the history database locked from outside.
+rusqlite = "0.40"
+# Transmuter jobs (G2): a gzip bomb hidden in base64 stays off the UI thread.
+flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"] }
+# Engine wiring tests (W1) talk to the proxy over real sockets.
+tokio = { version = "1.53.3", features = ["net", "io-util"] }
+# QA-2056: the user's config.toml checksummed around a tutorial (sha2 is
+# already in the tree through hexe-core).
+sha2 = "0.11.1"
+
+# Pty harness (A8, tests/support/pty.rs): run the binary in a real pty and
+# parse what it draws. vt100 0.18 needs Rust 1.85.
+[target.'cfg(unix)'.dev-dependencies]
+portable-pty = "0.9"
+vt100 = "0.18"
+# Test budgets count the thread's CPU time, not wall time, so a loaded
+# machine cannot fail them (`testkit::cpu`).
+rustix = { version = "1", default-features = false, features = ["std", "time"] }

@@ -1,0 +1,21 @@
+---
+source: crates/hexe-tui/src/editor/tests.rs
+expression: "render_annotated(&mut e, 60, 8)"
+---
+  1 HTTP/1.1 404 Not Found
+    · 2-3 text | 4-12 http.version | 13-16 http.status_4xx b | 17-20 http.reason | 21-26 http.reason
+  2 Content-Type: text/html; charset=utf-8
+    · 2-3 muted | 4-16 http.header_name | 16-17 http.header_separator | 18-28 http.header_value | 29-42 http.header_value
+  3
+    · 2-3 muted
+  4 <!DOCTYPE html>
+    · 2-3 muted | 4-13 markup.declaration i | 14-19 markup.declaration i
+  5 <p class="x">Hi <b>there</b></p>
+    · 2-3 muted | 4-5 markup.punctuation | 5-6 markup.tag_name | 7-12 markup.attr_name | 12-13 markup.punctuation | 13-16 markup.attr_value | 16-17 markup.punctuation | 17-19 markup.text | 20-21 markup.punctuation | 21-22 markup.tag_name | 22-23 markup.punctuation | 23-28 markup.text | 28-30 markup.punctuation | 30-31 markup.tag_name | 31-34 markup.punctuation | 34-35 markup.tag_name | 35-36 markup.punctuation
+  6 <!-- note -->
+    · 2-3 muted | 4-8 markup.comment i | 9-13 markup.comment i | 14-17 markup.comment i
+  7
+    · 2-3 muted
+Ln 1, Col 1 · 0/129 B                    HTML · utf-8 · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-19 muted | 20-21 muted | 41-45 muted | 46-47 muted | 48-53 muted | 54-55 muted | 56-60 muted
+cursor at (4, 0)

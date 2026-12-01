@@ -1,0 +1,40 @@
+ Extensions
+━ ▸ Extensions ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                   No plugins loaded                  │                       No plugin selected
+                    l loads plugins                   │                     Select one for details
+            scripts live in the plugins dir           │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+ Extensions │ Intercept off       l load · ^G go to · F8 mode · e enable · x unload · ^Q quit · ^P palette · Space menu

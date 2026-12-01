@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l9.rs
+assertion_line: 608
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Site map   Services 3   Scope 5   Credentials   Graph                                                                                                                                                  
+┌ Services · 3 hosts ────────────────────────────────────────────────────────────────────────────────────────┐┌ Details ───────────────────────────────────────────────────────────────────────────────┐
+│ / filter…                                                                       scope open closed filtered ││ Hosts       3                                                                          │
+│    ▼ 192.0.2.10  www.example · Linux 5.0 - 6.2                                                           3 ││ Services    6 · 4 open                                                                 │
+│      ▶ 22/tcp    open          ssh OpenSSH 9.7p1                                                           ││                                                                                        │
+│      ▶ 80/tcp    closed        http Apache httpd\x1b[2J 2.4.58                                             ││ Select a host or service                                                               │
+│      ▶ 443/tcp   open          ssl/http ⚑ nginx 1.24.0                                    not in last scan ││                                                                                        │
+│    ▼ 192.0.2.20  !a\x1b]52;c;aGk=\x07                                                                    2 ││ Imports (2)                                                                            │
+│      ▶ 25/tcp    open          smtp Postfix smtpd                                                          ││   scan2\x1b[31m.xml · 2026-11-02 10:00                                                 │
+│      ▶ 53/udp    open|filtered domain                                                                      ││     1 new host · 1 new service · 1 updated                                             │
+│    ▼ internal.example                                                                                    1 ││     nmap -sV -oX scan2\x1b[31m.xml 192.0.2.0/24                                        │
+│      ▶ 21/tcp    filtered      ftp                                                                         ││   scan1.xml · 2026-11-01 10:00                                                         │
+│                                                                                                            ││     2 new hosts · 5 new services                                                       │
+│                                                                                                            ││     nmap -sV -oX scan1.xml 192.0.2.0/24                                                │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                      ┏ Run nmap: Scripts + versions? ━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                      │
+│                                                                      ┃                                                        ┃                                                                      │
+│                                                                      ┃  /usr/bin/nmap -sC -sV -oX - 192.0.2.0/24 app.test     ┃                                                                      │
+│                                                                      ┃  Every target is in scope                              ┃                                                                      │
+│                                                                      ┃               Enter runs it · Esc cancels              ┃                                                                      │
+│                                                                      ┃                                                        ┃                                                                      │
+│                                                                      ┃                  [ Run ]   [ Cancel ]                  ┃                                                                      │
+│                                                                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                                      │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+└─ ! unverified name · ⚑ TLS ────────────────────────────────────────────────────────────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────┘
+ Target › Run nmap: Scripts + versions? │ 127.0.0.1:8080 · Intercept off

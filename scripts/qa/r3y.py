@@ -1,0 +1,21 @@
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "r3lib.py")).read())
+exec(open(os.path.join(HERE, "b5lib.py")).read().split("def cli(")[0].split("def origin(")[0] and "")
+fresh()
+s = mk(40, 120)
+# b5 origin
+OP = freeport()
+org = subprocess.Popen([sys.executable, HERE + "/b5_origin.py", str(OP), QA + "/o.crt", QA + "/o.key"], stdout=subprocess.PIPE); _procs.append(org)
+org.stdout.readline()
+out = cli(s, "basic", "ws://127.0.0.1:%d/chat" % OP, t=20)
+print(out[:200])
+s.send(b"\x1bp", .5)
+l = s.sc.lines()[1]; s.click(l.index("WebSockets") + 3, 2, t=.8)
+print(pane(s, 1, 40))
+s.click(30, 11, t=.8); print(pane(s, 23, 40, 0))
+e6_at(s, "websocket viewer", "frag", 118, dx0=2, dx1=9, dy=0)
+s.click(30, 8, t=.8); print(pane(s, 23, 32, 0))
+# binary message: hex view
+m = find_marker(s, "00000000"); print("hex marker", m)
+if m: e6_at(s, "websocket viewer binary hex", "00000000", 118, dx0=2, dx1=14, dy=0)
+s.kill()

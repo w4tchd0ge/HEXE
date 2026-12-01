@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l8.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services 3   Scope   Credentials   Graph                            
+┌┏ Add which origins as services? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┐
+│┃                                                                            ┃│
+│┃    [x] 40 URLs  https://h0.test:443                                        ┃│
+│┃  ▸ [x] 39 URLs  https://h1.test:443                                        ┃│
+│┃    [x] 38 URLs  https://h2.test:443                                        ┃│
+│┃    [x] 37 URLs  https://h3.test:443                                        ┃│
+│┃    [x] 36 URLs  https://h4.test:443                                        ┃│
+│┃    [x] 35 URLs  https://h5.test:443                                        ┃│
+│┃    [x] 34 URLs  https://h6.test:443                                        ┃│
+│┃    [x] 33 URLs  https://h7.test:443                                        ┃│
+│┃    [x] 32 URLs  https://h8.test:443                                        ┃│
+│┃    [x] 31 URLs  https://h9.test:443                                        ┃│
+│┃    [x] 30 URLs  https://h10.test:443                                       ┃│
+│┃    [x] 29 URLs  https://h11.test:443                                       ┃│
+│┃  1–12 of 32 ↓ · showing 32 of 5000 origins · the rest are skipped          ┃│
+│┃                                                                            ┃│
+│┃  Checked ones get a host and service (ffuf import); the rest are skipped   ┃│
+│┃  Space toggles · A all · Enter adds 32 · Esc skips all                     ┃│
+│┃                                                                            ┃│
+│┃                         [ Add 32 ]   [ Skip all ]                          ┃│
+└┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
+ Target › Space · A · ⏎ · Esc

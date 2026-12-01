@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 293
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Intercept   HTTP history   WebSockets history                                                                          
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                    No traffic yet                                                    │
+│                                         Point your browser at 127.0.0.1:8080                                         │
+│                                 Get the CA certificate at http://127.0.0.1:8080/cert                                 │
+│                                               Ctrl+T toggles intercept                                               │
+│                                     Select a row · . pivots to every next action                                     │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                  ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓│
+│                                                  ┃ about  no selection attached                                     ┃│
+└──────────────────────────────────────────────────┃                                                                  ┃┘
+┌ Request ─────────────────────────────────────────┃ cook_recipe · ok                                                 ┃┐
+│                                                  ┃ ▸ Recipe  "url2-base32"                                  3 steps ┃│
+│                                                  ┃   1  url-encode                                                  ┃│
+│                                                  ┃   2  url-encode                                                  ┃│
+│                                                  ┃   3  base32-encode                                               ┃│
+│                                                  ┃   sample   <script>                                              ┃│
+│                                                  ┃   becomes  EUZDKM2DONRXE2LQOQSTENJTIU======                      ┃│
+│                    No request selected           ┃   hexe:transmutation:v1:H4sIAAAAAAAC/5XMOw4AEAwA0L2n…  126 chars ┃│
+│                Select one in HTTP history        ┃                                                                  ┃│
+│               Ctrl+R Recast · Alt+I Ritual       ┃   [ Import ]   [ Copy ]   [ Open in Transmuter ]                 ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃ > prompts come from your MCP client · 1 connected                ┃│
+│                                                  ┃                                                                  ┃│
+└──────────────────────────────────────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
+ Apprentice │ 127.0.0.1:8080 · Intercept off      Enter import · z open · c copy · o transmuter · Sh-F9 halt · Esc hide

@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/ui/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ + New tab                                                                                                              
+┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────────────────────────┐
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                      No request yet                      ┃│                                                          │
+┃            Ctrl+R on any message sends it here           ┃│                      No response yet                     │
+┃            Or paste a request or curl command            ┃│            Appears after you send the request            │
+┃               Ctrl+N opens a blank request               ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────────────────┘
+ Recast › Request │ 127.0.0.1:8080 · Intercept off                         ^N new tab · M-M menu · ^Q quit · ^P palette

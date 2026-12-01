@@ -1,0 +1,40 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   static  20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
+    # Meth┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓raw  hex ─
+    1 GET ┃› filter                                                                                          ┃
+    2 GET ┃ Here: global > proxy > history > list                                                            ┃
+    3 GET ┃                                                                                                  ┃fox/131.0
+    4 POST┃ History table                                                                                    ┃
+    5 GET ┃   Clear history filters ······································································ x ┃
+    6 GET ┃                                                                                                  ┃
+    7 GET ┃ History table (mouse)                                                                            ┃
+    8 GET ┃   Turn a filter chip on or off ······················································ Click chip ┃
+    9 GET ┃                                                                                                  ┃
+   10 GET ┃ List                                                                                             ┃
+▸● 11 POST┃   Search or filter ··········································································· / ┃
+ ● 12 GET ┃                                                                                                  ┃
+   13 GET ┃ ── Elsewhere · not active in this pane ──                                                        ┃
+   14 GET ┃                                                                                                  ┃
+   15 PUT ┃ Interactions                                                                                     ┃
+   16 DELE┃   Clear Oracle filters ······································································· x ┃
+   17 GET ┃                                                                                                  ┃
+   18 GET ┃ Ritual results                                                                                   ┃
+   19 GET ┃   Clear results filters ······································································ x ┃  render ─
+   20 GET ┃                                                                                                  ┃
+          ┃ Site map                                                                                         ┃
+          ┃   Clear site map filters ····································································· x ┃
+          ┃                                                                                                  ┃
+          ┃ Services                                                                                         ┃
+          ┃   Clear services filters ····································································· x ┃
+          ┃                                                                                                  ┃
+          ┃ Findings list                                                                                    ┃
+          ┃   Clear finding filters ······································································ x ┃
+          ┃                                                                                                  ┃
+          ┃ WebSockets history                                                                               ┃
+          ┃   Cycle WebSockets direction filter ·························································· t ┃
+          ┃   Cycle WebSockets message type filter ······················································· m ┃
+          ┃   Clear WebSockets filters ··································································· x ┃
+          ┃                                                                                                  ┃
+          ┃ Canary hits                                                                                      ┃
+          ┃   Cycle hit source filter ···································································· t ┃
+          ┗ ↓ 4 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+ Traffic › Keyboard shortcuts │ Intercept off                                                    Esc close · ^P palette

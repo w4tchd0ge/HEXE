@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/oracle/tests.rs
+assertion_line: 1560
+expression: app.screen()
+---
+‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings     ›
+ Interactions 0    Payloads 0                             oast.fun … connecting 
+┌ Interactions ────────────────────────────────────────────────────────────────┐
+│dns http smtp  payload:all                                                    │
+│                                                                              │
+│                                                                              │
+│          ┏ Turn on Oracle? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          │
+│          ┃                                                        ┃          │
+│          ┃  Server: oast.fun (public interactsh server)           ┃          │
+│          ┃  Whoever runs it sees every hit on your payloads: the  ┃          │
+│          ┃  IP addresses of the systems you test and of their     ┃          │
+│          ┃  DNS resolvers, and full HTTP requests and SMTP        ┃          │
+│          ┃  sessions. Self-host for sensitive engagements. Test   ┃          │
+└──────────┃  only systems you are authorised to test.              ┃──────────┘
+┌ Interacti┃        Tab, Enter turns it on · Esc keeps it off       ┃──────────┐
+│          ┃                                                        ┃          │
+│          ┃             [ Turn on ]   [ Keep it off ]              ┃          │
+│          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          │
+│                          Select one in Interactions                          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Oracle › Turn on Oracle? │ Intercept off

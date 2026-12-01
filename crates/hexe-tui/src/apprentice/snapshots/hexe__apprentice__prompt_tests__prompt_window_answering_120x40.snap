@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/apprentice/prompt_tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Intercept   HTTP history   WebSockets history                                                                          
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                    No traffic yet                                                    │
+│                                         Point your browser at 127.0.0.1:8080                                         │
+│                                 Get the CA certificate at http://127.0.0.1:8080/cert                                 │
+│                                               Ctrl+T toggles intercept                                               │
+│                                     Select a row · . pivots to every next action                                     │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                  ┏ Apprentice · main ━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓│
+│                                                  ┃ about  #23                                                       ┃│
+└──────────────────────────────────────────────────┃                                                                  ┃┘
+┌ Request ─────────────────────────────────────────┃ > cook a recipe for url encoding the payload twice and then      ┃┐
+│                                                  ┃   base32 encoding it                                             ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃ query_history · ok                                               ┃│
+│                                                  ┃ cook_recipe · running                                            ┃│
+│                                                  ┃ model says · qwen                                                ┃│
+│                                                  ┃   Looking at #23 first.                                          ┃│
+│                    No request selected           ┃                                                                  ┃│
+│                Select one in HTTP history        ┃                                                                  ┃│
+│               Ctrl+R Recast · Alt+I Ritual       ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃                                                                  ┃│
+│                                                  ┃ ⠋ thinking…   [ Stop ]                                           ┃│
+│                                                  ┃ > answering… · Esc stops                                         ┃│
+│                                                  ┃                                                                  ┃│
+└──────────────────────────────────────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
+ Apprentice │ 127.0.0.1:8080 · Intercept off                                           M-Z open · Esc stop · Sh-F9 halt

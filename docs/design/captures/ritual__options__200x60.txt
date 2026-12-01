@@ -1,0 +1,60 @@
+ ◆               │ Ritual  1 POST /api/v1/cart  +
+                 │ Positions  Payloads  Options  Results                                                                                                                         0 requests  ▶ Start F4
+  Traffic      – │━ ▸ Options ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Held         0 │ Requests
+  Map          0 │  Concurrency   8 at once
+  Findings     – │  Delay         ‹ none ›
+  Signals      0 │  Timeout       30 s
+  Jobs         0 │  Retries       3
+                 │  Retry delay   1 s
+                 │                [ ] Also retry POST, PATCH, …
+  Bench          │                Only GET, HEAD, PUT, DELETE… are resent after a send
+▸ 1 POST /api/v… │  Redirects     ‹ never ›
+                 │                [ ] Fix Content-Length per payload
+                 │                [x] Keep connections alive
+                 │                [x] Send the unmodified request first (baseline)
+                 │ Grep · match
+                 │                + Add match · /regex/ or text
+                 │                [ ] Body only
+                 │ Grep · extract
+                 │                + Add extract · start|end or /regex/
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ○ 127.0.0.1    │
+    :8080        │
+  Intercept off  │
+ Ritual › Options │ Intercept off                                                                           F4 start · ^G go to · F8 mode · M-Right view · ^N new tab · ^Q quit · ^P palette · M-; menu

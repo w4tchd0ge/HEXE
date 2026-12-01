@@ -1,0 +1,52 @@
+---
+source: crates/hexe-tui/src/ui/onboarding/terminal/tests.rs
+expression: app.styled()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+    · 0-3 @surface | 3-13 border@surface | 13-14 @accent | 14-20 border@accent b | 20-21 @surface | 21-79 border@surface | 79-80 border@surface b
+┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 0-2 border_focus@surface | 2-16 accent@surface b | 16-80 border_focus@surface
+┃ HEXE thinks this is kitty. Is that right? This only picks which keys and     ┃
+    · 0-2 border_focus@surface | 2-79 text_muted@surface | 79-80 border_focus@surface
+┃ pictures to show first. Esc keeps auto.                                      ┃
+    · 0-2 border_focus@surface | 2-79 text_muted@surface | 79-80 border_focus@surface
+┃▸ kitty            (detected · KITTY_WINDOW_ID)                               ┃
+    · 0-1 border_focus@surface | 1-20 selection_fg@selection b | 20-79 text_muted@selection | 79-80 border_focus@surface
+┃  WezTerm                                                                     ┃
+    · 0-3 border_focus@surface | 3-79 text@surface | 79-80 border_focus@surface
+┃  Ghostty                                                                     ┃
+    · 0-3 border_focus@surface | 3-79 text@surface | 79-80 border_focus@surface
+┃  Alacritty                                                                   ┃
+    · 0-3 border_focus@surface | 3-79 text@surface | 79-80 border_focus@surface
+┃  foot                                                                        ┃
+    · 0-3 border_focus@surface | 3-79 text@surface | 79-80 border_focus@surface
+┃  iTerm2                                                                      ┃
+    · 0-3 border_focus@surface | 3-79 text@surface | 79-80 border_focus@surface
+┃  Terminal.app                                                                ┃
+    · 0-3 border_focus@surface | 3-79 text@surface | 79-80 border_focus@surface
+┃  Windows Terminal                                                            ┃
+    · 0-3 border_focus@surface | 3-79 text@surface | 79-80 border_focus@surface
+┃  GNOME Terminal / VTE                                                        ┃
+    · 0-3 border_focus@surface | 3-79 text@surface | 79-80 border_focus@surface
+┃  Konsole                                                                     ┃
+    · 0-3 border_focus@surface | 3-79 text@surface | 79-80 border_focus@surface
+┃  xterm                                                                       ┃
+    · 0-3 border_focus@surface | 3-79 text@surface | 79-80 border_focus@surface
+┃  Linux console                                                               ┃
+    · 0-3 border_focus@surface | 3-79 text@surface | 79-80 border_focus@surface
+┃  Other                                                                       ┃
+    · 0-3 border_focus@surface | 3-79 text@surface | 79-80 border_focus@surface
+┃                                                                              ┃
+    · 0-80 border_focus@surface
+┃ Also inside:  [x] tmux   [ ] zellij   [ ] screen                             ┃
+    · 0-2 border_focus@surface | 2-16 text_muted@surface | 16-27 text@surface b | 27-79 text@surface | 79-80 border_focus@surface
+┃ This sets: modified keys work · pictures: kitty · colour: truecolor          ┃
+    · 0-2 border_focus@surface | 2-79 text@surface | 79-80 border_focus@surface
+┃ tmux may hide some keys and pictures                                         ┃
+    · 0-2 border_focus@surface | 2-79 text_muted@surface | 79-80 border_focus@surface
+┃ [ Use this ]  [ Skip ]                                                       ┃
+    · 0-2 border_focus@surface | 2-14 accent_fg@accent b | 14-16 @surface | 16-79 accent@surface | 79-80 border_focus@surface
+┗ ↓ choose · Enter use · Esc skip (auto) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 0-2 border_focus@surface | 2-41 text_muted@surface | 41-80 border_focus@surface
+ Terminal │ first start │ Intercept off               Enter use · Esc keep auto
+    · 0-1 @surface | 1-10 border@surface b | 10-80 border@surface

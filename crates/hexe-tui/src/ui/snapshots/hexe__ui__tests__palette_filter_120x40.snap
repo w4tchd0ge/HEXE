@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/ui/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Intercept   HTTP history   WebSockets history                                                                          
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                      │
+│                                                                                                                      │
+│               ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓               │
+│               ┃› rec                                                                                 ┃               │
+│               ┃  Recast: Toggle Cast Settings                                          Shift+F7  F19 ┃               │
+│               ┃▸ Navigation: Go to Recast (tool 3)                 Alt+Shift+R  Ctrl+Shift+R (kitty) ┃               │
+│               ┃  Message: Send to Recast                                                      Ctrl+R ┃               │
+│               ┃  Recast: Cast request                                           Ctrl+Space in Recast ┃               │
+│               ┃  Recast: Next request in history                               Alt+Shift+. in Recast ┃               │
+│               ┃  Recast: Previous request in history                           Alt+Shift+, in Recast ┃               │
+│               ┃  Recast: Next Recast tab                                             Alt+. in Recast ┃               │
+│               ┃  Recast: Previous Recast tab                                         Alt+, in Recast ┃               │
+│               ┃  Recast: New Recast tab                                             Ctrl+N in Recast ┃               │
+│               ┃  Recast: Close Recast tab                                           Ctrl+W in Recast ┃               │
+│               ┃  Recast: Reopen closed tab                                     Alt+Shift+T in Recast ┃               │
+│               ┃  Recast: Rename Recast tab                                              F2 in Recast ┃               │
+│               ┃  Recast: Edit target                                                Ctrl+L in Recast ┃               │
+│               ┃  Recast: Change request template                                     Alt+T in Recast ┃               │
+└───────────────┃  Recast: Cast Settings: selection view                            1 in Cast Settings ┃───────────────┘
+┌ Request ──────┃  Recast: Cast Settings: request view                              2 in Cast Settings ┃───────────────┐
+│               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛               │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                    No request selected                   ││                   No response selected                   │
+│                Select one in HTTP history                ││                Select one in HTTP history                │
+│               Ctrl+R Recast · Alt+I Ritual               ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+└──────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────┘
+ Proxy › Command palette │ 127.0.0.1:8080 · Intercept off                                         Enter run · Esc close

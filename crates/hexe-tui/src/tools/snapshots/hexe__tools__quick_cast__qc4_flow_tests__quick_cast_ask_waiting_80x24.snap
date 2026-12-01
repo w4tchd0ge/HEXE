@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/quick_cast_qc4_tests.rs
+expression: masked(app)
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ 1 GET /  +                                                                     
+ Target https://a.test:443                                              ^L edit 
+┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────┐
+┃  1 GET /?q=abc HTTP/1.1              ┃│                                      │
+┃  2 Host: a.test                      ┃│                                      │
+┃  3                                   ┃│                                      │
+┃  4                                   ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│            No response yet           │
+┃                                      ┃│  Appears after you send the request  │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┗━ 1:12 · 11/38 B · 3 B sel ━ No body ━┛└──────────────────────────────────────┘
+ Recast  ● T1 · asking for a Cast │ Intercept off    Stop: ^P › Cancel Cast ask

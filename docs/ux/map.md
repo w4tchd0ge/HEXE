@@ -1,0 +1,1595 @@
+# Map lens spec: the surface tree and the node card [U8] [U9]
+
+The tree (U8) and the card (U9) are built: sections 19 and 20 say how. Source of truth: `docs/design/lens-shell.md`
+(Decisions point 5, §12, mocks 9 to 12, "Where the fifteen tabs go", U8 and U9),
+approved by the user on 2026-11-19 **as written**. Where the later shell
+decisions change a mock, this doc says so (section 16 lists every difference).
+The shell rules it leans on: `shell.md` L2 to L8 (grid, width levels, panes,
+focus, context line, peek), L10 to L12 (rail, Space menu, status line), L18
+(header rule), L19 to L22 (quick menus, modes), L25; keys: `keybindings.md`
+§3.9, §3.10, §3.11; the existing Target behaviour: `target.md` §3, §5, §15, §16
+(its keys and copy stay unless stated).
+
+**Rules that apply to this whole doc**
+
+- **The peek key is `v`, not `p`** (user-confirmed 2026-11-18, `shell.md` L17).
+  The mocks' `p peek` reads `{map.peek}` below, whose suggested chord is `v`.
+- **Every other key is an `{action.id}` placeholder.** No default chord is
+  chosen here; new action ids and the chords the mocks suggest go on the one
+  provisional table, `keybindings.md` §3.11 (rows added with this doc). Existing
+  Target chords stay as built (`a e u r i n x / .` and the tree keys).
+- **Header rule L18:** a header never repeats the bytes under it. The card's
+  request preview is headed `#id · source · time of day`, not the request line.
+- The classic shell is untouched. Everything here is `[ui] shell = "lens"`;
+  under classic the five Target views stay as they are until U7.
+
+---
+
+## 1. What it is, and where it attaches
+
+The Map is the lens that answers "what is out there, and what do I know about
+it?". Today that is three trees over the same hosts (Site map, Services, Graph)
+and two lists (Scope, Credentials). The Map is **one tree and one card**:
+
+- the **tree** (view `surface`): host, then service (port and protocol), then
+  the path tree of an HTTP(S) service; each row says what it is, how much
+  traffic it has seen, the mix of answers, and whether a finding sits on it;
+- the **card**: everything HEXE knows about the selected row, as titled
+  sections of rows that are either nodes (drill in) or actions (run through
+  the ordinary scope-confirm and argv-review path), plus a preview of the
+  selected request.
+
+It attaches as the **Map lens** (`lens.map`, rail row `Map` with the host count,
+navigation menu `m`, Space menu Go `m`). The lens opens `ToolId::Target`; **no
+tool, config key or keymap context is renamed** (CLAUDE.md, Lens shell). Under
+the lens shell the views `sitemap`, `services` and `graph` stop being views;
+their palette actions (`target.show_site_map`, `target.show_services`,
+`target.show_graph`) remain as **aliases that open `surface`** (`show graph`
+also moves focus to the card), so no chord or palette habit breaks.
+
+What the Map replaces, pane by pane:
+
+| Today (Target) | In the Map |
+|---|---|
+| Site map tree (`[sitemap]`) | the path part of the tree |
+| Services tree (`[services]`) and its Details pane | host and service rows; the card |
+| Site map's Contents, Request and Response panes (the deck) | the card's Requests section, the preview, the opened exchange |
+| Graph view (M9b, wide form M9c) | the card, its drill-in and breadcrumb |
+| Discovered-URL table (L6, `[service_urls]`) | stays, reached from a service card's `URLs` row |
+| Scope list, Credentials list | stay, as the views `scope` and `creds` |
+
+## 2. Views and the context line
+
+Views on the context line (L7), in this order: `surface` (tree and card),
+`scope` (the rule list as it is today, frameless), `creds` (the credential list
+as it is today). The lens chip ` Map ` shows only without a rail.
+
+```
+ ◆ acme   │ surface  scope 2  creds 1   / filter…     in scope  hide:404  hide:static   3 hosts
+```
+
+- **Counts sit next to the names** (L7 rules for a padded view item): `scope 2`
+  = enabled rules (`scope` with no count when there are none), `creds 1` =
+  stored credentials (`creds` alone when none, or `creds –` when the keychain is
+  unavailable, with the reason in that view). `surface` carries no count; the
+  right side's count is the tree's: `3 hosts`.
+- **Right side**, left to right: the quick filters (chips) then the count.
+  Chips: `in scope`, `hide:404`, `hide:static` (all three exist today as
+  `target.filter.*` actions), and `clear` while any filter is active. The
+  services state chips (`open`, `closed`, `filtered`) stay **palette-only**
+  (`target.services.filter.*`); they were a services-pane idiom and would
+  crowd the line.
+- **Count** is hosts (`3 hosts`); with a filter that hides some, `2 of 3 hosts`;
+  ` hosts` is the first piece to give way (like ` flows`), then the number
+  alone stays. The count never drops.
+- **Give-way** is the L7 order: the ` hosts` suffix; the view switcher
+  collapses to the active view (a menu on click); gaps narrow; chips from the
+  right (`hide:static`, `hide:404`, `in scope`; `clear` last of the chips);
+  the idle prompt `/ filter…`; the filter text is cut with `…` (never under 10
+  cells) before the chip and the count are the last two things left.
+- **Hit targets** (each is a palette action): chip ` Map ` → lens menu; view
+  item → `target.show_*` (`surface` = `target.show_site_map`, `scope` =
+  `target.show_scope`, `creds` = `target.show_credentials`); a collapsed
+  switcher → `shell.view_menu`; a chip → its filter toggle; the prompt →
+  `nav.search`; the count: plain text.
+- `in scope` with no enabled include rule changes nothing on screen, so it
+  toasts `No scope rules · every item stays` (existing T14 copy).
+- **Under 100 cells** the line is the same single row (mock 11): chip, views,
+  prompt, chips, count.
+
+The card column has its own context line (section 8). In the opened exchange
+and under 100 cells with a peek, see sections 10 and 11.
+
+## 3. The tree
+
+### 3.1 Hierarchy
+
+`host` → `service` → (HTTP or HTTPS only) `path tree`.
+
+- **Host row.** One row per host. A host is the **join** of an asset host (nmap
+  or an import; addresses, validated names) and a traffic host (what history
+  calls `host`): they are one row when the traffic host equals an asset host's
+  address or **validated** name (the rule of `target.md` §15.5: an unvalidated
+  PTR name never joins and never labels). A host seen only in traffic
+  (`cdn.acme.test`) or only in a scan is still a row.
+  Label: the host's best name (`actions::target_name`: the host's best
+  validated name, else its first address, the same spelling the tools use),
+  bold. Detail: the address (`192.0.2.10`), `+N` for more addresses, `· down`
+  in `warn` when the asset state is not `up`.
+- **Service row** under its host: `port name` (`443 https`, `22 ssh`,
+  `53/udp dns`; `/tcp` is implied and not drawn), then product and version.
+  A service of a traffic-only host is synthesised from the traffic
+  (`443 https` from the origin's scheme; no product). A service whose HTTP
+  scheme appears with both `http` and `https` on one port is **one** row (rows
+  are by port); the scheme is a per-request fact in the card.
+- **Path rows** only under an HTTP or HTTPS service: the path tree
+  `hexe_core::sitemap` builds today per origin (query strings never make
+  nodes; params become `?name` detail). Other services are leaves.
+- **`/`** (requests to the bare root) is the first path row, label `/`.
+
+Indent is 2 cells per level (host arrow at cell 3, service arrow at 5, first
+path level at 7; a leaf aligns its label with where an arrow's label would
+start), capped at a third of the tree's width; deeper levels stop indenting and
+show their depth as part of the label truncation rules (section 3.4). The first
+path level (a direct child of the service) is drawn with a leading `/`
+(`/account`, `/api/v1`); deeper segments are drawn bare (`cart`, `users`,
+`42`), as in mocks 9 to 12.
+
+### 3.2 Compact folders
+
+A **chain of single-child folders collapses into one row** (`/api/v1` for
+`api` then `v1`). A node joins a chain only while it has exactly one child, no
+requests of its own (`own == 0`), no finding, and is not a service or host. A
+chain **unfolds by itself** as soon as an intermediate node earns a row (a
+request of its own arrives, a finding is attached, a second child appears). The
+merged row stands for its deepest node: the card, expansion memory and
+selection key are the deepest node's; `→`/`←` on it expand and collapse the
+whole chain. The label is the segments joined with `/`; it keeps the leading
+`/` of its first segment.
+
+### 3.3 Row anatomy
+
+```
+col 0   1   2   3      arrow col                      label                     right block (16)
+ ▸      ●       ▼      (arrow, then a space)          443 https  nginx 1.24.0   23 ▄▄▄▄▄▄ HIGH
+marker  scope   gap
+```
+
+| Cells | Part | Style |
+|---|---|---|
+| 0 | selection marker `▸` | focused tree: `accent` bold on the `selection` band; unfocused: `text_muted`, no band in 16 colours and `none` (L6) |
+| 1 | scope marker (section 3.6) | `text_muted` |
+| 2 | gap | |
+| 3 + 2·depth | arrow `▼` expanded, `▶` collapsed, blank for a leaf, then one space | `text_muted`; a click toggles |
+| label | host bold; service, path `text` | an out-of-scope host (and its rows, while marks show) `text_muted` |
+| detail | after two blank cells | `text_muted` |
+| right block | `Req`, `Status`, `Sev.` (section 3.5) | below |
+
+**Detail text by row kind** (`text_muted`, cut with `…` first when the row is
+short; the label is never cut before it):
+
+| Row | Detail |
+|---|---|
+| host, expanded | the address, `+N` |
+| host, **collapsed** | the address, then its **open ports inline**: names when at most three and they fit (`22 ssh · 80 http · 443 https`), else numbers (`22 80 443 8080 +3`) |
+| host with one traffic-only service | `443 https` (mock 9, `cdn.acme.test`) |
+| service | product and version (`nginx 1.24.0`), the redirect note (`redirects to 443`, from a 301/302 to the same host's other port), `· not browsed` when an HTTP service has no request yet, `filtered` or `closed` when the state is not `open` (state in `warn` for `filtered`), `not in last scan` (the existing copy) |
+| path, requested | its methods in the order `GET HEAD POST PUT PATCH DELETE OPTIONS`, then others as `+M`; then `?name ?name` for query parameter names (at most 3, then `+N`) |
+| path, **unseen** | `unseen · <source> <status>` (section 3.7) |
+| folder of static files only (`all_static` over its subtree) | `N files`; it starts collapsed and shows `▶` (mock 9 draws none; it has children, so it gets an arrow) |
+
+### 3.4 Columns, widths and give-way
+
+The right block is fixed, right-aligned in the tree column, with one free cell
+at the very right edge:
+
+```
+Req(3)  1  Status(6)  1  Sev.(4)   free(1)     = 15 cells + 1
+```
+
+- **`Req`** is the number of requests at or below the row, right-aligned in 3
+  cells. When any host total reaches 1 000 the column is **4 cells for the whole
+  tree** (derived from the largest root total, so it never changes while
+  scrolling): `1234`; from 10 000 `12k` ... `999k`; from 1 000 000 `1.0M` ...
+  `9.9M`; then `10M+`. The card always shows the exact number (or `N+`). A row
+  with no requests (an unseen path, a service never browsed) draws nothing in
+  `Req` or `Status`.
+- **`Status`** is section 3.5; **`Sev.`** is section 3.5.
+- **Label area** = tree width − 1 (free) − block − 1 (gap before the block).
+  When the minimap is drawn (section 3.8) the block and gap move left by 2.
+- **A row never has less than 36 cells of label area.** Columns drop **as
+  whole columns** (header and cells) when the area would go below 36:
+  **`Status` first, then `Req`, then `Sev.`**. (`Sev.` is last because it
+  carries the finding signal; `Req` before it because the card has the exact
+  number.)
+
+| Terminal width | Level | Rail | Tree column | Card column | Label area (no minimap) | Right block |
+|---|---|---|---|---|---|---|
+| 60 | one column (tree) | no | 60 | peek or opened card | 43 | all |
+| 80 | one column | no | 80 | peek or opened card | 63 (61 with minimap) | all |
+| 99 | one column | no | 99 | peek or opened card | 82 | all |
+| 100 | tree │ card | no | 56 | 43 | 39 | all |
+| 120 | tree │ card | no | 57 | 62 | 40 | all |
+| 149 | tree │ card | no | 71 | 77 | 54 | all |
+| 150 | rail │ tree │ card | 17 + 1 | 62 | 69 | 45 | all |
+| 160 | rail │ tree │ card | 17 + 1 | 62 | 79 | 45 | all |
+| 200 | rail │ tree │ card | 17 + 1 | 62 | 119 | 45 | all |
+
+The tree/card widths are Traffic's list/exchange widths (`shell.md` L3: list
+`max(56, ⌊0.48·W⌋)` in two columns, 62 in three) so a lens switch does not move
+the separator. The separator is the splitter (`HitTarget::PaneGutter`,
+`[layout.target]`, `Shift+F11` family): dragging clamps the tree to at least
+44 and the card to at least 36. At the **minimum tree width 44** only `Sev.`
+survives (label area 38). With a 4-cell `Req` the thresholds each move up by 1.
+The tree never needs to drop a column at any default width above.
+
+**Truncation inside a row:** detail first (`…`), then the label (`…`, never
+under 12 cells), then the arrow indent stops growing. Labels and details are
+untrusted text: every cell goes through the escape model (`target.md` §15.5);
+a hostile 300-cell name is cut, never wraps.
+
+**Header row** (the context line is the pane header; the tree has no rule): a
+column-header row sits directly under the context line, on `bg`, `text_muted`:
+`Host, service, path` at cell 2 and `Req Status Sev.` over the block, exactly
+as in the mocks. It is chrome row 1 (the tree body starts on row 2 of the
+column; at 80×24 that is 21 tree rows above the status line).
+
+### 3.5 `Status` and `Sev.`
+
+**`Status`**: 6 cells of `▄`, one **status class per cell**, left to right
+`2xx` `3xx` `4xx` `5xx` (only classes present), proportional to the subtree's
+requests, **at least one cell per present class**. Allocation (deterministic):
+`cells = max(1, round(6·n/N))` for each present class; while the sum exceeds 6,
+take a cell from the class with the most cells (ties: the later class); while
+it is under 6, give one to the largest. Mock 9's `shop.acme.test` (16/1/5/1 of
+23) is therefore `3·1·1·1`; `cart` (3/0/1/0) is `4·2`. 1xx and "no response"
+(failed, dropped, in flight) count with `2xx` (neutral): they are not an answer
+class.
+
+| Class | truecolor / 256 | 16 colours | `none` and plain-glyph mode |
+|---|---|---|---|
+| 2xx | `border` | bright black | n/a |
+| 3xx | `info` | cyan | n/a |
+| 4xx | `warn` | yellow | n/a |
+| 5xx | `danger` | red | n/a |
+
+Neutral when fine, coloured when not (brief). **Non-colour cue** (`shell.md`
+L15 fallback): with `[ui] color = "none"` or `[ui] glyphs = "plain"` the cell
+shows the **worst class as text** (`5xx`, `4xx`, `3xx`) left-aligned in the 6
+cells, and stays blank when everything is 2xx. The bar's class order is the
+second cue in 16 colours.
+
+**`Sev.`**: the existing 4-cell severity badge (`theme.severity`: `CRIT`,
+`HIGH`, `MED `, `LOW `, `INFO`; the colour is a second cue, the word is the
+first). It shows on the **node that owns the finding**, and on an **ancestor
+only while that ancestor is collapsed** (then it shows the worst severity of
+its subtree). The moment a parent is expanded the badge leaves it and sits on
+the owner row(s): a badge never appears twice on one visible path. Findings
+that cannot be placed on a path or service (section 15 gap G6) sit on the host.
+
+### 3.6 Scope markers
+
+The marker lives in cell 1. It shows **only while at least one include rule is
+enabled** (with none, nothing is "in scope" and a dot would claim a state
+`target.md` §15.2 already refuses to claim); the `in scope` chip toasts then.
+
+| Glyph | Meaning | Plain fallback | Colour |
+|---|---|---|---|
+| `●` | in scope | `*` | `text_muted` |
+| `○` | partly: not itself, but something below it is | `o` | `text_muted` |
+| `×` | excluded by an exclude rule | `x` | `text_muted` (the row's label also draws `text_muted`) |
+| (none) | out of scope; the label draws `text_muted` | | |
+
+**Inheritance.** A host always carries its own marker when it has one. A
+service or path shows a marker **only when its scope differs from its
+parent's** (an in-scope child of an out-of-scope host `●`; an excluded child of
+an in-scope host `×`; a service inside an in-scope host shows none). So a fully
+in-scope host reads as one `●`, not a dot on every row. An out-of-scope host
+(and everything below it that has no marker of its own) draws in `text_muted`.
+The marker's colour is `text_muted` per the brief's token map (today's Target
+draws it `ok`; the Map follows the brief). Its **text** twin is the context
+line's `in scope` and the card's `Scope` row, so no state is colour-only.
+
+### 3.7 Unseen rows
+
+An endpoint a tool discovered that has no request yet (an `ffuf` hit stored as
+a discovered URL, `hexe_core::assets` `DiscoveredUrl`, and the existing
+`SiteMap::discover` path for it) draws its **label and detail in
+`text_disabled`** with the detail `unseen · <source> <status>` (`unseen ·
+ffuf 403`). The word `unseen` is the non-colour cue. `<source>` is the tool
+that stored it (`ffuf`; an ffuf report import reads `ffuf import`); the status
+is the tool's recorded status. An unseen row has no `Req`, `Status` or
+`Sev.` cell (a finding on it would be a request-less finding and sits on its
+parent). It is a full row: selectable, a card (Facts, Next), `a`/`e` scope
+actions apply; its Requests section reads `no requests yet`. When a request to
+it is later seen (`SiteMap::insert` counts it), the row turns requested in
+place. A link found by reading a page (`unseen · link`) is **not** built (gap
+G5, open question 3).
+
+### 3.8 Minimap
+
+When the tree is clipped (more visible rows than the viewport) the **last
+column** is the minimap (shared helper with Traffic's, `shell.md` L8): each
+cell is `▀`, fg = the upper slice, bg = the lower slice; a slice is the visible
+(flattened, currently expanded) rows it stands for. **Its ticks mark rows
+that carry a `Sev.` badge** (including a collapsed ancestor's rolled-up one):
+`danger` for `CRIT`/`HIGH`, `warn` for `MED`; every other slice is `text_muted`
+inside the viewport and `border` outside it. (Traffic's minimap marks status
+classes; the Map's marks findings, per the brief.) 16 colours: inside the
+viewport `text`, outside `border`, ticks keep their colours (`shell.md` L8
+low-colour rules). `none`: not drawn. It costs 2 cells (a gap and itself):
+mock 11 draws it in the last column with two blank cells before it. **A
+minimap cell is a control:** a click scrolls the tree so the cell's middle row
+sits mid-view, selection unchanged (the Traffic rule). Hover region per cell.
+
+### 3.9 Selection, expansion, memory
+
+- Selection and expansion are remembered by **node key** (`(host-key, port,
+  path)`, deepest node for a merged chain), not by row index, so they survive a
+  rebuild, a filter change, a rescope and a live insert. A selected row that
+  disappears (deleted history, a filter) falls to the nearest visible row
+  above, then below. Session memory only (nothing on disk; a project switch
+  resets).
+- **First open** (nothing remembered): in-scope hosts expand to their services
+  and path folders, while the visible tree stays under 60 rows (deeper levels
+  stay collapsed), the rest collapsed; with no include rule only the host with
+  the most requests expands. The first selected row is the first host.
+- `*` expands everything below the selected row (at most 20 000 rows; a toast
+  says when it stops short, as today). A folder with more than **2 000**
+  children shows its first 2 000 and a last row `… N more · filter to narrow`
+  (`text_muted`); the flattened tree is capped at 50 000 rows with the same
+  kind of row.
+- **Filter** (`nav.search`): case-insensitive words, all must match, against a
+  row's label **and** detail (host name, address, port, `port/proto`, service
+  name, product, version, OS of a host, path, methods, `?param`); `name:http`
+  (or `service:`) keeps services whose name starts with `http`. A match shows
+  with every row above it (ancestors expand automatically) and everything below
+  it, the Site map rule. The filter is a view filter: it never changes the
+  stored data and never changes `Req` or `Status`. Chips and the filter combine
+  with AND. Enter keeps the text; `Esc` restores what the field opened with;
+  blur keeps it (`target.md` §3.4).
+
+### 3.10 Tree states (copy)
+
+| Situation | Copy (centred in the tree area; `Headline` bold) |
+|---|---|
+| nothing known (no history, no scan) | `No hosts yet` / `Browse through {proxy.listener}` / `or import an nmap scan with {target.services.import}` / `Hosts, services and paths appear here` |
+| first build running | `Loading the map…` |
+| build failed | `Map unavailable` / the error, worded / `{target.rebuild} try again` (palette: Rebuild site map) |
+| filter matches nothing | `No matching rows` / `N hosts hidden by the filter` / `{nav.search} edit · {target.filter.clear} clear filters` |
+| scope chip on, nothing in scope | `Nothing is in scope` / `Add a rule: {target.scope.include}` |
+| map full (200 000 nodes or the label budget) | last row `Map full · showing the first 200 000 items` (`warn`) |
+| no assets store (no project) | hosts from traffic only; no message |
+| a host only scanned, never browsed | its HTTP services read `· not browsed` |
+| assets read failed | the traffic part still shows; context line chip `scan data unavailable` (`warn`), `{target.rebuild}` retries |
+
+`{proxy.listener}` is the existing placeholder for the listener address
+(`127.0.0.1:8080`); at 80×24 the line breaks before it exactly as `target.md`
+§3.5 does today.
+
+### 3.11 Method rows (EG5, `entity-graph.md` P2, answer `expand`)
+
+A path whose **own** requests (or whose requests plus a tool's discovered URL)
+used **two or more methods** gets an arrow and opens into **one row per
+method**, two cells deeper. A path with one method is exactly as before (no
+arrow, the method as detail), and the first open never opens a leaf's method
+rows. A **folder** with such requests of its own (P2: "a path with two or
+more methods") lists its method rows **before** its child paths, at the same
+depth; the first open, which opens folders, shows them with the folder.
+The path row keeps its sums (`Req`, `Status`, `Sev.`, detail `GET PUT
+DELETE`); a method row shows its own rows: their count, their status mix and
+the worst finding whose request used that method. A method a tool found and
+no request used reads `unseen · <tool> <status>` in `text_disabled` (the world
+keys a discovered URL under `GET`), never as a method in the path's detail.
+
+```text
+ Host, service, path                          Req Status Sev.
+         ▼ 42  GET PUT DELETE                   3 ▄▄▄▄▄▄
+             GET                                1 ▄▄▄▄▄▄
+             PUT                                1 ▄▄▄▄▄▄ MED
+             DELETE                             1 ▄▄▄▄▄▄
+```
+
+- **Order:** `GET HEAD POST PUT PATCH DELETE OPTIONS`, then every other method
+  alphabetically by its bytes (`OTHER` among them).
+- **Bounds:** a method is bucketed as the world buckets it (a valid token of at
+  most 16 bytes, case kept, else `OTHER`); the seven standard methods are
+  always kept apart, at most 16 others, later ones count under `OTHER`.
+- **Keys and mouse:** a method row is a tree row (`Row` hit target); `→`/`←`,
+  the arrow click, a double click and `*` open and close the path as any
+  folder; `←` on a method row goes to its path; a double click on a method
+  row opens its card (a leaf). No new action or key.
+- **What it hands on:** the selection is the path plus the method
+  (`PathAt::method`); Show in Traffic and the pivot's "requests under" add
+  `method:<M>` (not for `OTHER`), so the row's count is what opens; Send to
+  Recast / Ritual take the newest request with that method. The card asks
+  the world for the **method's own endpoint** (`endpoint:<M> <origin><path>`,
+  EG5 §7.6); the pivot's graph node stays the path's until the pivot popup
+  switches to entity refs.
+- **Chips:** `hide:404` / `hide:static` hide a method row as they hide a
+  path, when **every** one of its rows is a 404 / a static asset (an unseen
+  row has none and stays); a path whose method rows are all hidden is hidden
+  as a path is. The path row's `Req`, `Status` and detail keep counting every
+  row (today's rule: a shown row sums what is under it, hidden or not).
+- **Case:** a method is kept as sent (`get` is its own row). Show in Traffic
+  from a method row whose method has a lower-case letter must hand it on as
+  `method:=get`, which the Logger reads exactly; a typed `method:get` still
+  reads `GET`. *(EG5 D2: the Logger reads `method:=…`; the writer,
+  `HistoryFilter::logger_text` in `graph/pivot.rs`, still writes
+  `method:get` and is owed a one-line change.)*
+- Compact folders never swallow a method row; the classic shell's Site map
+  is unchanged.
+
+## 4. Keys and mouse for the tree
+
+Existing Target keys stay. A new keymap context **`[map_tree]`** sits innermost
+for the tree under the lens (it inherits `[sitemap]`, `[services]` and `[list]`;
+a user's rebinds of the old contexts keep working), and `[map_card]` for the
+card. New action ids are provisional (section 17, `keybindings.md` §3.11).
+
+| Capability | Action (existing unless marked new) | Keyboard (as built) | Mouse |
+|---|---|---|---|
+| move | `nav.up`/`down`, page, home/end | arrows, `j k`, PgUp/PgDn, Home/End | click a row; wheel scrolls without moving the selection |
+| expand / first child | `target.expand` | `→`, `l` | click `▶` |
+| collapse / parent | `target.collapse` | `←`, `h` | click `▼` |
+| expand all below | `target.expand_all` | `*` | menu |
+| toggle | n/a | n/a | **double-click a row** |
+| **open** | `nav.confirm` | `Enter` | n/a |
+| peek the card (under 100); focus the card (100+) | **new** `map.peek` | `v` (confirmed) | click the peek hint |
+| these requests in Traffic | **new** `map.show_in_traffic` | the mocks suggest `t`; chord on the §3.11 table | menu row, card Next row |
+| include / exclude / undo scope | `target.scope.include` / `.exclude` / `.undo` (hosts and services use `.include_host` / `.exclude_host`, resolved by node kind: one key, the existing ids) | `a` `e` `u` | menu |
+| run a tool on a service | `target.run_action` | `r` (opens `Run ▸` for the service) | menu; card Next rows |
+| scan with nmap / import a scan | `target.services.scan`, `target.services.import` | `n`, `i` | menu |
+| pivot | `graph.pivot_open` | `.` | right-click |
+| filter | `nav.search`, `target.filter.clear` | `/`, `x` | click the prompt |
+| show a URL's discovered table | `target.urls.open` | `Enter` on the card's `URLs` row | click it |
+| layout | `layout.pane_grow/shrink`, `split_toggle` | `Shift+F11` family | drag the separator |
+
+**`Enter` opens; it no longer toggles.** The Site map and Services trees use
+`Enter` to toggle expansion today. In the lens Map `Enter` is "open" (the
+mock's hint is `Enter open`, and it is what Traffic does): at 100+ cells it
+moves focus to the card, under 100 it opens the whole card. Expansion is
+`→ ←`, the arrow click, the double click and `*`. This changes a Target key's
+meaning under the lens only; it is open question 1.
+
+**Right-click and the context menu** on a row: the pivot section first
+(`graph.pivot_open`'s rows, loaded off-thread with a muted `loading…` row, as
+built in M9b), then **Scope** (Include, Exclude, Remove from scope (asks),
+Undo scope change), **Run ▸** (a service: its matching actions, disabled rows
+with their reason, `! intrusive` kept; exactly `RunRows::group`), **Show in
+Traffic**, **Copy** (address, host:port, URL, name: the existing rule that
+copies the address, the tool name and never a PTR name), **Expand / Collapse**,
+**Show discovered URLs** (an HTTP service). Everything in the menu is an
+`Action` and in the palette.
+
+**Mark rows (L22).** The Map's tree does **not** take marks in v1: the mode row
+reads `this list has no marks` (disabled). Marks are for lists of the same kind
+of object (requests, recast items, scan tasks); a tree of mixed host, service
+and path rows has no single "act on N" verb set. The card's `Requests` section
+is a list of requests and **does** take marks later (a follow-up; its actions
+would be the Traffic set of L22). Until then the Map is in the "any other list
+refuses" case, with the existing copy.
+
+## 5. Status line (L12)
+
+- **Left.** With a rail: `Map › shop.acme.test:443/api/v1/cart` (lens in bold
+  accent; the node's full key, the path cut from the **left** with `…/` when
+  long, the host never cut). Without a rail: the node's short label (`cart`,
+  `445 smb`, `shop.acme.test`; mocks 10 to 12). A selected unseen row reads
+  `…/debug · unseen`. A view other than `surface`: `Scope › 2 rules`, `Creds`.
+  In an opened card: `Card › cart`.
+- **Middle:** `│ Intercept off` / `Intercept on · N pending` (never drops).
+- **Right: the hints, per pane** (key from the live keymap, verb lowercase, the
+  first deliverable chord; L12 give-way: the pane's primary action drops last,
+  `^Q quit` takes leftover room, a hint is never a bare key):
+
+| Pane | Hints in order (action → verb) |
+|---|---|
+| tree | `nav.confirm` open · `target.scope.include` include · `target.scope.exclude` exclude · `target.run_action` run · `map.show_in_traffic` traffic · `graph.pivot_open` pivot · `nav.search` filter · `map.peek` peek |
+| tree, peek open (under 100) | `map.peek` **close peek** (kept, like `v close peek`) · `nav.confirm` open · `target.run_action` run |
+| card | `nav.confirm` **follows the selected row**: `run` on a Next row, `why` on a disabled one, `open` on a node, request, finding, `+N more` or URLs row, `retry` on the error state · `map.reveal_value` reveal (on a masked row, once bound) · `nav.cancel` back · `map.show_in_traffic` traffic · `graph.pivot_open` pivot |
+| preview pane | `nav.confirm` open exchange · `nav.cancel` back · `view.raw` raw |
+| `scope`, `creds` | as built (their own contexts) |
+
+  The pinned tail `^P palette · Space menu` is unchanged. At 80 columns the line
+  reads (keys per the live keymap) `Enter open · v peek · a include · r run ·
+  Space menu` (mock 11, with `v` for `p`).
+- A toast replaces the hints, as everywhere.
+
+## 6. Space menu and navigation menu
+
+**Navigation menu (` Go to `, L20).** The Map row (`m`) shows the host count
+(`–` before the first count, `0` in `text_disabled`). **No Map-specific rows
+are added.** The tools Recast, Ritual, Transmuter, Comparer remain in the right
+column as built. The views are reached by the context line and palette
+(`Show site map` / `Show scope rules` / `Show credentials`).
+
+**Space menu (L11, L24).** Go `m` is Map with the host count. The **Act on**
+group follows the selection kind (the U6 rule: a verb the selection's menu does
+not offer is disabled with its reason):
+
+| Selection | Act on rows (actions; letters stay as the `[leader]` map has them, and the Map rows below take **provisional letters the user decides**, `keybindings.md` §3.11) |
+|---|---|
+| endpoint with requests | recast (`recast.send_to`, on the card's selected request, else the newest), ritual, scan points, compare, transmute, copy as, make finding: the existing rows, acting on that request |
+| host, service, endpoint (always) | Include in scope, Exclude from scope, Run ▸ (`target.run_action`, services), Requests in Traffic (`map.show_in_traffic`), Pivot (`graph.pivot_open`, Find group `.` as built) |
+| unseen row | the scope rows and Run; the request verbs read `needs a request` |
+| a host | request verbs read `not for a host`; a service `not for a service` |
+
+The Act group has at most six rows (L11): for a host, service or unseen row it
+shows the five Map rows above (Include, Exclude, Run, Requests in Traffic,
+Pivot) and the request verbs are not drawn (they are listed disabled only for
+an endpoint without a request). The menu's `Act on <selection>` title names the
+node (`Act on /api/v1/cart`, `Act on 445 smb`).
+
+## 7. The card
+
+The card is the **graph view of the selected node** (`hexe_core::graph`),
+drawn as titled sections. It shows the **standing node**: the tree's selected
+row, or, after a drill-in to a node that is not in the tree, that node (section
+9). It is a read view; its rows are nodes or actions.
+
+### 7.1 Anatomy
+
+```
+ /api/v1/cart                          endpoint · shop.acme.test:443 · in scope     <- the card's context line
+─ Requests 4 ────────────────────────────────────────────────────────────────────  <- a section rule, `border`
+ #11  POST  201   193 B  proxy
+ ...
+─ Next ───────────────────────────────────────────────────────────────────────────
+ ...
+─ #23 · recast · 13:46:10 ──────────────── 194 B · 4 ms   brief  raw ─             <- the preview rule (L18)
+```
+
+- **Context line.** The node's title on the left (`text` bold, truncated with
+  `…` last, never under 8 cells), `kind · where · scope` right-aligned
+  (`text_muted`; the scope word `in scope` / `out of scope` / `excluded` /
+  `partly in scope`; with no enabled include rule the scope word is omitted).
+  `where` is the origin or host the node sits on (`shop.acme.test:443`); it is
+  **not drawn when the title already contains it** (mock 12: `445 smb on
+  fs01.corp.acme.test ... service · in scope`). Give-way: `where`, then the scope
+  word, then the kind; the title is last.
+- **Section rules** use the pane-rule vocabulary of L5 (`─ Title N ─` in
+  `border`, title `text`, count `text_muted`, no `━` since a section is not a
+  pane; a section header is not focusable). The count is the bounded count
+  (`N+`, see 7.4). **A section with nothing in it is not drawn.**
+- **Rows.** Content starts one cell in. A row is a **node** (a name, a muted
+  detail, a bounded count where it summarises) or an **action** (its label, a
+  muted note). The selected row carries `▸` (`accent` + `selection` band while
+  the card has focus; `text_muted` and no band otherwise; L6). Fact rows are
+  label (12-cell `text_muted` column) and value; they are not selectable.
+- Text is untrusted (`target.md` §15.5): escape model, wrap with a hanging
+  indent at the label column up to 3 rows, then `…`.
+
+### 7.2 Sections by node kind
+
+Sections come from the existing graph layer (neighbour groups by `EdgeKind`,
+`PivotGroup::{Send, Scan, Orchestrate}` as Next, enrichment) plus the asset
+rows; items marked **(gap)** need the additions of section 15.
+
+**Host** (mock 10): `Facts`, `Services N`, `Findings N`, `Credentials N`, `Next`,
+`Imports N`.
+- *Facts* (fact rows): `Address` (all addresses), `Names` (validated first, with
+  the source: `shop.acme.test certificate`; an unvalidated name `! name ptr ·
+  unverified` in `warn`), `OS` (`Linux 5.0 - 6.2  nmap guess`, accuracy), `Seen`
+  (`Nov 17 10:02 to Nov 18 13:52 UTC`), `Scope` (**the reason**, not the state
+  the context line already says: `rule *.acme.test`; out of scope `no rule
+  includes it · tools ask first`; excluded `rule <text> · tools never run`
+  (gap G8)), `State` only when not `up`, `Notes` when set.
+- *Services*: one row per service: `port  name  product version`, with `· N
+  requests` and the `Sev.` badge for an HTTP service with traffic; `Enter`
+  drills into the service (the tree selection follows).
+- *Findings*: `SEV  title` rows (`Enter` opens the finding in the Findings
+  lens), *Credentials*: `label  kind  who` rows (credentials whose host hint
+  names this host; `Enter` re-centres on the credential node).
+- *Next*: section 7.3. *Imports*: `file  date · 1 new service` rows (the
+  existing import records; the selected row shows its command line cut to
+  the pane under it). [UA2, MAP-03] `Enter` (or a second click) unfolds the
+  whole command, wrapped, at most 4 lines (the last cut with `…`), or
+  `no command recorded in this file`; `Enter` again folds it. The footer
+  says `Enter more` / `Enter fold` on an import row. The card scrolls so
+  the unfolded lines stay in view.
+- *Traffic-only host* (QA-2263): `Services N` lists the services the tree
+  synthesised from its traffic, `443  https  not scanned · N requests`, each
+  drilling in like a scanned one.
+
+**Service** (mock 12, compact): `Facts` (Product, Version, TLS, Banner extras,
+tool results such as SMB signing, scripts count; the existing detail data of
+`target.md` §15.4), `URLs N` (HTTP only: `412 found · 3 new`, `Enter` opens the
+discovered-URL table), `Findings N`, `Credentials N`, `Jobs N` (`#9 nxc: smb
+enumeration  Nov 17 10:30 · done`, `Enter` opens it in Jobs), `Next`, `Seen`.
+Credentials are host-level today (gap G11); they show with a muted `on host`
+until a service-level result exists.
+
+**Endpoint** (mock 9): `Requests N`, `Params N`, `Cookies N`, `Findings N`,
+`Next`.
+- *Requests*: `#id  METHOD  status  size  source` rows, newest last, up to 25
+  (`+N more · map.show_in_traffic` opens all in Traffic). A Recast attempt
+  shows the params that changed against its parent (`qty -3`; gap G12). The
+  selected request is the one previewed (7.5). The method column folds when
+  every shown row has the same method (a muted crumb in the rule: `Requests 4 ·
+  POST`).
+- *Params*: `taxonomy  name  value` (`body.json.value  qty  3 values: 3 · 0 ·
+  -3`), at most 24. *Cookies*: `name  value` (cut to 24 cells) `in N requests
+  on this host`. *Findings*: `SEV  title  F-n  evidence #id` (the title gives
+  way first; the label stays).
+- **Masked values (QA-2253, fix round).** A param, cookie or change-note value
+  is cut to 24 chars and drawn `••• (N)` (N its full length) when the name
+  sounds secret (`hexe_core::apprentice::observer::secret_name`, the
+  Apprentice observer's name list by word parts: password, pass, pwd, token,
+  secret, session, sid, auth, key, csrf, jwt, …), when the value looks like a
+  secret (`observer::secretish`: JWT-like, long digit runs, mixed letter/digit
+  tokens of 12+, 64+ chars, `@`), and **always for a cookie**; the same for a
+  generic card's param-value and JWT rows (and their crumb). The row's muted
+  note says how to show it: `<map.reveal_value> reveal`, or `click reveals`
+  while the action has no chord (the note is the click target); revealed rows
+  stay revealed for the session (`click hides` masks again; the compact peek
+  under 100 cells always draws them masked: reveal in the whole card). The raw value
+  stays where it always was (the preview, the opened exchange). Credential
+  rows never carry a secret.
+
+**Unseen endpoint** (QA-2263): `Facts` (`Source  found by ffuf 200 · not
+requested yet`, `Seen` the tool's first and last find, `Scope`) and `Next`
+(`request it · send to Recast`: the discovered-URL table's Send to Recast,
+preloaded, never sent). No card is ever blank: an answer with nothing in it
+reads `Source  nothing recorded here yet`.
+
+**Counts past a bound** (QA-2265): a section's last row is `+N more` when the
+remainder is exact (the tree's count for Requests) and `more…` when the rule
+says `N+`; on a tree node the Next row's `these N requests in Traffic` uses
+the tree's exact count too.
+
+**Generic kinds** (reached only by drill-in): Param, Cookie, JWT, Credential,
+Session: the existing neighbour groups by `EdgeKind` (`appeared in`, `value`,
+`decodes as JWT`, `same session`, ...) with their `Count`, plus Next. **Request,
+Finding and Insertion-point rows never become the card's standing node:**
+`Enter` on a request opens the exchange (7.5), on a finding opens it in the
+Findings lens (`OpenFinding`), on an insertion point turns on insertion mode
+(`insertion.toggle`) for that request.
+
+### 7.3 Next
+
+Next lists what the **existing `ActionRegistry` and availability probe offer
+for this node** (`PivotGroup::Orchestrate`, plus Send and Scan pivots), one row
+per action; it is the Run ▸ menu laid out on the card, **never a second runner**.
+
+- **Row:** the action's label (`nmap: service scan`), a muted note: the
+  service it applies to when the node is a host (`on 8080`), `intrusive` marks
+  an intrusive action with `!` in `warn` before the note (`! intrusive`, the
+  existing `INTRUSIVE_TAG`), the Send/Scan rows carry their count (`7 checks
+  match body.json.value`).
+- **Disabled with its reason** (gap G9): an action that cannot run draws
+  `text_disabled` with the reason as its note: `needs nmap · not installed`,
+  `needs nmap · not checked yet`, `needs credentials`, `excluded · tools never
+  run`. `Enter` or a click on it toasts the reason and runs nothing. `none`
+  colour: the reason text is the cue.
+- **Out of scope, not excluded (as built, U9 fix round; decided: it matches
+  the rest of the app):** the row stays **runnable** and carries the muted
+  note `asks first · not in scope` (words, so it reads without colour); `Enter`
+  goes to the ordinary run, which asks the scope question before anything is
+  queued. (The earlier `not in scope · add it first` reason is not used.)
+- **Enter / click** on a row runs it through the ordinary path: `Orchestrate`
+  rows via `AppRequest::OrchestrateRun` → `Target::orchestrate_with` →
+  `RunRows::run_action_by_id` (prepare, scope-confirm, argv review, job), the
+  Send rows as Send-to-tool (opens a tab, **sends nothing**), `scan points` via
+  the insertion mode. An out-of-scope target cannot be fired without the
+  existing confirm; an intrusive action keeps its destructive-default confirm.
+- **Keys.** The rows show **no key** of their own: the mocks' leading `r`, `F9`,
+  `^R`, `^I` were each one row's accelerator, which would be false for
+  `target.run_action` (it opens the Run ▸ menu, not the first action). The
+  section's rule carries the one hint instead: `─ Next · {target.run_action}
+  run ▸ ─` (dropped when the rule is short), and request cards show the
+  direct actions' live chords as a muted right-aligned note only when the key
+  runs **exactly that row** (`{recast.send_to}` on `recast #23`, `{ritual.send_to}`
+  on `ritual on qty`, `{insertion.toggle}` on `scan points on #23`,
+  `{map.show_in_traffic}` on `these 4 requests in Traffic`).
+- Order: Scan, Send, Orchestrate, then `these N requests in Traffic`. No
+  `Next` section on a node with nothing to offer (it is not drawn).
+
+### 7.4 Counts and bounds
+
+All counts are the graph layer's bounded `Count`: exact below the cap, `N+`
+above it (`Caps::count_cap` 500; a 100k-row param never hangs the card). Each
+group shows at most `neighbor_sample` 25 rows and a last `+N more` row that
+opens the full set in Traffic (requests) or Findings. Params and cookies per
+request are capped at 24. The tree's `Req` is the in-memory `SiteMap` aggregate
+(exact); the card never recounts it. **EG5 fix round:** the card's `Requests N`
+rule, its `+N more` and the Next row `these N requests in Traffic` all count
+from the one answer that lists the rows (the answer's section total), so a
+live answer is never overruled by an older tree; the tree's exact `Req` only
+replaces a bound it reaches (`500+` while the tree knows 612).
+
+### 7.6 The card on the world (EG5, `entity-graph.md` P1–P6, as built)
+
+The card asks the world read API (`EngineHandle::graph().entity_card(EntityRef)`,
+answered by `EngineNotice::Entity`; it shares the card-abort slot, so a newer
+request still aborts the one in flight) instead of the old store derivation.
+What it asks for: the host or port of the selected row (the world joins a
+host's names itself, P1, so no `also_hosts` list goes with it), the path of a
+path row, and for a **method row** that method's own endpoint. The old API
+stays in the tree, unused, until its deletion lane.
+
+- **Title (P2).** A path with **one** method is that endpoint: the title reads
+  `POST /api/v1/cart` (method first, never cut before the path); a path with
+  several reads `/api/v1/users/42` with the kind `path`, and its card's first
+  section is `Methods N` (`GET  1 request`, `DELETE  unseen · ffuf 403` in
+  `text_disabled`, the worst finding's badge), `Enter` drilling into that
+  method's endpoint card (the trail crumb `PUT /api/v1/users/42`). The title is
+  read from the tree, so it never changes when the card lands.
+- **Facts order (P1, P4, P5).** Who it is (`Address`, `Names` one row per
+  name with its source, `· claimed` for PTR and certificate names, `· seen in
+  traffic`; `Joined by name … (source · claimed): scan + traffic`; `Not
+  tracked as a host · <reason>`), the user's `Tags` (muted, `#tag`) and `Note`
+  (three lines, then `…`), the old card's facts
+  in their order (`Product`, `OS`, `State`, `Source`, …), then where it came
+  from: `Tech` (one item per row, `name version · where read`, `· claimed` for
+  a header, three then `+N more`, an item equal to `Product` left out by the
+  engine), `Seen` (`first to last UTC · N requests` except on a host), `Sources`
+  (three, then `+N`), `Scope` (the reason only; no row without an enabled
+  include rule; `rule <text> · tools never run` in `warn` when excluded),
+  `Canary` (`N endpoints reflect a canary`). Where the spec's mocks disagree
+  (P1 shows `Sources` before `Seen`, P4 after), P4's table wins.
+- **Tags and Note are buttons (EG5b, `entity-graph.md` P5b).** On a host,
+  service, endpoint or param card the `Tags` and `Note` rows are always drawn
+  and selectable (an empty one shows a muted `click to edit` while selected);
+  `Enter` or a click opens the tags dialog (`graph.tag_add`) or the note
+  dialog (`graph.note_edit`) on the card's entity. They are never where a card
+  starts (the first selection skips them while another row exists). The
+  right-click menu ends with an `Edit` group (`Tags…`, `Note…`), and the
+  palette lists `graph.tag_add`, `graph.tag_remove` and `graph.note_edit`; no
+  default chord (`keybindings.md` §3.11). The tag shows on the open card
+  through the live refresh, without reopening it.
+- **Sections (P3, P4).** An endpoint's `Params` rows read `location  name
+  value summary` with a right-aligned muted `+N elsewhere` (part of the row: a
+  click drills to the param); a param's card has `Values`, `Same name elsewhere
+  N` (`METHOD /path  location  N requests`), `Requests`, `Canary`, `Findings`,
+  `Next`; a service card's `Cookies N` lists the port's cookies (`in N
+  requests`; the world keeps no value, so none is shown); the endpoint's
+  `Canary N` sits after `Params` (P4's table; the wide mock that shows it
+  first is read as illustrative): `label  cnry_…  N hits  response  last #id`,
+  the label read from the Canary tab's snapshot when the card lands; `Enter`
+  opens the Canary tab (it cannot select a hit by endpoint, so only the tab
+  opens). Every world value is escaped and cut at 48 cells.
+- **EG5 fix round (`entity-graph.md` §10, QA-EG5-3/5/6/10).** Text: every
+  card value (world and old rows) goes through the project escape model, the
+  Graph view's and the editor's: a control byte reads `\x1b`, a tab `\x09`, a
+  bidi or zero-width character `\u{202e}`; nothing is dropped and nothing
+  turns into the card's own ` · ` separator; the 48-cell cut never splits an
+  escape. Title: the meta gives way first (`where`, then the scope word, then
+  the hints) with the whole title `GET /search`; the method drops only when no
+  meta leaves room. Requests rows pad `#id` and the method to the section's
+  widest (`#7    GET     200`, `#114  PUT     200`); a Methods row carries the
+  status of its newest listed request (`GET     1 request  200`). The rule
+  folds the method column (`Requests 4 · POST`) only for the whole set: an
+  endpoint's own requests, a path with one method, or a list with nothing
+  hidden (`GET` and `get` are two methods). `Seen` shows one time when first
+  and last read the same (`Nov 27 17:01 UTC`). A cookie row reads `in 1
+  request on this host`. A **folder** row (a path never requested itself,
+  with requests below) has the kind `folder` and the fact `Folder  not
+  requested itself · N requests below`, never `Not tracked per method` (that
+  note stays for a path past the per-method cap). Live: Next rows are keyed
+  by their action and target, not by the label naming the newest request, so
+  a newer request never marks `recast #16` or `insertion points on #16` with
+  `+`; a selected request that a live update pushes out of the newest sample
+  stays in the list (after the section's last request) with the note `kept
+  while selected`, so the selection and the preview stay on it; it goes at
+  the next update once the selection has left it.
+- **Live (P6).** A world change (`GraphChanged`, gated by `tools::live::
+  RefreshGate`, deps: everything the card shows) and the old store
+  invalidations re-ask the standing node **live**: nothing dims, the answer is
+  parked and applied between frames, at most twice a second, never during a
+  wheel burst over the card, a dialog, the filter being typed or the opened
+  exchange. Lines are followed by a stable key (section + what the line stands
+  for): survivors keep their order (`live::merge`), the selected line keeps
+  its screen row (when the card scrolls; a card that fits stays at its top), a
+  line that went away hands the selection to the nearest survivor above, then
+  below. A new line carries `+` (`ok`) in the marker column until the next key
+  or click or 8 s; a selected new row's note says `new`. New lines below the
+  viewport show `N new ↓` (`↑` above) on the card's context line, before
+  `kind · where · scope`, which give way first; the badge is a button
+  (scrolls to the first new line, selection unchanged). A click resolved
+  against the frame before an update acts on the line it hit (rule 3; the
+  replaced generation's keys are kept for that). While the world reads
+  history, `↻ reading history` shows there after 400 ms and every count of the
+  card carries `+` (`Requests 12+`, `these 12+ requests in Traffic`); a failed
+  live re-ask keeps the card on screen. Not held by the card (it cannot see
+  them): a pressed mouse button and an open menu; the click itself is safe by
+  the line keys.
+- **Not built here.** Narrow give-way of single fact rows (`Sources` first,
+  then `Seen`'s count, then `Tech` items) beyond the usual cut with `…`; the
+  `tags unavailable` context-line state (the read API carries no overlay
+  status); P5b editing. (The optional method step of the Map chapter is built:
+  the example session sends GET, PUT and DELETE to `/api/v1/users/42`.)
+
+### 7.5 Request preview and the opened exchange
+
+With room the **lower part of the card previews the selected request** in
+brief view (mock 9) so reading a request does not leave the Map.
+
+- Shown when the card's selected row is a request (or the Requests section's
+  first row on an endpoint with focus on the card is a request) and the card
+  leaves **at least 7 rows** under the sections (rule + 6 content); the
+  sections get their content height up to 60 % of the body, the preview the
+  rest. Otherwise no preview and the sections scroll.
+- It is the Traffic **peek component** (`tools/peek.rs`, `tools/brief.rs`),
+  read-only, never an editable buffer (rule 2): request and response in one
+  pane, one rule, split by the dashed `┄` rule; **side by side from 110 cells
+  of the card's width** (200×60: card 119) per `shell.md` L17 item 2.
+- **Rule (L18, the exchange header):** `#23 · recast · 13:46:10 UTC` on the
+  left (`#id` bold, source `text_muted`), the response's `194 B · 4 ms` on the
+  right before the view switch `brief  raw`. The request line and the status
+  are **in the body** (line 1 of each message), so they are not in the rule;
+  the status joins the right side only while the response's line 1 is off
+  screen. The request's method and path are **not** in the rule (the mock's
+  `#23 POST /api/v1/cart ... 201 Created` repeated both).
+- The preview pane takes focus by `Tab` from the card (then its rule is `━ ▸`
+  in `border_focus`, the card's `▸` goes `text_muted`; exactly one cue). Arrows
+  and the wheel scroll it; `Enter` (or a double click) **opens the exchange**.
+- **Opened exchange** (L4): request │ response, 50/50, over the whole body
+  (the tree and card are not drawn; from 150 cells the rail stays, the list
+  gives way: L3). `Esc` returns to the Map with the same tree row, card row
+  and preview as they were. It is Traffic's opened-exchange component fed by
+  the same off-thread record load; **it does not navigate to Traffic** and does
+  not touch Traffic's selection. `view.brief`/`raw`/`hex` and Cast Settings
+  work as in Traffic.
+
+## 8. The card column's context line and drill-in
+
+- **Drill-in.** `Enter` (or a click) on a node row re-centres the Map on it:
+  **if the node is in the tree** (a host, service, path or unseen row) the tree
+  selection follows (ancestors expand, the row scrolls into view) and the card
+  shows it; **otherwise** (a param, cookie, JWT, credential, session) the
+  card's context line grows a **breadcrumb trail**.
+- **Trail.** The context line's left part becomes `‹ shop.acme.test › cart ›
+  qty`: the last 3 titles, the standing one in `text` bold, earlier ones
+  `text_muted`, older ones collapsed into `…`; the `‹` and each crumb are hit
+  targets (`map.back`, `GRAPH_CRUMB` → go to that depth). `kind · where ·
+  scope` drops first when the line is short. Depth cap 32.
+- **Back.** `Esc` in the card goes back one node (`map.back`, `nav.cancel`),
+  forward `map.forward`; with no trail `Esc` returns focus to the tree. The
+  trail keeps the saved row per depth (the Graph view's QA-1265 behaviour).
+  Moving the tree's selection **resets** the trail (the tree is the authority;
+  the trail exists only while the standing node is not the tree's selection).
+- **Left/right** in the card are not drill keys (they would fight the tree's);
+  the card has `Enter` (go) and `Esc` (back) only.
+
+## 9. Width levels and the peek under 100 cells
+
+| Width | Layout |
+|---|---|
+| 150+ | rail │ tree │ card |
+| 100 to 149 | tree │ card |
+| under 100 | the tree alone; `{map.peek}` toggles the card as a **peek** under it; `Enter` opens the whole card |
+
+- **Under 100**, the peek is Traffic's one-column peek (`shell.md` L8): the
+  tree keeps at least 4 rows under its header, the peek takes `min(10, rows
+  available − 5 − 1)` content rows (8 at 60×16); under 3 it does not open and
+  toasts `Too short for a peek`; the selected row stays on screen on open and on
+  every move.
+- **The peek's form is compact** (mock 12): no section rules; each section is
+  a **label column of 9 cells** (`Product`, `SMB`, `Findings`, `Creds`, `Jobs`,
+  `Seen`, `Next`) with its first entry on the row and further entries on the
+  following rows (a long list is `+N`); `Next` flows its actions on one wrapped
+  line separated by ` · ` (`! intrusive` kept). The peek's rule is the card's
+  context line: `─ 445 smb on fs01.corp.acme.test ──── service · in scope ─`.
+  For an endpoint the peek shows its newest request's `#id · source · time`
+  rule and brief body, then the Requests, Params, Findings and Next rows as
+  space allows (Findings and Next first).
+- **`Enter`** under 100 opens the **whole card** over the body (full sections,
+  preview if it fits); `Esc` returns to the tree, same selection and peek. At
+  100 to 149 `{map.peek}` moves focus between the tree and the card (as
+  Traffic's peek key does there). Crossing a level keeps the selection, the
+  expansion and the focused kind of pane.
+- Row budget at 80×24: row 0 context line, row 1 column header, row 23 the
+  status line: **21 tree rows closed**. With the peek open (4 chrome rows: context
+  line, column header, the peek's rule, status line; the compact peek has no
+  dashed rule) the peek is 10 content rows, leaving **10 tree rows**. At 60×16:
+  13 tree rows closed; the peek's content is `min(10, 16 − 5 − 1)` = 8 rows,
+  leaving 4 tree rows (the list keeps at least 4).
+
+## 10. Focus cues (L6)
+
+Exactly one cue on screen. Stops in Tab order: **rail, tree, card, preview**
+(the preview only while shown). Overlays unfocus everything.
+
+| Surface | truecolor / 256 | 16 colours | `none` |
+|---|---|---|---|
+| tree, focused: selected row | `selection` band, `▸` bold `accent` | reverse + bold + `▸` | reverse + bold + `▸` |
+| tree, unfocused: selected row | band stays, `▸` `text_muted` | no reverse, `▸` only | no reverse, `▸` only |
+| card, focused: selected row | the same row cue | reverse + bold + `▸` | reverse + bold + `▸` |
+| card, unfocused: its selected row | `▸` `text_muted`, no band | `▸` only | `▸` only |
+| preview pane, focused | rule `━` `border_focus`, `▸ Title` bold `accent` | `━`, `▸`, bold | `━`, `▸`, bold |
+| minimap, section rules, context line | never carry focus | | |
+
+The tree's **reverse bar** is the only reverse bar on screen: when the card or
+preview has focus the tree's row keeps only `▸`. The card's context line and
+section rules carry no focus state.
+
+## 11. Mouse parity (hit targets)
+
+Every control has a recorded hit region and a palette action.
+
+| Control | Hit target | Action |
+|---|---|---|
+| lens chip, view items, collapsed switcher, filter chips, prompt, crumbs of the card trail | `HitTarget::Button` | `shell.lens_menu`, `target.show_*`, `shell.view_menu`, `target.filter.*`, `nav.search`, `map.back`/crumb |
+| tree row | `HitTarget::Row{tool, pane: tree, index}` | select; double-click toggles; right-click opens the menu |
+| arrow `▶ ▼` | `HitTarget::Button(TreeToggle)` | `target.expand` / `collapse` |
+| minimap cell | `HitTarget::Button` | scroll (section 3.8) |
+| card row (node or action) | `HitTarget::Row{tool, pane: card, index}` | select; click runs `Enter` (drill, open, run; a disabled row toasts its reason) |
+| section rule | not a target | |
+| `+N more` row | `Row` | open in Traffic / Findings |
+| `URLs` row | `Row` | `target.urls.open` |
+| preview rule's view switch, preview pane | `Button`, `pane(card, preview)` | `view.brief`/`raw`; `Enter`/double-click opens the exchange |
+| tree/card separator | `HitTarget::PaneGutter{tool, boundary 0}` | drag; `Shift+F11` family; Resize panes mode |
+| status-line hints | the existing hint buttons | their actions |
+| wheel over the tree, card, preview | scrolls that pane; never moves a selection |
+
+Hover uses `hovered()` (underline in 16 colours and `none`). Right-click on a
+card row opens the same pivot-first menu as the tree row for that node. A click
+outside an open menu closes and is swallowed.
+
+## 12. Cost rules: what is aggregated, cached, bounded, invalidated
+
+Nothing is aggregated, queried, joined or sorted in `render` (rule 4). `render`
+draws the visible rows of a cached `Vec<Row>` and the last card.
+
+**What exists and is reused**
+
+- `hexe_core::sitemap::SiteMap` is already an incrementally maintained
+  aggregate: per node `requests` (at or below), `own`, `StatusSet`, `MimeSet`,
+  params, `not_found`, `static_rows`, `newest`, `ScopeMark`; built off-thread
+  by the engine (paged, 2 000 rows a page), kept current on the UI tick from
+  `HistoryAdded` (O(depth) per row), bounded (200 000 nodes, 64 deep, 32 params
+  a node; discovered nodes have their own 100 000-node budget).
+- The asset tables (`hosts`, `services`, `discovered_urls`) are small
+  (thousands of rows) and read off-thread over the F5 indexes (`services_port`).
+- The graph layer (`EngineHandle::graph()` → `EngineNotice::Graph`) is the card's
+  source, bounded by `Caps`, run off-thread, answered by request id.
+
+**What is added (section 15)**: per-class status counts and method sets on
+`NodeStats` (O(1) per insert); a pure **join** of the site map with the asset
+hosts and services into a `SurfaceTree` (host-key → services → path nodes; built
+off-thread and re-derived only on a change below); a **severity roll-up** from
+one bounded findings query; one **bulk discovered-URL read**.
+
+**Caches and who owns them**
+
+| Cache | Owner | Built | Invalidated by |
+|---|---|---|---|
+| `SiteMap` + counts | TUI view model (as `tree.rs` today) | engine build, then live inserts, debounced rows refresh 100 ms | history delete / clear (`Applied::Rebuild`: rebuild), scope change (`rescope`) |
+| `SurfaceTree` join (hosts, services, unseen nodes, scope marks) | TUI view model | off-thread on open and after the events on the right | import / scan / job output ingest (assets change), discovered-URL change, scope change, history rebuild |
+| severity roll-up | engine, off-thread | one query over the findings summaries (cap 5 000 findings) + a batched row lookup for their paths | findings change events, debounced 500 ms |
+| visible `Vec<Row>` | TUI view model | on selection/expansion/filter change and at most every 100 ms under live traffic | any of the above; never per frame |
+| card | TUI, last 32 cards keyed by `NodeId` | `EngineHandle::graph()` off-thread | a generation counter bumped by any invalidation above; stale replies dropped by request id |
+
+**Rules.** (1) The card keeps the last answer on screen while a new one is
+loading (title updates at once, body dims `text_muted` with `Loading…` on its
+first row), as Traffic's preview does. (2) Filtering a large map runs on the
+engine off-thread with a cancel flag like the history facets (a new filter
+cancels the one in flight); the tree shows the last picture until the answer
+lands. (3) Every list is capped and says so (`N+`, `+N more`, the 2 000 and 50 000
+row caps of 3.9); nothing is unbounded. (4) Expanding a node costs O(its
+children); `*` stops at 20 000. (5) A live insert marks the rows stale; a burst
+of traffic costs one walk. (6) A hostile map (200 000 nodes, a 300-cell label)
+stays within these caps and never panics.
+
+## 13. Widths, 80×24 and 200×60 (summary of what must hold)
+
+- **60×16:** one column; tree rows 13 closed, 4 with the peek (8 content rows); label area
+  43; all three right columns; no rail; Space menu fits.
+- **80×24:** one column; 21 tree rows closed (10 with the peek); mock 11's
+  grid; label area 63 (61 with the minimap).
+- **120×40:** tree 57 │ card 62 (mock 10); the card's preview appears when a
+  request is selected and 7 rows are free.
+- **160×45:** rail 18 │ tree 62 │ card 79 (mock 9).
+- **200×60:** the tree stays 62; the card is 119: the preview is side by side
+  (request │ response). Below 60×16 the shared too-small state.
+- Every new surface is checked with `[ui] color = "none"` and in 16 colours:
+  the status bar becomes text, the scope marker a glyph, the severity a word,
+  the unseen row the word `unseen`.
+
+## 14. Tokens and glyphs
+
+Existing tokens only (brief §10 token map for the Map): tree labels `text`,
+hosts bold, detail `text_muted`, arrows and scope marker `text_muted`, unseen
+rows `text_disabled`, status bar `▄` as 3.5, severity `theme.severity`, card
+fact labels `text_muted`, param and cookie names in the `name` role and values
+in `string` (the editor's syntax roles), disabled actions `text_disabled`,
+action notes `text_muted`, `!` `warn`. No new colour.
+
+New to the glyph table (`shell.md` L15): `×` (excluded; fallback `x`); `○` and
+`●` already exist (fallbacks `o`, `*`); `▄`, `▀` as L15. No emoji, no Nerd
+Font icons.
+
+## 15. Engine gaps and open points
+
+What `docs/design/lens-shell.md` §12 needs that the code does not have, each
+with what exists and a proposed bounded design. `hexe-core` additions are small,
+pure and unit-testable; **nothing here is built by this doc**. IDs are referred
+to above as G1 to G14.
+
+**G1. One joined host, service, path model.** *Exists:* `SiteMap` (origins and
+paths, UI-held), asset `hosts()`/`services()`, and Target's two separate trees
+over them. *Missing:* a join keyed by host (an asset host's address or
+validated name equals a traffic host) giving host → services → path nodes.
+*Proposed:* a pure `hexe_core::surface::SurfaceTree::join(&SiteMap, &[Host],
+&[Service], &[DiscoveredNode], &ScopeView)` producing keyed rows (`NodeKey`
+extended by service port), O(nodes) off-thread, rebuilt only on the events of
+section 12; a traffic-only host and a scan-only host are both rows; an
+unvalidated name never joins.
+
+**G2. Status mix per subtree.** *Exists:* `NodeStats.status: StatusSet` (a
+bitset of classes present). *Missing:* counts, so a bar can be proportional.
+*Proposed:* add `status_counts: [u32; 6]` to `NodeStats` (1xx..5xx, other),
+updated in the existing `count()`; ~24 bytes a node (≤ 5 MB at the 200 000-node
+cap); host and service rows sum their origin nodes at join time.
+
+**G3. Methods per node.** *Exists:* nothing (`NodeStats` has no method).
+*Missing:* the `GET POST` detail of a path row. *Proposed:* a `MethodSet`
+bitset (the eight standard methods plus an `other` bit, like `StatusSet`) over
+a node's **own** rows, filled in `insert`; 2 bytes a node.
+
+**G4. Subtree aggregates and their cache.** *Exists:* `requests`, `own`,
+`StatusSet`, `MimeSet`, `params`, `not_found`, `static_rows`, `newest` per node,
+maintained live (section 12). *Missing:* nothing for paths; host and service
+rows need the sum over their origins. *Proposed:* the sum is part of the G1 join
+(an origin is `(scheme, host, port)`, a service is `(host, port)`: add the
+origins that share a port); no new store, no materialised table; invalidation
+as the section 12 table.
+
+**G5. Unseen endpoints as stored nodes, and their sources.** *Exists:*
+`DiscoveredUrl` rows (`service_id`, url, status, `job_id`, `import_id`) and
+`SiteMap::discover` (nodes with `requests == 0`, own 100 000-node budget); the
+TUI feeds `discover` only from a URL-table reply. *Missing:* a **bulk** read at
+map build, and the source label (there is no `source` column; the tool is
+`job_id` → the job's tool, or `import_id` → `ffuf import`). *Proposed:* one
+`AssetStore::discovered_nodes(cap 100 000)` returning `(host, port, path,
+status, source label)` by joining `discovered_urls` to the job and import rows
+(no schema change), fed into the G1 join. **Link-discovered endpoints**
+(`unseen · link`) have no producer (nothing parses pages for links); v1 names
+tool sources only (open question 3).
+
+**G6. Severity roll-up.** *Exists:* `findings` with an indexed `host` (and the
+`finding_hosts` table), severity, and an `origin` (kind, `#N`) read in code by
+`origin_history_id`; `OriginKind::Service` exists but no code creates it.
+*Missing:* which node owns a finding (path, service, host) and a worst-severity
+per subtree. *Proposed:* `FindingsStore::owners(cap 5 000)` returns `(id,
+severity, host, origin ref)` in one query; the engine maps a `#N` ref to its
+row's `(host, port, path)` with one batched `IN (…)` lookup; a finding with no
+resolvable origin attaches to its `host`; the roll-up (worst severity per node
+and ancestor) is computed in the join, refreshed on findings events debounced
+500 ms.
+
+**G7. "These requests in Traffic" (the pivot with a path).** *Exists:*
+`PivotAction::FilterHistory(HistoryFilter)`, `AppRequest::ShowLoggerFilter`,
+`HistoryQuery::{host, port, path_prefix, …}`. *Missing:* `HistoryFilter` has no
+`path_prefix`, so a path node can only be approximated with `text`.
+*Proposed:* add `path_prefix: Option<String>` to `HistoryFilter` and map it in
+the Logger structured filter (the `HistoryQuery` field already exists); one new
+action `map.show_in_traffic` wraps it for host, service and endpoint nodes.
+
+**G8. Scope inheritance display.** *Exists:* `SiteMap` `ScopeMark::{In,
+Partial, Out}` per node under `ScopeView` (the proxy's reading: empty scope
+means everything) and `Scope::target_status` (the tools' reading, used for
+hosts on Services). *Missing:* an `Excluded` mark, the name of the matching
+rule, and one reading for the whole tree. *Proposed:* `ScopeMark::Excluded`
+(an exclude rule matches) and `Scope::matching_rule(&UrlParts) -> Option<RuleRef>`
+for the `Facts › Scope` row; the tree uses the **tools' reading for hosts and
+services** and the site map's path marks below, shows nothing when no include
+rule is enabled (open question 2), and applies the "only when it differs from
+the parent" display rule in the view model, not the store.
+
+**G9. Next rows disabled with a reason, and `!` intrusive.** *Exists:*
+`orchestrate_pivots` offers only matching, available, in-scope actions;
+`ActionEntry.blocked_reason` and `INTRUSIVE_TAG` in the Run ▸ menu.
+*Missing:* a disabled `Pivot` and the action class on `OrchestrateTarget`.
+*Proposed:* `Pivot.disabled: Option<String>` (reasons: `no matching service`,
+`needs <tool> · not installed`, `not in scope · add it first`, `needs
+credentials`) and `OrchestrateTarget.class` read from the registry by action id;
+a disabled row carries no action.
+
+**G10. Card sections per node kind.** *Exists:* `Graph::neighbors` (host:
+services, requests, findings, credentials; service: host, requests; endpoint:
+host and requests only), `pivots`, `enrich`, `facets`. *Missing:* host Facts and
+Imports, service tool results and Jobs, endpoint Params, Cookies and Findings,
+and one call that returns the whole card. *Proposed:* `Graph::card(&NodeId) ->
+Card { sections: Vec<Section> }` that composes the existing neighbour groups,
+the asset row's facts and the newest request's params, every part capped by
+`Caps`, delivered as `GraphReply::Card`; the pivots stay a separate call.
+
+**G11. Service-level credentials and their validity.** *Exists:* `CredRef {key,
+label, hosts}` (host hint only) and nxc output ingestion (S7). *Missing:* a
+credential tied to a port and a "valid · 2 shares readable" result line.
+*Proposed (verify first, it may exist in the ingested job output):* show
+host-level credentials on a service card with a muted `on host`; add the
+validity line only if the S7 result is already stored per service.
+
+**G12. Request-row notes (`qty -3`).** *Exists:* `parent_id` lineage and the
+parsed params. *Missing:* a "changed params vs the parent" note. *Proposed:*
+optional; computed for the (at most 25) shown Recast rows off-thread from the
+two parsed messages, at most two names; the note is simply blank when it was
+not computed.
+
+**G13. In-Map opened exchange.** *Exists:* Traffic's opened-exchange component
+(U5) and the peek, `load_history`. *Missing:* it is hosted only by Proxy/Logger.
+*Proposed (TUI only):* host the same component from the Map, fed by
+`load_history`; Target's deck (Contents/Request/Response) is removed.
+
+**G14. Static-asset folding** needs `all_static` (exists) and a rule only.
+
+### Open questions for the user (not key choices)
+
+1. **`Enter` in the tree: open or toggle?** Today `Enter` toggles expansion; the
+   mocks' status hint says `Enter open`. *Recommendation:* `Enter` opens (the
+   card at 100+, the whole card under 100), exactly as in Traffic; expansion is
+   `→ ←`, the arrow click, double-click and `*`. This changes a Target key's
+   meaning under the lens only.
+2. **Which scope reading does the dot use?** The Site map marks by the proxy's
+   reading (an empty scope means everything), Services by the tools' (nothing is
+   in scope without an include rule). *Recommendation:* the **tools' reading for
+   hosts and services** (it is what gates `Run`), path marks below as the site
+   map computes them, and **no markers at all while no include rule is enabled**.
+3. **Should link-discovered endpoints (`unseen · link`) exist?** The brief's
+   unseen rows say "a tool or a link". No code reads links out of pages today.
+   *Recommendation:* v1 shows tool sources only (`ffuf`, `ffuf import`); a
+   crawler or an HTML link extractor is a later, separate item.
+4. **Closed and filtered ports in the tree.** Services lists every scanned port
+   with its state; the mocks show only open ones. *Recommendation:* show `open`
+   and `filtered` (the latter with a `filtered` note in `warn`), hide `closed`
+   behind the palette filter `target.services.filter.closed`.
+5. **Where does reading a request happen?** The doc has the preview and the
+   opened exchange stay **inside the Map** (Esc returns to the same row), not
+   navigate to Traffic. *Recommendation:* as written; it costs hosting the
+   exchange component twice (G13) and keeps the Map's place.
+6. **When does the tutorial's Map chapter join the script?** Section 18's steps
+   are written but the chapter is reserved (`tour.md` §1). *Recommendation:* add
+   it with U9, not before, so the steps are played by the tutorial test.
+
+### Decided by the user (2026-11-20)
+
+The user answered "yes to all 6": every recommendation above is now a decision.
+
+1. `Enter` in the tree opens the card; expand and collapse are on the arrow keys, the arrow click, double-click and the expand-all action.
+2. The scope dot uses the tools' reading of scope for hosts and services; no markers are drawn while no include rule is enabled.
+3. Link-discovered endpoints are out of the first version; unseen rows come from tool sources only.
+4. Open and filtered ports show in the tree; closed ports are hidden.
+5. The opened exchange stays inside the Map.
+6. The tutorial's Map chapter joins the script with U9.
+
+## 16. Differences from mocks 9 to 12
+
+What the shell rules and later decisions require that the mocks do not draw.
+Each is a deliberate change; everything not listed is as drawn.
+
+1. **Keys are placeholders**, not the mocks' letters: `F9`, `^R`, `^I`, `r`, `t`,
+   `Enter`, `a`, `e`, `. pivot`, `/` in the Next rows and the status hints become
+   `{action.id}` resolved from the live keymap. **`p peek` is `v`** (`{map.peek}`).
+2. **Next rows carry no accelerator letter** (mocks 9, 10, 12 show `r`, `F9`,
+   `^R`, `^I`, `t` beside single rows). `r` opens Run ▸, not the first action;
+   the section rule carries `{target.run_action} run ▸` and a row shows a chord
+   only when it runs exactly that row (7.3).
+3. **Mock 9's preview rule** `#23 POST /api/v1/cart ── 201 Created · 194 B`
+   repeats the request line and the status that sit under it. L18: `#23 ·
+   recast · 13:46:10 UTC ── 194 B · 4 ms   brief  raw`; the status only while
+   line 1 is off screen (7.5).
+4. **Mock 10's `Facts › Scope  in scope  rule *.acme.test`** repeats the context
+   line's `in scope`. The row carries the reason only (`rule *.acme.test`; out
+   of scope `no rule includes it · tools ask first`).
+5. **`/static  2 files`** (mocks 9, 11, 12) has no arrow though it has children;
+   it draws `▶` and expands (3.3).
+6. **Context-line chips:** mocks 9 and 10 show only `in scope` at widths with
+   room for more, and mocks 11 and 12 show `in scope  hide:404`. The spec
+   draws all three (`in scope`, `hide:404`, `hide:static`) and gives way from
+   the right (2); at 80 columns that is the two in mock 11.
+7. **The scope dot is `text_muted`** (brief token map) where today's Target draws
+   it `ok`; `○` (partly) and `×` (excluded, new) are added so the mark survives
+   `none`; a child shows a marker only when it differs from its parent (3.6).
+8. **`Req` is 3 cells, growing to 4 cells for the whole tree** when any total
+   reaches 1 000; the mocks have no row over 999.
+9. **`Status` has a text fallback** (`5xx`, `4xx`, `3xx` worst class) under
+   `none`/plain; the grids draw only `▄`.
+10. **The minimap's ticks mark findings** (`danger`/`warn`), not the status
+    classes Traffic's minimap marks; mock 11's all-`▀` column cannot show it.
+11. **`Seen` times say `UTC`** (`Nov 17 10:02 to Nov 18 13:52 UTC`), as the other
+    exchange headers do (`shell.md` L7).
+12. **Mock 11/12's hint lines** read `{nav.confirm} open · {map.peek} peek …`
+    and `… close peek` (kept hint) with `v`; mock 12's `r run` is
+    `{target.run_action}`.
+13. **Mock 9's Requests rows** show `qty 0`/`qty -3` notes; these need G12 and
+    are optional, so they may be blank in the first build.
+14. **The method column in `Requests`** folds into the rule when constant
+    (`Requests 4 · POST`); the mock repeats `POST` on every row.
+15. **`Enter` toggles nothing** (open question 1) where the Site map and
+    Services trees toggled.
+16. **The column-header row** exists under the context line in every mock; the
+    spec fixes it as chrome row 1 (so 80×24 has 21 tree rows, not 22).
+17. **The `scope 2` / `creds 1` counts** are enabled rules and stored
+    credentials; `creds –` when the keychain is unavailable (not in the mocks).
+
+## 17. Provisional action ids (also on `keybindings.md` §3.11)
+
+New ids, no default chord chosen here: `map.peek` (suggested `v`, confirmed),
+`map.show_in_traffic` (mock 9 suggests `t`), `map.back`, `map.forward`
+(palette and the card's `Esc`), `map.focus_card` (palette; `Enter` opens it),
+the contexts `[map_tree]` and `[map_card]` (inherit `[sitemap]`, `[services]`,
+`[list]`), and the provisional Space-menu letters for the Map's Act rows
+(Include, Exclude, Run, Requests in Traffic, Pivot) which the user settles with
+the `[leader]` layout. Existing ids reused unchanged: `target.expand`,
+`target.collapse`, `target.expand_all`, `target.scope.include`, `.exclude`,
+`.undo`, `target.scope.include_host`, `.exclude_host`, `target.run_action`,
+`target.services.scan`, `.import`, `target.urls.open`, `graph.pivot_open`,
+`nav.search`, `target.filter.clear`, `target.show_site_map`, `target.show_scope`,
+`target.show_credentials`, `lens.map`.
+
+## 18. Build order (sub-steps of U8 and U9)
+
+**U8, the surface tree.** (a) the pure join and its aggregates: `NodeStats`
+status counts and method sets (G2, G3), `SurfaceTree::join` (G1, G4), the bulk
+discovered-node read (G5), `ScopeMark::Excluded` (G8); (b) the severity
+roll-up query (G6); (c) the tree view model and renderer: rows, compact folders,
+detail text, the right block with its give-way, scope markers, unseen rows,
+selection and expansion memory, filter, states; (d) the minimap and its click;
+(e) the context line (`surface`/`scope`/`creds`, chips, count), status hints,
+key contexts `[map_tree]`, mouse parity, hit regions, the `surface` alias
+actions; (f) snapshots at 60×16, 80×24, 120×40, 160×45, 200×60 in truecolor,
+16 colours and `none`; replaces the Site map and Services views under the lens.
+**U9, the node card.** (a) `Graph::card` and `GraphReply::Card` (G10), disabled
+Next rows (G9), `HistoryFilter.path_prefix` (G7); (b) the card renderer:
+context line, sections per kind, rows, counts, Next, empty and error states;
+(c) drill-in, back, forward, the breadcrumb trail, the tree-follows rule;
+(d) the request preview (the peek component), the opened exchange hosted in
+the Map (G13), `map.show_in_traffic`; (e) the compact peek under 100 and
+`Enter` for the whole card; (f) the Space-menu Act rows, status line,
+focus order, snapshots, the first-visit tour and the tutorial chapter data.
+Replaces the Graph view and the deck panes under the lens.
+
+## 19. As built (U8, 2026-11-20)
+
+The surface tree is built; the card slot shows a stand-in until U9.
+
+**Engine (`hexe-core`, pure; `hexe-tui/src/engine/surface.rs` reads).**
+- G1, G4: `hexe_core::surface::SurfaceTree::join(origins, hosts, services)`
+  (asset hosts in store order, then traffic-only hosts; a traffic host joins
+  an asset host by address or *validated* name only; services by port, closed
+  ports left out, a service synthesised from traffic when no scan reported
+  it) and `add_origin` for a live insert's new origin. Path rows are not
+  copied: the view walks the live `SiteMap` under each service's origins, so
+  host and service totals are sums of their origin roots read at row build.
+  Bounds: `MAX_HOSTS` 100 000 (`is_truncated`).
+- G2, G3: `NodeStats.status_counts: [u32; 6]` (saturating) and
+  `NodeStats.methods: MethodSet` (own rows), filled in `insert`.
+- G5: `AssetStore::discovered_nodes(cap)`: one bounded read joining
+  `discovered_urls` to `jobs.tool` (`ffuf import` for an import's row); no
+  schema change. Rows that do not parse as `http(s)` URLs are skipped.
+- G6: `FindingsStore::owners(cap)` (worst first, false positives left out,
+  the `#N` origin of a request kind) and `SurfaceTree::place`, which keeps the
+  worst severity per owning node and per ancestor, keyed by host, port and
+  path (survives a map rebuild). `#N` rows are resolved in one batched
+  `request_heads(ids, 0)`. **Ownership rule (QA-2221; §3.5 says "owner
+  row(s)" and nothing more):** a finding owns the endpoint of **every
+  request it names**: its origin's row (`Origin::history_row`: `#N`, and
+  `Proxy #N` / `Logger #N` for a history row; `Recast #1` names a tab and
+  `Job #4` a job, never a row) and each row its exchange evidence was copied
+  from (at most 8 a finding). Each distinct endpoint shows the badge; it sits
+  on the host only when none of those rows is still recorded.
+- G7: `HistoryFilter.path_prefix`, the Logger's `path:/prefix` term
+  (`HistoryQuery::path_prefix`), and `map.show_in_traffic`. One builder,
+  `HistoryFilter::requests_under(hosts, port, path)`, makes every "requests
+  under" route (Show in Traffic, the endpoint pivot, which counts with the
+  same query, and the card's row in U9 through `Target::surface_filter`);
+  the Map widens a path row's pivot to every traffic name it counts
+  (QA-2222). The root row's node is `/` (QA-2227).
+- `EngineHandle::surface_extras()` → `EngineNotice::Surface`: the discovered
+  endpoints (≤ 100 000) and finding owners (≤ 5 000 placements), off the UI
+  thread, asked once the lens shows the tree, again after an import, a
+  finished job and 500 ms after a findings change (QA-2220; while the Map is
+  hidden they are marked stale and asked when it shows; a change during a
+  read asks once more after it).
+- Services read the tools' scope (decision 2), which is their host's: tools
+  target hosts, not ports (QA-310), so a service under an in-scope host has
+  no marker; `×` when an exclude covers its port (QA-2229). HTTP over
+  nmap's `ssl` tunnel reads `https` (QA-2228).
+
+**View (`tools/target/surface.rs`, `surface_render.rs`, `surface_ops.rs`).**
+Under the lens shell `View::{SiteMap, Services, Graph}` are the `surface`
+view (`LensView::Surface`; the old lens views are gone, their palette
+actions open it). The selected row **pins** the Site map and Services
+selections (`Tree::pin`, `Services::pin`) and switches `self.view` between
+`SiteMap` (a path, a traffic-only host or service) and `Services` (a scanned
+host or service), so `a`/`e`/`u`, `r` (Run ▸), `n`, `i`, Copy and the
+pivot run through their existing paths unchanged. Rows are a capped
+`Vec<Row>` (50 000 rows, 2 000 children a folder, `Map full` when the site
+map hit its cap); labels and details are escaped when the rows are built.
+The join, the rows and the filter are built **off the UI thread** (fix
+round, QA-2201; §12 rule 2): a `SurfaceJob` over shared snapshots (the site
+map and the asset tables as `Arc`s, the scope view, the filter, the
+expansion sets and a log of the expansion changes since them) runs on the
+blocking pool (`EngineHandle::surface_rows`); a newer build cancels the one
+in flight; the picture (rows, a key → row index, the minimap's badge rows)
+arrives as `EngineNotice::SurfaceRows`. The old rows stay on screen with the
+selection kept by its key until it lands; `updating…` (`text_muted`, in the
+context line's badge slot) shows only once a build has run 150 ms. Typing in
+the filter updates the field at once and the rows when the build answers;
+expand, collapse and collapse-all only log a change. The discovered
+endpoints go into a copy of the map off the thread too
+(`EngineHandle::discover_sitemap`), a row recorded while a build shares the
+map waits in the replay buffer rather than copying it, the old picture is
+freed on the blocking pool, and the hidden classic Site map does not rebuild
+its rows while the Map pins it (QA-2211). The UI thread's per-key and
+per-frame work is O(visible rows); the timing tests assert an action, a
+frame and live inserts at 500 rows/s under the frame budget with 100 000
+hosts and with 50 000 expanded rows. Without an engine (tests) a build runs
+inline.
+
+**Several origins on one port (QA-2208).** Rows are by port (§3.1), so the
+origins on one port (`http` and `https`, a name and an address) are one
+service, and their path trees are **merged**: one row per path under the
+service, its counts summed over the origins; the card's `Origins` fact names
+them. Show in Traffic writes every traffic name the row counts (`host:a,b`,
+the Logger's `host:` term now takes a list, QA-2209). The merged paths sort
+as one list, as one origin's would (QA-2224).
+
+**Details and `r` (QA-2225, QA-2226).** An unseen row's detail may use its
+empty block cells and cuts the source word before the status; a `warn` note
+(`filtered`) is kept and the detail before it cut. `r` on a path under a
+scanned service opens that service's Run ▸, on a scanned host its menu; a
+traffic-only row says `Run needs a scanned service · scan or import this
+host first` and its status line has no `run` hint.
+
+**Memory.** Selection and expansion reset on a restart: by the spec (§3.9,
+session memory only), not a fault.
+
+**The card slot until U9.** Beside the tree (from 100 cells), as the peek
+(`{map.peek}` under 100) and opened (`Enter` under 100): the card's context
+line (`title · kind · where · scope` with the spec's give-way) and fact rows
+the tree already knows (address, names, OS, state; product, scan state;
+requests and status mix, methods, params, `Found by ffuf 403`, the worst
+finding), then the ways on (`{map.show_in_traffic}`, `{graph.pivot_open}`,
+`{target.run_action}`); the peek's last row is `Next  r run · t in Traffic ·
+. pivot` in the live keys. Nothing promises the card before U9: the tree's
+`Enter` hint reads `preview`, the tour says `{nav.confirm@map_tree} previews
+it` (the tree's key; `[tutorial]` holds `Enter` while the tour shows,
+QA-2223), and
+`Enter` in the card toasts `The full card isn't available yet`. A collapsed
+row's badge reads `HIGH worst below this node` in the card (QA-2213); a
+validated name two scanned hosts share reads `shared name` on both rows and
+`Shared name` in the card (QA-2212); slash look-alikes in a segment are drawn
+`\u{…}` (QA-2214).
+
+**Gaps left for U9:** G8's `Scope::matching_rule` (the Facts › Scope reason;
+the Excluded mark is built in the view model from `Scope::url_status` and
+the tools' host reading, not as a `ScopeMark` variant), G9, G10, G11, G12,
+G13; the redirect note (`redirects to 443`, no stored data says so); the
+tree/card splitter (drawn, not yet a drag gutter); the `!` live tip (needs
+the card's Next rows).
+
+**Differences from mocks 9–12 beyond §16.** The fixture's scope has three
+rules (the CDN excluded, so it shows `×`); `80 http` reads `nginx · not
+browsed` (no redirect note); `445 smb` shows only its product (no SMB result
+line until U9's facts); the status line carries the app's `^G go to` and `F8 mode`
+hints, which give way before the pane's own verbs (`a include` and `r run`
+are ranked with the primary action, L12) and, under 100 cells, `v peek` is
+kept (the peek is the only way to read the previews there), so at 80
+columns it reads `Enter preview · v peek · ^P palette · Space menu` and at 60
+`Enter preview · v peek · Space menu`; the peek's line is `v close peek · r
+run · ^P palette · Space menu`; the context line gives way by the L7 order
+except that the Map's views (`scope N`, `creds`) collapse only after the
+quick-filter chips (they are the only visible way to Scope and Credentials),
+so at 120 columns it reads `Map  surface  scope 3  creds  / filter…  in scope
+3`; the column
+header starts at cell 3 as the mocks draw it (§3.4 says cell 2); the Space
+menu's Act group for a Map row has four rows (include, exclude, run ▸, in
+Traffic), Pivot staying Find's `.`.
+
+**Keys.** `[map_tree]` and `[map_card]` (provisional: `space` Space menu, `v`
+`map.peek`, `t` `map.show_in_traffic`); `[leader]` `n` `u` `o` `w` for the
+Act rows; `map.focus_card` palette only. `map.back` / `map.forward` come
+with U9's trail.
+
+## 20. As built (U9, 2026-11-20)
+
+The card is built; it replaces the U8 stand-in (its `preview` hint, the
+`{nav.confirm} previews it` tour line and the `The full card isn't available
+yet` toast are gone: `Enter` opens, the tour says `{nav.confirm} opens its
+card`).
+
+**Engine (`hexe_core::graph::card`, G9–G12).** One bounded call,
+`Graph::card(&CardKey) -> Card` (a `CardKey` is the node plus the other traffic
+names the tree row counts), composed over the existing layer: the asset rows,
+the findings, a bounded sample of the node's requests, `neighbors` for the
+other kinds and `pivots` for their Next. `EngineHandle::graph().card(key)`
+answers as `GraphReply::Card`; a newer card request **aborts** the task in
+flight (`card_task` slot). Every count is a `Count` (`500+` past `count_cap`);
+every text value is cut to `MAX_TEXT` (256) chars in core and escaped once when
+the card lands. Sections per kind:
+
+- **Host:** Facts (Address, validated Names with their source, an unverified
+  name as `! name ptr · unverified` in `warn`, OS with accuracy, Seen, Scope as
+  the **reason** via the new `Scope::host_rule` (G8: `rule *.acme.test`, `no
+  rule includes it · tools ask first`, `rule … · tools never run`), State when
+  not `up`, Notes), Services (with the tree's own request count and badge per
+  port, never recounted), Findings, Credentials, Next, Imports (from the
+  services' observations and the host's last import; the nmap command shows
+  under the selected row).
+- **Service:** Facts (Product, Version, Banner extras, TLS from the newest
+  sslscan result or the tunnel, **SMB** from the newest nxc result: signing,
+  SMBv1 and the validity line `valid CORP\admin · 2 shares readable` (G11:
+  stored per service by S7), Scripts, State, Seen), URLs (`412 found · N
+  answered 2xx`, `Enter` opens the discovered-URL table), Findings (on the
+  port), Credentials (host-level, muted `on host`), Jobs (by `service_id`),
+  Next.
+- **Endpoint:** Requests (newest last, 25; `+N more` opens Traffic), Params
+  (`taxonomy name values` over the shown requests, `3 values: 3 · 0 · -3`),
+  Cookies (`in N requests on this host`, heads-only, bounded), Findings (whose
+  origin request or affected URL is under the path), Next.
+- **Generic** (param, cookie, JWT, credential, session; drill-in only): the
+  neighbour groups by `EdgeKind` and the node's pivots.
+
+**G9.** `Pivot.disabled: Option<String>` and `OrchestrateTarget.class`
+(`ActionClass`, from the registry). The card's Orchestrate rows list **every**
+matching action: a missing tool is disabled `needs <tool> · not installed`, an
+unprobed one `needs <tool> · not checked yet`, a credential action with no
+credential for the host `needs credentials`, every action on an **excluded**
+host `excluded · tools never run`. An **out-of-scope (not excluded)** host keeps
+its rows runnable: the ordinary run asks the scope-override question first (the
+must-not-go-wrong rule); the spec's `not in scope · add it first` reason is
+therefore not used. The pivot popup keeps its old policy (disabled rows are
+left out). **G12:** a shown request with a `parent_id` names up to two params
+whose value differs from the parent's (`qty -3`); blank when the parent is
+gone. **G10/G11** as above. **G13** below.
+
+**View (`tools/target/card.rs`, `card_ops.rs`, `card_render.rs`).** Under the
+lens the card replaces the Graph view and the Site map's Contents / Request /
+Response deck (classic keeps its five Target views; no classic snapshot
+changed). The landed card is a list of display lines (rules, facts, rows); the
+last 32 cards are cached by key and cleared by any invalidation (findings,
+assets, scope, history change, a finished job), the standing node asked again
+with the old card on screen, dimmed, `Loading…` on its first row. **Keyed by
+node:** `Enter` runs a row only while the card on screen is the standing
+node's (`Loading the card · press again when it shows` otherwise); an
+Orchestrate row carries its asset host and service into
+`AppRequest::Run(Action::Pivot(Orchestrate))` → `Target::orchestrate_with` →
+the Run ▸ runner (prepare, scope confirm, argv review), which keeps that
+target whatever the tree does next. Send rows open a preloaded tab (rule 9);
+they and the scan row act on the **previewed** request (the selected request
+row, else the newest) and their label names it.
+
+- **Drill-in:** a service row of a host card selects that row in the tree
+  (ancestors open; `Surface::reveal`); a param, cookie, credential, JWT or
+  session grows the trail (`‹ shop.acme.test › cart › qty`, the last three,
+  `…` before; `‹` is `map.back`, each crumb `mouse.map_crumb`), depth 32, the
+  row saved per depth. `Esc` goes back one node, then to the tree;
+  `map.forward` forward. Moving the tree resets the trail.
+- **Preview** (§7.5): Traffic's peek component (`peek::render`, its rule the
+  exchange header `#23 · recast · 13:46:10 UTC … 194 B · 4 ms  brief raw`),
+  read-only, side by side from 110 cells; a focus stop (`Tab`), its rule `━ ▸`
+  when focused (`Peek.focused`, Traffic's peek never sets it).
+- **Opened exchange inside the Map** (G13): `Enter` on a request row or the
+  preview (or a double click) draws request │ response over the body (stacked
+  under 80), raw viewers, the exchange header on the context row; `Esc` comes
+  back to the same tree row, card row and preview. Traffic's selection is not
+  touched.
+- **Splitter:** the tree/card `│` is a `PaneGutter` (boundary 0): drag, the
+  `Shift+F11` family and Resize panes move it (`levels::resize`, 44/36
+  minimums); persisted in `[layout.target]` as `[tree%, card%, 0]` (the `0`
+  marks the Map's split; a classic Target ratio has 1, 2 or 4 values).
+- **Under 100:** the compact peek (`Product`, `SMB`, `Findings`, `Creds`,
+  `Jobs`, `Seen`, `Next` flowed on one line with `! intrusive`), `Enter` the
+  whole card; a double click on a leaf opens it too (a leaf has nothing to
+  toggle).
+- **Clicks:** an action row runs on a click (a Next row, `+N more`, URLs,
+  Jobs); a node, request or finding row is selected by a click and opened by a
+  second click or a double click; the Traffic row is a `map.show_in_traffic`
+  button. The wheel scrolls the pane under it.
+- **Status hints:** card `Enter open · Esc back · t traffic · . pivot` (the
+  spec's `open or run` is shortened to `open` so `Card › name` fits at 80
+  columns), preview `Enter open exchange · Esc back · raw`, exchange `Esc back
+  · ^R recast · ritual`.
+
+**Differences from mocks 9–12 beyond §16.** Next rows read `insertion points
+on #23 · in Recast` (the pivot opens Recast with the request; insertion mode on
+an arbitrary row is still QA-1242), `ritual on #23` (the pivot sends the
+request, not one param), no `7 checks match …` count (the check registry is not
+part of the graph), and no `compare` row; `Requests 4 · POST` folds the method
+column (§16 #14) so the rows read `#11  201  193 B  proxy`; a Next row's
+service is in its label (`ffuf: common paths · on 8080`); the Next rule's hint
+sits at the rule's right end (`─ Next ──── · r run ▸ ─`); findings rows add
+`F-n`; the fact label column is 12 cells (§7.1) where mock 10 draws 9; the
+Space menu's Act group stays U8's four rows (the request verbs act on the
+previewed request through their global keys, not as extra Act rows); `Seen`
+of a traffic-only host is its first and last request.
+
+**Keys** (provisional, `keybindings.md` §3.11): `map.back`, `map.forward`
+(palette only; `Esc` in `[map_card]` is back), `mouse.map_crumb`,
+`target.run_action` `r` added to `[map_card]` (the tree's own key).
+
+**Merged with the U8 fixes (`d0c836ea`).** The card's Findings use the one
+ownership rule (`FindingsStore::owners`: the origin row and the exchange
+evidence rows, the host when none; `FindingPlace` now carries the id, number
+and title), and its Requests rows, `+N more` and Traffic row use
+`HistoryFilter::requests_under`, so a count equals the rows it opens. The
+single-expand cost the tester measured (126–161 ms) is **not** in the tree
+build: inline, one expand costs about 2 ms and expand-all about 160 ms over
+5 000 leaves (`qa_measure_expand_vs_expand_all`, ignored probe); the tree's
+replay of live rows no longer waits forever for a map someone keeps
+(`REPLAY_PATIENCE`, it stranded the example project's rows in the tests), and
+a tree tick touches the Map only once those rows are in.
+
+**Tutorial.** The Map chapter (`tour.md` §7 "Chapter Map") plays between
+chapters 3 and 4, by keyboard and by mouse in the headless tests; the `!` tip
+(`intrusive-next`, a rising edge read after actions and notices) is built.
+
+**Fix round (QA-2250..2259, UX review).**
+- The card's status hint follows the selected row (`Enter run` / `why` /
+  `open` / `retry`), from the live keymap.
+- **Error state:** `This card could not be read` · `<nav.confirm> or click to
+  try again` · the raw reason, escaped and cut to the pane (≤ 160 chars) on a
+  line of its own; the whole area is a button (`mouse.map_card_retry`), and
+  `nav.confirm` retries; it wins over an older card still on screen.
+- Out-of-scope rows: §7.3 as built above. Masked values: §7.2 above.
+- Findings rows keep `F-n  evidence #id`; the title truncates first.
+- The peek's flowed Next line puts the `!` right after the intrusive action's
+  own name: `nxc: spray ! intrusive · on 445`.
+- The tree│card splitter is recorded after the tree and the card, so the
+  pointer's hover cue lights it like every gutter.
+- Cookie counts are read from the parsed `Cookie` headers of the host's
+  newest 200 requests (heads only, chunked, `N+` past the sample, QA-2257);
+  jobs past the newest 500, imports past 25 services and params past 64
+  distinct values are `N+` (QA-2258); `map.forward` says `Nothing to go
+  forward to · back first` (QA-2259).
+- QA-2255: rows that wait past `REPLAY_PATIENCE` for a held map are put into
+  a copy the engine makes on its blocking pool (`replay_into_sitemap`; the
+  rows go with the copy), never by cloning the map on the UI thread.
+- **Example project:** the seed files one tool-found path nobody requested,
+  `/backup` (ffuf, 200), through the ordinary ffuf import (the shop's origin
+  added as its service; a reopened project's second import is a duplicate),
+  never a finding or a job; the example project's cards offer no
+  Orchestrate rows (it runs no external tool). Tutorial Map step 3 lights that
+  real dim `unseen` row ("A dim row was found by a tool and nobody has
+  requested it yet: it says unseen."), step 2 says "the ▶ arrow", and the
+  practice task `unseen` is listed.
+
+## Tutorial checklist
+
+- Main tutorial:  chapter Map (**built [U9]**, `tour.md` §7 "Chapter Map": as written below, with the example project's words for steps 3, 4 and 6; reserved in `tour.md` §1; added to the script with U9, open question 6), after chapter 3 step 3 (which already says "it has its own short tour"). Steps, each `Lit · Words · completes when`:
+  1. Look · `region(map tree)` · Every host HEXE has seen or scanned is here: host, then service, then path. · `tutorial.next`
+  2. Press · `row(selected)` (a collapsed host) · `{target.expand}` opens a row; the ▶ arrow does too. · `target.expand`
+  3. Look · `row(unseen)` · A dim row was found by a tool and nobody has requested it yet: it says unseen. · `tutorial.next` (**fix round:** the example project has this row, `/backup`)
+  4. Do · `row(cart)` · Select `cart`: the red badge is a finding on it. · `selection is cart`
+  5. Press · `pane(map, card)` · `{nav.confirm}` opens the card. · `nav.confirm`
+  6. Look · `region(card next)` · Next lists what you can run. A grey row says why it cannot. Nothing runs until you press. · `tutorial.next`
+  7. Press · `hint(map.show_in_traffic)` · `{map.show_in_traffic}` shows these requests in Traffic. · `map.show_in_traffic` then `view is traffic`
+  Learned: `{target.expand}` expand · `{nav.confirm}` open the card · `{map.peek}` peek · `{map.show_in_traffic}` requests in Traffic. All steps use existing completion checks (`selection is`, `view is`); none adds one. Anchors the Map's render must record: `region(map tree)`, `region(map card)`, `region(card next)`, `row(unseen)`, `row(selected)`.
+- First visit:    Map (shown when the first host exists, held during the tutorial, `tour.md` §11): the tree: host, service, path · move and expand (a harmless Press, `{target.expand}`) · the card and `{nav.confirm}` (look) · scope actions `{target.scope.include}` and a tool run `{target.run_action}` are look-only, nothing changes until you press · what `unseen` means. **Built [U8]:** the `map` tour in `crates/hexe-tui/assets/tutorial/tours.toml` (four Look steps over `region:map tree`, which the tree records with `region:map card` and `region:unseen row`; the scope and run verbs look-only).
+- Live tip:       the first time a Next row is drawn with `!` → "`!` marks a tool that actively probes. HEXE shows the command and asks first." (short: "`!` probes the target · HEXE asks first.") **Built [U9]:** tip `intrusive` (moment `intrusive-next`) in `assets/tutorial/tips.toml`.
+- Practice:       Find a path nobody has requested yet · hint: dim rows say `unseen` · done when: `selection is` the example project's unseen path. **Built [U9 fix round]:** task `unseen` in `assets/tutorial/practice.toml` (hint `Dim rows in the Map say unseen.`, check `selection is path /backup`), performed headlessly by `the_example_projects_unseen_path_is_in_the_map_and_its_task_ticks`.
+- Last card/help: `lens.map` — go to the Map (the last card lists it with the other lenses); `map.peek` — peek the card of the selected row (never a hard-coded key).
+- Masking (fix round): nothing to teach in a step; the row's own note (`click reveals` / `<map.reveal_value> reveal`) is the cue. No tip.
+- Data and test:  the steps are in the tutorial data and the tutorial test passes (an anchor or action missing fails the headless run; the Map chapter must pass it before U9 is ticked). **Built [U9]:** chapter `map` in `assets/tutorial/chapters.toml` (between chapters 3 and 4), played by the headless keyboard run and the mouse-only runs (`mouse_tests.rs` plan rows `map`); its step 4 and 6 words fit the example project (no finding, no runnable action there: `tour.md` §7); step 3 lights its real unseen row `/backup` (fix round).
+
+### Tutorial checklist: discovered URLs under the lens (UA1, MAP-01, 2026-11-26)
+
+- Behaviour: opening a service's discovered URLs (card `URLs` row, row menu, palette) now draws the URL table (head, `2xx 3xx 401/403 5xx new` chips, rows, marks) in place of the tree (under 160 columns) or the card (from 160), the context line counting `N URLs`; `Esc` (`target.urls.back`) gives the tree back with the service row selected. Before, the table took the keys while the tree stayed on screen.
+- Main tutorial:  none (no step opens the URL table). First visit: none. Live tip: none. Practice: none.
+- Last card/help: none.
+- Data and test:  none needed; regression `tools/target/surface/tests/ua1.rs` (80x24, 120x40, 200x60).
+
+[UA2] Under the lens the URL table takes the tree's place at **every** width,
+200x60 included (the classic "beside the tree from 160 columns" placement is
+the classic shell's only), so the left column is the table, the right one the
+selected URL's detail, as at 80 and 120 columns.
+
+### Tutorial checklist: import rows unfold (UA2, MAP-03, 2026-11-26)
+
+- Behaviour: `Enter` on a card's import row unfolds its whole command under it (or says no command was recorded); `Enter` again folds it; footer `Enter more` / `Enter fold`.
+- Main tutorial:  none (no step stands on an import row). First visit: none. Live tip: none. Practice: none.
+- Last card/help: none.
+- Data and test:  none needed; regression `enter_on_an_import_unfolds_its_command_and_folds_it_again` (`tools/target/surface/tests/card.rs`).
+
+### Tutorial checklist: the card reads the world (EG5, `entity-graph.md` §9, 2026-11-27)
+
+- Behaviour: §7.6 (the card's facts, Methods, Params `+N elsewhere`, Canary, live refresh).
+- Main tutorial:  chapter `map`, a new Look step after step 5 (`region:card facts`, else `region:map card`): "Facts: when HEXE saw this, which tools reported it and which scope rule covers it." · `tutorial.next` (EG5 review §10 item 9: the cart card has no claimed fact, so the words no longer name one). The existing Map steps keep their anchors and words (the cart row is a single-method path; its card title now reads `POST /api/v1/cart`). The optional multi-method step is **built** (EG5 D2, a Press step after step 3, so the Facts Look is now step 7): the example session sends GET, PUT and DELETE to `/api/v1/users/42`; the step selects that row, lights **that path's own row** (`row:/api/v1/users/42`, the tree naming each drawn row `Region::MapRow`; review item 14, so a stray click no longer moves the light) and completes on `{target.expand}` or its arrow. Its setup opens only `/api/v1` and what is below it (`target.expand_all` on that row), so `/static` stays as it was (item 15). Step 2's setup gives the tree the focus first (`target.show_site_map`, QA-EG5-9: a replay found the card focused).
+- First visit:    the Map tour keeps its card and words (`region:context line`; review item 8). The card's Facts have **their own tour**, `map-facts` (one card, look only, `covered_by = "map"`): "A card's Facts say when HEXE saw a row, which tools reported it and which scope rule covers it. `{nav.confirm}` opens the card.", lit on `region:card facts` where the card shows beside the tree, else `region:context line`. It is due on a later visit to the Map than the Map tour's (`TourWhen::MapFacts`), so the two cards never come one after the other.
+- Live tip: none. Practice: none (P5b only).
+- Last card/help: none new (`graph.pivot_open` unchanged).
+- Data and test:  `assets/tutorial/chapters.toml`, `tours.toml`; `Region::CardFacts` recorded by the card's render (`card_render::draw_lines`); played by the headless runs (`every_step_plays_at_*`, `every_tour_and_practice_anchor_resolves`, the mouse plan's `map` rows shifted by one) and `card_world::the_card_records_its_facts_region`.

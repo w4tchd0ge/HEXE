@@ -1,0 +1,51 @@
+# Rust
+/target/
+**/*.rs.bk
+*.pdb
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Local configuration and runtime data
+/config.local.toml
+*.local.toml
+.env
+
+# Captured traffic / project files
+*.hexe
+*.hexe-journal
+/captures/
+*.har
+*.pcap
+
+# CA / private keys — never commit
+*.key
+*.pem
+*.p12
+*.pfx
+# Temp files written while persisting the CA (may hold the private key).
+.hexe-ca-*.tmp
+ca/
+!crates/**/ca/
+
+# Logs
+*.log
+/logs/
+
+# Snapshot review leftovers
+*.snap.new
+*.pending-snap
+
+# Claude Code agent worktrees
+.claude/worktrees/
+__pycache__/
+
+# Local-only reference copy (third-party docs; never commit)
+/docs/reference/
+.claude/qa-launch-wt/
+/dist/

@@ -1,0 +1,94 @@
+---
+source: crates/hexe-tui/src/tutorial/app_tests.rs
+expression: styled
+---
+ ◆ example :9000 │ proxy · 127.0.0.1:9000   / filter…   static scope   20 flows │
+    · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @surface | 19-80 border@surface | 80-81 border
+                 │    # Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────────────────────────
+    · 17-160 border
+▸ Traffic     20 │    1 GET    /                                 200   914 █▊   │
+    · 0-81 border
+  Held         0 │    2 GET    /static/app.js                    200  2031 ████ │
+    · 2-81 border
+  Map          1 │    3 GET    /static/site.css                  200  1551 ███  │
+    · 2-81 border
+  Findings     0 │    4 POST   /login                            302   462 ▉    │
+    · 2-81 border
+  Signals      0 │    5 GET    /account                          200   815 █▋   │
+    · 2-81 border
+  Jobs         0 │    6 GET    /search?q=hexe&sort=name&page=1   200   890 █▊   │
+    · 2-81 border
+                 │    7 GET    /api/v1/users/42                  200   418 ▉    │
+    · 17-81 border
+                 │    8 GET    /api/v1/users/1                   403   339 ▋    │
+    · 17-81 border
+  Bench          │    9 GET    /api/v1/users/9001                404   342 ▋    │                              No request selected
+    · 2-130 border
+  nothing pinned │   10 GET    /api/v1/orders                    200   936 █▉   │                          Select one in HTTP history
+    · 2-133 border
+                 │   11 POST   /api/v1/cart                      201   329 ▋    │                         Ctrl+R Recast · Alt+I Ritual
+    · 17-134 border
+                 │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 █▎   │
+    · 17-81 border
+                 │   13 GET    /admin                            401   743 █▌   │
+    · 17-81 border
+                 │   14 GET    /search?q=%3Cscript%3E&sort=price 200   788 █▌   │
+    · 17-81 border
+                 │   15 PUT    /api/v1/users/42                  200   418 ▉    │
+    · 17-81 border
+                 │   16 DELETE /api/v1/users/42                  200   363 ▊    │
+    · 17-81 border
+                 │   17 GET    /favicon.ico                      404   678 █▍   │
+    · 17-81 border
+                 │   18 GET    /api/v1/orders                    200   936 █▉   │
+    · 17-81 border
+                 │   19 GET    /account                          200   815 █▋   │
+    · 17-81 border
+                 │   20 GET    /search?q=shoes&sort=name&page=2  200   891 █▊   │
+    · 17-81 border
+                 │                                                              │─ Response ────────────────────────────────────────────────────────────────────
+    · 17-160 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │                             No response selected
+    · 17-130 border
+                 │                                                              │                          Select one in HTTP history
+    · 17-133 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+  Apprentice   0 │                                                              │
+    · 2-81 border
+  ○ off          │                                                              │
+    · 2-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │              ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓
+    · 17-81 border | 95-97 border_focus@surface | 97-120 accent@surface b | 120-150 border_focus@surface | 150-157 text_muted@surface | 157-159 border_focus@surface
+  Proxy          │                                                              │              ┃ ? lists every key for this place.                            ┃
+    · 2-81 border | 95-97 border_focus@surface | 97-158 text@surface | 158-159 border_focus@surface
+  ● 127.0.0.1    │                                                              │              ┃                                                              ┃
+    · 2-81 border | 95-159 border_focus@surface
+    :NNNNN       │                                                              │              ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃
+    · 4-81 border | 95-97 border_focus@surface | 97-158 accent@surface | 158-159 border_focus@surface
+  Intercept off  │                                                              │              ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▼━━━━━━━━━━━━━┛
+    · 2-81 border | 95-144 border_focus@surface | 144-145 accent@surface | 145-159 border_focus@surface
+ Tutorial │ Recording the example session…                                                                                                   ? help · Esc leave
+    · 0-1 @surface | 1-10 accent@surface b | 10-141 text@surface b | 141-143 key@surface b | 143-148 text@surface b | 148-150 text_muted@surface | 150-154 key@surface b | 154-160 text@surface

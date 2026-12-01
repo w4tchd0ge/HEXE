@@ -1,0 +1,60 @@
+ ◆               │ surface  scope  creds   / filter…       in scope hide:404  0 │
+                 │                                                              │
+  Traffic      – │                                                              │
+  Held         0 │                                                              │
+▸ Map          0 │                                                              │
+  Findings     – │                                                              │
+  Signals      0 │                                                              │
+  Jobs         0 │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Bench          │                                                              │
+  nothing pinned │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                         No hosts yet                         │
+                 │                 Browse through 127.0.0.1:8080                │                                                   Nothing selected
+                 │                 or import an nmap scan with i                │                                            Select a host, service or path
+                 │             Hosts, services and paths appear here            │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Apprentice   0 │                                                              │
+  ○ off          │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Proxy          │                                                              │
+  ○ 127.0.0.1    │                                                              │
+    :8080        │                                                              │
+  Intercept off  │                                                              │
+ Map │ Intercept off                                                       Enter open · ^G go to · F8 mode · a include · e exclude · t traffic · . pivot · / filter · ^Q quit · ^P palette · Space menu

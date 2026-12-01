@@ -1,0 +1,40 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   static  20 │ #13 · proxy · 22:56:27 UTC
+    # Method Path                           Status  Size │─ Request · 262 B ────────────────────────── brief  raw  hex ─
+    1 GET    /                                 200   914 │  1 GET /admin HTTP/1.1
+    2 GET    /st┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    3 GET    /st┃› Type to filter actions                                                              ┃) Firefox/131.0
+    4 POST   /lo┃▸ Proxy: Toggle intercept                                                      Ctrl+T ┃plication/xml;q=
+    5 GET    /ac┃  Proxy: Forward intercepted message                                           Ctrl+F ┃
+    6 GET    /se┃  Proxy: Drop intercepted message                                              Ctrl+D ┃
+    7 GET    /ap┃  Proxy: Sort history by next column                                                s ┃mxpZ2h0In0=
+    8 GET    /ap┃  Proxy: Reverse history sort order                                           Shift+S ┃
+    9 GET    /ap┃  Proxy: Highlight history item (next colour)                                       h ┃
+   10 GET    /ap┃  Proxy: Highlight history item (previous colour)                             Shift+H ┃
+   11 POST   /ap┃  Proxy: Comment on history item                                                    c ┃
+   12 GET    /ap┃  Proxy: Delete history item                                                      Del ┃
+▸  13 GET    /ad┃  Proxy: Restart proxy                                                                ┃
+   14 GET    /se┃  Proxy: Forward all intercepted messages                                             ┃
+   15 PUT    /ap┃  Proxy: Toggle intercepting responses                                                ┃
+   16 DELETE /ap┃  Proxy: Select newest history item                                                   ┃
+   17 GET    /fa┃  Proxy: Toggle intercepting WebSocket messages to the server                         ┃
+   18 GET    /ap┃  Proxy: Toggle intercepting WebSocket messages to the client                         ┃
+   19 GET    /ac┃  Proxy: Cycle WebSockets direction filter                    t in WebSockets history ┃w  hex  render ─
+   20 GET    /se┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛
+                                                         │  2 Server: shopd/2.4
+                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                                                         │  4 Content-Type: text/html; charset=utf-8
+                                                         │  5 Content-Length: 380
+                                                         │  6 X-Content-Type-Options: nosniff
+                                                         │  7 Content-Security-Policy: default-src 'none'; style-src 'se
+                                                         │    lf'; img-src 'self'; base-uri 'none'; form-action 'self';
+                                                         │    frame-ancestors 'none'
+                                                         │  8 WWW-Authenticate: Basic realm="acme admin"
+                                                         │  9
+                                                         │ 10 <!doctype html>
+                                                         │ 11 <html lang="en">
+                                                         │ 12 <head>
+                                                         │ 13 <meta charset="utf-8">
+                                                         │ 14 <title>Sign in required · Acme demo shop</title>
+                                                         │ 15 <link rel="stylesheet" href="/static/site.css">
+                                                         │ 16 </head>
+ Traffic › Command palette │ Intercept off │ ◆ example                                            Enter run · Esc close

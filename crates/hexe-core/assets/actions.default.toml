@@ -1,0 +1,329 @@
+# Built-in service actions (S3, docs/design/target-overhaul.md §4).
+#
+# Parsed by `hexe_core::actions` with exactly the rules user `[[actions]]`
+# entries in config.toml follow (see docs/CONFIG.md, "[[actions]]"). Every
+# built-in is `passive` or `active`: a test fails if one is `intrusive`.
+#
+# Placeholders: {host} {ip} {port} {scheme} {origin} {wordlist} {output_file}
+# {creds.user} {creds.domain} {creds.file} ({creds.password} only with
+# secret_in_argv = true). Each `args` element becomes exactly one argv
+# element; values are validated before substitution and a bad one blocks
+# the action. `{output_file}` stays literal until the job manager (S4)
+# replaces it with a file in the job's private 0700 directory.
+
+# --- HTTP(S) ----------------------------------------------------------------
+# L5: ffuf runs against {origin} (no :443 / :80 in the URL, so its Host
+# header is what a browser sends), with -ac (auto-calibrated filtering of
+# the catch-all response), -t 40 (ffuf's own default, shown so it can be
+# edited) and -rate 100 (at most 100 requests a second). "Edit command…" in
+# the run confirm changes any of them for one run or for the project.
+# S5: "Send example request to Recast" is built into the Services menu
+# (no tool, nothing here; "Run scan profile" comes with the scanner, H1).
+# ffuf hits on the service's own host and port become its URLs (strictly
+# validated, capped) and can be replayed through hexe's client into
+# Logger after a confirm;
+# sslscan reports become TLS results under the service ("Create finding"
+# from a weak one). See docs/CONFIG.md, "output parsers".
+
+[[actions]]
+id = "http.ffuf.common"
+label = "ffuf: common paths"
+tool = "ffuf"
+class = "active"
+match = { service = ["http*", "ssl/http*"] }
+args = ["-u", "{origin}/FUZZ", "-w", "{wordlist}", "-ac", "-t", "40", "-rate", "100", "-of", "json", "-o", "{output_file}", "-noninteractive"]
+note = "-ac filters soft 404s · 40 threads · ≤ 100 req/s"
+output = "ffuf-json"
+wordlist = "common"
+
+[[actions]]
+id = "http.ffuf.raft-small"
+label = "ffuf: raft-small directories"
+tool = "ffuf"
+class = "active"
+match = { service = ["http*", "ssl/http*"] }
+args = ["-u", "{origin}/FUZZ", "-w", "{wordlist}", "-ac", "-t", "40", "-rate", "100", "-of", "json", "-o", "{output_file}", "-noninteractive"]
+note = "-ac filters soft 404s · 40 threads · ≤ 100 req/s"
+output = "ffuf-json"
+wordlist = "raft-small-directories"
+
+# --- TLS ----------------------------------------------------------------------
+
+[[actions]]
+id = "tls.sslscan"
+label = "sslscan: protocols, ciphers, certificate"
+tool = "sslscan"
+class = "active"
+match = { any = true, tls = "yes" }
+args = ["--no-colour", "--xml=-", "{host}:{port}"]
+output = "sslscan-xml"
+
+[[actions]]
+id = "tls.sslscan.starttls-smtp"
+label = "sslscan: STARTTLS (SMTP)"
+tool = "sslscan"
+class = "active"
+match = { service = ["smtp", "submission"], port = [25, 587], tls = "no" }
+args = ["--no-colour", "--xml=-", "--starttls-smtp", "{host}:{port}"]
+output = "sslscan-xml"
+
+[[actions]]
+id = "tls.sslscan.starttls-ftp"
+label = "sslscan: STARTTLS (FTP)"
+tool = "sslscan"
+class = "active"
+match = { service = ["ftp"], port = [21], tls = "no" }
+args = ["--no-colour", "--xml=-", "--starttls-ftp", "{host}:{port}"]
+output = "sslscan-xml"
+
+[[actions]]
+id = "tls.sslscan.starttls-ldap"
+label = "sslscan: STARTTLS (LDAP)"
+tool = "sslscan"
+class = "active"
+match = { service = ["ldap"], port = [389], tls = "no" }
+args = ["--no-colour", "--xml=-", "--starttls-ldap", "{host}:{port}"]
+output = "sslscan-xml"
+
+[[actions]]
+id = "tls.sslscan.starttls-imap"
+label = "sslscan: STARTTLS (IMAP)"
+tool = "sslscan"
+class = "active"
+match = { service = ["imap"], port = [143], tls = "no" }
+args = ["--no-colour", "--xml=-", "--starttls-imap", "{host}:{port}"]
+output = "sslscan-xml"
+
+[[actions]]
+id = "tls.sslscan.starttls-pop3"
+label = "sslscan: STARTTLS (POP3)"
+tool = "sslscan"
+class = "active"
+match = { service = ["pop3"], port = [110], tls = "no" }
+args = ["--no-colour", "--xml=-", "--starttls-pop3", "{host}:{port}"]
+output = "sslscan-xml"
+
+[[actions]]
+id = "tls.sslscan.starttls-mysql"
+label = "sslscan: STARTTLS (MySQL)"
+tool = "sslscan"
+class = "active"
+match = { service = ["mysql"], port = [3306], tls = "no" }
+args = ["--no-colour", "--xml=-", "--starttls-mysql", "{host}:{port}"]
+output = "sslscan-xml"
+
+[[actions]]
+id = "tls.sslscan.starttls-psql"
+label = "sslscan: STARTTLS (PostgreSQL)"
+tool = "sslscan"
+class = "active"
+match = { service = ["postgresql"], port = [5432], tls = "no" }
+args = ["--no-colour", "--xml=-", "--starttls-psql", "{host}:{port}"]
+output = "sslscan-xml"
+
+[[actions]]
+id = "tls.sslscan.rdp"
+label = "sslscan: RDP"
+tool = "sslscan"
+class = "active"
+match = { service = ["ms-wbt-server", "rdp"], port = [3389] }
+args = ["--no-colour", "--xml=-", "--rdp", "{host}:{port}"]
+output = "sslscan-xml"
+
+# --- SMB (NetExec) --------------------------------------------------------------
+# S7: every nxc run prints the host banner (OS, name, domain, signing,
+# SMBv1); the null/guest checks add a login line, --shares a share table.
+# The `nxc-text` parser reads them (best effort, capped, escape-safe) into
+# SMB results under the service; raw output is always kept. "Create
+# finding" offers the risky ones: signing not required, SMBv1, null/guest
+# session, writable shares.
+#
+# `Run ▸` keeps this file's order within a class (UX §15.17 #1): look
+# (host info, signing), try anonymous (null, guest, shares as null
+# session), then use a credential (shares with a password, an NTLM hash).
+# The labels drop "SMB" (the rows only appear on SMB services) and stay
+# short enough to fit uncut next to a reason at 80×24.
+#
+# Credentials (S6): nxc reads `-p <path>` / `-H <path>` as a password /
+# hash *list* when the path is a file, so `{creds.file}` (a one-line 0600
+# file in the job's private directory, deleted after the run) passes one
+# secret without putting it in argv. A secret with a line break is refused
+# for file delivery (each line would be tried). `cred_kinds` keeps a hash
+# away from `-p` and a password away from `-H`. `{creds.domain}` must be
+# set (for a local account use the host's NetBIOS name).
+
+[[actions]]
+id = "smb.nxc.info"
+label = "nxc: host info"
+tool = "nxc"
+class = "active"
+match = { service = ["microsoft-ds", "netbios-ssn", "smb"], port = [139, 445] }
+args = ["smb", "{ip}", "--port", "{port}"]
+output = "nxc-text"
+
+# nxc's relay-list mode. The list (hosts without signing) is written into
+# the job's private directory and dropped with it; the parser reads the
+# banner's `signing:True/False` from stdout.
+[[actions]]
+id = "smb.nxc.signing"
+label = "nxc: signing check"
+tool = "nxc"
+class = "active"
+match = { service = ["microsoft-ds", "netbios-ssn", "smb"], port = [139, 445] }
+args = ["smb", "{ip}", "--port", "{port}", "--gen-relay-list", "relay-list.txt"]
+output = "nxc-text"
+
+[[actions]]
+id = "smb.nxc.null-session"
+label = "nxc: null session"
+tool = "nxc"
+class = "active"
+match = { service = ["microsoft-ds", "netbios-ssn", "smb"], port = [139, 445] }
+args = ["smb", "{ip}", "--port", "{port}", "-u", "", "-p", ""]
+output = "nxc-text"
+
+[[actions]]
+id = "smb.nxc.guest-session"
+label = "nxc: guest session"
+tool = "nxc"
+class = "active"
+match = { service = ["microsoft-ds", "netbios-ssn", "smb"], port = [139, 445] }
+args = ["smb", "{ip}", "--port", "{port}", "-u", "guest", "-p", ""]
+output = "nxc-text"
+
+[[actions]]
+id = "smb.nxc.shares"
+label = "nxc: shares (null session)"
+tool = "nxc"
+class = "active"
+match = { service = ["microsoft-ds", "netbios-ssn", "smb"], port = [139, 445] }
+args = ["smb", "{ip}", "--port", "{port}", "-u", "", "-p", "", "--shares"]
+output = "nxc-text"
+
+[[actions]]
+id = "smb.nxc.shares.password"
+label = "nxc: shares (password)"
+tool = "nxc"
+class = "active"
+match = { service = ["microsoft-ds", "netbios-ssn", "smb"], port = [139, 445] }
+args = ["smb", "{ip}", "--port", "{port}", "-d", "{creds.domain}", "-u", "{creds.user}", "-p", "{creds.file}", "--shares"]
+output = "nxc-text"
+cred_kinds = ["password"]
+
+[[actions]]
+id = "smb.nxc.shares.hash"
+label = "nxc: shares (NTLM hash)"
+tool = "nxc"
+class = "active"
+match = { service = ["microsoft-ds", "netbios-ssn", "smb"], port = [139, 445] }
+args = ["smb", "{ip}", "--port", "{port}", "-d", "{creds.domain}", "-u", "{creds.user}", "-H", "{creds.file}", "--shares"]
+output = "nxc-text"
+cred_kinds = ["ntlm-hash"]
+
+# --- SMTP ---------------------------------------------------------------------------
+# The open-relay check needs an Oracle SMTP payload placeholder and
+# arrives with S8.
+
+[[actions]]
+id = "smtp.swaks.banner"
+label = "swaks: banner and EHLO"
+tool = "swaks"
+class = "active"
+match = { service = ["smtp", "smtps", "submission"], port = [25, 465, 587] }
+args = ["--server", "{host}", "--port", "{port}", "--to", "postmaster@example.invalid", "--quit-after", "EHLO"]
+output = "lines"
+
+[[actions]]
+id = "smtp.swaks.starttls"
+label = "swaks: STARTTLS"
+tool = "swaks"
+class = "active"
+match = { service = ["smtp", "submission"], port = [25, 587], tls = "no" }
+args = ["--server", "{host}", "--port", "{port}", "--to", "postmaster@example.invalid", "--quit-after", "EHLO", "-tls"]
+output = "lines"
+
+[[actions]]
+id = "smtp.user-enum.vrfy"
+label = "smtp-user-enum: VRFY (small list)"
+tool = "smtp-user-enum"
+class = "active"
+match = { service = ["smtp", "submission"], port = [25, 587] }
+args = ["-M", "VRFY", "-U", "{wordlist}", "-t", "{ip}", "-p", "{port}"]
+output = "lines"
+wordlist = "smtp-users"
+
+[[actions]]
+id = "smtp.user-enum.expn"
+label = "smtp-user-enum: EXPN (small list)"
+tool = "smtp-user-enum"
+class = "active"
+match = { service = ["smtp", "submission"], port = [25, 587] }
+args = ["-M", "EXPN", "-U", "{wordlist}", "-t", "{ip}", "-p", "{port}"]
+output = "lines"
+wordlist = "smtp-users"
+
+[[actions]]
+id = "smtp.user-enum.rcpt"
+label = "smtp-user-enum: RCPT TO (small list)"
+tool = "smtp-user-enum"
+class = "active"
+match = { service = ["smtp", "submission"], port = [25, 587] }
+args = ["-M", "RCPT", "-U", "{wordlist}", "-t", "{ip}", "-p", "{port}"]
+output = "lines"
+wordlist = "smtp-users"
+
+# --- Other services (nmap NSE) -------------------------------------------------------
+
+[[actions]]
+id = "ssh.nmap.enum"
+label = "nmap: SSH algorithms, host key, auth methods"
+tool = "nmap"
+class = "active"
+match = { service = ["ssh"], port = [22] }
+args = ["-Pn", "-sV", "-p", "{port}", "--script", "ssh2-enum-algos,ssh-hostkey,ssh-auth-methods", "-oX", "-", "{ip}"]
+output = "nmap-xml"
+
+[[actions]]
+id = "ftp.nmap.anon"
+label = "nmap: FTP anonymous login and system"
+tool = "nmap"
+class = "active"
+match = { service = ["ftp", "ftps"], port = [21] }
+args = ["-Pn", "-sV", "-p", "{port}", "--script", "ftp-anon,ftp-syst", "-oX", "-", "{ip}"]
+output = "nmap-xml"
+
+[[actions]]
+id = "ldap.nmap.rootdse"
+label = "nmap: LDAP root DSE"
+tool = "nmap"
+class = "active"
+match = { service = ["ldap", "ldaps", "ssl/ldap"], port = [389, 636, 3268, 3269] }
+args = ["-Pn", "-p", "{port}", "--script", "ldap-rootdse", "-oX", "-", "{ip}"]
+output = "nmap-xml"
+
+[[actions]]
+id = "rdp.nmap.enum"
+label = "nmap: RDP encryption and NTLM info"
+tool = "nmap"
+class = "active"
+match = { service = ["ms-wbt-server", "rdp"], port = [3389] }
+args = ["-Pn", "-p", "{port}", "--script", "rdp-enum-encryption,rdp-ntlm-info", "-oX", "-", "{ip}"]
+output = "nmap-xml"
+
+[[actions]]
+id = "mssql.nmap.info"
+label = "nmap: MS SQL info and NTLM info"
+tool = "nmap"
+class = "active"
+match = { service = ["ms-sql-s", "mssql"], port = [1433] }
+args = ["-Pn", "-p", "{port}", "--script", "ms-sql-info,ms-sql-ntlm-info", "--script-args", "mssql.instance-port={port}", "-oX", "-", "{ip}"]
+output = "nmap-xml"
+
+[[actions]]
+id = "mysql.nmap.info"
+label = "nmap: MySQL info"
+tool = "nmap"
+class = "active"
+match = { service = ["mysql"], port = [3306] }
+args = ["-Pn", "-p", "{port}", "--script", "mysql-info", "-oX", "-", "{ip}"]
+output = "nmap-xml"

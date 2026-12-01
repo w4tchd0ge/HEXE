@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/apprentice/prompt_tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+┌ HTTP history ────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                                No traffic yet                                │
+│                     Point your browser at 127.0.0.1:8080                     │
+│             Get the CA certificate at http://127.0.0.1:8080/cert             │
+│                           Ctrl+T toggles intercept                           │
+│                 Select a row · . pivots to every next action                 │
+│                                                                              │
+━ Apprentice · main ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━
+ about  #23                                                                     
+ > cook a recipe for url encoding the payload twice and then base32 encoding it 
+ Stopped · 8 rounds reached · ask again to go on                                
+ no handoff · nothing was imported, applied or sent                             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ > ask the Apprentice · main…                                                   
+ Apprentice │ Intercept off       M-Z open · Enter send · Sh-F9 halt · Esc hide

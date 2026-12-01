@@ -1,0 +1,25 @@
+---
+source: crates/hexe-tui/src/ui/hover_tests.rs
+expression: "hovered(&mut app, at, &[at.1], true)"
+---
+before
+truecolor:
+ 3| ┃ / filter…                                     2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
+    · 0-1 border_focus | 2-3 key b | 4-98 text_muted | 99-100 border_focus
+16 colours:
+ 3| ┃ / filter…                                     2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
+    · 0-1 border_focus | 2-3 key b | 4-98 text_muted | 99-100 border_focus
+no colour:
+ 3| ┃ / filter…                                     2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
+    · 0-1 default | 2-3 default b | 4-100 default
+
+hovered at (48, 3)
+truecolor:
+ 3| ┃ / filter…                                     2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
+    · 0-1 border_focus | 2-3 key b | 4-11 text_muted | 48-51 text_muted@hover | 52-98 text_muted | 99-100 border_focus
+16 colours:
+ 3| ┃ / filter…                                     2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
+    · 0-1 border_focus | 2-3 key b | 4-11 text_muted | 48-51 text_muted u | 52-98 text_muted | 99-100 border_focus
+no colour:
+ 3| ┃ / filter…                                     2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
+    · 0-1 default | 2-3 default b | 4-11 default | 48-51 default u | 52-100 default

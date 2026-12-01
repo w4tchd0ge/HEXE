@@ -1,0 +1,40 @@
+ Jobs  tools  scans · 0 tasks
+━ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues ──────────────────────────────────────────────────
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                        No scans yet                        │                       No issues yet
+                      Reveal points: F9                     │                 Matched checks show here
+                      then pick a check                     │                with severity and evidence
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+─ Issue detail ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+                                                    No issue selected
+                                                 Select a row in Issues
+
+
+
+
+
+
+ Scan tasks │ Intercept off               Del cancel · ^G go to · F8 mode · x clear · ^Q quit · ^P palette · Space menu

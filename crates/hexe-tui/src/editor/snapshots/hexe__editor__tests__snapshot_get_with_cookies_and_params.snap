@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/editor/tests.rs
+expression: "render_annotated(&mut e, 64, 8)"
+---
+  1 GET /api/users/42?id=7&debug=true HTTP/1.1
+    · 2-3 text | 4-7 http.method b | 8-9 plain | 9-12 http.path | 12-13 plain | 13-18 http.path | 18-19 plain | 19-21 http.path | 21-22 http.delimiter | 22-24 http.query_name | 24-25 http.delimiter | 25-26 http.query_value | 26-27 http.delimiter | 27-32 http.query_name | 32-33 http.delimiter | 33-37 http.query_value | 38-46 http.version
+  2 Host: shop.example
+    · 2-3 muted | 4-8 http.header_name | 8-9 http.header_separator | 10-22 http.header_value
+  3 Cookie: session=abc123; theme=dark
+    · 2-3 muted | 4-10 http.header_name | 10-11 http.header_separator | 12-19 http.cookie_name | 19-20 http.header_value | 20-26 http.cookie_value | 26-27 http.header_value | 28-33 http.cookie_name | 33-34 http.header_value | 34-38 http.cookie_value
+  4 Accept: */*
+    · 2-3 muted | 4-10 http.header_name | 10-11 http.header_separator | 12-15 http.header_value
+  5
+    · 2-3 muted
+  6
+    · 2-3 muted
+
+Ln 1, Col 1 · 0/115 B                             No body · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-19 muted | 20-21 muted | 50-52 muted | 53-57 muted | 58-59 muted | 60-64 muted
+cursor at (4, 0)

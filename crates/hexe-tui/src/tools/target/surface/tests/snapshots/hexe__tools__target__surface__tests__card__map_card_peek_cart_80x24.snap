@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+assertion_line: 1485
+expression: app.screen()
+---
+ Map  surface  scope 3  creds   / filter…     in scope hide:404 hide:static   3 
+   Host, service, path                                        Req Status Sev.   
+ ● ▼ shop.acme.test  192.0.2.10                                23 ▄▄▄▄▄▄       ▀
+       22 ssh  OpenSSH 9.7p1                                                   ▀
+       80 http  nginx · not browsed                                            ▀
+     ▼ 443 https  nginx 1.24.0                                 23 ▄▄▄▄▄▄       ▀
+         /  GET                                                 1 ▄▄▄▄▄▄       ▀
+         /account  GET                                          2 ▄▄▄▄▄▄       ▀
+         /admin  GET                                            1 ▄▄▄▄▄▄       ▀
+       ▼ /api/v1                                               12 ▄▄▄▄▄▄       ▀
+▸          cart  POST                                           4 ▄▄▄▄▄▄ HIGH  ▀
+           debug  unseen · ffuf 403                                            ▀
+─ POST /api/v1/cart ───────────────── endpoint · shop.acme.test:443 · in scope ─
+  Next      insertion points on #23 · in Recast · recast #23 · ritual on #23 · …
+  Findings  HIGH  Order quantity accepts negative values  F-1  evidence #23     
+  Requests  #11  201    193 B  proxy  +3                                        
+  Params    body.json.value  sku     A-1001  +2                                 
+  Cookies   sid  ••• (10)  in 17 requests on this host                          
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ cart │ Intercept off            v close peek · r run · ^P palette · Space menu

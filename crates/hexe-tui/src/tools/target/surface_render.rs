@@ -1,0 +1,1177 @@
+//! Drawing the Map lens's surface view (U8, `docs/ux/map.md` §2–§5, §9–§11,
+//! §13): the context line, the column header, the tree rows with their
+//! `Req` / `Status` / `Sev.` block and the minimap, the states, and the card
+//! slot (U9 replaces its body with the node card). Pure functions of the
+//! tool's state; they record hit regions and layout notes only.
+
+use hexe_core::findings::Severity;
+use ratatui::layout::Rect;
+use ratatui::style::{Color, Modifier, Style};
+use ratatui::text::{Line, Span};
+use ratatui::widgets::Paragraph;
+use ratatui::Frame;
+
+use super::actions::{TargetCmd, TreeToggle};
+use super::surface::{Mark, Row, RowKind};
+use super::{Target, View, SLOT_SURF_ROWS, SURF_TREE};
+use crate::action::Action;
+use crate::hit::{HitMap, HitTarget, LayoutNote};
+use crate::keymap::Context;
+use crate::shell::context_line::{
+    self as cl, Badge, BadgeKind, ContextLine, Count, FilterSlot, QuickChip,
+};
+use crate::shell::lens::{Lens, LensView};
+use crate::shell::levels::{self, Level};
+use crate::theme::{Depth, Theme};
+use crate::tools::proxy::columns;
+use crate::tools::proxy::render::empty_state;
+use crate::tools::tab::TabId;
+use crate::tools::{fill_marked, Filled, RenderCx};
+
+/// The narrowest label area before a column drops (§3.4).
+pub const MIN_LABEL_AREA: u16 = 36;
+/// The `Status` column's cells.
+const STATUS_W: u16 = 6;
+/// The `Sev.` column's cells.
+const SEV_W: u16 = 4;
+/// What the minimap costs (a gap and itself).
+const MINIMAP_COST: u16 = 2;
+/// The narrowest label cut (§3.4).
+const MIN_LABEL: usize = 12;
+
+/// Which of the right columns a tree `width` cells wide draws.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Block {
+    /// `Req`, its width.
+    pub req: Option<u16>,
+    /// `Status`.
+    pub status: bool,
+    /// `Sev.`.
+    pub sev: bool,
+    /// The minimap.
+    pub minimap: bool,
+}
+
+impl Block {
+    /// The block's cells (columns and the gaps between them).
+    pub fn width(self) -> u16 {
+        let parts: Vec<u16> = [
+            self.req,
+            self.status.then_some(STATUS_W),
+            self.sev.then_some(SEV_W),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        let n = u16::try_from(parts.len()).unwrap_or(0);
+        parts.iter().sum::<u16>() + n.saturating_sub(1)
+    }
+
+    /// The label area left of the block (§3.4): width − free − block − gap
+    /// (− the minimap).
+    pub fn label_area(self, width: u16) -> u16 {
+        let gap = u16::from(self.width() > 0);
+        width
+            .saturating_sub(1)
+            .saturating_sub(self.width())
+            .saturating_sub(gap)
+            .saturating_sub(if self.minimap { MINIMAP_COST } else { 0 })
+    }
+
+    /// The block for a tree `width` wide: columns drop whole, `Status`
+    /// first, then `Req`, then `Sev.`, while the label area would be under
+    /// [`MIN_LABEL_AREA`].
+    pub fn fit(width: u16, req_w: u16, minimap: bool) -> Self {
+        let mut b = Block {
+            req: Some(req_w),
+            status: true,
+            sev: true,
+            minimap,
+        };
+        if b.label_area(width) < MIN_LABEL_AREA {
+            b.status = false;
+        }
+        if b.label_area(width) < MIN_LABEL_AREA {
+            b.req = None;
+        }
+        if b.label_area(width) < MIN_LABEL_AREA {
+            b.sev = false;
+        }
+        b
+    }
+}
+
+/// Where the surface view's parts go in the tool's `area` (row 0 is the
+/// context line's).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Parts {
+    /// The tree column, row 0 included (the app's context line).
+    pub tree: Rect,
+    /// The column header row.
+    pub header: Rect,
+    /// The tree rows.
+    pub rows: Rect,
+    /// The card column beside the tree, row 0 included (from 100 cells).
+    pub card: Option<Rect>,
+    /// The peek under the tree (under 100), its rule included.
+    pub peek: Option<Rect>,
+    /// The whole card over the body (`Enter` under 100).
+    pub full: Option<Rect>,
+}
+
+/// The parts at `level` (`map.md` §9: tree alone under 100, with a peek;
+/// tree │ card from 100; the rail is the app's from 150).
+pub fn parts(t: &Target, area: Rect, level: Level) -> Parts {
+    let body = Rect {
+        y: area.y.saturating_add(1),
+        height: area.height.saturating_sub(1),
+        ..area
+    };
+    let none = Rect { height: 0, ..body };
+    if !level.has_exchange() && t.surface.card_open {
+        return Parts {
+            tree: Rect { width: 0, ..area },
+            header: none,
+            rows: none,
+            card: None,
+            peek: None,
+            full: Some(body),
+        };
+    }
+    let (tree, card) = if level.has_exchange() {
+        let (l, c) = levels::columns(level, area, t.surface_pct);
+        (l, (c.width > 0).then_some(c))
+    } else {
+        (area, None)
+    };
+    let mut tbody = Rect {
+        y: tree.y.saturating_add(1),
+        height: tree.height.saturating_sub(1),
+        ..tree
+    };
+    let mut peek = None;
+    if card.is_none() && t.surface.peek {
+        if let Some((list, p)) = crate::tools::peek::split(tbody) {
+            tbody = list;
+            peek = Some(p);
+        }
+    }
+    let header = Rect {
+        height: tbody.height.min(1),
+        ..tbody
+    };
+    let rows = Rect {
+        y: tbody.y.saturating_add(1),
+        height: tbody.height.saturating_sub(1),
+        ..tbody
+    };
+    Parts {
+        tree,
+        header,
+        rows,
+        card,
+        peek,
+        full: None,
+    }
+}
+
+/// The pane rectangles (tree rows, card) in reading order.
+pub fn pane_rects(t: &Target, area: Rect, level: Level) -> Vec<Rect> {
+    let p = parts(t, area, level);
+    let card = p.card.or(p.peek).or(p.full).unwrap_or(Rect {
+        width: 0,
+        height: 0,
+        ..area
+    });
+    let tree = Rect {
+        y: p.header.y,
+        height: p.header.height + p.rows.height,
+        ..p.rows
+    };
+    // U9: the card's preview is the third focus stop while it shows.
+    let preview = p
+        .card
+        .or(p.full)
+        .and_then(|c| super::card_render::card_parts(t, c).preview)
+        .unwrap_or(Rect {
+            width: 0,
+            height: 0,
+            ..area
+        });
+    let card = match preview.area() {
+        0 => card,
+        _ => Rect {
+            height: preview.y.saturating_sub(card.y),
+            ..card
+        },
+    };
+    vec![tree, card, preview]
+}
+
+/// True when the tree pane has focus.
+fn tree_focused(t: &Target, cx: &RenderCx) -> bool {
+    cx.show_focus && t.modal.is_none() && t.surface_panes.focus() == SURF_TREE
+}
+
+/// Draws the surface view.
+pub fn render(
+    t: &Target,
+    index: TabId,
+    area: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    cx: &RenderCx,
+) {
+    // U9 (G13): the opened exchange takes the whole body (the rail stays,
+    // the app's); `Esc` goes back to the same tree row, card row, preview.
+    if t.card.exchange {
+        super::card_render::render_exchange(t, index, area, frame, hits, cx);
+        return;
+    }
+    let p = parts(t, area, cx.level);
+    for (pane, rect) in pane_rects(t, area, cx.level).iter().enumerate() {
+        if rect.area() > 0 {
+            hits.push(*rect, HitTarget::Pane { tool: index, pane });
+        }
+    }
+    if let Some(full) = p.full {
+        super::card_render::render_card(t, index, full, true, frame, hits, cx);
+        hits.name(full, crate::tutorial::anchor::Region::MapCard);
+        return;
+    }
+    if let Some(card) = p.card {
+        // The app's context line covers the tree column only; the card
+        // draws its own line over its column (section 8).
+        hits.note(index, levels::LINE_SLOT, LayoutNote::Area(p.tree));
+        crate::shell::draw_separator(frame.buffer_mut(), p.tree, card, cx.theme);
+        super::card_render::render_card(t, index, card, false, frame, hits, cx);
+        hits.name(card, crate::tutorial::anchor::Region::MapCard);
+    }
+    render_tree(t, index, &p, frame, hits, cx);
+    if let Some(card) = p.card {
+        // The separator is the splitter (map.md section 3.4): a drag
+        // gutter, the Shift+F11 family and Resize panes move it. Recorded
+        // after the tree and the card so it is the topmost region on its
+        // column: the pointer's hover cue lights it like every gutter.
+        let gutter = Rect::new(card.x.saturating_sub(1), card.y, 1, card.height);
+        crate::tools::note_gutters(hits, index, area, &[(0, gutter)], cx.theme.shell);
+    }
+    if let Some(peek) = p.peek {
+        super::card_render::render_compact(t, index, peek, frame, hits, cx);
+        hits.name(peek, crate::tutorial::anchor::Region::MapCard);
+    }
+}
+
+// ---- the tree ---------------------------------------------------------------
+
+/// The chain the tree's empty-state keys resolve in.
+fn tree_chain() -> Vec<Context> {
+    vec![
+        Context::MapTree,
+        Context::List,
+        Context::Sitemap,
+        Context::Services,
+        Context::Target,
+    ]
+}
+
+fn render_tree(
+    t: &Target,
+    index: TabId,
+    p: &Parts,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    cx: &RenderCx,
+) {
+    let theme = cx.theme;
+    let s = &t.surface;
+    let area = Rect {
+        y: p.header.y,
+        height: p.header.height + p.rows.height,
+        ..p.rows
+    };
+    if area.area() == 0 {
+        return;
+    }
+    hits.name(area, crate::tutorial::anchor::Region::Map);
+    hits.name(area, crate::tutorial::anchor::Region::MapTree);
+    hits.note(index, SLOT_SURF_ROWS, LayoutNote::Area(p.rows));
+    let chain = tree_chain();
+    let fill = |l: &str| fill_marked(l, &chain, &cx.labels, &cx.values);
+    let key = |a: &Action, fallback: &str| {
+        cx.labels
+            .primary_full(a, &chain)
+            .unwrap_or_else(|| fallback.to_owned())
+    };
+    // States (§3.10).
+    if let Some(e) = t.tree.error() {
+        let rebuild = key(&Action::Target(TargetCmd::Rebuild), "Rebuild site map");
+        empty_state(
+            &[
+                "Map unavailable".to_owned(),
+                columns::clean(e),
+                format!("{rebuild} try again"),
+            ],
+            area,
+            frame,
+            theme,
+        );
+        return;
+    }
+    let rows = s.rows();
+    if s.host_count() == 0 {
+        if (!t.tree.loaded() && t.tree.busy()) || !s.loaded() {
+            empty_state(&["Loading the map…".to_owned()], area, frame, theme);
+            return;
+        }
+        let room = usize::from(area.width.saturating_sub(2));
+        let mut lines: Vec<Filled> = Vec::new();
+        for l in [
+            "No hosts yet",
+            "Browse through {proxy.listener}",
+            "or import an nmap scan with {target.services.import}",
+            "Hosts, services and paths appear here",
+        ] {
+            let whole = fill(l);
+            match l.split_once(" {") {
+                Some((head, tail)) if columns::cells(&whole.text) > room => {
+                    lines.push(fill(head));
+                    lines.push(fill(&format!("{{{tail}")));
+                }
+                _ => lines.push(whole),
+            }
+        }
+        empty_state(&lines, area, frame, theme);
+        return;
+    }
+    if rows.is_empty() {
+        let f = &t.tree.filter;
+        if f.in_scope && t.scope().is_empty() {
+            // The chip changes nothing without a rule (it toasts); a scope
+            // with rules but nothing in it says so.
+        }
+        if f.in_scope && !t.scope().is_empty() && f.text.trim().is_empty() {
+            empty_state(
+                &[
+                    fill("Nothing is in scope"),
+                    fill("Add a rule: {target.scope.include}"),
+                ],
+                area,
+                frame,
+                theme,
+            );
+            return;
+        }
+        let hidden = s.hidden_hosts();
+        let sfx = if hidden == 1 { "" } else { "s" };
+        empty_state(
+            &[
+                fill("No matching rows"),
+                fill(&format!("{hidden} host{sfx} hidden by the filter")),
+                fill("{nav.search} edit · {target.filter.clear} clear filters"),
+            ],
+            area,
+            frame,
+            theme,
+        );
+        return;
+    }
+    let clipped = rows.len() > usize::from(p.rows.height);
+    let minimap = clipped && theme.glyphs.minimap() && theme.depth() != Depth::None;
+    let block = Block::fit(area.width, s.req_width(), minimap);
+    render_header(&block, p.header, frame, theme);
+    let focused = tree_focused(t, cx);
+    // Plain glyphs: `*` `o` `x` markers, `>` `v` arrows; the status
+    // bar reads as text with plain glyphs or no colour (§3.5).
+    let plain = !theme.glyphs.minimap();
+    let text_status = plain || theme.depth() == Depth::None;
+    let mut unseen_named = false;
+    for k in 0..p.rows.height {
+        let i = s.offset() + usize::from(k);
+        let Some(row) = rows.get(i) else { break };
+        let r = Rect {
+            y: p.rows.y + k,
+            height: 1,
+            ..p.rows
+        };
+        let row_no = u64::try_from(i).unwrap_or(u64::MAX);
+        hits.push(
+            r,
+            HitTarget::Row {
+                tool: index,
+                pane: SURF_TREE,
+                row: row_no,
+            },
+        );
+        // `row:<path>` (EG5 review §10 item 14): the row by its index.
+        hits.name(r, crate::tutorial::anchor::Region::MapRow(row_no));
+        let selected = s.selected() == Some(i);
+        if selected {
+            hits.name(r, crate::tutorial::anchor::Region::SelectedRow);
+        }
+        if row.unseen && !unseen_named {
+            unseen_named = true;
+            hits.name(r, crate::tutorial::anchor::Region::MapUnseen);
+        }
+        let (line, arrow_x) = row_line(
+            row,
+            selected,
+            focused,
+            &block,
+            r.width,
+            (plain, text_status),
+            theme,
+        );
+        frame.render_widget(Paragraph::new(line), r);
+        if let Some(ax) = arrow_x {
+            hits.push(
+                Rect::new(r.x + ax, r.y, 1, 1),
+                HitTarget::Button(Box::new(Action::Target(TargetCmd::ToggleRow(row_no)))),
+            );
+        }
+    }
+    if minimap {
+        render_minimap(t, p.rows, frame, hits, theme);
+    }
+}
+
+/// The column header (chrome row 1): `Host, service, path` and the block's
+/// names over their columns.
+fn render_header(block: &Block, rect: Rect, frame: &mut Frame, theme: &Theme) {
+    if rect.area() == 0 {
+        return;
+    }
+    let w = usize::from(rect.width);
+    let mut cells: Vec<char> = vec![' '; w];
+    let put = |cells: &mut Vec<char>, x: usize, text: &str| {
+        for (k, ch) in text.chars().enumerate() {
+            if let Some(c) = cells.get_mut(x + k) {
+                *c = ch;
+            }
+        }
+    };
+    put(&mut cells, 3, "Host, service, path");
+    let (req_x, status_x, sev_x) = block_x(block, rect.width);
+    if let (Some(x), Some(rw)) = (req_x, block.req) {
+        // Right-aligned over its cells.
+        let x = usize::from(x + rw).saturating_sub(3);
+        put(&mut cells, x, "Req");
+    }
+    if let Some(x) = status_x {
+        put(&mut cells, usize::from(x), "Status");
+    }
+    if let Some(x) = sev_x {
+        put(&mut cells, usize::from(x), "Sev.");
+    }
+    let text: String = cells.into_iter().collect();
+    frame.render_widget(
+        Paragraph::new(Span::styled(text, Style::default().fg(theme.text_muted))),
+        rect,
+    );
+}
+
+/// The x offsets of the block's columns in a row `width` wide.
+fn block_x(b: &Block, width: u16) -> (Option<u16>, Option<u16>, Option<u16>) {
+    let end = width
+        .saturating_sub(1)
+        .saturating_sub(if b.minimap { MINIMAP_COST } else { 0 });
+    let mut x = end.saturating_sub(b.width());
+    let req = b.req.map(|rw| {
+        let at = x;
+        x = x + rw + 1;
+        at
+    });
+    let status = b.status.then(|| {
+        let at = x;
+        x = x + STATUS_W + 1;
+        at
+    });
+    let sev = b.sev.then_some(x);
+    (req, status, sev)
+}
+
+/// One tree row and the x of its arrow (a click target).
+fn row_line(
+    row: &Row,
+    selected: bool,
+    focused: bool,
+    block: &Block,
+    width: u16,
+    (plain, text_status): (bool, bool),
+    theme: &Theme,
+) -> (Line<'static>, Option<u16>) {
+    let band = selected && (focused || !theme.reverse_states());
+    let base = if band {
+        theme.selected()
+    } else {
+        Style::default().fg(theme.text)
+    };
+    let tint = |c: Color| theme.tint(base, c, band);
+    let muted = tint(if band {
+        theme.selection_fg
+    } else {
+        theme.text_muted
+    });
+    let mut spans: Vec<Span<'static>> = Vec::with_capacity(16);
+    let marker = if focused {
+        tint(theme.accent).add_modifier(Modifier::BOLD)
+    } else {
+        tint(theme.text_muted)
+    };
+    spans.push(Span::styled(if selected { "▸" } else { " " }, marker));
+    let mark = row.mark.and_then(|m| m.glyph(plain)).unwrap_or(" ");
+    spans.push(Span::styled(mark, muted));
+    spans.push(Span::styled(" ", base));
+    // QA-2225: an unseen row draws nothing in the block, so its detail may
+    // use those cells.
+    let free_block = row.unseen && row.req.is_none() && row.bar.is_none() && row.sev.is_none();
+    let label_area = usize::from(if free_block {
+        Block {
+            req: None,
+            status: false,
+            sev: false,
+            minimap: block.minimap,
+        }
+        .label_area(width)
+    } else {
+        block.label_area(width)
+    });
+    let mut indent = usize::from(row.depth) * 2;
+    indent = indent.min(usize::from(width / 3));
+    // Cap rows: a muted (or `warn`) line at the row's indent.
+    match row.kind {
+        RowKind::More(n) => {
+            let text = if n == 0 {
+                "… more · filter to narrow".to_owned()
+            } else {
+                format!("… {n} more · filter to narrow")
+            };
+            spans.push(Span::styled(
+                columns::fit(
+                    &text,
+                    u16::try_from(label_area.saturating_sub(3)).unwrap_or(0),
+                ),
+                muted,
+            ));
+            return (Line::from(spans), None);
+        }
+        RowKind::Full => {
+            let text = "Map full · showing the first 200 000 items";
+            spans.push(Span::styled(
+                columns::fit(
+                    text,
+                    u16::try_from(label_area.saturating_sub(3)).unwrap_or(0),
+                ),
+                tint(theme.warn),
+            ));
+            return (Line::from(spans), None);
+        }
+        _ => {}
+    }
+    let label_w = columns::cells(&row.label);
+    let detail_w = columns::cells(&row.detail)
+        + row.warn.map_or(0, |w| {
+            columns::cells(w) + if row.detail.is_empty() { 0 } else { 3 }
+        });
+    // Label then detail (§3.4 truncation: detail first, then the label,
+    // never under 12 cells, then the indent stops growing).
+    let mut room = label_area.saturating_sub(5 + indent);
+    if room < MIN_LABEL.min(label_w) {
+        let need = MIN_LABEL.min(label_w) - room;
+        let cut = need.min(indent);
+        indent -= cut;
+        room += cut;
+    }
+    let arrow = match (row.has_children, row.expanded, plain) {
+        (true, true, false) => "▼",
+        (true, false, false) => "▶",
+        (true, true, true) => "v",
+        (true, false, true) => ">",
+        (false, ..) => " ",
+    };
+    spans.push(Span::styled(" ".repeat(indent), base));
+    let arrow_x = row
+        .has_children
+        .then(|| u16::try_from(3 + indent).unwrap_or(u16::MAX))
+        .filter(|x| *x < width);
+    spans.push(Span::styled(arrow, tint(theme.text_muted)));
+    spans.push(Span::styled(" ", base));
+    let label_style = if row.unseen {
+        tint(theme.text_disabled)
+    } else if row.muted {
+        muted
+    } else if row.host {
+        base.add_modifier(Modifier::BOLD)
+    } else {
+        base
+    };
+    let label = columns::fit(&row.label, u16::try_from(room).unwrap_or(u16::MAX));
+    let shown_label = columns::cells(&label);
+    spans.push(Span::styled(label, label_style));
+    let mut used = 5 + indent + shown_label;
+    let detail_room = room.saturating_sub(shown_label + 2);
+    if detail_w > 0 && detail_room >= 2 {
+        spans.push(Span::styled("  ", base));
+        used += 2;
+        let detail_style = if row.unseen {
+            tint(theme.text_disabled)
+        } else {
+            muted
+        };
+        let mut left = detail_room;
+        // QA-2225: the `warn` note (`filtered`, `shared name`) is kept and
+        // the detail before it cut, while the detail keeps a few cells.
+        let sep = if row.detail.is_empty() { "" } else { " · " };
+        let warn_w = row
+            .warn
+            .map_or(0, |w| columns::cells(sep) + columns::cells(w));
+        let keep_warn = row.warn.is_some()
+            && (columns::cells(&row.detail) + warn_w <= left
+                || left >= warn_w + DETAIL_BESIDE_WARN);
+        if !row.detail.is_empty() {
+            let room = if keep_warn {
+                left.saturating_sub(warn_w)
+            } else {
+                left
+            };
+            let d = fit_detail(row, room);
+            let dw = columns::cells(&d);
+            left = left.saturating_sub(dw);
+            used += dw;
+            spans.push(Span::styled(d, detail_style));
+        }
+        if let (Some(w), true) = (row.warn, keep_warn) {
+            if warn_w <= left {
+                used += warn_w;
+                spans.push(Span::styled(sep.to_owned(), detail_style));
+                spans.push(Span::styled(w.to_owned(), tint(theme.warn)));
+            }
+        }
+    }
+    if free_block {
+        pad_to_width(&mut spans, used, width, base);
+        return (Line::from(spans), arrow_x);
+    }
+    // The block, right-aligned.
+    let (req_x, status_x, sev_x) = block_x(block, width);
+    let pad_to = |spans: &mut Vec<Span<'static>>, used: &mut usize, x: u16| {
+        let x = usize::from(x);
+        if x > *used {
+            spans.push(Span::styled(" ".repeat(x - *used), base));
+            *used = x;
+        }
+    };
+    if let (Some(x), Some(rw)) = (req_x, block.req) {
+        pad_to(&mut spans, &mut used, x);
+        let text = row
+            .req
+            .map(hexe_core::surface::req_text)
+            .unwrap_or_default();
+        let text = format!("{text:>w$}", w = usize::from(rw));
+        used += columns::cells(&text);
+        spans.push(Span::styled(text, base));
+    }
+    if let Some(x) = status_x {
+        pad_to(&mut spans, &mut used, x);
+        used += usize::from(STATUS_W);
+        status_spans(row.bar, text_status, band, base, theme, &mut spans);
+    }
+    if let Some(x) = sev_x {
+        pad_to(&mut spans, &mut used, x);
+        used += usize::from(SEV_W);
+        match row.sev.filter(|s| *s != Severity::None) {
+            Some(s) => {
+                let st = crate::tools::findings::severity_style(s, theme);
+                let st = if band { base.patch(st) } else { st };
+                spans.push(Span::styled(badge(s), st));
+            }
+            None => spans.push(Span::styled("    ", base)),
+        }
+    }
+    pad_to(&mut spans, &mut used, width);
+    (Line::from(spans), arrow_x)
+}
+
+/// Fewest detail cells drawn beside a kept `warn` note (QA-2225).
+const DETAIL_BESIDE_WARN: usize = 4;
+
+/// A row's detail in `room` cells (QA-2225): an unseen row cuts its source
+/// word first and keeps the status (`unseen · ffuf im… 403`); every other
+/// detail is cut at its end.
+fn fit_detail(row: &Row, room: usize) -> String {
+    let fit = |s: &str, n: usize| columns::fit(s, u16::try_from(n).unwrap_or(u16::MAX));
+    if columns::cells(&row.detail) <= room {
+        return row.detail.clone();
+    }
+    let found = row.at.as_ref().and_then(|a| a.found_by.as_ref());
+    if let (true, Some((src, Some(st)))) = (row.unseen, found) {
+        let head = "unseen · ";
+        let tail = format!(" {st}");
+        let mid = room
+            .saturating_sub(columns::cells(head))
+            .saturating_sub(columns::cells(&tail));
+        if mid >= 2 {
+            return format!("{head}{}{tail}", fit(src, mid));
+        }
+        let short = format!("unseen {st}");
+        if columns::cells(&short) <= room {
+            return short;
+        }
+    }
+    fit(&row.detail, room)
+}
+
+/// Blank cells from `used` to `width`.
+fn pad_to_width(spans: &mut Vec<Span<'static>>, used: usize, width: u16, base: Style) {
+    let w = usize::from(width);
+    if w > used {
+        spans.push(Span::styled(" ".repeat(w - used), base));
+    }
+}
+
+/// The 4-cell severity word (`theme.severity`'s labels).
+pub fn badge(s: Severity) -> &'static str {
+    match s {
+        Severity::Critical => "CRIT",
+        Severity::High => "HIGH",
+        Severity::Medium => "MED ",
+        Severity::Low => "LOW ",
+        Severity::Info | Severity::None => "INFO",
+    }
+}
+
+/// The `Status` bar's six cells (§3.5), or the worst class as text in the
+/// plain / no-colour mode.
+fn status_spans(
+    bar: Option<[u64; 4]>,
+    plain: bool,
+    band: bool,
+    base: Style,
+    theme: &Theme,
+    out: &mut Vec<Span<'static>>,
+) {
+    let Some(counts) = bar else {
+        out.push(Span::styled(" ".repeat(usize::from(STATUS_W)), base));
+        return;
+    };
+    if plain {
+        let text = hexe_core::surface::worst_class(counts)
+            .map(|c| format!("{c}xx"))
+            .unwrap_or_default();
+        out.push(Span::styled(
+            format!("{text:<w$}", w = usize::from(STATUS_W)),
+            base,
+        ));
+        return;
+    }
+    let Some(cells) = hexe_core::surface::status_cells(counts) else {
+        out.push(Span::styled(" ".repeat(usize::from(STATUS_W)), base));
+        return;
+    };
+    for c in cells {
+        let fg = match c {
+            0 => theme.border,
+            1 => theme.info,
+            2 => theme.warn,
+            _ => theme.danger,
+        };
+        out.push(Span::styled("▄", theme.tint(base, fg, band)));
+    }
+}
+
+/// The minimap in the last column of `rows` (§3.8): ticks mark rows with a
+/// badge (`danger` high and critical, `warn` medium); a cell click scrolls.
+fn render_minimap(t: &Target, rows: Rect, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
+    let s = &t.surface;
+    let n = u64::try_from(s.rows().len()).unwrap_or(u64::MAX);
+    if rows.width == 0 || n == 0 {
+        return;
+    }
+    // The badge rows the build listed (QA-2201: never a walk over every
+    // row per frame): O(slices · log badges + badges).
+    let badges = s.badges();
+    let x = rows.right() - 1;
+    let slices = u64::from(rows.height) * 2;
+    let view = (s.offset() as u64)..(s.offset() as u64).saturating_add(u64::from(rows.height));
+    let slice = |j: u64| -> Color {
+        let from = j.saturating_mul(n) / slices;
+        let to = ((j + 1).saturating_mul(n) / slices).max(from + 1);
+        let lo = usize::try_from(from).unwrap_or(usize::MAX);
+        let hi = usize::try_from(to.min(n)).unwrap_or(usize::MAX);
+        let start = badges.partition_point(|(i, _)| *i < lo);
+        let worst = badges
+            .iter()
+            .skip(start)
+            .take_while(|(i, _)| *i < hi)
+            .map(|(_, sev)| *sev)
+            .max();
+        let in_view = from < view.end && to > view.start;
+        match worst {
+            Some(Severity::Critical | Severity::High) => theme.danger,
+            Some(Severity::Medium) => theme.warn,
+            _ if in_view && theme.depth() == Depth::C16 => theme.text,
+            _ if in_view => theme.text_muted,
+            _ => theme.border,
+        }
+    };
+    let buf = frame.buffer_mut();
+    for k in 0..rows.height {
+        let j = u64::from(k);
+        if let Some(cell) = buf.cell_mut((x, rows.y + k)) {
+            cell.set_symbol(crate::shell::glyphs::MINIMAP);
+            cell.set_style(Style::default().fg(slice(2 * j)).bg(slice(2 * j + 1)));
+        }
+        let row = crate::tools::proxy::lens_list::minimap_row(n, rows.height, k);
+        hits.push(
+            Rect::new(x, rows.y + k, 1, 1),
+            HitTarget::Button(Box::new(Action::Target(TargetCmd::MapScrollTo(row)))),
+        );
+    }
+}
+
+// ---- the card slot ------------------------------------------------------------
+
+/// What the card slot shows for the selected row until the node card (U9):
+/// its title, `kind · where · scope`, and fact rows from the tree.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CardView {
+    /// The node's title.
+    pub title: String,
+    /// `host`, `service`, `endpoint`.
+    pub kind: &'static str,
+    /// The origin or host it sits on (none when the title names it).
+    pub place: Option<String>,
+    /// The scope word (none without an enabled include rule).
+    pub scope: Option<&'static str>,
+    /// Fact rows: label, value, `warn`.
+    pub facts: Vec<(&'static str, String, bool)>,
+}
+
+fn status_text(c: [u64; 4]) -> String {
+    ["2xx", "3xx", "4xx", "5xx"]
+        .iter()
+        .zip(c)
+        .filter(|(_, n)| *n > 0)
+        .map(|(l, n)| format!("{l} {n}"))
+        .collect::<Vec<_>>()
+        .join(" · ")
+}
+
+/// The card of the selected row.
+pub fn card_of(t: &Target) -> Option<CardView> {
+    let s = &t.surface;
+    let row = s.selected_row()?;
+    let tree = s.tree();
+    let scope = row.scope.map(Mark::word);
+    let mut facts: Vec<(&'static str, String, bool)> = Vec::new();
+    let req = |facts: &mut Vec<(&'static str, String, bool)>, row: &Row| match row.req {
+        Some(n) => {
+            facts.push(("Requests", n.to_string(), false));
+            if let Some(b) = row.bar {
+                facts.push(("Status", status_text(b), false));
+            }
+        }
+        None => facts.push(("Requests", "no requests yet".to_owned(), false)),
+    };
+    let finding = |facts: &mut Vec<(&'static str, String, bool)>, row: &Row| {
+        if let Some(sev) = row.sev.filter(|s| *s != Severity::None) {
+            // QA-2213: a collapsed row's badge is the worst below it.
+            let place = if row.sev_below {
+                "worst below this node"
+            } else {
+                "on this node"
+            };
+            facts.push(("Findings", format!("{} {place}", badge(sev).trim()), false));
+        }
+    };
+    match row.kind {
+        RowKind::Host(hi) => {
+            let h = tree.hosts.get(hi)?;
+            if !h.addresses.is_empty() {
+                let addrs: Vec<String> = h.addresses.iter().map(|a| columns::clean(a)).collect();
+                facts.push(("Address", addrs.join(" · "), false));
+            }
+            let names: Vec<String> = h
+                .traffic
+                .iter()
+                .filter(|n| **n != h.label)
+                .map(|n| columns::clean(n))
+                .collect();
+            if !names.is_empty() {
+                facts.push(("Names", names.join(" · "), false));
+            }
+            if let Some(os) = &h.os {
+                facts.push(("OS", columns::clean(os), false));
+            }
+            if !h.shared_names.is_empty() {
+                // QA-2212: traffic under the name joins the first such host.
+                let names: Vec<String> = h.shared_names.iter().map(|n| columns::clean(n)).collect();
+                facts.push((
+                    "Shared name",
+                    format!("{} · another scanned host has it too", names.join(" · ")),
+                    true,
+                ));
+            }
+            if h.down {
+                facts.push(("State", "down".to_owned(), true));
+            }
+            facts.push(("Services", h.services.len().to_string(), false));
+            req(&mut facts, row);
+            finding(&mut facts, row);
+            Some(CardView {
+                title: row.label.clone(),
+                kind: "host",
+                place: None,
+                scope,
+                facts,
+            })
+        }
+        RowKind::Service(hi, si) => {
+            let h = tree.hosts.get(hi)?;
+            let svc = h.services.get(si)?;
+            let product = [svc.product.as_deref(), svc.version.as_deref()]
+                .into_iter()
+                .flatten()
+                .map(columns::clean)
+                .collect::<Vec<_>>()
+                .join(" ");
+            if !product.is_empty() {
+                facts.push(("Product", product, false));
+            }
+            if svc.synthesised() {
+                facts.push(("Source", "seen in traffic · not scanned".to_owned(), false));
+            } else if !svc.state.is_empty() {
+                facts.push(("State", columns::clean(&svc.state), svc.filtered()));
+            }
+            req(&mut facts, row);
+            finding(&mut facts, row);
+            Some(CardView {
+                title: format!("{} on {}", row.label, columns::clean(&h.label)),
+                kind: "service",
+                place: None,
+                scope,
+                facts,
+            })
+        }
+        RowKind::Path { host, svc, .. } => {
+            let h = tree.hosts.get(host)?;
+            let sv = h.services.get(svc)?;
+            let at = row.at.as_ref()?;
+            let title = if at.path.is_empty() {
+                "/".to_owned()
+            } else {
+                columns::clean(&at.path)
+            };
+            // EG5: a method row's card names the method first.
+            let title = match &at.method {
+                Some(m) => format!("{} {title}", columns::clean(m)),
+                None => title,
+            };
+            if row.unseen {
+                match &at.found_by {
+                    Some((src, Some(st))) => {
+                        facts.push(("Found by", format!("{src} · {st}"), false))
+                    }
+                    Some((src, None)) => facts.push(("Found by", src.clone(), false)),
+                    None => {}
+                }
+            }
+            // QA-2208: the origins one path row stands for.
+            if at.origins.len() > 1 {
+                let os: Vec<String> = at
+                    .origins
+                    .iter()
+                    .map(|o| columns::clean(&o.label()))
+                    .collect();
+                facts.push(("Origins", os.join(" · "), false));
+            }
+            req(&mut facts, row);
+            if !row.unseen {
+                if !at.methods.is_empty() {
+                    facts.push(("Methods", at.methods.clone(), false));
+                }
+                if !at.params.is_empty() {
+                    facts.push(("Params", at.params.join(" · "), false));
+                }
+            }
+            finding(&mut facts, row);
+            Some(CardView {
+                title,
+                kind: "endpoint",
+                place: Some(format!("{}:{}", columns::clean(&h.label), sv.port)),
+                scope,
+                facts,
+            })
+        }
+        RowKind::More(_) | RowKind::Full => None,
+    }
+}
+
+// ---- the context line -----------------------------------------------------------
+
+/// The Map lens's context line over the tree column (§2): ` Map ` (no
+/// rail), `surface  scope N  creds N`, the filter, the chips, `N hosts`.
+pub fn context_line<'a>(t: &'a Target, cx: &RenderCx) -> ContextLine<'a> {
+    let mut line = ContextLine::lens(Lens::Map, Some(LensView::Surface));
+    let rules = t.scope().include.iter().filter(|r| r.enabled).count()
+        + t.scope().exclude.iter().filter(|r| r.enabled).count();
+    if let Some(sw) = line.switcher.as_mut() {
+        sw.late = true;
+        for item in &mut sw.items {
+            match item.press {
+                Action::Target(TargetCmd::ShowScope) if rules > 0 => {
+                    item.label = format!("scope {rules}");
+                }
+                Action::Target(TargetCmd::ShowCredentials) => {
+                    if t.creds.unavailable() {
+                        item.label = "creds –".to_owned();
+                    } else if !t.creds.refs.is_empty() {
+                        item.label = format!("creds {}", t.creds.refs.len());
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let chain = t.surface_chain(SURF_TREE);
+    let key = cx
+        .labels
+        .primary_compact(&Action::Search, &chain)
+        .unwrap_or_else(|| "/".to_owned());
+    let filter = &t.tree.filter;
+    line.filter = Some(match &t.filter {
+        Some(f) => FilterSlot::Editing {
+            prefix: format!("{key} "),
+            input: cl::Field::Text {
+                text: f.text(),
+                caret: f.caret(),
+            },
+            placeholder: "host, port, path, method",
+            focused: tree_focused(t, cx),
+        },
+        None if !filter.text.trim().is_empty() => FilterSlot::Active {
+            key,
+            text: columns::clean(&filter.text),
+        },
+        None => FilterSlot::Idle { key },
+    });
+    line.chips = [
+        (TreeToggle::InScope, "in scope"),
+        (TreeToggle::Hide404, "hide:404"),
+        (TreeToggle::HideStatic, "hide:static"),
+    ]
+    .into_iter()
+    .map(|(c, label)| {
+        QuickChip::filter(label, filter.is_on(c), Action::Target(TargetCmd::Filter(c)))
+    })
+    .collect();
+    if filter.is_active() {
+        line.chips.push(QuickChip::command(
+            "clear",
+            Action::Target(TargetCmd::Filter(TreeToggle::Clear)),
+        ));
+    }
+    if t.surface.error().is_some() {
+        line.badges.push(Badge {
+            text: "scan data unavailable".to_owned(),
+            kind: BadgeKind::Warn,
+            action: Some(Action::Target(TargetCmd::Rebuild)),
+        });
+    }
+    // A build running longer than `SLOW_AFTER` (the old rows stay).
+    if t.surface.updating() {
+        line.badges.push(Badge {
+            text: "updating…".to_owned(),
+            kind: BadgeKind::Quiet,
+            action: None,
+        });
+    }
+    let total = t.surface.host_count() as u64;
+    let hidden = t.surface.hidden_hosts() as u64;
+    line.count = Some(Count {
+        shown: total.saturating_sub(hidden),
+        total: (hidden > 0).then_some(total),
+        noun: "hosts",
+    });
+    line.position = position(t, cx.level);
+    line
+}
+
+/// The status line's left segment (§5): with a rail the node's full key
+/// (`shop.acme.test:443/api/v1/cart`, the path cut from the left), else
+/// its short label; `Card › cart` in an opened card.
+fn position(t: &Target, level: Level) -> Option<String> {
+    let s = &t.surface;
+    let row = s.selected_row()?;
+    // EG5: a method row reads `PUT 42` (its label alone is the method).
+    let method = row.at.as_ref().and_then(|a| a.method.as_deref());
+    let short = match (row.kind, method) {
+        (RowKind::Path { .. }, Some(m)) => {
+            let path = row.at.as_ref().map_or("", |a| a.path.as_str());
+            let last = path.rsplit('/').next().filter(|l| !l.is_empty());
+            let base = format!(
+                "{} {}",
+                columns::clean(m),
+                columns::clean(last.unwrap_or("/"))
+            );
+            if row.unseen {
+                format!("{base} · unseen")
+            } else {
+                base
+            }
+        }
+        (RowKind::Path { .. }, None) if row.unseen => format!("{} · unseen", row.label),
+        _ => row.label.clone(),
+    };
+    if t.surface.card_open && !level.has_exchange() {
+        return Some(format!("Card › {}", columns::fit(&short, 40)));
+    }
+    if level != Level::Three {
+        return Some(columns::fit(&short, 40));
+    }
+    let tree = s.tree();
+    let full = match row.kind {
+        RowKind::Host(_) => row.label.clone(),
+        RowKind::Service(hi, si) => {
+            let h = tree.hosts.get(hi)?;
+            let svc = h.services.get(si)?;
+            format!("{}:{}", columns::clean(&h.label), svc.port)
+        }
+        RowKind::Path { host, svc, .. } => {
+            let h = tree.hosts.get(host)?;
+            let sv = h.services.get(svc)?;
+            let path = columns::clean(&row.at.as_ref()?.path);
+            let head = format!("{}:{}", columns::clean(&h.label), sv.port);
+            let max = 60usize.saturating_sub(columns::cells(&head));
+            let path = if columns::cells(&path) > max {
+                let keep: String = path
+                    .chars()
+                    .rev()
+                    .take(max.saturating_sub(2))
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect();
+                format!("…/{}", keep.trim_start_matches('/'))
+            } else {
+                path
+            };
+            let unseen = if row.unseen { " · unseen" } else { "" };
+            match method {
+                Some(m) => format!("{} {head}{path}{unseen}", columns::clean(m)),
+                None => format!("{head}{path}{unseen}"),
+            }
+        }
+        RowKind::More(_) | RowKind::Full => return None,
+    };
+    Some(full)
+}
+
+/// True when `t` draws the surface view under `cx`. An open URL table is
+/// drawn instead, as [`Target::surface_on`] hands it the keys (UA1,
+/// MAP-01: the table took the keys while the surface stayed on screen).
+pub fn shown(t: &Target, cx: &RenderCx) -> bool {
+    cx.theme.shell.is_lens()
+        && matches!(t.view, View::SiteMap | View::Services | View::Graph)
+        && t.services.urls.is_none()
+}

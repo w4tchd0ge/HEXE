@@ -1,0 +1,16 @@
+import sys, os, faulthandler
+faulthandler.dump_traceback_later(100, exit=True)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "e5lib.py")).read())
+s = mk(30, 120, '[editors]\nrecast = "sleep 1"\n')
+s.click(s.text().splitlines()[0].index("Recast") + 2, 1, t=.5)
+s.paste("GET /a HTTP/1.1\r\nHost: x\r\n\r\n"); s.pump(.3)
+s.show("recast")
+x = s.text().splitlines()[0].index("Ritual") + 2
+move(s, x, 1); print("hover Ritual tab", s.cellat(x, 1).bg)
+os.write(s.fd, b"\x05"); s.pump(.5)
+print("editor running? ", "alt-screen toggles:", s.raw.count(b"\x1b[?1049l"), s.raw.count(b"\x1b[?1049h"))
+s.pump(2.5)
+print("after return: Ritual tab bg (expect unlit 235):", s.cellat(x, 1).bg, "alive", s.alive())
+move(s, x, 1); print("hover again", s.cellat(x, 1).bg)
+modes = re.findall(rb"\x1b\[\?(1003|1002)([hl])", s.raw); print(modes)
+s.kill()

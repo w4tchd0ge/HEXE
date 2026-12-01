@@ -1,0 +1,24 @@
+ Map  surface  scope 3  creds   / filter…     in scope hide:404 hide:static   3
+   Host, serv┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓Status Sev.
+ ● ▼ shop.acm┃▸ Include in scope                               a ┃▄▄▄▄▄▄       ▀
+▸      22 ssh┃  Exclude from scope                             e ┃             ▀
+       80 htt┃  Remove from scope…              no item selected ┃             ▀
+     ▼ 443 ht┃  Undo scope change                nothing to undo ┃▄▄▄▄▄▄       ▀
+         /  G┃───────────────────────────────────────────────────┃▄▄▄▄▄▄       ▀
+         /acc┃  Run                              engine starting ┃▄▄▄▄▄▄       ▀
+         /adm┃  Show these requests in Traffic   no requests yet ┃▄▄▄▄▄▄       ▀
+       ▼ /api┃───────────────────────────────────────────────────┃▄▄▄▄▄▄       ▀
+           ca┃  Copy URL                              for a path ┃▄▄▄▄▄▄ HIGH  ▀
+           de┃  Copy address                                     ┃             ▀
+           ex┃───────────────────────────────────────────────────┃▄▄▄▄▄▄ MED   ▀
+           or┃  Expand everything below            nothing below ┃▄▄▄▄▄▄       ▀
+         ▼ us┃  Collapse the whole map                           ┃▄▄▄▄▄▄       ▀
+             ┃  Edit                                             ┃▄▄▄▄▄▄       ▀
+           ▶ ┃  Tags…                            needs a project ┃▄▄▄▄▄▄       ▀
+             ┃  Note…                            needs a project ┃▄▄▄▄▄▄       ▀
+         /bac┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛             ▀
+         /favicon.ico  GET                                      1 ▄▄▄▄▄▄       ▀
+         /login  POST                                           1 ▄▄▄▄▄▄       ▀
+         /search  GET  ?page ?q ?sort                           3 ▄▄▄▄▄▄       ▀
+       ▶ /static  2 files                                       2 ▄▄▄▄▄▄       ▀
+ Map › Menu │ Intercept off                  Enter run · Esc close · ^P palette

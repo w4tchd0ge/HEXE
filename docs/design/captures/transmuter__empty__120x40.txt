@@ -1,0 +1,40 @@
+ Transmuter
+━ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                  Nothing to decode yet
+                                                 Type or paste text here
+                                     Alt+Shift+D sends a selection from any message
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/0 B           ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu

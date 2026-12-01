@@ -1,0 +1,40 @@
+ Traffic  proxy   / filter…                 static scope │
+                                                         │─ Request ────────────────────────────────────────────────────
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │                      No request selected
+                                                         │                  Select one in HTTP history
+                                                         │                 Ctrl+R Recast · Alt+I Ritual
+                                                         │
+                         ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓
+                         ┃ No leads found yet: they are still there to find.                  ┃
+                         ┃                                                                    ┃
+                         ┃  Ctrl+G go anywhere                 v      peek a request or a card┃
+                     No t┃  Space  every verb                  Enter  open, and Esc goes back ┃
+          Point your brow┃  Ctrl+P any action by name          Ctrl+R recast a request        ┃
+  Get the CA certificate ┃  ?      keys for this place         Ctrl+Space cast                ┃
+                Ctrl+T to┃  /      filter the list             F9     insertion points        ┃─────────────────────────
+      Select a row · . pi┃                                                                    ┃
+                         ┃ Left for you: an account you should not be able to read.           ┃
+                         ┃                                                                    ┃
+                         ┃  [ Keep exploring ]  [ Set up my browser ]  [ Open a project ]     ┃
+                         ┃                                                                    ┃
+                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                                                         │
+                                                         │
+                                                         │                     No response selected
+                                                         │                  Select one in HTTP history
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+ Tutorial │ Practice tasks · palette                                                   Enter keep exploring · Esc close

@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc f6cd48276d6a6e93f06d90f3c779e11451211283e10b77253def54ca25fb2c1b # shrinks to toml = "[global]\n\"app.quit\" = []\n"
+cc 3a765f0b1b92d290548b8970fa580ec30d24293d7a41cb9e679956435748ef75 # shrinks to toml = "[global]\n\"app.quit\" = []\n"

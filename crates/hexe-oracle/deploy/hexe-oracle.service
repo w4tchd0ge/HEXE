@@ -1,0 +1,43 @@
+[Unit]
+Description=hexe-oracle out-of-band interaction server
+Documentation=https://github.com/w4tchd0ge/hexe/blob/main/docs/ORACLE.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hexe-oracle
+Group=hexe-oracle
+ExecStartPre=/usr/local/bin/hexe-oracle --check --config /etc/hexe-oracle/config.toml
+ExecStart=/usr/local/bin/hexe-oracle --config /etc/hexe-oracle/config.toml
+Restart=on-failure
+RestartSec=5
+# Ports 53/80/443/25/465 without root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+# A read-only system; only the state directory is writable.
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+StateDirectory=hexe-oracle
+StateDirectoryMode=0700
+UMask=0077
+ReadWritePaths=/var/lib/hexe-oracle
+Environment=HEXE_ORACLE_LOG=info
+
+[Install]
+WantedBy=multi-user.target

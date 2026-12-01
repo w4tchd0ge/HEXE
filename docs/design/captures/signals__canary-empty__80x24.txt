@@ -1,0 +1,24 @@
+ Signals  oracle  canary                                             0 canaries
+━ ▸ Canaries ━━━━━━━━━━━━━━━━━│─ Forms ─────────────────────────────────────────
+                              │
+                              │     Select a canary to see its match forms
+                              │
+                              │─ Hits ──────────────────────────────────────────
+                              │
+        No canaries yet       │
+          n makes one         │
+   paste its token anywhere   │                   No hits yet
+                              │       Send a token, watch it surface here
+                              │
+                              │
+                              │
+                              │
+─ Hit detail ───────────────────────────────────────────────────────────────────
+
+
+                                 No hit selected
+                              Select a row in Hits
+
+
+
+ Canaries │ Intercept off     n new · ^G go to · y copy · ^P palette · M-; menu

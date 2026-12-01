@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
+expression: app.screen()
+---
+ ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  1 new 
+                 │ your pentest data never leaves this box                                                                                                      
+  Traffic      – │ temporary project · handoffs are not kept                                                                                                    
+  Held         0 │ threads main   #1 cart API ↻   #2 jwt •                                                                                                      
+  Map          0 │                                                                                                                                              
+  Findings     – │ > what do we know about the cart?                                                                                                            
+  Signals      0 │ about  request:23                                                                                                                            
+  Jobs         0 │ query_history · ok                                                                                                                           
+                 │ model says · qwen                                                                                                                            
+                 │   The cart takes qty=-3.                                                                                                                     
+  Bench          │ wrote MEMORY.md +120 B                                                                                                                       
+  nothing pinned │                                                                                                                                              
+                 │ > and the JWT?                                                                                                                               
+                 │ about  request:23                                                                                                                            
+                 │ query_history · ok                                                                                                                           
+                 │ model says · qwen                                                                                                                            
+                 │   It is HS256; the key is not known yet.                                                                                                     
+                 │ wrote MEMORY.md +120 B                                                                                                                       
+                 │                                                                                                                                              
+                 │ client · memory_write ok                                                                                                                     
+                 │ Memory MEMORY.md · proposed                                                                                                                  
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+▸ Apprentice   1 │                                                                                                                                              
+  ● T1 · local   │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Proxy          │                                                                                                                                              
+  ○ 127.0.0.1    │                                                                                                                                              
+    :8080        │                                                                                                                                              
+  Intercept off  │                                                                                                                                              
+ Apprentice › Tier 1 read-only · local │ Intercept off          Enter open · ^G go to · F8 mode · M-Right view · ^Q quit · Sh-F9 halt · ^P palette · Space menu

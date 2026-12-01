@@ -1,0 +1,16 @@
+# reflection.profile.toml — a built-in scan profile (see quick-web.profile.toml for
+# the manifest format).
+[profile]
+id = "reflection"
+name = "Reflection"
+description = "Where input comes back: syntax characters in the body, response headers, cacheable responses."
+max_requests = 12
+
+[[profile.check]]
+ref = "reflection-context.toml"
+
+[[profile.check]]
+ref = "header-reflection.toml"
+
+[[profile.check]]
+ref = "cache-key-candidate.toml"

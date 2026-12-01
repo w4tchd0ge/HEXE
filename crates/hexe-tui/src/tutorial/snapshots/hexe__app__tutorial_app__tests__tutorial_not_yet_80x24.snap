@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tutorial/app_tests.rs
+expression: app.screen()
+---
+ Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                 No traffic yet                                 
+                      Point your browser at 127.0.0.1:8080                      
+              Get the CA certificate at http://127.0.0.1:8080/cert              
+                            Ctrl+T toggles intercept                            
+                  Select a row · . pivots to every next action                  
+                                                                                
+                                                                                
+        ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓        
+        ┃ Someone browsed the Acme demo shop for you. These are the    ┃        
+        ┃ requests HEXE saw.                                           ┃        
+        ┃ Not yet · Enter goes on                                      ┃        
+        ┃                                                              ┃        
+        ┃ [ Show me ]  [ Take me back ]   [ Next ]  [ Back ]  [ Skip ] ┃        
+        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛        
+ Tutorial │ tutorial test                                             Esc leave

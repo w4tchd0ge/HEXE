@@ -1,0 +1,13 @@
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "L10_lib.py")).read())
+P = 41000
+h = boot([P, P+1, P+2, P+3, P+4, P+5, P+6], oos_ports=[P+9])
+open(J + "/hold", "w").close()
+palette(h, "Run action on matching"); h.send(ENTER, 1.0)
+h.send(ENTER, 1.5); show(h, 1, rows, "confirm")
+h.send(ENTER, 2.0); show(h, 1, rows, "running")
+print(runs())
+h.send(b"\x1bJ", 1.0); show(h, 1, rows, "jobs")
+h.send(b"\x1b", .5)
+os.remove(J + "/hold"); h.pump(8); show(h, 1, rows, "after")
+print(runs())
+h.quit()

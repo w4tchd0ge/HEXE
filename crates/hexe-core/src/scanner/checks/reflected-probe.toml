@@ -1,0 +1,29 @@
+# Reflected-input probe (signature/diff based). Ships a detection *marker*, not
+# an exploit: it sends a unique canary and flags it when the canary is reflected
+# unencoded in the response, with a calibrated diff as a secondary signal. Point
+# a real payload file at `payloads` to fuzz a specific sink.
+[check]
+id = "reflected-input"
+name = "Reflected input"
+kind = "single"
+severity = "info"
+tags = ["reflection", "xss-candidate"]
+contexts = ["param.value", "body.form.value", "path.segment", "header.value:custom"]
+payloads = ["hexeR3Fl3ct0rZ9", "hexeR3Fl3ct0rZ9<>\"'"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "reflect"
+  where = "any"
+  decoded = true
+  weight = 1.0
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["length", "body_similarity"]
+  weight = 0.4
+
+[check.run]
+calibrate = true
+control_samples = 2
+max_requests = 40

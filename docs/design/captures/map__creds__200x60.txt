@@ -1,0 +1,60 @@
+ ◆               │ surface  scope  creds                                                                                                                                                  0 credentials
+                 │━ ▸ Credentials ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Traffic      – │ Checking the keychain…
+  Held         0 │ + Add  Edit  Test unlock  Delete
+▸ Map          0 │
+  Findings     – │
+  Signals      0 │
+  Jobs         0 │
+                 │
+                 │
+  Bench          │
+  nothing pinned │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │                                                                                  No credentials yet
+                 │                                                                      a adds one · secrets go to the OS keychain
+                 │                                                                  Service actions that log in pick one when they run
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ○ 127.0.0.1    │
+    :8080        │
+  Intercept off  │
+ Credentials │ Intercept off                                                                                                             a add · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu

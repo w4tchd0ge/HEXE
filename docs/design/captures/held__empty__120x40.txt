@@ -1,0 +1,40 @@
+ Held  proxy 127.0.0.1:8080                                                                                   0 pending
+ [ Forward ] [ Drop ] [ Forward all ]                                             [ Intercept is on ] [ Responses off ]
+━ ▸ Intercept ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                     Intercept is on
+                                         Waiting for requests to 127.0.0.1:8080
+                                                   Ctrl+T turns it off
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+─ Pending ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                     Nothing pending
+
+ Held │ Intercept on                                ^T intercept · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu

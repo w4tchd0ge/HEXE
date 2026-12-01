@@ -1,0 +1,129 @@
+# First-visit tours (`docs/ux/tour.md` §11, Q8; one card since QA-2304):
+# shown the first time a lens or tool is on screen and has something in it
+# (`when`, a closed set the app recognises from state), once, in modes
+# `full` and `tips`, never during the tutorial and never in the quiet
+# minutes after it. A tour is **one card**: its two or three facts in
+# `words` (three lines at most), `[ OK ]` and `Don't show again`; it takes
+# no key (any key carries on and counts as OK). A lens the tutorial already
+# teaches names that chapter in `covered_by`: a user who finished the
+# chapter never sees the tour. The card lights its `anchors` (the first
+# that resolves on screen wins) and never covers them. Every anchor in a
+# list must resolve in the tutorial test at 80x24 or 160x45 (QA-1937): no
+# dead fallbacks. A tour asks only for harmless actions: what casts, scans,
+# edits, changes scope or intercepts is a look-only fact ("nothing happens
+# until you press"). Every key is an `{action.id}` placeholder. The tutorial
+# test resolves every anchor and placeholder.
+
+[[tour]]
+id = "held"
+title = "Held"
+when = "held"
+[[tour.step]]
+anchors = ["region:status line"]
+words = "A held request waits here until you press: {proxy.forward} forwards, {proxy.drop} drops. Edit it first and the server gets your bytes."
+
+[[tour]]
+id = "map"
+title = "Map"
+when = "map"
+covered_by = "map"
+[[tour.step]]
+anchors = ["region:context line"]
+words = "Host, service, path: every host HEXE has seen or scanned. {target.expand} opens a row, {nav.confirm@map_tree} its card. A dim row is unseen."
+
+# EG5 (`entity-graph.md` §9 and §10 item 8): the card's Facts, look only,
+# a card of its own (a tour is one card). Shown on a later visit to the
+# Map than the Map tour's, so the two never come one after the other; lit
+# where the card shows beside the tree, else the context line.
+[[tour]]
+id = "map-facts"
+title = "Map"
+when = "map-facts"
+covered_by = "map"
+[[tour.step]]
+anchors = ["region:card facts", "region:context line"]
+words = "A card's Facts say when HEXE saw a row, which tools reported it and which scope rule covers it. {nav.confirm@map_tree} opens the card. Tags and Note: click to edit, or {graph.tag_add}."
+
+[[tour]]
+id = "findings"
+title = "Findings"
+when = "findings"
+covered_by = "scan"
+[[tour.step]]
+anchors = ["region:context line"]
+words = "Every finding you wrote down, with its evidence: the request and the bytes that show it. {findings.export} writes them out as Markdown."
+
+[[tour]]
+id = "signals"
+title = "Signals"
+when = "signals"
+[[tour.step]]
+anchors = ["region:context line"]
+words = "A payload here is an address that tells HEXE when something calls it. Copy one with {oast.copy_payload}; hits arrive here, newest first."
+
+[[tour]]
+id = "jobs"
+title = "Jobs"
+when = "jobs"
+covered_by = "scan"
+[[tour.step]]
+anchors = ["region:context line"]
+words = "Run a tool on a target from here: HEXE shows the whole command and checks the scope first. Scans are under Jobs › scans."
+
+[[tour]]
+id = "bench"
+title = "Bench"
+when = "bench"
+covered_by = "recast"
+[[tour.step]]
+anchors = ["hint:shell.go_menu", "region:status line"]
+words = "What you work on lands on the bench: Recast items, attacks, scans. {shell.go_menu} lists it; a group casts only when you press {recast.cast_group}."
+
+[[tour]]
+id = "ritual"
+title = "Ritual"
+when = "ritual"
+[[tour.step]]
+anchors = ["region:context line"]
+words = "Mark the positions where payloads go, choose the payloads for each, then {ritual.start}: starting is always yours."
+
+[[tour]]
+id = "recast"
+title = "Recast"
+when = "recast"
+covered_by = "recast"
+[[tour.step]]
+anchors = ["button:recast.cast", "region:context line"]
+words = "[ Cast ] sends only when you press it. Every cast is kept as an attempt on the top line; {recast.tab_new} starts a new item."
+
+[[tour]]
+id = "transmuter"
+title = "Transmuter"
+when = "transmuter"
+[[tour.step]]
+anchors = ["region:context line"]
+words = "Paste a value here, or send one from any request. {transmuter.smart_decode} peels the layers it recognises, one step of a chain at a time."
+
+[[tour]]
+id = "apprentice"
+title = "Apprentice"
+when = "apprentice"
+[[tour.step]]
+anchors = ["context:apprentice.view.cage", "region:context line"]
+words = "Tier 1 reads this project and never sends; Tier 2 sends only inside your scope and asks first. Nothing it hands over is used until you press."
+
+[[tour]]
+id = "recast-withheld"
+title = "Variables"
+when = "recast-withheld"
+[[tour.step]]
+anchors = ["button:vars.show", "region:context line"]
+words = "This cast left a variable as typed: the note on the request says why. Click the note or use {vars.show} for the variables that apply here."
+
+[[tour]]
+id = "plugin-tab"
+title = "Plugin tab"
+when = "plugin-tab"
+[[tour.step]]
+anchors = ["button:plugin_view.actions", "region:plugin strip"]
+words = "A plugin's view, drawn by HEXE: the ◇ and the name here say whose. {plugin_view.actions} lists its actions, {extensions.show} its state and keys."

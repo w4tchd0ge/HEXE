@@ -1,0 +1,60 @@
+ ◆               │ Ritual  1 POST /api/v1/cart  +
+                 │ Positions  Payloads  Options  Results                                                                                                                         0 requests  ▶ Start F4
+  Traffic      – │━ ▸ Payloads · 0 requests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Held         0 │ Payload set
+  Map          0 │  Set           ‹ 1 of 1 › · every position
+  Findings     – │  Type          ‹ Simple list ›
+  Signals      0 │                + Add item · or paste lines here
+  Jobs         0 │ Processing, in order
+                 │                + ‹ Add prefix ›
+                 │ Requests
+  Bench          │                0 requests
+▸ 1 POST /api/v… │                Set 1: The list is empty
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ○ 127.0.0.1    │
+    :8080        │
+  Intercept off  │
+ Ritual › Payloads │ Intercept off                                                                          F4 start · ^G go to · F8 mode · M-Right view · ^N new tab · ^Q quit · ^P palette · M-; menu

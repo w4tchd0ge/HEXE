@@ -1,0 +1,10 @@
+import sys
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "g3lib.py")).read())
+exec(open(HERE + "/g3common.py").read())
+s = S(30, 110)
+curl(s, "/a?x=1")
+ritual_attack(s, 10)
+ln(s, 0, 30, "after start")
+s.pump(1)
+s.send(ALT("9"), .6); ln(s, 0, 20, "logger")
+done(s)

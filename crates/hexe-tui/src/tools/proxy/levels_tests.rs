@@ -1,0 +1,864 @@
+//! U5: width levels, the exchange column, the `Enter`/`Esc` ladder and the
+//! rail through the whole app — the brief's 20-row session with #11 `POST
+//! /api/v1/cart` selected and loaded, at mock 1 (160×45), mock 2 (120×40),
+//! mocks 5/6 (opened exchange), the 100/149/150 boundaries, 200×60 and the
+//! 60×16 minimum; keyboard, mouse, colour depths, budgets.
+
+use super::peek_u4::app_at;
+use super::*;
+use crate::shell::levels::{Level, LIST_MIN};
+use crate::shell::quick_menu::ShellCmd;
+use crate::theme::Depth;
+
+/// The app over the 20-row session, the proxy listening on 127.0.0.1:8080
+/// in a temporary project (mock 1's rail).
+fn u5(w: u16, h: u16) -> App {
+    let mut app = app_at(w, h);
+    app.state.project.name = "temporary".into();
+    app.state.proxy.listener = "127.0.0.1:8080".into();
+    app.state.proxy.run = crate::app::ProxyRun::Running;
+    app.state.dirty = true;
+    app.settle();
+    app
+}
+
+fn line(app: &App, y: usize) -> String {
+    app.screen().lines().nth(y).unwrap_or_default().to_owned()
+}
+
+/// The cells of row `y` from `x`, `n` wide.
+fn cells(app: &App, x: u16, y: u16, n: u16) -> String {
+    (x..x + n)
+        .map(|c| app.buffer()[(c, y)].symbol().to_owned())
+        .collect()
+}
+
+/// The columns drawing `│` on every one of rows `0..h-1`.
+fn separators(app: &App) -> Vec<u16> {
+    let (w, h) = app.size();
+    (0..w)
+        .filter(|&x| (0..h - 1).all(|y| app.buffer()[(x, y)].symbol() == "│"))
+        .collect()
+}
+
+/// [`separators`], the active gutter of Resize panes (`┃`) included.
+fn gutters(app: &App) -> Vec<u16> {
+    let (w, h) = app.size();
+    (0..w)
+        .filter(|&x| (0..h - 1).all(|y| matches!(app.buffer()[(x, y)].symbol(), "│" | "┃")))
+        .collect()
+}
+
+fn proxy(app: &App) -> &dyn ToolView {
+    app.state
+        .tools
+        .get(ToolId::Proxy.index())
+        .map(|t| &**t)
+        .unwrap_or_else(|| panic!("no proxy"))
+}
+
+fn focus(app: &App) -> usize {
+    proxy(app).panes().focus()
+}
+
+fn path_cells(app: &App, list_x: u16) -> usize {
+    let header = line(app, 1);
+    let chars: Vec<char> = header.chars().skip(usize::from(list_x)).collect();
+    let find = |w: &str| {
+        let w: Vec<char> = w.chars().collect();
+        (0..chars.len()).find(|i| chars[*i..].starts_with(&w))
+    };
+    match (find("Path"), find("Status")) {
+        (Some(p), Some(s)) => s + 6 - 3 - 1 - p,
+        _ => panic!("no header:\n{}", app.screen()),
+    }
+}
+
+// ---- mocks ---------------------------------------------------------------------
+
+/// Mock 1 (160×45): rail 17 + `│`, list 62, `│`, exchange 79; the rail's
+/// rows; the list's line without the lens chip; the exchange header; the
+/// request above the response, heights split evenly; `Traffic › 11/20`.
+#[test]
+fn mock_1_three_columns_at_160x45() {
+    let app = u5(160, 45);
+    let screen = app.screen();
+    assert_eq!(separators(&app), [17, 80], "{screen}");
+    assert_eq!(cells(&app, 0, 0, 17), " ◆ temporary     ");
+    assert_eq!(cells(&app, 0, 2, 17), "▸ Traffic     20 ");
+    assert_eq!(cells(&app, 0, 10, 17), "  Bench          ");
+    assert_eq!(cells(&app, 0, 11, 17), "  nothing pinned ");
+    assert_eq!(cells(&app, 0, 40, 17), "  Proxy          ");
+    assert_eq!(cells(&app, 0, 41, 17), "  ● 127.0.0.1    ");
+    assert_eq!(cells(&app, 0, 42, 17), "    :8080        ");
+    assert_eq!(cells(&app, 0, 43, 17), "  Intercept off  ");
+    // The list's line drops the chip (the rail names the lens).
+    let list_line = cells(&app, 18, 0, 62);
+    assert!(
+        list_line.starts_with(" proxy · 127.0.0.1:9000"),
+        "{list_line}"
+    );
+    assert!(!list_line.contains("Traffic"), "{list_line}");
+    // The exchange header: `#id · source · time`, nothing from the panes.
+    let ex = cells(&app, 81, 0, 79);
+    assert_eq!(ex.trim_end(), " #11 · proxy · 13:46:10 UTC");
+    assert!(cells(&app, 81, 1, 79).starts_with("─ Request · 275 B ─"));
+    // 43 body rows: the request 21 (rule + 20), the response 22.
+    assert!(
+        cells(&app, 81, 22, 79).starts_with("─ Response · 193 B · 0 ms ─"),
+        "{screen}"
+    );
+    assert!(
+        cells(&app, 81, 23, 79).contains("HTTP/1.1 201 Created"),
+        "{screen}"
+    );
+    assert!(path_cells(&app, 18) >= 32, "{screen}");
+    // Every list row shows; the selected one carries the cue.
+    assert!(
+        cells(&app, 18, 12, 62).starts_with("▸  11 POST"),
+        "{screen}"
+    );
+    let status = line(&app, 44);
+    assert!(status.starts_with(" Traffic › 11/20 "), "{status}");
+    assert!(
+        !status.contains("127.0.0.1"),
+        "the listener is on the rail: {status}"
+    );
+    assert!(
+        !status.contains("temporary"),
+        "the project is on the rail: {status}"
+    );
+    assert!(
+        !status.contains("peek"),
+        "no peek beside the column: {status}"
+    );
+    insta::assert_snapshot!("u5_mock1_160x45", screen);
+}
+
+/// Mock 2 (120×40): list 57, exchange 62, the lens chip on the list's line.
+#[test]
+fn mock_2_two_columns_at_120x40() {
+    let app = u5(120, 40);
+    let screen = app.screen();
+    assert_eq!(separators(&app), [57], "{screen}");
+    assert!(line(&app, 0).starts_with(" Traffic  proxy"), "{screen}");
+    assert_eq!(
+        cells(&app, 58, 0, 62).trim_end(),
+        " #11 · proxy · 13:46:10 UTC"
+    );
+    // 38 body rows: 19 and 19.
+    assert!(cells(&app, 58, 1, 62).starts_with("─ Request"), "{screen}");
+    assert!(
+        cells(&app, 58, 20, 62).starts_with("─ Response"),
+        "{screen}"
+    );
+    let status = line(&app, 39);
+    assert!(status.starts_with(" 11/20 │ Intercept off"), "{status}");
+    insta::assert_snapshot!("u5_mock2_120x40", screen);
+}
+
+/// Mocks 3/4 (80×24): one column, unchanged from U4.
+#[test]
+fn mock_3_one_column_at_80x24_is_unchanged() {
+    let mut app = u5(80, 24);
+    assert!(separators(&app).is_empty(), "{}", app.screen());
+    assert!(line(&app, 0).starts_with(" Traffic  proxy"));
+    app.keys("v").settle();
+    assert!(
+        line(&app, 12).starts_with("─ #11 · proxy · 13:46:10 UTC"),
+        "{}",
+        app.screen()
+    );
+}
+
+/// Mock 5 (80×24 opened exchange) and mock 6 (160×45: the list gives way,
+/// the rail stays): request │ response 50/50, the exchange header over both.
+#[test]
+fn opened_exchange_takes_the_two_widest_columns() {
+    let mut app = u5(80, 24);
+    app.keys("enter").settle();
+    let screen = app.screen();
+    assert_eq!(separators(&app).len(), 0, "the header row has no `│`");
+    assert_eq!(
+        line(&app, 0).trim_end(),
+        " Traffic  #11 · proxy · 13:46:10 UTC",
+        "{screen}"
+    );
+    let eds: Vec<(u16, u16)> = app
+        .hits()
+        .notes_for(ToolId::Proxy.index())
+        .filter_map(|(_, n)| match n {
+            LayoutNote::Editor(v) => Some((v.text.width, v.text.height)),
+            LayoutNote::Area(_) => None,
+        })
+        .collect();
+    assert_eq!(eds.len(), 2, "{screen}");
+    assert!(eds[0].0 >= 36 && eds[1].0 >= 35, "{eds:?}\n{screen}");
+    assert!(eds.iter().all(|e| e.1 == 21), "{eds:?}");
+    insta::assert_snapshot!("u5_mock5_exchange_80x24", screen);
+
+    let mut app = u5(160, 45);
+    app.keys("enter").settle();
+    let screen = app.screen();
+    assert_eq!(cells(&app, 0, 2, 17), "▸ Traffic     20 ", "the rail stays");
+    assert_eq!(separators(&app), [17], "{screen}");
+    assert_eq!(
+        cells(&app, 18, 0, 142).trim_end(),
+        " #11 · proxy · 13:46:10 UTC"
+    );
+    // W − 18 = 142: request 71, `│`, response 70.
+    assert_eq!(app.buffer()[(89, 5)].symbol(), "│", "{screen}");
+    assert!(
+        cells(&app, 18, 1, 20).starts_with("━ ▸ Request"),
+        "{screen}"
+    );
+    insta::assert_snapshot!("u5_mock6_exchange_160x45", screen);
+}
+
+/// The boundaries: 99/100 (one ⇄ two columns), 149/150 (two ⇄ three),
+/// 200×60 (the exchange gets the room) and the 60×16 minimum.
+#[test]
+fn boundaries_and_other_sizes() {
+    let mut app = u5(99, 30);
+    assert!(separators(&app).is_empty(), "{}", app.screen());
+    app.resize(100, 30).settle();
+    assert_eq!(separators(&app), [56], "{}", app.screen());
+    insta::assert_snapshot!("u5_100x30", app.screen());
+    app.resize(149, 30).settle();
+    assert_eq!(separators(&app), [71], "{}", app.screen());
+    insta::assert_snapshot!("u5_149x30", app.screen());
+    app.resize(150, 30).settle();
+    assert_eq!(separators(&app), [17, 80], "{}", app.screen());
+    insta::assert_snapshot!("u5_150x30", app.screen());
+    app.resize(200, 60).settle();
+    assert_eq!(separators(&app), [17, 80], "{}", app.screen());
+    insta::assert_snapshot!("u5_200x60", app.screen());
+    app.resize(60, 16).settle();
+    assert!(separators(&app).is_empty(), "{}", app.screen());
+    insta::assert_snapshot!("u5_60x16", app.screen());
+}
+
+/// The rail at 160×45 in mock 1's order with AP3's block (lenses, Bench,
+/// the Apprentice block, Proxy), and at 150×16..24 the give-way keeps that
+/// order with every lens row and nothing drawn twice or over another block.
+#[test]
+fn the_rail_keeps_its_order_and_gives_way_on_short_terminals() {
+    fn rail_rows(app: &App) -> Vec<String> {
+        let (_, h) = app.size();
+        (0..h - 1).map(|y| cells(app, 0, y, 17)).collect()
+    }
+    fn at(rows: &[String], want: &str) -> Vec<usize> {
+        rows.iter()
+            .enumerate()
+            .filter(|(_, l)| l.trim_start_matches(['▸', ' ', '●', '○']).starts_with(want))
+            .map(|(i, _)| i)
+            .collect()
+    }
+    let app = u5(160, 45);
+    let rows = rail_rows(&app);
+    assert_eq!(rows[2], "▸ Traffic     20 ");
+    assert_eq!(rows[10], "  Bench          ");
+    assert_eq!(rows[36], "  Apprentice   0 ");
+    assert_eq!(rows[37], "  ○ off          ");
+    assert_eq!(rows[40], "  Proxy          ");
+    assert_eq!(rows[43], "  Intercept off  ");
+    for h in 16..=24u16 {
+        let app = u5(150, h);
+        let rows = rail_rows(&app);
+        let s = app.screen();
+        assert_eq!(separators(&app), [17, 80], "h={h}\n{s}");
+        let mut last = 0;
+        for l in crate::shell::lens::Lens::top() {
+            let found = at(&rows, l.title());
+            assert_eq!(found.len(), 1, "h={h}: {}\n{s}", l.title());
+            assert!(found[0] >= last, "h={h}: lens order\n{s}");
+            last = found[0];
+        }
+        let app_row = at(&rows, "Apprentice");
+        assert_eq!(app_row.len(), 1, "h={h}: the block once\n{s}");
+        assert!(app_row[0] > last, "h={h}: below the lenses\n{s}");
+        if let Some(b) = at(&rows, "Bench").first() {
+            assert!(*b < app_row[0], "h={h}: the bench above it\n{s}");
+        }
+        let intercept = at(&rows, "Intercept off");
+        assert_eq!(intercept.len(), 1, "h={h}: the proxy block\n{s}");
+        assert!(intercept[0] > app_row[0], "h={h}: Proxy below it\n{s}");
+        if let Some(p) = at(&rows, "Proxy").first() {
+            assert!(*p > app_row[0] && *p < intercept[0], "h={h}\n{s}");
+        }
+    }
+}
+
+/// `none` and 16 colours at 160×45: the rail's active lens and the list's
+/// cue; snapshots pin the styles.
+#[test]
+fn colour_depth_snapshots() {
+    let mut app = u5(160, 45);
+    insta::assert_snapshot!("u5_160x45_none", app.styled_at(Depth::None));
+    insta::assert_snapshot!("u5_160x45_c16", app.styled_at(Depth::C16));
+    insta::assert_snapshot!("u5_160x45_styled", app.styled());
+}
+
+// ---- focus ------------------------------------------------------------------------
+
+/// The buffer of the current state drawn at `depth`.
+fn at_depth(app: &mut App, depth: Depth) -> ratatui::buffer::Buffer {
+    let theme = crate::testkit::style::trace_theme_at(depth)
+        .with_shell(app.state.theme.shell)
+        .with_glyphs(app.state.theme.glyphs);
+    let old = std::mem::replace(&mut app.state.theme, theme);
+    let (w, h) = app.size();
+    let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(w, h))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let state = &app.state;
+    let drawn = term.draw(|f| {
+        let _ = crate::ui::render(state, f);
+    });
+    app.state.theme = old;
+    if let Err(e) = drawn {
+        panic!("{e}");
+    }
+    term.backend().buffer().clone()
+}
+
+/// The focus cues on screen: rows with a reverse-video bar (16 colours and
+/// `none`), and rows with a `━` focus rule.
+fn cues(buf: &ratatui::buffer::Buffer) -> (Vec<u16>, Vec<u16>) {
+    let a = buf.area;
+    let h = a.height.saturating_sub(1); // not the status line
+    let reverse = (0..h)
+        .filter(|&y| {
+            (0..a.width).any(|x| {
+                buf[(x, y)]
+                    .modifier
+                    .contains(ratatui::style::Modifier::REVERSED)
+            })
+        })
+        .collect();
+    let heavy = (0..h)
+        .filter(|&y| (0..a.width).any(|x| buf[(x, y)].symbol() == "━"))
+        .collect();
+    (reverse, heavy)
+}
+
+/// Tab order rail → list → exchange (request, response) and back; exactly
+/// one focus cue on screen in every position, in `none` and 16 colours.
+#[test]
+fn tab_order_and_exactly_one_cue() {
+    let mut app = u5(160, 45);
+    fn check(app: &mut App, what: &str) {
+        for depth in [Depth::None, Depth::C16] {
+            let buf = at_depth(app, depth);
+            let (rev, heavy) = cues(&buf);
+            assert_eq!(
+                rev.len() + heavy.len(),
+                1,
+                "{what} {depth:?}: {rev:?} {heavy:?}\n{}",
+                app.screen()
+            );
+        }
+    }
+    assert_eq!(focus(&app), 0);
+    check(&mut app, "list");
+    app.keys("tab").settle();
+    assert_eq!(focus(&app), 1, "request");
+    check(&mut app, "request");
+    app.keys("tab").settle();
+    assert_eq!(focus(&app), 2, "response");
+    check(&mut app, "response");
+    app.keys("tab").settle();
+    assert!(app.state.rail.focused, "rail");
+    check(&mut app, "rail");
+    app.keys("tab").settle();
+    assert!(!app.state.rail.focused);
+    assert_eq!(focus(&app), 0, "list again");
+    app.keys("shift+tab").settle();
+    assert!(app.state.rail.focused, "back to the rail");
+    app.keys("shift+tab").settle();
+    assert_eq!(focus(&app), 2, "the response before the rail");
+}
+
+/// The rail's arrows move the active row and open it at once; Enter moves
+/// focus to the list.
+#[test]
+fn rail_arrows_open_at_once() {
+    let mut app = u5(160, 45);
+    app.act(Action::Shell(ShellCmd::RailFocus)).settle();
+    assert!(app.state.rail.focused);
+    app.keys("down").settle();
+    assert_eq!(app.state.active, ToolId::Proxy.tab());
+    assert!(app.screen().contains("pending"), "Held:\n{}", app.screen());
+    assert!(
+        cells(&app, 0, 3, 17).starts_with("▸ Held"),
+        "{}",
+        app.screen()
+    );
+    assert!(app.state.rail.focused, "focus stays on the rail");
+    app.keys("down").settle();
+    assert_eq!(app.state.active, ToolId::Target.tab());
+    app.keys("up up").settle();
+    assert!(
+        cells(&app, 0, 2, 17).starts_with("▸ Traffic"),
+        "{}",
+        app.screen()
+    );
+    app.keys("enter").settle();
+    assert!(!app.state.rail.focused);
+}
+
+/// The ladder: Enter opens the exchange; in an editor the first Esc clears
+/// the selection, the next goes back to the list with the same row.
+#[test]
+fn enter_esc_ladder() {
+    for (w, h) in [(80, 24), (120, 40), (160, 45)] {
+        let mut app = u5(w, h);
+        app.keys("enter").settle();
+        assert_eq!(focus(&app), 1, "{w}: the request");
+        assert!(!line(&app, 1).is_empty());
+        // A selection in the request editor: the first Esc clears it.
+        app.keys("shift+right shift+right").settle();
+        app.keys("esc").settle();
+        assert_eq!(focus(&app), 1, "{w}: first Esc stays\n{}", app.screen());
+        app.keys("esc").settle();
+        assert_eq!(focus(&app), 0, "{w}: back to the list\n{}", app.screen());
+        assert!(
+            line(&app, usize::from(h) - 1).contains("11/20"),
+            "{w}: same row\n{}",
+            app.screen()
+        );
+    }
+}
+
+/// From 100 cells the peek key focuses the exchange column (and the list
+/// again); under 100 it opens the peek (U4).
+#[test]
+fn the_peek_key_focuses_the_exchange_column_from_100() {
+    let mut app = u5(120, 40);
+    app.keys("v").settle();
+    assert_eq!(focus(&app), 1, "{}", app.screen());
+    assert!(!app.screen().contains('┄'), "no peek");
+    // Esc from the column goes back to the list.
+    app.keys("esc").settle();
+    assert_eq!(focus(&app), 0);
+    let mut app = u5(80, 24);
+    app.keys("v").settle();
+    assert_eq!(focus(&app), 0);
+    assert!(app.screen().contains('┄'), "{}", app.screen());
+}
+
+/// Resizing the window re-derives the level, keeping the selection and the
+/// focused kind of pane.
+#[test]
+fn crossing_100_and_150_keeps_selection_and_focus_kind() {
+    let mut app = u5(120, 40);
+    app.resize(160, 45).settle();
+    assert_eq!(focus(&app), 0, "the list stays the list");
+    app.resize(80, 24).settle();
+    assert_eq!(focus(&app), 0);
+    assert!(line(&app, 23).contains("11/20"));
+    // A focused exchange-column pane stays focused: under 100 it is the
+    // opened exchange.
+    app.resize(120, 40).settle();
+    app.keys("tab tab").settle();
+    assert_eq!(focus(&app), 2);
+    app.resize(80, 24).settle();
+    assert_eq!(focus(&app), 2, "{}", app.screen());
+    assert_eq!(
+        line(&app, 0).trim_end(),
+        " Traffic  #11 · proxy · 13:46:10 UTC",
+        "{}",
+        app.screen()
+    );
+    app.resize(160, 45).settle();
+    assert_eq!(focus(&app), 2, "{}", app.screen());
+    app.keys("esc").settle();
+    assert_eq!(focus(&app), 0);
+    assert!(line(&app, 44).contains("11/20"), "{}", app.screen());
+}
+
+/// The resize keys move the list/exchange separator (clamped); the rail can
+/// be hidden (then the list's line has its chip back).
+#[test]
+fn resize_by_key_and_hide_the_rail() {
+    let mut app = u5(120, 40);
+    app.keys("shift+f11").settle();
+    let at = separators(&app);
+    assert_eq!(at.len(), 1, "{}", app.screen());
+    assert!(at[0] > 57, "grew: {at:?}");
+    for _ in 0..40 {
+        app.keys("ctrl+f11");
+    }
+    app.settle();
+    assert_eq!(
+        separators(&app),
+        [LIST_MIN],
+        "clamped at 44\n{}",
+        app.screen()
+    );
+
+    let mut app = u5(160, 45);
+    app.act(Action::Shell(ShellCmd::RailToggle)).settle();
+    assert_eq!(separators(&app), [62], "{}", app.screen());
+    assert!(
+        line(&app, 0).starts_with(" Traffic  proxy"),
+        "{}",
+        app.screen()
+    );
+    assert!(line(&app, 44).starts_with(" 11/20 │"), "{}", app.screen());
+    app.act(Action::Shell(ShellCmd::RailToggle)).settle();
+    assert_eq!(separators(&app), [17, 80]);
+}
+
+// ---- mouse ---------------------------------------------------------------------------
+
+/// Rail rows are controls: a lens row opens its lens, the proxy block
+/// opens Held (never the intercept toggle), a bench item its tab.
+#[tokio::test]
+async fn rail_rows_are_clickable() {
+    let mut app = u5(160, 45);
+    app.click(4, 3).settle();
+    assert!(app.screen().contains("pending"), "Held:\n{}", app.screen());
+    app.click(4, 2).settle();
+    assert!(app.screen().contains("/api/v1/cart"), "{}", app.screen());
+    let intercept = app.state.proxy.intercept;
+    app.click(4, 43).settle();
+    assert_eq!(app.state.proxy.intercept, intercept, "never toggles");
+    assert!(app.screen().contains("pending"), "{}", app.screen());
+    // A bench item: a Recast tab.
+    app.install(Box::new(crate::tools::recast::tests::tab_with_response()));
+    app.settle();
+    assert!(
+        !cells(&app, 0, 11, 17).contains("nothing"),
+        "{}",
+        app.screen()
+    );
+    app.click(4, 11).settle();
+    assert_eq!(app.state.active, ToolId::Recast.tab());
+    assert!(
+        cells(&app, 0, 11, 17).starts_with('▸'),
+        "the bench item is active\n{}",
+        app.screen()
+    );
+    assert!(
+        cells(&app, 0, 2, 17).starts_with("  Traffic"),
+        "{}",
+        app.screen()
+    );
+}
+
+/// The separator is the splitter: a drag moves it (clamped) and the ratio
+/// is what persists; the wheel scrolls the column under the pointer without
+/// moving focus; clicks land on the row or pane under them.
+#[test]
+fn separator_drag_wheel_and_clicks_per_column() {
+    let mut app = u5(120, 40);
+    app.press(57, 10);
+    app.drag((57, 10), (67, 10));
+    app.release(67, 10);
+    app.settle();
+    assert_eq!(separators(&app), [67], "{}", app.screen());
+    let (_, ratio) = proxy(&app).resizable().split_persist();
+    let ratio = ratio.unwrap_or_default();
+    assert_eq!(ratio.len(), 3, "{ratio:?}");
+    assert_eq!(
+        crate::shell::levels::list_width(Level::Two, 120, Some(ratio[2])),
+        67
+    );
+    // Past the minimum: clamped.
+    app.press(67, 10);
+    app.drag((67, 10), (5, 10));
+    app.release(5, 10);
+    app.settle();
+    assert_eq!(separators(&app), [LIST_MIN]);
+    // The wheel over the response scrolls it; the list keeps focus.
+    let all = super::peek_u4::rows_11();
+    let (_, mut p) = super::lens_u3::proxy_over(&all, 10, true);
+    let mut rec = super::peek_u4::cart_record(&all[10]);
+    let mut long = super::peek_u4::CART_RESPONSE.to_owned();
+    for i in 0..60 {
+        long.push_str(&format!("\nline {i}"));
+    }
+    rec.response = Some(HttpMessage::response(long.into_bytes()));
+    p.show_record_for_test(rec);
+    let mut app = App::with_state(state_with(p), 120, 40);
+    app.lens();
+    let before = line(&app, 21);
+    app.wheel(80, 25, 2).settle();
+    assert_eq!(focus(&app), 0, "focus stays");
+    assert_ne!(
+        line(&app, 21),
+        before,
+        "the response scrolled\n{}",
+        app.screen()
+    );
+    // A click on a list row selects it; a click in the column focuses it.
+    app.click(10, 5).settle();
+    assert!(line(&app, 39).contains("4/20"), "{}", app.screen());
+    app.click(80, 5).settle();
+    assert_eq!(focus(&app), 1, "the request pane");
+}
+
+// ---- budgets and sizes ---------------------------------------------------------------
+
+/// 100k rows at 160×45: frames stay cheap (only the visible rows are built,
+/// the exchange column shows the record already loaded off the UI thread).
+#[test]
+fn a_100k_row_session_draws_within_budget() {
+    let all = rows(100_000);
+    let (_, mut p) = super::lens_u3::proxy_over(&all, 50_000, true);
+    p.show_record_for_test(super::peek_u4::cart_record(&all[50_000]));
+    let mut app = App::with_state(state_with(p), 160, 45);
+    app.lens();
+    let w = crate::testkit::cpu::Work::start();
+    for _ in 0..20 {
+        app.resize(160, 45).settle();
+    }
+    assert!(
+        w.cpu() < Duration::from_secs(4),
+        "20 frames took {:?} CPU",
+        w.cpu()
+    );
+    assert!(
+        app.screen().contains("POST /api/v1/cart"),
+        "{}",
+        app.screen()
+    );
+}
+
+/// No size panics, with the rail, the exchange column, an opened exchange
+/// and a focused rail — below the minimum too.
+#[test]
+fn no_size_panics() {
+    let mut app = u5(160, 45);
+    for (setup, keys) in [(0, ""), (1, "enter"), (2, "tab tab tab")] {
+        let _ = setup;
+        app.resize(160, 45).settle();
+        app.keys(keys).settle();
+        for w in (1..=210).step_by(7) {
+            for h in [1u16, 5, 15, 16, 17, 24, 45, 60] {
+                app.resize(w, h).settle();
+            }
+        }
+        app.keys("esc esc").settle();
+    }
+}
+
+// ---- U5 × Q1, U4, AP6 (the merged lens shell) -----------------------------------
+
+/// Resize panes over the list/exchange separator (U5 made it a real
+/// split): the mode is on offer, its arrows move the `│`, and what persists
+/// for `[layout.proxy]` is the list ratio (the third value).
+#[test]
+fn resize_panes_moves_the_list_exchange_split() {
+    use crate::shell::quick_menu::{QuickKind, ShellMode};
+    let mut app = u5(120, 40);
+    let menu = app.state.quick_rows(QuickKind::Mode);
+    let row = menu.rows.iter().find(|r| r.name == "Resize panes");
+    assert_eq!(row.and_then(|r| r.disabled.clone()), None, "enabled");
+    app.keys("f8 r").settle();
+    assert!(
+        matches!(app.state.mode, Some(ShellMode::Resize { boundary: 0, .. })),
+        "{:?}",
+        app.state.mode
+    );
+    assert_eq!(gutters(&app), [57]);
+    assert!(
+        app.buffer()[(57, 10)].symbol() == "┃",
+        "the active gutter is heavy"
+    );
+    app.keys("right right").settle();
+    let moved = gutters(&app);
+    assert!(moved.first().is_some_and(|x| *x > 57), "{}", app.screen());
+    let last = line(&app, 39);
+    assert!(last.starts_with(" Resize panes"), "{last}");
+    app.keys("esc").settle();
+    assert_eq!(app.state.mode, None);
+    let (_, ratio) = proxy(&app).resizable().split_persist();
+    let ratio = ratio.unwrap_or_default();
+    assert_eq!(ratio.len(), 3, "{ratio:?}");
+    assert_eq!(
+        Some(crate::shell::levels::list_width(
+            Level::Two,
+            120,
+            Some(ratio[2])
+        )),
+        moved.first().copied()
+    );
+    // `0` resets it to the level's default.
+    app.keys("f8 r 0 esc").settle();
+    assert_eq!(separators(&app), [57]);
+}
+
+/// Mark rows works in the list column beside the exchange column: `space`
+/// marks, the `+` cue is drawn in the list, Delete names the set.
+#[test]
+fn mark_rows_in_the_list_column() {
+    use crate::app::Overlay;
+    let mut app = u5(120, 40);
+    app.keys("f8 m space space").settle();
+    let plus = app
+        .screen()
+        .lines()
+        .filter(|l| l.chars().nth(1) == Some('+'))
+        .count();
+    assert_eq!(plus, 2, "{}", app.screen());
+    assert!(line(&app, 39).starts_with(" Mark rows · 2 marked"));
+    app.keys("delete").settle();
+    match &app.state.overlay {
+        Some(Overlay::Dialog(d)) => assert_eq!(d.title, "Delete 2 requests?"),
+        other => panic!("{other:?}"),
+    }
+}
+
+/// The brief view in the exchange column: F9 shows raw first (QA-1724).
+#[test]
+fn insertion_mode_in_the_exchange_column_shows_raw() {
+    let mut app = u5(120, 40);
+    app.keys("v").settle();
+    assert_eq!(focus(&app), 1);
+    app.act(Action::View(crate::action::ViewCmd::Brief))
+        .settle();
+    assert!(app.screen().contains("+5 Host"), "{}", app.screen());
+    app.keys("f9").settle();
+    assert!(app.state.insertion.is_some());
+    let screen = app.screen();
+    assert!(
+        screen.contains("Host: 127.0.0.1:9000") && !screen.contains("+5 Host"),
+        "{screen}"
+    );
+}
+
+/// The Apprentice window over the rail layout sits in the bottom-right
+/// corner above the status line; the rail stays beside it.
+#[test]
+fn the_apprentice_window_over_the_rail_keeps_the_status_line() {
+    use crate::app::Overlay;
+    let mut app = u5(160, 45);
+    app.act(Action::Apprentice(crate::apprentice::ApprenticeCmd::Toggle))
+        .settle();
+    assert!(matches!(app.state.overlay, Some(Overlay::Apprentice(_))));
+    let screen = app.screen();
+    // Its bottom-right corner: the row above the status line, one cell in.
+    let corner = |y: u16| {
+        (0..160u16).rev().find(|x| {
+            let s = app.buffer()[(*x, y)].symbol();
+            s == "┛" || s == "┘" || s == "╯"
+        })
+    };
+    assert_eq!(corner(43), Some(158), "{screen}");
+    assert_eq!(corner(44), None, "{screen}");
+    let status = line(&app, 44);
+    assert!(
+        !status.contains('┃') && !status.contains('━'),
+        "no frame on the status line: {status}"
+    );
+    // The rail stays beside it.
+    assert_eq!(cells(&app, 0, 2, 17), "▸ Traffic     20 ");
+}
+
+// ---- U5 review fixes ----------------------------------------------------------
+
+/// The `▀` at the right edge of the 60×16 list is the minimap: drawn only
+/// while the list is clipped (20 rows in 13), one cell per list row, and
+/// it reads as a map: the rows scrolled away are `border`, the rows in
+/// view `text_muted`, a 4xx `warn` and a 5xx `danger`. At 80×24 every row
+/// fits, so there is none.
+#[test]
+fn the_60x16_edge_glyph_is_the_minimap_of_a_clipped_list() {
+    let app = u5(60, 16);
+    let theme = &app.state.theme;
+    let rows: Vec<u16> = (2..15).collect();
+    for y in &rows {
+        assert_eq!(app.buffer()[(59, *y)].symbol(), "▀", "{}", app.screen());
+    }
+    assert_ne!(app.buffer()[(59, 1)].symbol(), "▀", "not on the header");
+    let colours: Vec<_> = rows
+        .iter()
+        .flat_map(|y| [app.buffer()[(59, *y)].fg, app.buffer()[(59, *y)].bg])
+        .collect();
+    assert!(colours.contains(&theme.border), "rows scrolled away");
+    assert!(colours.contains(&theme.text_muted), "rows in view");
+    assert!(colours.contains(&theme.danger), "the 500");
+    assert!(colours.contains(&theme.warn), "the 4xx");
+    let app = u5(80, 24);
+    assert!(
+        (0..24).all(|y| app.buffer()[(79, y)].symbol() != "▀"),
+        "an unclipped list has no minimap:\n{}",
+        app.screen()
+    );
+}
+
+/// Mock 5 (U5 review): an opened exchange with no rail names the lens on
+/// its line (` Traffic  #11 · …`, a click opens the lens menu); with the
+/// rail it does not (the rail names it).
+#[test]
+fn the_opened_exchange_keeps_the_lens_chip() {
+    let mut app = u5(80, 24);
+    app.keys("enter").settle();
+    assert_eq!(
+        line(&app, 0).trim_end(),
+        " Traffic  #11 · proxy · 13:46:10 UTC"
+    );
+    assert_eq!(
+        app.hits().hit(3, 0),
+        Some(&HitTarget::Button(Box::new(Action::LensMenu)))
+    );
+    let mut app = u5(160, 45);
+    app.keys("enter").settle();
+    assert_eq!(
+        cells(&app, 18, 0, 142).trim_end(),
+        " #11 · proxy · 13:46:10 UTC"
+    );
+}
+
+/// Mock 6 (U5 review): while an exchange pane has focus, opened or beside
+/// the list, the status line names the way back with the live key; on the
+/// list it does not.
+#[test]
+fn an_exchange_pane_shows_the_back_hint() {
+    for (w, h) in [(60u16, 16u16), (80, 24), (120, 40), (160, 45)] {
+        let mut app = u5(w, h);
+        let status = |app: &App| line(app, usize::from(h) - 1);
+        assert!(!status(&app).contains("back"), "{w}: {}", status(&app));
+        app.keys("enter").settle();
+        assert!(status(&app).contains("Esc back"), "{w}: {}", status(&app));
+        app.keys("escape").settle();
+        assert_eq!(focus(&app), HISTORY, "{w}");
+        assert!(!status(&app).contains("back"), "{w}: {}", status(&app));
+    }
+    // Beside the list (two columns): Tab to the exchange column.
+    let mut app = u5(120, 40);
+    app.keys("tab").settle();
+    assert_ne!(focus(&app), HISTORY);
+    assert!(line(&app, 39).contains("Esc back"), "{}", line(&app, 39));
+}
+
+/// L9/L12 (U5 review): with an exchange pane focused the editor segment
+/// gives way, down to `1:1`, before any hint (`M-M menu` too) drops; the
+/// position never drops.
+#[test]
+fn the_editor_segment_gives_way_before_the_hints() {
+    for (w, h) in [(80u16, 24u16), (100, 30), (160, 45)] {
+        let mut app = u5(w, h);
+        app.keys("enter").settle();
+        let status = line(&app, usize::from(h) - 1);
+        assert!(
+            status.contains("1:1") || status.contains("Ln 1, Col 1"),
+            "{w}: {status}"
+        );
+        for hint in ["^R recast", "Esc back", "^P palette", "M-; menu"] {
+            assert!(status.contains(hint), "{w}: {hint} dropped: {status}");
+        }
+        // L12 (U6 merge): the lens line has no `M-M menu` (the Space
+        // menu's Act group is that menu); `go to · mode` follow the primary
+        // action, the pane's other hints after them.
+        assert!(!status.contains("M-M menu"), "{w}: {status}");
+        if w >= 100 {
+            assert!(status.contains("^R recast · ^G go to"), "{w}: {status}");
+        }
+        if w >= 160 {
+            assert!(status.contains("^G go to · F8 mode"), "{w}: {status}");
+            assert!(status.contains("F9 points"), "{w}: {status}");
+        }
+    }
+}

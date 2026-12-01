@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/shell/ui_tests.rs
+expression: app.screen()
+---
+ Map  surface  scope  creds                                              1 rule 
+─ Scope · 1 include · 0 exclude ────────────────────────────────────────────────
+ + Include  + Exclude  Edit  Remove  Import…  Export…                           
+                                                                                
+ ▸ [x] shop.test /api                                                           
+                                                                                
+ Exclude (0)                                                                    
+        ┏ Import scope rules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓        
+        ┃                                                              ┃        
+        ┃  File  ~/scope.toml or a .json scope export                  ┃        
+        ┃                                                              ┃        
+        ┃  TOML, or scope JSON (.json) · ~ is your home                ┃        
+        ┃  Enter imports · Esc cancels                                 ┃        
+        ┃                                                              ┃        
+        ┃                   [ Import ]   [ Cancel ]                    ┃        
+        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Import scope rules │ Intercept off

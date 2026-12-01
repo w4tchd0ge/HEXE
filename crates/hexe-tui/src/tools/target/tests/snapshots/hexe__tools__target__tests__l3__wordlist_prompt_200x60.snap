@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l3.rs
+assertion_line: 415
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Site map   Services 3   Scope   Credentials   Graph                                                                                                                                                    
+┌ Services · 3 hosts ────────────────────────────────────────────────────────────────────────────────────────┐┌ Service · 443/tcp ─────────────────────────────────────────────────────────────────────┐
+│ / filter…                                                                       scope open closed filtered ││ Port        443/tcp on 192.0.2.10                                                      │
+│    ▼ 192.0.2.10  www.example · Linux 5.0 - 6.2                                                           3 ││ State       open · not in the last scan                                                │
+│      ▶ 22/tcp    open          ssh OpenSSH 9.7p1                                                           ││ Service     ssl/http  ⚑ TLS                                                            │
+│      ▶ 80/tcp    closed        http Apache httpd\x1b[2J 2.4.58                                             ││ Product     nginx                                                                      │
+│ ▸    ▶ 443/tcp   open          ssl/http ⚑ nginx 1.24.0                                    not in last scan ││ Version     1.24.0                                                                     │
+│    ▼ 192.0.2.20  !a\x1b]52;c;aGk=\x07                                                                    2 ││ URL         https://www.example/                                                       │
+│      ▶ 25/tcp    open          smtp Postfix smtpd                                                          ││             [ Show in Site map ]  not browsed yet                                      │
+│      ▶ 53/udp    open|filtered domain                                                                      ││ Scope       no include rule · tools ask first                                          │
+│    ▼ internal.example                                                                                    1 ││ Seen        2026-11-01 10:00 → 2026-11-01 11:00                                        │
+│      ▶ 21/tcp    filtered      ftp                                                                         ││                                                                                        │
+│                                                                                                            ││ Observations                                                                           │
+│                                                                                                            ││   Loading…                                                                             │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││ Imports                                                                                │
+│                                                                                                            ││   None yet                                                                             │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                   ┏ Choose a wordlist ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                   │
+│                                                                   ┃                                                              ┃                                                                   │
+│                                                                   ┃  File  ~/wordlists/common.txt                                ┃                                                                   │
+│                                                                   ┃                                                              ┃                                                                   │
+│                                                                   ┃  A text file, one word per line · ~ is your home             ┃                                                                   │
+│                                                                   ┃  Enter saves it in config.toml · Esc cancels                 ┃                                                                   │
+│                                                                   ┃                                                              ┃                                                                   │
+│                                                                   ┃                    [ Save ]   [ Cancel ]                     ┃                                                                   │
+│                                                                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                                   │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+└─ ! unverified name · ⚑ TLS ────────────────────────────────────────────────────────────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────┘
+ Target › Choose a wordlist │ 127.0.0.1:8080 · Intercept off

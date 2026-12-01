@@ -1,0 +1,24 @@
+---
+source: crates/hexe-tui/src/apprentice/tier3_tests.rs
+expression: text
+---
+┏ Apprentice · Tier 3 run ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Tier 3 · running · 42s · safe sends auto · mutations ask you     ┃
+┃ local · stays on this box · 127.0.0.1:11434                      ┃
+┃ Run  Plan  Activity  Facts  Coverage  Approvals                  ┃
+┃ Goals                                                            ┃
+┃   [open] find an IDOR in the cart                                ┃
+┃   [proven] find a stored XSS                                     ┃
+┃                                                                  ┃
+┃ facts 2  ·  findings 1  ·  coverage 3  ·  waiting 0              ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃ [ Pause ]  [ Stop ]  [ Message ]  [ Goal ]                       ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

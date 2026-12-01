@@ -1,0 +1,16 @@
+# Printable ASCII 0x20–0x7e, one character per request, encoded the way the
+# selection's context needs (a query value is URL-encoded, a JSON string
+# escaped, a header value verbatim). A selection with no known context is
+# kept framing-safe: in the request line a space is percent-encoded, in a
+# header CR and LF are.
+[cast]
+id = "ascii-printable"
+name = "Printable ASCII (0x20–0x7e)"
+description = "One request per printable ASCII character, in the selection's own encoding (framing-safe where it has none)."
+insert = "replace"
+encoding = "context"
+
+[cast.payloads]
+kind = "bytes"
+from = 0x20
+to = 0x7e

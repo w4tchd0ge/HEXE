@@ -1,0 +1,21 @@
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "L7_lib.py")).read())
+# URL on a NAME (localhost) pinned to the scanned address 127.0.0.1; pinned-row template (QA minor b)
+PORT = freeport(); app(PORT)
+h = s5boot(rows, cols)
+N = "http://localhost:%d" % PORT
+curl(h, "http://127.0.0.1:%d/pinned" % PORT, "Host: localhost:%d" % PORT, "Cookie: sid=PINNEDROW")
+curl(h, "http://127.0.0.1:%d/other" % PORT, "Host: other.test", "Cookie: sid=OTHERSITE")
+if os.environ.get("NAMEROW"): curl(h, N + "/named", "Cookie: sid=NAMEDROW")
+SEEN.clear()
+fake_ffuf_json('{"commandline":"x","results":[{"url":"@BASE@admin","status":301,"length":169}]}', base=N + "/")
+nmap_xml(J + "/scan.xml", [(PORT, "http", False)])
+goto_urls(h, PORT); scr(h, "urls")
+h.send(ENTER, 1.0); h.send(b"\x12", 1.2); h.goto("Recast"); scr(h, "recast")
+t = h.text(); print("PINNEDROW", "PINNEDROW" in t, "OTHERSITE", "OTHERSITE" in t, "NAMEDROW", "NAMEDROW" in t)
+h.send(b"\x1bt", 1.0); scr(h, "picker")
+h.send(b"\x1b", .5)
+# send it for real: nothing so far was sent
+print("SEEN before send", len(SEEN))
+h.send(b"\x13", 2.0)  # ctrl+s? may not be send; use ctrl+space
+h.send(b"\x00", 2.0); scr(h, "after send"); print("SEEN after send", [(p, hd.get("Host"), hd.get("Cookie")) for c, p, hd, b in SEEN])
+h.quit()

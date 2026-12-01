@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 933
+expression: app.screen()
+---
+‹  Tools  Oracle  Canary  Extensions  Settings  Apprentice  ◇ Host notes        
+ ◇ host-notes                                                                   
+┏ ▸ Hosts · 5000+ rows ━━━━━━━━┓┌ Log ─────────────────────────────────────────┐
+┃▸ host-0000.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0001.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0002.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0003.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0004.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0005.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0006.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0007.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0008.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0009.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0010.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0011.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0012.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0013.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxx                 │
+┃  host-0014.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0015.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0016.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃  host-0017.shop.test         ┃│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx │
+┃ ! first 5000 rows shown      ┃│ ! cut at 256 KiB                             │
+┗━━━━━━━━━━━━━━━━━━━━━ 1/5000+ ┛└──────────────────────────────────────────────┘
+ ◇ host-notes: Host notes › Hosts │ Intercept off         M-M menu · ^P palette

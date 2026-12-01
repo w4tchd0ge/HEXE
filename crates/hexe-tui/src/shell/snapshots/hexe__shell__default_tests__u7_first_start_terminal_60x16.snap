@@ -1,0 +1,21 @@
+---
+source: crates/hexe-tui/src/shell/default_tests.rs
+assertion_line: 75
+expression: app.screen()
+---
+ Traffic  proxy   / filter…   2xx 3xx 4xx 5xx  static scope 
+┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ HEXE could not tell which terminal this is. Pick yours,  ┃
+┃ or choose Other if it isn't listed.                      ┃
+┃  GNOME Terminal / VTE                                    ┃
+┃  Konsole                                                 ┃
+┃  xterm                                                   ┃
+┃  Linux console                                           ┃
+┃▸ Other            (best guess)                           ┃
+┃                                                          ┃
+┃ Also inside:  [ ] tmux   [ ] zellij   [ ] screen         ┃
+┃ This sets: nothing; every auto follows the environment   ┃
+┃                                                          ┃
+┃ [ Use this ]  [ Skip ]                                   ┃
+┗ ↓ choose · Enter use · Esc skip (auto) ━━━━━━━ ↑ 8 above ┛
+ Terminal │ first start │ Intercept off       Esc keep auto

@@ -1,0 +1,6 @@
+---
+source: crates/hexe-tui/src/shell/context_ui_tests.rs
+expression: first(&c16)
+---
+ Traffic  all  proxy  sockets   / filter…    2xx 3xx 4xx 5xx  static scope   20
+    · 0-1 @surface r | 1-9 accent@surface br | 9-10 @surface | 10-15 text_muted@surface | 15-22 text@surface bu | 22-32 text_muted@surface | 32-34 key@surface b | 34-45 text_disabled@surface | 45-77 text_muted@surface | 77-80 text@surface b

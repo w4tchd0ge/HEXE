@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 445
+expression: app.screen()
+---
+ ◇ Host notes    host-notes                                                   0 
+━ ▸ Hosts · 0 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                                                                
+ Nothing to show                                                                
+ host-notes sent no rows for this pane                                          
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+─ Notes ────────────────────────────────────────────────────────────────────────
+                                                                                
+ Nothing to show                                                                
+ host-notes sent no details for this pane                                       
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ ◇ Host notes │ Intercept off      ^G go to · F8 mode · ^P palette · Space menu

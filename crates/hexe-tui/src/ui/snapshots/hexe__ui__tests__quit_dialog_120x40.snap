@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/ui/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Intercept   HTTP history   WebSockets history                                                                          
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                    No traffic yet                                                    │
+│                                         Point your browser at 127.0.0.1:8080                                         │
+│                                 Get the CA certificate at http://127.0.0.1:8080/cert                                 │
+│                                               Ctrl+T toggles intercept                                               │
+│                                     Select a row · . pivots to every next action                                     │
+│                                                                                                                      │
+│                                                                                                                      │
+│                              ┏ Quit hexe? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                              │
+│                              ┃                                                        ┃                              │
+│                              ┃          The proxy on 127.0.0.1:8080 will stop         ┃                              │
+│                              ┃            Enter or Ctrl+Q quits · Esc stays           ┃                              │
+│                              ┃                                                        ┃                              │
+└──────────────────────────────┃                 [ Quit ]   [ Cancel ]                  ┃──────────────────────────────┘
+┌ Request ─────────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛──────────────────────────────┐
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                    No request selected                   ││                   No response selected                   │
+│                Select one in HTTP history                ││                Select one in HTTP history                │
+│               Ctrl+R Recast · Alt+I Ritual               ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+└──────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────┘
+ Proxy › Quit hexe? │ 127.0.0.1:8080 · Intercept off

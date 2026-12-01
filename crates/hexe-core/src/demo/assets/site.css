@@ -1,0 +1,43 @@
+/* Acme demo shop: fictional, served on loopback by HEXE. */
+:root {
+  --ink: #1d2433;
+  --paper: #fbfaf7;
+  --accent: #b5482a;
+  --muted: #6b7280;
+  --line: #e5e2da;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem 2rem;
+  border-bottom: 1px solid var(--line);
+}
+
+header h1 { margin: 0; font-size: 1.4rem; color: var(--accent); }
+nav a { margin-right: 1rem; color: var(--ink); text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+
+main { max-width: 60rem; margin: 2rem auto; padding: 0 2rem; }
+
+table.products { width: 100%; border-collapse: collapse; }
+table.products th, table.products td { padding: .5rem; border-bottom: 1px solid var(--line); text-align: left; }
+table.products td.price { text-align: right; font-variant-numeric: tabular-nums; }
+
+form.login, form.profile { display: grid; gap: .5rem; max-width: 20rem; }
+input, button { font: inherit; padding: .4rem .6rem; }
+button { background: var(--accent); color: #fff; border: 0; border-radius: 3px; }
+
+.muted { color: var(--muted); }
+.error { color: var(--accent); font-weight: 600; }

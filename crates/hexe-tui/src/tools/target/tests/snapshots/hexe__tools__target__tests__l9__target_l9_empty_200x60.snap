@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l9.rs
+assertion_line: 534
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Site map   Services   Scope   Credentials   Graph                                                                                                                                                      
+┏ ▸ Services ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Details ───────────────────────────────────────────────────────────────────────────────┐
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                            No scanned hosts yet                                            ┃│                                                                                        │
+┃                                    Hosts, ports and banners appear here                                    ┃│                                    Nothing selected                                    │
+┃                                       nmap -sV -oX scan.xml <targets>                                      ┃│                              Hosts and services show here                              │
+┃                                                                                                            ┃│                                                                                        │
+┃                                   [ Scan with nmap… ]  [ Import scan… ]                                    ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└────────────────────────────────────────────────────────────────────────────────────────┘
+ Target › Services │ 127.0.0.1:8080 · Intercept off                                                                                                 n scan · i import · M-M menu · ^Q quit · ^P palette

@@ -1,0 +1,40 @@
+ Recast
+ [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
+━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Response ────────────────────────────────────────────────
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                       No request yet                       │
+             Ctrl+R on any message sends it here            │                      No response yet
+             Or paste a request or curl command             │            Appears after you send the request
+                Ctrl+N opens a blank request                │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+ Recast › Request │ Intercept off                     ^N new tab · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu

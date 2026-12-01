@@ -1,0 +1,21 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests.rs
+assertion_line: 618
+expression: app.screen()
+---
+‹  Oracle  Canary  Extensions  Settings  Apprentice         
+┌ Sections │ Settings · Oracle ────────────────────────────┐
+│ Whoever runs the server sees every hit on your           │
+│┏ Skip Oracle certificate checks? ━━━━━━━━━━━━━━━━━━━━━━━┓│
+│┃                                                        ┃│
+│┃  Anyone on the path to the server can then read and    ┃│
+│┃  change your interactions. Only for a self-hosted      ┃│
+│┃  server with a self-signed certificate.                ┃│
+│┃          Tab, Enter skip checks · Esc cancels          ┃│
+│┃                                                        ┃│
+│┃              [ Skip checks ]   [ Cancel ]              ┃│
+│┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│
+│ ▸ Invalid certs   [ ] off                           asks │
+│                                                          │
+└──────────────────────────────────────────────────────────┘
+ Settings › Skip Oracle certificate checks? │ Intercept off

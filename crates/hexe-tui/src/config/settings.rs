@@ -1,0 +1,1233 @@
+//! Typed sections of `config.toml`.
+//!
+//! Every section is `#[serde(default)]` and its `Default` matches the
+//! embedded `assets/config.default.toml` (asserted by a test), so a user file
+//! can be type-checked on its own and only has to name the keys it changes.
+
+use std::collections::BTreeMap;
+use std::net::SocketAddr;
+
+use hexe_core::tools::GenericToolConfig;
+use serde::{Deserialize, Deserializer};
+
+use super::editors::EditorsConfig;
+use super::render::RenderConfig;
+use crate::theme::ColorSetting;
+
+/// Everything in `config.toml`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    /// `[ui]`
+    pub ui: UiConfig,
+    /// `[mouse]`
+    pub mouse: MouseConfig,
+    /// `[editors]`
+    pub editors: EditorsConfig,
+    /// `[proxy]`
+    pub proxy: ProxyConfig,
+    /// `[logging]`
+    pub logging: LoggingConfig,
+    /// `[startup]`: what hexe opens when started without a project flag.
+    pub startup: StartupConfig,
+    /// `[oracle]` (also read from the old `[collaborator]`, see
+    /// [`super::LEGACY_SECTIONS`]).
+    pub oracle: OracleConfig,
+    /// `[collaborator]`, the table's name before the Collaborator → Oracle
+    /// rename. Only here so a user file type-checks it with exact error
+    /// positions; the loader moves it to `oracle` (or drops it when
+    /// `[oracle]` is set too) before layering, so a loaded config always
+    /// holds `None`.
+    #[serde(rename = "collaborator")]
+    pub legacy_collaborator: Option<OracleConfig>,
+    /// `[apprentice]` (M10/M11): the local MCP agent's send policy.
+    pub apprentice: ApprenticeConfig,
+    /// `[scanner]`: which check classes the Scanner offers.
+    pub scanner: ScannerConfig,
+    /// `[tutorial]` (Q6): how much help appears by itself.
+    pub tutorial: TutorialConfig,
+    /// `[browser]` (Q10): HEXE's managed browser.
+    pub browser: BrowserConfig,
+    /// `[clipboard]`
+    pub clipboard: ClipboardConfig,
+    /// `[launch]`: `hexe launch`, the dedicated terminal window.
+    pub launch: LaunchConfig,
+    /// `[jobs]`: limits for external tool runs (S4).
+    pub jobs: JobsSettings,
+    /// `[findings]`: the Findings tool (V4).
+    pub findings: FindingsSettings,
+    /// `[target]`: Target and the URLs it found (L7).
+    pub target: TargetSettings,
+    /// `[render]` (R2; validated by [`RenderConfig::resolve`]).
+    pub render: RenderConfig,
+    /// `[layout.<tool>]`: per-tool split pane orientation and ratio
+    /// (resizable split panes). Written by a drag or keyboard resize,
+    /// applied to each tool at startup.
+    pub layout: LayoutConfig,
+    /// `[tools.<id>]`: user-defined external tools.
+    pub tools: BTreeMap<String, GenericToolConfig>,
+    /// `[[actions]]`: user service actions (S3). Validated from the file
+    /// text by [`hexe_core::actions`] (for exact positions) into
+    /// [`super::Config::actions`]; kept raw here only so the key is known.
+    pub actions: RawActions,
+    /// `[wordlists]`: named wordlists for service actions (`name = path`).
+    pub wordlists: BTreeMap<String, String>,
+}
+
+/// `[layout.*]`: saved pane layouts (resizable split panes; PL2 per view,
+/// `docs/ux/panels.md` 11.1). `[layout.<tool>]` holds the tool's default
+/// view, `[layout.<tool>.<view>]` each other view, `[layout.shell]` the
+/// lens rail. Read leniently: a wrong type or an unknown key is a warning
+/// ([`LayoutConfig::problems`]) and that value is ignored, never a load
+/// error, so a hand-edited or newer layout cannot stop hexe from starting.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LayoutConfig {
+    /// Entries by the tool's [`crate::tools::ToolId::config_id`] (and
+    /// `shell`).
+    pub entries: BTreeMap<String, LayoutEntry>,
+    /// What was ignored, one line each (`layout.recast.ratio: …`).
+    pub problems: Vec<String>,
+}
+
+impl LayoutConfig {
+    /// The saved layout for the tool with config id `tool`, if any.
+    pub fn get(&self, tool: &str) -> Option<&LayoutEntry> {
+        self.entries.get(tool)
+    }
+
+    /// The saved layout of `tool`'s view `view` (a `[layout.<tool>.<view>]`
+    /// table), if any.
+    pub fn view(&self, tool: &str, view: &str) -> Option<&LayoutEntry> {
+        self.entries.get(tool).and_then(|e| e.views.get(view))
+    }
+
+    /// `[layout.shell] rail_hidden`, when saved.
+    pub fn rail_hidden(&self) -> Option<bool> {
+        self.entries.get(SHELL_LAYOUT).and_then(|e| e.rail_hidden)
+    }
+}
+
+/// The `[layout.<id>]` table of the lens shell's chrome (the rail).
+pub const SHELL_LAYOUT: &str = "shell";
+
+/// Newest `version` of a `[layout.*]` table this hexe reads; a newer table
+/// is ignored whole (`panels.md` 11.1).
+pub const LAYOUT_VERSION: i64 = 1;
+
+/// One saved layout table. Every field is optional; an invalid value
+/// (unknown orientation, a ratio of the wrong arity) is ignored when applied,
+/// never an error, so an old config falls back to the static default.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LayoutEntry {
+    /// `"cols"` or `"rows"`.
+    pub orientation: Option<String>,
+    /// Per-pane percentages (one per pane); normalised to sum 100 on apply.
+    pub ratio: Option<Vec<u16>>,
+    /// The table's format version (absent: 1).
+    pub version: Option<i64>,
+    /// The persisted tree (`panels.md` 11.1 grammar), for a tree-backed
+    /// view.
+    pub tree: Option<String>,
+    /// `[layout.shell]`: the rail hidden (`shell.rail_toggle`).
+    pub rail_hidden: Option<bool>,
+    /// `[layout.<tool>.<view>]` tables under a tool's table.
+    pub views: BTreeMap<String, LayoutEntry>,
+}
+
+impl LayoutEntry {
+    /// True when the table is from a newer hexe ([`LAYOUT_VERSION`]).
+    pub fn too_new(&self) -> bool {
+        self.version.is_some_and(|v| v > LAYOUT_VERSION)
+    }
+
+    /// Reads one table at `path` (dotted, for the problems); `depth` 0 is a
+    /// tool table (which may hold view tables), 1 a view table.
+    fn read(path: &str, table: &toml::Table, depth: usize, problems: &mut Vec<String>) -> Self {
+        let mut out = LayoutEntry::default();
+        for (key, value) in table {
+            let at = format!("{path}.{key}");
+            match (key.as_str(), value) {
+                ("orientation", toml::Value::String(s)) => out.orientation = Some(s.clone()),
+                ("tree", toml::Value::String(s)) => out.tree = Some(s.clone()),
+                ("version", toml::Value::Integer(v)) => out.version = Some(*v),
+                ("rail_hidden", toml::Value::Boolean(b)) if path == "layout.shell" => {
+                    out.rail_hidden = Some(*b);
+                }
+                ("ratio", toml::Value::Array(items)) => {
+                    let pcts: Option<Vec<u16>> = items
+                        .iter()
+                        .map(|v| v.as_integer().and_then(|i| u16::try_from(i).ok()))
+                        .collect();
+                    match pcts {
+                        Some(p) if p.len() <= 16 => out.ratio = Some(p),
+                        _ => problems.push(format!("`{at}` ignored: not a list of percentages")),
+                    }
+                }
+                (_, toml::Value::Table(t)) if depth == 0 => {
+                    let view = LayoutEntry::read(&at, t, depth + 1, problems);
+                    out.views.insert(key.clone(), view);
+                }
+                ("orientation" | "tree" | "version" | "ratio", _) => {
+                    problems.push(format!("`{at}` ignored: wrong type"));
+                }
+                ("rail_hidden", _) if path == "layout.shell" => {
+                    problems.push(format!("`{at}` ignored: wrong type"));
+                }
+                _ => problems.push(format!("unknown key `{at}` ignored")),
+            }
+        }
+        out
+    }
+}
+
+impl<'de> Deserialize<'de> for LayoutConfig {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let raw = BTreeMap::<String, toml::Value>::deserialize(d)?;
+        let mut out = LayoutConfig::default();
+        for (tool, value) in raw {
+            match value {
+                toml::Value::Table(t) => {
+                    let path = format!("layout.{tool}");
+                    let entry = LayoutEntry::read(&path, &t, 0, &mut out.problems);
+                    out.entries.insert(tool, entry);
+                }
+                _ => out
+                    .problems
+                    .push(format!("`layout.{tool}` ignored: not a table")),
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// The raw `[[actions]]` array (see [`Settings::actions`]).
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(transparent)]
+pub struct RawActions(pub Vec<toml::Value>);
+
+// Only compared to tell config reloads apart; TOML floats in an action
+// table are a type error there anyway.
+impl Eq for RawActions {}
+
+/// How chords are labelled outside `keymap.toml` (docs/ux/interaction.md §5).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum KeyLabels {
+    /// Shifted punctuation as the physical US chord: `Ctrl+Shift+.`.
+    #[default]
+    #[serde(alias = "full")]
+    Physical,
+    /// The produced character: `Ctrl+>`.
+    Produced,
+}
+
+/// `[ui]`
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct UiConfig {
+    /// Chord label style.
+    pub key_labels: KeyLabels,
+    /// `"auto"`, `"graphite"`, `"graphite-light"`, `"nightshade"`,
+    /// `"high-contrast"`, `"high-contrast-light"` or `"ansi"` (`"dark"` and
+    /// `"light"` are aliases of the graphite pair; anything else is a
+    /// warning and means `auto`; see [`crate::theme::ThemeChoice`]).
+    pub theme: String,
+    /// Colour depth: `"auto"`, `"truecolor"`, `"256"`, `"16"` or `"none"`.
+    pub color: ColorSetting,
+    /// The accent (`"default"`, a preset name or `"#rrggbb"`; anything
+    /// else is a warning and means default, see [`UiConfig::accent`]).
+    pub accent: String,
+    /// Show the project in the terminal's window title (OSC 2), restoring
+    /// the previous title on exit (`docs/ux/projects.md` §7).
+    pub set_title: bool,
+    /// `"classic"` or `"lens"` (U1; `"lens"` by default since U7; anything
+    /// else is a warning and means lens, see [`UiConfig::shell`]).
+    pub shell: String,
+    /// `"auto"`, `"unicode"` or `"plain"` (U3; anything else is a warning
+    /// and means auto, see [`UiConfig::glyphs`]).
+    pub glyphs: String,
+    /// `"auto"` or a terminal id (Q9; anything else is a warning and
+    /// means auto, see [`UiConfig::terminal`]).
+    pub terminal: String,
+    /// `"auto"`, `"none"` or a multiplexer id (Q9; anything else is a
+    /// warning and means auto, see [`UiConfig::multiplexer`]).
+    pub multiplexer: String,
+    /// The headers the lens brief view folds into its `+N` line (U4): a
+    /// comma-separated string or an array of names, `*` at the end for a
+    /// prefix. A bad entry is a warning and means the default (see
+    /// [`UiConfig::fold_list`]).
+    pub brief_fold_headers: FoldHeaders,
+}
+
+/// `[ui] brief_fold_headers` as written: `"Host, Accept*"` or
+/// `["Host", "Accept*"]`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum FoldHeaders {
+    /// A comma-separated list (the form Settings writes).
+    List(String),
+    /// An array of names.
+    Array(Vec<String>),
+}
+
+impl Default for FoldHeaders {
+    fn default() -> Self {
+        Self::List(hexe_core::http::brief::DEFAULT_FOLD.join(", "))
+    }
+}
+
+impl FoldHeaders {
+    /// The parsed list, or the first bad entry.
+    pub fn parse(
+        &self,
+    ) -> Result<hexe_core::http::brief::FoldList, hexe_core::http::brief::BadFoldEntry> {
+        match self {
+            Self::List(s) => hexe_core::http::brief::FoldList::parse_list(s),
+            Self::Array(v) => hexe_core::http::brief::FoldList::parse(v.iter().map(String::as_str)),
+        }
+    }
+}
+
+impl UiConfig {
+    /// The brief view's fold list: `[ui] brief_fold_headers`, or the default
+    /// when an entry is bad (the loader warns).
+    pub fn fold_list(&self) -> hexe_core::http::brief::FoldList {
+        self.brief_fold_headers.parse().unwrap_or_default()
+    }
+
+    /// `[ui] accent`, or the palette's own when it is not one of the known
+    /// values (the loader warns).
+    pub fn accent(&self) -> crate::theme::accent::AccentChoice {
+        crate::theme::accent::AccentChoice::parse(&self.accent).unwrap_or_default()
+    }
+
+    /// The glyph setting: `[ui] glyphs`, or auto when it is not one of the
+    /// known values (the loader warns).
+    pub fn glyphs(&self) -> crate::shell::glyphs::GlyphSetting {
+        crate::shell::glyphs::GlyphSetting::parse(&self.glyphs).unwrap_or_default()
+    }
+
+    /// `[ui] terminal`, or auto when it is not one of the known values
+    /// (the loader warns).
+    pub fn terminal(&self) -> crate::terminal::profile::TerminalSetting {
+        crate::terminal::profile::TerminalSetting::parse(&self.terminal).unwrap_or_default()
+    }
+
+    /// `[ui] multiplexer`, or auto when it is not one of the known values
+    /// (the loader warns).
+    pub fn multiplexer(&self) -> crate::terminal::profile::MultiplexerSetting {
+        crate::terminal::profile::MultiplexerSetting::parse(&self.multiplexer).unwrap_or_default()
+    }
+
+    /// The shell to draw: `[ui] shell`, or the default (lens, U7) when it
+    /// is not one of the known values (the loader warns).
+    pub fn shell(&self) -> crate::shell::Shell {
+        crate::shell::Shell::parse(&self.shell).unwrap_or_default()
+    }
+}
+
+impl Default for UiConfig {
+    fn default() -> Self {
+        Self {
+            key_labels: KeyLabels::Physical,
+            theme: "auto".to_owned(),
+            color: ColorSetting::Auto,
+            accent: "default".to_owned(),
+            set_title: true,
+            shell: "lens".to_owned(),
+            glyphs: "auto".to_owned(),
+            terminal: "auto".to_owned(),
+            multiplexer: "auto".to_owned(),
+            brief_fold_headers: FoldHeaders::default(),
+        }
+    }
+}
+
+/// `[mouse]`
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct MouseConfig {
+    /// Double-click interval in milliseconds (50..=2000).
+    #[serde(deserialize_with = "double_click_ms")]
+    pub double_click_ms: u64,
+    /// Lines per wheel notch (1..=100).
+    #[serde(deserialize_with = "scroll_lines")]
+    pub scroll_lines: u16,
+    /// Highlight the control under the pointer (E5). Off: hexe asks the
+    /// terminal for no pointer motion at all.
+    pub hover: bool,
+}
+
+impl Default for MouseConfig {
+    fn default() -> Self {
+        Self {
+            double_click_ms: 400,
+            scroll_lines: 3,
+            hover: true,
+        }
+    }
+}
+
+fn double_click_ms<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+    in_range(d, 50, 2000)
+}
+
+fn scroll_lines<'de, D: Deserializer<'de>>(d: D) -> Result<u16, D::Error> {
+    let v = in_range(d, 1, 100)?;
+    // In range 1..=100, so the conversion cannot fail; map it anyway.
+    u16::try_from(v).map_err(serde::de::Error::custom)
+}
+
+/// Deserializes an integer and rejects values outside `min..=max`. The
+/// error is raised inside the value, so TOML reports the value's position.
+fn in_range<'de, D: Deserializer<'de>>(d: D, min: u64, max: u64) -> Result<u64, D::Error> {
+    let v = i64::deserialize(d)?;
+    match u64::try_from(v) {
+        Ok(v) if (min..=max).contains(&v) => Ok(v),
+        _ => Err(serde::de::Error::custom(format!(
+            "{v} is out of range {min}..={max}"
+        ))),
+    }
+}
+
+/// `[proxy]`
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct ProxyConfig {
+    /// Listen address, `ip:port`.
+    pub listen: SocketAddr,
+    /// Start with interception on.
+    pub intercept_on_start: bool,
+    /// Verify upstream TLS certificates.
+    pub upstream_tls_verify: bool,
+}
+
+impl Default for ProxyConfig {
+    fn default() -> Self {
+        Self {
+            listen: SocketAddr::from(([127, 0, 0, 1], 8080)),
+            intercept_on_start: false,
+            upstream_tls_verify: true,
+        }
+    }
+}
+
+/// `[target]` (L7): Target and the URLs it found. Applied on reload.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct TargetSettings {
+    /// What a discovered URL opens with in Recast (`session` or `plain`).
+    pub url_template: hexe_core::recast::template::TemplateMode,
+}
+
+/// `[findings]` (V4): the Findings tool. Applied on reload.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct FindingsSettings {
+    /// Least normalised-title similarity (0.0..=1.0) for a possible
+    /// duplicate hint.
+    #[serde(deserialize_with = "similarity")]
+    pub duplicate_title_similarity: f64,
+}
+
+// Only compared to tell config reloads apart; the value is a finite number
+// in 0.0..=1.0 (the deserializer refuses anything else), so `==` is total.
+impl Eq for FindingsSettings {}
+
+impl Default for FindingsSettings {
+    fn default() -> Self {
+        Self {
+            duplicate_title_similarity: f64::from(hexe_core::findings::DEFAULT_TITLE_SIMILARITY),
+        }
+    }
+}
+
+fn similarity<'de, D: Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+    let v = f64::deserialize(d)?;
+    if v.is_finite() && (0.0..=1.0).contains(&v) {
+        Ok(v)
+    } else {
+        Err(serde::de::Error::custom(format!(
+            "{v} is out of range 0.0..=1.0"
+        )))
+    }
+}
+
+/// `[jobs]` (S4): how external tools run in the Tools tab. Read at startup.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct JobsSettings {
+    /// Jobs running at once (1..=64).
+    #[serde(deserialize_with = "max_concurrent")]
+    pub max_concurrent: u64,
+    /// Jobs running at once against one host (1..=16).
+    #[serde(deserialize_with = "per_host_concurrent")]
+    pub per_host_concurrent: u64,
+    /// Least time between two starts against one host, ms (0..=3600000).
+    #[serde(deserialize_with = "per_host_min_interval_ms")]
+    pub per_host_min_interval_ms: u64,
+    /// Kill a job after this many seconds; 0 never (0..=604800).
+    #[serde(deserialize_with = "timeout_secs")]
+    pub timeout_secs: u64,
+    /// Time between SIGTERM and SIGKILL on cancel, ms (100..=60000).
+    #[serde(deserialize_with = "kill_grace_ms")]
+    pub kill_grace_ms: u64,
+    /// Output lines kept per job in the live pane (100..=100000).
+    #[serde(deserialize_with = "scrollback_lines")]
+    pub scrollback_lines: u64,
+    /// Where job directories are made (default: the system temp dir).
+    pub temp_dir: Option<String>,
+}
+
+impl Default for JobsSettings {
+    fn default() -> Self {
+        Self {
+            max_concurrent: 4,
+            per_host_concurrent: 1,
+            per_host_min_interval_ms: 0,
+            timeout_secs: 3600,
+            kill_grace_ms: 3000,
+            scrollback_lines: 5000,
+            temp_dir: None,
+        }
+    }
+}
+
+impl JobsSettings {
+    /// The core manager's settings.
+    pub fn to_config(&self) -> hexe_core::jobs::JobsConfig {
+        use std::time::Duration;
+        let n = |v: u64| usize::try_from(v).unwrap_or(usize::MAX);
+        hexe_core::jobs::JobsConfig {
+            max_concurrent: n(self.max_concurrent),
+            per_host_concurrent: n(self.per_host_concurrent),
+            per_host_min_interval: Duration::from_millis(self.per_host_min_interval_ms),
+            timeout: (self.timeout_secs > 0).then(|| Duration::from_secs(self.timeout_secs)),
+            kill_grace: Duration::from_millis(self.kill_grace_ms),
+            scrollback_lines: n(self.scrollback_lines),
+            temp_dir: self
+                .temp_dir
+                .as_deref()
+                .filter(|d| !d.trim().is_empty())
+                .map(|d| crate::engine::scope_file::expand_home(d.trim())),
+            ..hexe_core::jobs::JobsConfig::default()
+        }
+    }
+}
+
+fn max_concurrent<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+    in_range(d, 1, 64)
+}
+
+fn per_host_concurrent<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+    in_range(d, 1, 16)
+}
+
+fn per_host_min_interval_ms<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+    in_range(d, 0, 3_600_000)
+}
+
+fn timeout_secs<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+    in_range(d, 0, 604_800)
+}
+
+fn kill_grace_ms<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+    in_range(d, 100, 60_000)
+}
+
+fn scrollback_lines<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+    in_range(d, 100, 100_000)
+}
+
+/// Log level for hexe's own modules.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LogLevel {
+    /// Errors only.
+    Error,
+    /// Warnings and errors.
+    Warn,
+    /// The default.
+    #[default]
+    Info,
+    /// Verbose.
+    Debug,
+    /// Very verbose.
+    Trace,
+}
+
+impl LogLevel {
+    /// The `tracing` filter directive for this level. Dependencies are
+    /// capped at `info` so `debug`/`trace` stay about hexe.
+    pub fn directive(self) -> &'static str {
+        match self {
+            LogLevel::Error => "error",
+            LogLevel::Warn => "warn",
+            LogLevel::Info => "info",
+            LogLevel::Debug => "info,hexe=debug,hexe_core=debug",
+            LogLevel::Trace => "info,hexe=trace,hexe_core=trace",
+        }
+    }
+}
+
+/// `[logging]`
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct LoggingConfig {
+    /// Level for hexe's modules.
+    pub level: LogLevel,
+}
+
+/// What hexe opens when started without `--project` or `--temp`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StartupMode {
+    /// Ask: recent projects, a path, a new project or a temporary one.
+    #[default]
+    Prompt,
+    /// A new temporary project (deleted on quit unless saved).
+    Temporary,
+    /// The project opened last, else `default`.
+    Last,
+}
+
+/// `[startup]`
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct StartupConfig {
+    /// What to open.
+    pub mode: StartupMode,
+    /// The first-run walkthrough's authorized-use statement was
+    /// acknowledged (J3): it is not shown at start any more.
+    pub walkthrough_seen: bool,
+    /// The first start's "Your terminal" step was answered or skipped (Q9):
+    /// it is not shown again (`terminal.choose` reopens it).
+    pub terminal_seen: bool,
+}
+
+/// Which Oracle (OAST) backend to use.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OracleBackend {
+    /// Oracle off (the default: no server sees anything).
+    #[default]
+    None,
+    /// An interactsh server (public or self-hosted), at `server_url`.
+    Interactsh,
+    /// Your own `hexe-oracle` server (K3), its API at `server_url`
+    /// (`https://<domain>`); `token` is its access token.
+    #[serde(rename = "hexe-oracle", alias = "hexe_oracle")]
+    HexeOracle,
+}
+
+/// `[oracle]` (K4; the settings UI is K7). Read at startup.
+#[derive(Clone, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct OracleConfig {
+    /// The backend.
+    pub backend: OracleBackend,
+    /// Server URL (`https://oast.example`); required for interactsh and
+    /// hexe-oracle.
+    pub server_url: Option<String>,
+    /// `Authorization` value for token-protected servers.
+    pub token: Option<String>,
+    /// Seconds between polls (1..=3600).
+    #[serde(deserialize_with = "poll_interval_secs")]
+    pub poll_interval_secs: u64,
+    /// Skip TLS certificate checks (self-hosted servers with a self-signed
+    /// certificate; K7 warns about it).
+    pub accept_invalid_certs: bool,
+}
+
+impl Default for OracleConfig {
+    fn default() -> Self {
+        Self {
+            backend: OracleBackend::None,
+            server_url: None,
+            token: None,
+            poll_interval_secs: 5,
+            accept_invalid_certs: false,
+        }
+    }
+}
+
+impl std::fmt::Debug for OracleConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OracleConfig")
+            .field("backend", &self.backend)
+            .field("server_url", &self.server_url)
+            .field("token", &self.token.as_ref().map(|_| "<redacted>"))
+            .field("poll_interval_secs", &self.poll_interval_secs)
+            .field("accept_invalid_certs", &self.accept_invalid_certs)
+            .finish()
+    }
+}
+
+fn poll_interval_secs<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+    in_range(d, 1, 3600)
+}
+
+/// Which agent sends the operator must confirm (`[apprentice] confirm`,
+/// QA-1342). The scope **cage is independent of this**: an out-of-scope send
+/// is always dropped whatever this says — `confirm` only gates the human
+/// approval of an *in-scope* send.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ApprenticeConfirm {
+    /// Only state-changing (non-safe) sends confirm (the default, as today).
+    #[default]
+    Mutations,
+    /// Every agent send is confirmed by the operator, safe methods too.
+    All,
+    /// No agent send is confirmed (the cage still drops out-of-scope sends).
+    None,
+}
+
+/// `[apprentice]` (M10/M11, AP6): the local MCP agent's send policy (read at
+/// startup) and the built-in model driver (applied at the next prompt). The
+/// scope cage is never part of this — it always drops out-of-scope sends
+/// regardless of `confirm`. No secret lives here: the API key is in the
+/// keychain or `HEXE_APPRENTICE_API_KEY` ([`Self::secret_in_config`]).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct ApprenticeConfig {
+    /// Which agent sends need operator confirmation.
+    pub confirm: ApprenticeConfirm,
+    /// Hold every agent `run_check` for the operator, whatever the method
+    /// (default true, QA-2354; `confirm = "none"` still never holds).
+    pub confirm_checks: bool,
+    /// Per-request send timeout in seconds (1..=600; default 30).
+    #[serde(deserialize_with = "apprentice_timeout_secs")]
+    pub timeout_secs: u64,
+    /// The model endpoint, an OpenAI-compatible base URL (no default).
+    pub endpoint: Option<String>,
+    /// The model id (no default; required with `endpoint`).
+    pub model: Option<String>,
+    /// A non-loopback endpoint is allowed.
+    pub allow_remote: bool,
+    /// Plain `http` to a remote endpoint is allowed (with `allow_remote`).
+    pub allow_remote_plaintext: bool,
+    /// One PEM file of extra trust roots for an `https` endpoint.
+    pub ca_file: Option<String>,
+    /// Send an API key (keychain, else `HEXE_APPRENTICE_API_KEY`).
+    pub use_api_key: bool,
+    /// Answer time in seconds, excluding tool calls (10..=1800).
+    pub answer_timeout_secs: u64,
+    /// Idle seconds between stream bytes (5..=600).
+    pub idle_timeout_secs: u64,
+    /// Model requests per answer (1..=32).
+    pub max_rounds: u64,
+    /// Prose bytes per answer (4096..=262144).
+    pub answer_bytes: u64,
+    /// Bytes of one tool result given to the model (2048..=262144).
+    pub tool_result_bytes: u64,
+    /// Earlier exchanges in the context (0..=64).
+    pub context_exchanges: u64,
+    /// Context bytes per request (8192..=2097152).
+    pub context_bytes: u64,
+    /// Project memory (AP6 §14): `"off"`, `"on"` (default) or `"review"`.
+    pub memory: ApprenticeMemory,
+    /// `MEMORY.md` bytes sent with each prompt (0..=262144; default 8192).
+    pub memory_context_bytes: u64,
+    /// Open task threads at once (0..=8; default 2; 0 turns tasks off).
+    pub max_tasks: u64,
+    /// The live-traffic observer (AP6 §15; on by default, user decision 6;
+    /// only runs with a model configured and memory not `off`).
+    pub observe: bool,
+    /// Longest wait between observer turns, seconds (60..=3600; default
+    /// 300); 50 new requests make a turn due sooner.
+    pub observe_interval_secs: u64,
+    /// A remote model endpoint may observe (uploads traffic digests and
+    /// memory; asks once per session too). Default false.
+    pub observe_remote: bool,
+    /// The Apprentice names Recast tabs on its own (AP6 §17; opt-in,
+    /// default false; never a tab you named).
+    pub name_recast_tabs: bool,
+    /// An `api_key` or `token` key was written under `[apprentice]` (a load
+    /// problem; its value is never kept or echoed, and the driver stays off).
+    #[serde(skip)]
+    pub secret_in_config: bool,
+}
+
+impl Default for ApprenticeConfig {
+    fn default() -> Self {
+        use crate::engine::apprentice as a;
+        Self {
+            confirm: ApprenticeConfirm::Mutations,
+            confirm_checks: true,
+            timeout_secs: 30,
+            endpoint: None,
+            model: None,
+            allow_remote: false,
+            allow_remote_plaintext: false,
+            ca_file: None,
+            use_api_key: false,
+            answer_timeout_secs: a::ANSWER_TIMEOUT_SECS.default,
+            idle_timeout_secs: a::IDLE_TIMEOUT_SECS.default,
+            max_rounds: a::MAX_ROUNDS.default,
+            answer_bytes: a::ANSWER_BYTES.default,
+            tool_result_bytes: a::TOOL_RESULT_BYTES.default,
+            context_exchanges: a::CONTEXT_EXCHANGES.default,
+            context_bytes: a::CONTEXT_BYTES.default,
+            memory: ApprenticeMemory::On,
+            memory_context_bytes: a::MEMORY_CONTEXT_BYTES.default,
+            max_tasks: a::MAX_TASKS.default,
+            observe: true,
+            observe_interval_secs: a::OBSERVE_INTERVAL_SECS.default,
+            observe_remote: false,
+            name_recast_tabs: false,
+            secret_in_config: false,
+        }
+    }
+}
+
+/// `[apprentice] memory` (AP6 §14.5, user decision: `on` by default).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ApprenticeMemory {
+    /// No memory tools, no memory block; files untouched.
+    Off,
+    /// The main thread writes; the operator reviews afterwards.
+    #[default]
+    On,
+    /// Every write is a card the operator accepts first.
+    Review,
+}
+
+impl ApprenticeMemory {
+    /// The engine's mode.
+    pub fn to_core(self) -> hexe_core::apprentice::MemoryMode {
+        use hexe_core::apprentice::MemoryMode;
+        match self {
+            Self::Off => MemoryMode::Off,
+            Self::On => MemoryMode::On,
+            Self::Review => MemoryMode::Review,
+        }
+    }
+}
+
+/// `[browser] profile` (Q10): kept with the project or throwaway.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BrowserProfile {
+    /// `<project>/browser/profile`, kept with the project.
+    #[default]
+    Project,
+    /// A fresh profile per launch, removed when the browser closes.
+    Throwaway,
+}
+
+/// `[browser]` (Q10, `docs/design/managed-browser.md` §14): HEXE's managed
+/// browser. Global only (never read from `project.toml`, so a shared
+/// project cannot change the command line); used by the next launch, and
+/// `block_out_of_scope` changes a running one at once.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct BrowserConfig {
+    /// `""` searches `PATH` (open-source builds first); a name on `PATH`
+    /// or an absolute path.
+    pub binary: String,
+    /// Kept per project or throwaway.
+    pub profile: BrowserProfile,
+    /// Refuse sites outside the scope once it has an include rule (browser
+    /// self-traffic is refused always).
+    pub block_out_of_scope: bool,
+    /// Flags appended to the command line; refused flags block the launch
+    /// with the flag named.
+    #[serde(deserialize_with = "browser_extra_flags")]
+    pub extra_flags: Vec<String>,
+    /// Feature names merged into the one `--disable-features`.
+    #[serde(deserialize_with = "browser_extra_features")]
+    pub extra_disable_features: Vec<String>,
+}
+
+impl Default for BrowserConfig {
+    fn default() -> Self {
+        Self {
+            binary: String::new(),
+            profile: BrowserProfile::Project,
+            block_out_of_scope: true,
+            extra_flags: Vec::new(),
+            extra_disable_features: Vec::new(),
+        }
+    }
+}
+
+impl BrowserConfig {
+    /// The engine's settings.
+    pub fn to_core(&self) -> hexe_core::browser::BrowserSettings {
+        hexe_core::browser::BrowserSettings {
+            binary: self.binary.clone(),
+            profile: match self.profile {
+                BrowserProfile::Project => hexe_core::browser::ProfileMode::Project,
+                BrowserProfile::Throwaway => hexe_core::browser::ProfileMode::Throwaway,
+            },
+            block_out_of_scope: self.block_out_of_scope,
+            extra_flags: self.extra_flags.clone(),
+            extra_disable_features: self.extra_disable_features.clone(),
+        }
+    }
+}
+
+fn browser_extra_flags<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    let v = Vec::<String>::deserialize(d)?;
+    hexe_core::browser::guard::check_extra_flags(&v).map_err(serde::de::Error::custom)?;
+    Ok(v)
+}
+
+fn browser_extra_features<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    let v = Vec::<String>::deserialize(d)?;
+    hexe_core::browser::guard::check_extra_features(&v).map_err(serde::de::Error::custom)?;
+    Ok(v)
+}
+
+/// Longest `[apprentice] model` (bytes).
+pub const MAX_MODEL: usize = 128;
+
+/// The text of a secret under `[apprentice]` (§7; the value never echoed).
+pub const SECRET_IN_CONFIG: &str = "[apprentice] secrets do not belong in config.toml · set the API key in Settings or HEXE_APPRENTICE_API_KEY";
+
+impl ApprenticeConfig {
+    /// The budget values in `engine::apprentice::BUDGETS` order.
+    pub fn budget_values(&self) -> [u64; 7] {
+        [
+            self.answer_timeout_secs,
+            self.idle_timeout_secs,
+            self.max_rounds,
+            self.answer_bytes,
+            self.tool_result_bytes,
+            self.context_exchanges,
+            self.context_bytes,
+        ]
+    }
+
+    /// The parsed endpoint, if one is set and valid.
+    pub fn parsed_endpoint(
+        &self,
+    ) -> Option<Result<hexe_core::apprentice::driver::endpoint::Endpoint, String>> {
+        self.endpoint.as_deref().map(|e| {
+            hexe_core::apprentice::driver::endpoint::Endpoint::parse(e.trim())
+                .map_err(|e| e.to_string())
+        })
+    }
+
+    /// Why `model` is not a usable model id, if it is not.
+    fn model_problem(&self) -> Option<&'static str> {
+        let m = self.model.as_deref()?;
+        if m.trim().is_empty() {
+            Some("is empty")
+        } else if m.len() > MAX_MODEL {
+            Some("is longer than 128 bytes")
+        } else if m.chars().any(char::is_control) {
+            Some("contains a control character")
+        } else {
+            None
+        }
+    }
+
+    /// Whether the built-in model may be used at all (a valid endpoint and
+    /// model, no secret in the file). Remote rules are the engine's.
+    pub fn driver_usable(&self) -> bool {
+        !self.secret_in_config
+            && matches!(self.parsed_endpoint(), Some(Ok(_)))
+            && self.model.is_some()
+            && self.model_problem().is_none()
+    }
+
+    /// A quiet note while the built-in model is half set up (playtest #9):
+    /// `needs a model` / `needs an endpoint`; `None` when neither or both
+    /// are set. Never a warning, so either can be entered first.
+    pub fn setup_note(&self) -> Option<&'static str> {
+        match (self.endpoint.is_some(), self.model.is_some()) {
+            (true, false) => Some("needs a model"),
+            (false, true) => Some("needs an endpoint"),
+            _ => None,
+        }
+    }
+
+    /// The load problems of the driver keys (warnings; a bad value leaves
+    /// the built-in model off, a budget out of range is clamped).
+    pub fn problems(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        let endpoint = self.parsed_endpoint();
+        if let Some(Err(e)) = &endpoint {
+            out.push(format!(
+                "[apprentice] endpoint: {e}; the built-in model stays off"
+            ));
+        }
+        if let Some(why) = self.model_problem() {
+            out.push(format!(
+                "[apprentice] model {why}; the built-in model stays off"
+            ));
+        }
+        // Playtest #9 (QA-2323): one of endpoint and model set without the
+        // other is a step of setting it up, not a problem. A warning here
+        // made Settings refuse whichever came first (a new loader warning
+        // fails its dry run); [`Self::setup_note`] says it quietly instead.
+        if let Some(Ok(ep)) = &endpoint {
+            if !ep.class().is_loopback() && !self.allow_remote {
+                out.push(format!(
+                    "[apprentice] endpoint {} is not loopback; the built-in model is refused until allow_remote = true",
+                    ep.label()
+                ));
+            } else if ep.is_remote_plaintext() && !self.allow_remote_plaintext {
+                out.push(format!(
+                    "[apprentice] endpoint {} is plain http to another machine; refused until allow_remote_plaintext = true (or use https)",
+                    ep.label()
+                ));
+            }
+        }
+        let extra = [
+            (
+                crate::engine::apprentice::MEMORY_CONTEXT_BYTES,
+                self.memory_context_bytes,
+            ),
+            (crate::engine::apprentice::MAX_TASKS, self.max_tasks),
+            (
+                crate::engine::apprentice::OBSERVE_INTERVAL_SECS,
+                self.observe_interval_secs,
+            ),
+        ];
+        for (b, v) in crate::engine::apprentice::BUDGETS
+            .iter()
+            .copied()
+            .zip(self.budget_values())
+            .chain(extra)
+        {
+            if b.clamp(v) != v {
+                out.push(format!(
+                    "[apprentice] {} {v} is out of range {}..={}; using {}",
+                    b.key,
+                    b.min,
+                    b.max,
+                    b.clamp(v)
+                ));
+            }
+        }
+        out
+    }
+}
+
+/// `[tutorial]` (Q6, `docs/ux/tour.md` §3.3, §16): only the mode lives in
+/// the config; progress is the state directory's `tutorial.toml`.
+/// Hot-reloaded.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct TutorialConfig {
+    /// `"full"`, `"tips"` or `"off"`; unset until the first-start question
+    /// (Q8) answers it, and then read as `tips`, as is an unknown value
+    /// (with a warning).
+    pub mode: Option<String>,
+}
+
+impl TutorialConfig {
+    /// The mode in effect.
+    pub fn mode(&self) -> crate::tutorial::Mode {
+        self.mode
+            .as_deref()
+            .and_then(crate::tutorial::Mode::parse)
+            .unwrap_or_default()
+    }
+}
+
+/// `[launch]`: which terminal `hexe launch` opens. Read by `hexe launch`
+/// before anything else starts.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct LaunchConfig {
+    /// `"auto"` (unset) or a terminal id (`kitty`, `wezterm`, `ghostty`);
+    /// anything else is a warning and means auto.
+    pub terminal: Option<String>,
+}
+
+impl LaunchConfig {
+    /// The choice in effect: `None` is auto (also for an unknown value).
+    pub fn terminal(&self) -> Option<crate::launch::Terminal> {
+        self.terminal
+            .as_deref()
+            .and_then(crate::launch::TerminalSetting::parse)
+            .and_then(crate::launch::TerminalSetting::fixed)
+    }
+}
+
+/// `[scanner]`: the Scanner's check policy. Read at startup.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct ScannerConfig {
+    /// Offer and run checks whose class is `intrusive` (they change state on
+    /// the target or can lock an account). Off by default.
+    pub intrusive_checks: bool,
+}
+
+fn apprentice_timeout_secs<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+    in_range(d, 1, 600)
+}
+
+/// Where copies go (E2; see `crate::clipboard`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ClipboardBackend {
+    /// OSC 52 through the terminal, plus the native clipboard when hexe
+    /// runs on a local desktop (not over SSH).
+    #[default]
+    Auto,
+    /// OSC 52 only: the terminal sets the clipboard, also over SSH.
+    Osc52,
+    /// The native (X11, macOS, Windows) clipboard only.
+    Native,
+    /// hexe's own clipboard only; nothing leaves the process.
+    Internal,
+}
+
+/// `[clipboard]`
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct ClipboardConfig {
+    /// The write path.
+    pub backend: ClipboardBackend,
+    /// Largest OSC 52 escape sequence sent (base64 grows text by a third);
+    /// bigger copies stay in hexe, with a warning (1024..=10485760).
+    #[serde(deserialize_with = "osc52_max_bytes")]
+    pub osc52_max_bytes: usize,
+}
+
+impl Default for ClipboardConfig {
+    fn default() -> Self {
+        Self {
+            backend: ClipboardBackend::Auto,
+            osc52_max_bytes: 100_000,
+        }
+    }
+}
+
+fn osc52_max_bytes<'de, D: Deserializer<'de>>(d: D) -> Result<usize, D::Error> {
+    let v = in_range(d, 1024, 10 * 1024 * 1024)?;
+    usize::try_from(v).map_err(serde::de::Error::custom)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn log_directives_parse() {
+        for l in [
+            LogLevel::Error,
+            LogLevel::Warn,
+            LogLevel::Info,
+            LogLevel::Debug,
+            LogLevel::Trace,
+        ] {
+            assert!(
+                tracing_subscriber::EnvFilter::try_new(l.directive()).is_ok(),
+                "{l:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn key_labels_accepts_full_alias() {
+        let ui: UiConfig = toml::from_str("key_labels = \"full\"").unwrap();
+        assert_eq!(ui.key_labels, KeyLabels::Physical);
+        let ui: UiConfig = toml::from_str("key_labels = \"produced\"").unwrap();
+        assert_eq!(ui.key_labels, KeyLabels::Produced);
+    }
+
+    #[test]
+    fn apprentice_section_parses_and_defaults() {
+        // Defaults match M11 behaviour: confirm mutations only, 30 s timeout.
+        let d = ApprenticeConfig::default();
+        assert_eq!(d.confirm, ApprenticeConfirm::Mutations);
+        assert_eq!(d.timeout_secs, 30);
+        let c: ApprenticeConfig = toml::from_str("confirm = \"all\"\ntimeout_secs = 120").unwrap();
+        assert_eq!(c.confirm, ApprenticeConfirm::All);
+        assert_eq!(c.timeout_secs, 120);
+        assert_eq!(
+            toml::from_str::<ApprenticeConfig>("confirm = \"none\"")
+                .unwrap()
+                .confirm,
+            ApprenticeConfirm::None
+        );
+        // Out-of-range timeout and an unknown confirm value are rejected.
+        assert!(toml::from_str::<ApprenticeConfig>("timeout_secs = 0").is_err());
+        assert!(toml::from_str::<ApprenticeConfig>("timeout_secs = 601").is_err());
+        assert!(toml::from_str::<ApprenticeConfig>("confirm = \"sometimes\"").is_err());
+    }
+
+    #[test]
+    fn oracle_section_parses() {
+        let c: OracleConfig = toml::from_str(
+            "backend = \"interactsh\"\nserver_url = \"https://oast.example\"\n\
+             token = \"s3cret\"\npoll_interval_secs = 10",
+        )
+        .unwrap();
+        assert_eq!(c.backend, OracleBackend::Interactsh);
+        assert_eq!(c.server_url.as_deref(), Some("https://oast.example"));
+        assert_eq!(c.token.as_deref(), Some("s3cret"));
+        assert_eq!(c.poll_interval_secs, 10);
+        assert!(!c.accept_invalid_certs);
+        let k: OracleConfig = toml::from_str("accept_invalid_certs = true").unwrap();
+        assert!(k.accept_invalid_certs);
+        assert!(!format!("{c:?}").contains("s3cret"), "token redacted");
+        // K3: hexe's own server, either spelling.
+        for spelling in ["hexe-oracle", "hexe_oracle"] {
+            let h: OracleConfig = toml::from_str(&format!(
+                "backend = \"{spelling}\"\nserver_url = \"https://oast.example\""
+            ))
+            .unwrap();
+            assert_eq!(h.backend, OracleBackend::HexeOracle, "{spelling}");
+        }
+        let d: OracleConfig = toml::from_str("").unwrap();
+        assert_eq!(d, OracleConfig::default());
+        assert_eq!(d.backend, OracleBackend::None);
+        assert_eq!(d.poll_interval_secs, 5);
+        for bad in [
+            "poll_interval_secs = 0",
+            "poll_interval_secs = 3601",
+            "backend = \"bogus\"",
+        ] {
+            assert!(toml::from_str::<OracleConfig>(bad).is_err(), "{bad}");
+        }
+        let s: Settings = toml::from_str("[oracle]\nbackend = \"interactsh\"").unwrap();
+        assert_eq!(s.oracle.backend, OracleBackend::Interactsh);
+        assert_eq!(s.oracle.poll_interval_secs, 5);
+    }
+
+    #[test]
+    fn clipboard_section_parses() {
+        let c: ClipboardConfig = toml::from_str("").unwrap();
+        assert_eq!(c, ClipboardConfig::default());
+        assert_eq!(c.backend, ClipboardBackend::Auto);
+        for (text, want) in [
+            ("auto", ClipboardBackend::Auto),
+            ("osc52", ClipboardBackend::Osc52),
+            ("native", ClipboardBackend::Native),
+            ("internal", ClipboardBackend::Internal),
+        ] {
+            let c: ClipboardConfig = toml::from_str(&format!("backend = \"{text}\"")).unwrap();
+            assert_eq!(c.backend, want);
+        }
+        let c: ClipboardConfig = toml::from_str("osc52_max_bytes = 2048").unwrap();
+        assert_eq!(c.osc52_max_bytes, 2048);
+        for bad in [
+            "backend = \"x11\"",
+            "osc52_max_bytes = 10",
+            "osc52_max_bytes = 99999999",
+        ] {
+            assert!(toml::from_str::<ClipboardConfig>(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn ranges_enforced() {
+        assert!(toml::from_str::<MouseConfig>("scroll_lines = 0").is_err());
+        assert!(toml::from_str::<MouseConfig>("scroll_lines = -1").is_err());
+        assert!(toml::from_str::<MouseConfig>("double_click_ms = 5000").is_err());
+        let m: Result<MouseConfig, _> = toml::from_str("scroll_lines = 100");
+        assert_eq!(m.map(|m| m.scroll_lines).ok(), Some(100));
+        assert!(MouseConfig::default().hover);
+        let m: Result<MouseConfig, _> = toml::from_str("hover = false");
+        assert_eq!(m.map(|m| m.hover).ok(), Some(false));
+        assert!(toml::from_str::<MouseConfig>("hover = \"yes\"").is_err());
+    }
+}

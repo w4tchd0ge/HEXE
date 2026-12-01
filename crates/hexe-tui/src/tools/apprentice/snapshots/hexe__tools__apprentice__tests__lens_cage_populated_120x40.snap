@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tests.rs
+expression: app.screen()
+---
+ Apprentice  inbox  thread  activity  cage  memory                                                                2 new 
+ tool results went to your MCP client                                                                                   
+ temporary project · handoffs are not kept                                                                              
+ Tier     Tier 1 read-only                                                                                              
+ Tools    query_history, get_entity, list_insertion_points, add_note, cook_recipe, propose_cast                         
+ Reads this project only. Tier 1 never sends a packet to a target.                                                      
+                                                                                                                        
+ Scope                                                                                                                  
+ no include rules · the Apprentice can reach nothing                                                                    
+                                                                                                                        
+ Dropped 1 · last 50                                                                                                    
+ 13:57:02  POST https://other.example/  out of scope · send_request                                                     
+                                                                                                                        
+ Handoffs not kept                                                                                                      
+ refused  2 handoffs · the inbox was full of handoffs that need you                                                     
+          13:58:02  #42 Refused                                                                                         
+          13:56:02  #41 Recipe                                                                                          
+ dropped  1 handoff · the oldest finished ones, to keep the cap                                                         
+          13:57:02  #2 Refused                                                                                          
+ skipped  3 lines of handoffs.jsonl when the project opened · unreadable, oversized or invalid                          
+          13:29:02  line 7 · unreadable                                                                                 
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+ Tier 1 read-only · local │ Intercept off      M-Right view · ^G go to · F8 mode · Sh-F9 halt · ^P palette · Space menu

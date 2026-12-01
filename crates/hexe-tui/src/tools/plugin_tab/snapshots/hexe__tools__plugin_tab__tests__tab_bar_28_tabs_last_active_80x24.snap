@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 1445
+expression: app.screen()
+---
+‹  ◇ two view 1  ◇ two view 2  ◇ two view 3  ◇ two view 4  ◇ two view 5         
+ ◇ acme.two                                                                     
+┌ two view 5 ──────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│ Loading two view 5                                                           │
+│ acme.two has not sent this view yet                                          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ ◇ acme.two: two view 5 › Rows │ Intercept off             ^Q quit · ^P palette

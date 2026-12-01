@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer    ›
+ Site map   Services   Scope 1   Credentials   Graph                           
+┏ ▸ Site map · 3 hosts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ / filter…                                        scope hide:404 hide:static ┃
+┃    ▶ https://cdn.test                                                     1 ┃
+┃  ○ ▼ https://shop.test                                                    5 ┃
+┃  ●   ▼ api                                                                2 ┃
+┃  ●       login                                                            1 ┃
+┃ ▸●       users?                                                           1 ┃
+┃        missing                                                            1 ┃
+┗━ ● in scope · ○ partly ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Contents · 1 request │ Request · 69 B │ Response · 200 · 89 B ──────────────┐
+│ GET /api/users?id=1&page=2 HTTP/1.1                                         │
+│ Host: shop.test                                                             │
+│ Accept: */*                                                                 │
+│                                                                             │
+│                                                                             │
+│                                                                             │
+│                                                                             │
+│                                                                             │
+│                                                                             │
+│                                                                             │
+└─ Ln 1, Col 1 · 0/69 B ───────────────────────── read-only · No body · CRLF ─┘
+ Target │ Intercept off          / filter · a include · e exclude · ^P palette

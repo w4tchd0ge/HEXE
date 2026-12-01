@@ -1,0 +1,60 @@
+ ◆               │
+                 │━ ▸ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail ─────────────────────────────────────────────────────────────────────────────────
+  Traffic      – │ / filter                                                                                  │
+  Held         0 │                                                                                           │
+  Map          0 │                                                                                           │
+▸ Findings     – │                                                                                           │
+  Signals      0 │                                                                                           │
+  Jobs         0 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+  Bench          │                                                                                           │
+  nothing pinned │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │                                    No finding selected
+                 │                                                                                           │                                  Select one in Findings
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                       No findings yet                                     │
+                 │                              Right-click a request in any tool                            │
+                 │                                  › Create finding (Alt+F)                                 │
+                 │                                    n starts a blank one                                   │
+                 │                                    Select one · . pivots                                  │
+                 │                                                                                           │─ Viewer ─────────────────────────────────────────────────────────────────────────────────
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │                                       Nothing open
+                 │                                                                                           │                             Select text or evidence in Detail
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+  Apprentice   0 │                                                                                           │
+  ○ off          │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+  Proxy          │                                                                                           │
+  ○ 127.0.0.1    │                                                                                           │
+    :8080        │                                                                                           │
+  Intercept off  │                                                                                           │
+ Findings │ Intercept off                                                                                / filter · ^G go to · F8 mode · . pivot · n new · s status · ^Q quit · ^P palette · Space menu

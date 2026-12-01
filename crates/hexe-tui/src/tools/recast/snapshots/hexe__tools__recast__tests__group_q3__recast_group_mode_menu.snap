@@ -1,0 +1,50 @@
+---
+source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 226
+expression: screen
+---
+ ◆               │ Recast  1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                            
+                 │ [ Cast ]  [ Cast group ]  group login flow · 3 of 3 · sequence, one connection ▾                    [ Group… ]  [ Cast Settings ]  [ + New ] 
+  Traffic      – │─ Request · 72 B ─────────────────────┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓e ───────────────────────────────────────────────────────────
+  Held         0 │  1 GET /search?q=%3Cscript%3E&sort=pr┃▸   one request                          ┃                                                             
+  Map          0 │  2 Host: 127.0.0.1:9000              ┃  ✓ sequence, one connection             ┃                                                             
+  Findings     – │  3                                   ┃    sequence, separate connections       ┃                                                             
+  Signals      0 │  4                                   ┃    at once, single packet               ┃                                                             
+  Jobs         0 │                                      ┃    last byte held, then sent together   ┃                                                             
+                 │                                      ┃    HTTP/1.1, one connection each        ┃                                                             
+                 │                                      ┃    Rename group…                        ┃                                                             
+  Bench          │                                      ┃    Group…                       Ctrl+F5 ┃                                                             
+  ▼ login flow   │                                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                             
+    GET /login   │                                                                       │                                                                      
+    GET /account │                                                                       │                                                                      
+▸   GET /search  │                                                                       │                                                                      
+  GET /api/v1/c… │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                            No response yet                           
+                 │                                                                       │                  Appears after you send the request                  
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Apprentice   0 │                                                                       │                                                                      
+  ○ off          │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Proxy          │                                                                       │                                                                      
+  ○ 127.0.0.1    │                                                                       │                                                                      
+    :8080        │                                                                       │                                                                      
+  Intercept off  │                                                                       │                                                                      
+ Recast › Menu │ Intercept off                                                                                               Enter run · Esc close · ^P palette

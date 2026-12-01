@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+expression: app.screen()
+---
+ Traffic  proxy   / filter…   2xx 3xx 4xx 5xx  static scope 
+                                                            
+                                                            
+                                                            
+                       No traffic yet                       
+            Point your browser at 127.0.0.1:8080            
+    Get the CA certificate at http://127.0.0.1:8080/cert    
+                  Ctrl+T toggles intercept                  
+        Select a row · . pivots to every next action        
+                                                            
+                                                            
+                                                            
+─ Tip ──────────────────────────────────────────────────────
+ F1 lists the keys here.                                    
+ [ OK ]  [ Don't show again ]         ^P › Don't show again 
+ HTTP history │ Intercept off         / filter · Space menu

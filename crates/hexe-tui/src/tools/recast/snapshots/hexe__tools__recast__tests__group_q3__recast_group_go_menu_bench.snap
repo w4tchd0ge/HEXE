@@ -1,0 +1,50 @@
+---
+source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 395
+expression: menu
+---
+ ◆               │ Recast  1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                            
+                 │ [ Cast ]  [ Cast group ]  group login flow · 3 of 3 · sequence, one connection ▾                    [ Group… ]  [ Cast Settings ]  [ + New ] 
+  Traffic      – │─ Request · 72 B ──────────────────────────────────── brief  raw  hex ─│─ Response ───────────────────────────────────────────────────────────
+  Held         0 │  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1                     │                                                                      
+  Map          0 │  2 Host: 127.0.0.1:9000                                               │                                                                      
+  Findings     – │  3                                                                    │                                                                      
+  Signals      0 │  4                                                                    │                                                                      
+  Jobs         0 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Bench          │                                  ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                     
+  ▼ login flow   │                                  ┃  Lenses                     Tools and pages         ┃                                                     
+    GET /login   │                                  ┃▸ Traffic              –     Recast                  ┃                                                     
+    GET /account │                                  ┃  Held                 0     Ritual                  ┃                                                     
+▸   GET /search  │                                  ┃  Map                  0     Transmuter              ┃                                                     
+  GET /api/v1/c… │                                  ┃  Findings             –     Comparer                ┃                                                     
+                 │                                  ┃  Signals              0     Settings                ┃                                                     
+                 │                                  ┃  Jobs                 0     Extensions              ┃                                                     
+                 │                                  ┃  Apprentice           0                             ┃                                                     
+                 │                                  ┃                             Bench                   ┃                                                     
+                 │                                  ┃  Learn                      ▼ login flow            ┃                                                     
+                 │                                  ┃  k Start the tutorial       1   GET /login          ┃                                                     
+                 │                                  ┃  b Practice tasks           2   GET /account        ┃           No response yet                           
+                 │                                  ┃  w Open example project     3   GET /search         ┃ Appears after you send the request                  
+                 │                                  ┃                             4 GET /api/v1/cart      ┃                                                     
+                 │                                  ┃                                                     ┃                                                     
+                 │                                  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                     
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Apprentice   0 │                                                                       │                                                                      
+  ○ off          │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Proxy          │                                                                       │                                                                      
+  ○ 127.0.0.1    │                                                                       │                                                                      
+    :8080        │                                                                       │                                                                      
+  Intercept off  │                                                                       │                                                                      
+ Recast › Go to │ Intercept off                                                                                                letter go · Enter go · Esc close

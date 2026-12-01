@@ -1,0 +1,37 @@
+"""Mouse on the L8 dialogs."""
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "L8_lib.py")).read())
+rows = int(os.environ.get("ROWS", "24")); cols = int(os.environ.get("COLS", "80"))
+PORT = freeport()
+h = l8boot(rows, cols)
+nmap_xml(J + "/scan.xml", [(PORT, "http", False)])
+to_services(h); import_file(h, J + "/scan.xml")
+U = ["http://127.0.0.1:%d/z" % (PORT + 20 + i) for i in range(3)]
+ffuf_json(J + "/m.json", "ffuf -u y", ["http://127.0.0.1:%d/a" % PORT] + U)
+def dialog(path):
+    h.send(b"i", .5); h.paste(path.encode(), .3); h.send(ENTER, 1.2)
+dialog(J + "/m.json")
+print("click row 1 / 2:", h.clickt(r"\[x\] 1 URL", 0, dx=1), h.clickt(r"\[x\] 1 URL", 1, dx=1))
+show(h, 1, rows, "rows 1,2 clicked off? ")
+print("click label of row 3:", h.clickt(r"127\.0\.0\.1:\d+", 2, dx=2))
+show(h, 1, rows, "row 3 label clicked")
+print("click Add:", h.clickt(r"\[ Add \d+ \]", 0, dx=2, t=1.5))
+show(h, 1, rows, "after Add click")
+# again -> import again via click
+dialog(J + "/m.json")
+show(h, 1, rows, "already")
+print("click Import again:", h.clickt(r"\[ Import again \]", 0, dx=3, t=1.5))
+show(h, 1, rows, "after import again click")
+print("click Skip all:", h.clickt(r"\[ Skip all \]", 0, dx=3, t=1.5))
+show(h, 1, rows, "after skip all")
+# one origin -> Skip button
+ffuf_json(J + "/n.json", "ffuf -u z", ["http://127.0.0.1:%d/a" % PORT, "http://127.0.0.1:%d/b" % (PORT + 40)])
+dialog(J + "/n.json")
+print("click Add as service:", h.clickt(r"\[ Add as service \]", 0, dx=3, t=1.5))
+show(h, 1, rows, "after add as service")
+# click outside while dialog open
+ffuf_json(J + "/o.json", "ffuf -u z", ["http://127.0.0.1:%d/a" % (PORT + 50), "http://127.0.0.1:%d/b" % (PORT + 51)])
+dialog(J + "/o.json")
+h.click(2, 4, t=.6); show(h, 1, rows, "after click outside")
+h.send(b"\x1b", .8)
+print("alive", h.alive())
+h.quit()

@@ -1,0 +1,10 @@
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "j5lib.py")).read())
+fresh()
+p = freeport()
+write_cfg(base_cfg(p, ""))
+h = H(60, 140)
+h.goto("Go to Settings")
+for i in range(9):
+    h.show("section %d" % i)
+    h.send(b"\x1b[B", .3)
+h.quit()

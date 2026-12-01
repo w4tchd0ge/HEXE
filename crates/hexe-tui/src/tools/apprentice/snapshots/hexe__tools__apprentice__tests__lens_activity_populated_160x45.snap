@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tests.rs
+expression: app.screen()
+---
+ ◆ temporary     │ inbox  thread  activity  cage  memory   / filter…                                                                                      2 new 
+                 │ tool results went to your MCP client                                                                                                         
+  Traffic      – │ temporary project · handoffs are not kept                                                                                                    
+  Held         0 │ Time      Tool or event     Detail                                                                                           Result          
+  Map          0 │ 13:58:02  cook_recipe       3 steps in, 1 recipe out                                                                         ok              
+  Findings     – │ 13:44:02  query_history     14 rows                                                                                          ok              
+  Signals      0 │ 13:40:02  connected         MCP client                                                                                                       
+  Jobs         0 │ 13:39:02  listening         127.0.0.1:8072 · Tier 1 read-only                                                                                
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Bench          │                                                                                                                                              
+  nothing pinned │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+▸ Apprentice   2 │                                                                                                                                              
+  ● T1 · local   │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Proxy          │                                                                                                                                              
+  ○ 127.0.0.1    │                                                                                                                                              
+    :8080        │                                                                                                                                              
+  Intercept off  │                                                                                                                                              
+ Apprentice › Tier 1 read-only · local │ Intercept off            / filter · ^G go to · F8 mode · M-Right view · ^Q quit · Sh-F9 halt · ^P palette · Space menu

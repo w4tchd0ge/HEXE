@@ -1,0 +1,24 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃› Type to filter keys and actions                                             ┃
+┃ Project example · …-design-overhaul/a/data/temporary/20261127-225408-65b17ebb┃
+┃ Here: global > proxy > history > list                                        ┃
+┃                                                                              ┃
+┃ History table                                                                ┃
+┃   Open Space menu ···················································· Space ┃
+┃   Peek / close peek ······················································ v ┃
+┃   Sort history by next column ············································ s ┃
+┃   Reverse history sort order ······································· Shift+S ┃
+┃   Highlight history item (next colour) ··································· h ┃
+┃   Highlight history item (previous colour) ························· Shift+H ┃
+┃   Comment on history item ················································ c ┃
+┃   Delete history item ·················································· Del ┃
+┃   Clear history filters ·················································· x ┃
+┃                                                                              ┃
+┃ Proxy                                                                        ┃
+┃   Fix Content-Length (intercept) ··············· Alt+K  Ctrl+Shift+K (kitty) ┃
+┃                                                                              ┃
+┃ History table (mouse)                                                        ┃
+┃   Sort by a column, again to reverse ·························· Click header ┃
+┗ ↓ 653 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+ Traffic │ Intercept off │ ◆ example                     Esc close · ^P palette

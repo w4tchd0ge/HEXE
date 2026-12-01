@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/comparer/tests.rs
+expression: app.screen()
+---
+‹  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools      ›
+┏ ▸ Item 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Item 2 ──────────────────────────────┐
+┃                                      ┃│                                      │
+┃        Nothing to compare yet        ┃│             No items yet             │
+┃ Use Send to Comparer on two messages ┃│      Both lists show every item      │
+┃          Or paste text here          ┃│                                      │
+┃                                      ┃│                                      │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
+  Compare: Words  Bytes    Text  Hex    Modified  Removed  Added                
+┌ Item 1 diff ─────────────────────────┐┌ Item 2 diff ─────────────────────────┐
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│           No comparison yet          ││           No comparison yet          │
+│        Differences appear here       ││     Pick item 1 and item 2 above     │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└──────────────────────────────────────┘└──────────────────────────────────────┘
+ Comparer › Item 1 │ Intercept off                         ^Q quit · ^P palette

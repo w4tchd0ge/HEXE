@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+expression: app.screen()
+---
+‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions   ›
+┌ Jobs ───────────────────────────────────────────────────────── + Run a tool ─┐
+│                                                                              │
+│                                                                              │
+│                                  No jobs yet                                 │
+│                  n runs nmap, ffuf or subfinder on a target                  │
+│                   You see the exact command before it runs                   │
+│   ┏ Run a tool ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   │
+│   ┃                                                                      ┃   │
+│   ┃  Tool      nmap   ffuf   subfinder                                   ┃   │
+└───┃  Target    10.0.0.5                                                  ┃───┘
+┌ Ou┃                                                                      ┃───┐
+│   ┃  Host, IP or CIDR · top 1000 ports, service versions                 ┃   │
+│   ┃  Enter shows the command · Tab next field · Esc cancels              ┃   │
+│   ┃                                                                      ┃   │
+│   ┃                       [ Review ]   [ Cancel ]                        ┃   │
+│   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   │
+│                   A job's live output and results show here                  │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Tools › Run a tool │ Intercept off

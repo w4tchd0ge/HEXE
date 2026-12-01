@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tests.rs
+expression: app.screen()
+---
+ ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  2 new 
+                 │ tool results went to your MCP client                                                                                                         
+  Traffic      – │ temporary project · handoffs are not kept                                                                                                    
+  Held         0 │ client · cook_recipe ok                                                                                                                      
+  Map          0 │ Recipe html-entity-all · imported                                                                                                            
+  Findings     – │                                                                                                                                              
+  Signals      0 │ client · add_note ok                                                                                                                         
+  Jobs         0 │ Note stack: nginx 1.24, Python app · accepted                                                                                                
+                 │                                                                                                                                              
+                 │ client · add_note ok                                                                                                                         
+  Bench          │ Note qty accepts negative numbers · quarantined                                                                                              
+  nothing pinned │                                                                                                                                              
+                 │ client · cook_recipe ok                                                                                                                      
+                 │ Recipe url2-base32 · new                                                                                                                     
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+▸ Apprentice   2 │                                                                                                                                              
+  ● T1 · local   │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Proxy          │                                                                                                                                              
+  ○ 127.0.0.1    │                                                                                                                                              
+    :8080        │                                                                                                                                              
+  Intercept off  │                                                                                                                                              
+ Apprentice › Tier 1 read-only · local │ Intercept off          Enter open · ^G go to · F8 mode · M-Right view · ^Q quit · Sh-F9 halt · ^P palette · Space menu

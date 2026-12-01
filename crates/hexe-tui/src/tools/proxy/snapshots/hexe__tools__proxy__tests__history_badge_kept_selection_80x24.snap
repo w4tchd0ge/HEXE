@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/proxy/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+┏ ▸ HTTP history · 24 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ / filter…                 2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
+┃    #▲ Host           Method URL                Status Length MIME   UTC      ┃
+┃ ▸  15 api.example.c… GET    /                  200      1555 html   22:13:35 ┃
+┃    16 www.example.c… GET    /login?next=/acco… 302      1592 html   22:13:36 ┃
+┃    17 www.example.c… POST   /api/v1/users/42   404      1629 html   22:13:37 ┃
+┃    18 api.example.c… GET    /static/app.js     500      1666 script 22:13:38 ┃
+┃    19 www.example.c… GET    /search?q=hexe     200      1703 html   22:13:39 ┃
+┃    20 www.example.c… GET    /                  200      1740 html   22:13:40 ┃
+┃    21 api.example.c… POST   /login?next=/acco… 302      1777 html   22:13:41 ┃
+┃    22 www.example.c… GET    /api/v1/users/42   404      1814 html   22:13:42 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2 new ↓ ━┛
+┌ Request · 88 B ──────────────────────┐┌ Response · 200 ─────── Raw ─ Render ─┐
+│ GET / HTTP/1.1                       ││ HTTP/1.1 200 OK                      │
+│ Host: api.example.com                ││ Content-Type: text/html              │
+│ User-Agent: hexe-test                ││ Content-Length: 38                   │
+│ Cookie: session=abc123               ││                                      │
+│                                      ││ <html><title>Hello</title>hi</html>  │
+│                                      ││                                      │
+│                                      ││                                      │
+└─ 1:1 · 0/88 B ─ read-only · No body ─┘└─ 1:1 · 0/101 B ─── read-only · HTML ─┘
+ Proxy │ Intercept off              / filter · . pivot · ^R Recast · ^P palette

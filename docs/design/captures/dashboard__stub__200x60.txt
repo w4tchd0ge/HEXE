@@ -1,0 +1,60 @@
+ ◆               │ Dashboard
+                 │━ ▸ Tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Traffic     20 │
+  Held         0 │
+  Map          0 │
+  Findings     – │
+  Signals      0 │
+  Jobs         0 │
+                 │
+                 │
+  Bench          │
+  nothing pinned │
+                 │
+                 │                                                                                     No tasks yet
+                 │                                                                       Scans, attacks and tool runs report here
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │─ Event log ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │                                                                                    Welcome to hexe
+                 │                                                                           Proxy listening on 127.0.0.1:8080
+                 │                                                                      CA certificate: http://127.0.0.1:8080/cert
+                 │                                                                               CA file: not created yet
+                 │                                                                       Ctrl+P lists every action · ? shows keys
+                 │                                                                    Hold Shift to use your terminal's own selection
+                 │
+                 │
+                 │
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ● 127.0.0.1    │
+    :8080        │
+  Intercept off  │
+ Dashboard › Tasks │ Intercept off                                                                                                        ? help · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu

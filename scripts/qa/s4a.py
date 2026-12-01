@@ -1,0 +1,10 @@
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "s4lib.py")).read())
+fresh('[[include]]\nhost = "127.0.0.1"\n')
+fake("nmap", 'echo "$@" >> $QA_DIR/argv.log; echo "Starting fake nmap"; echo "to stderr" >&2; sleep 30')
+s = mk(30, 100)
+tools(s); sh(s, "tools")
+s.send(b"n", .6); sh(s, "form")
+s.send(b"127.0.0.1", .3); s.send(b"\r", .6); sh(s, "confirm")
+s.send(b"\r", 2.5); sh(s, "after run")
+quit_(s); sh(s,"quit")

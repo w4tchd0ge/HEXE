@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/app_entity_edit_tests.rs
+expression: app.screen()
+---
+ Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+        ┏ Tags · shop.acme.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓        
+        ┃ ▸ login-flow                                      [ Remove ] ┃        
+        ┃   prod                                                       ┃        
+        ┃   reviewed                                                   ┃        
+        ┃ ──────────────────────────────────────────────────────────── ┃        
+        ┃ Add: stag                                                    ┃        
+        ┃ a-z 0-9 - _ . : · starts with a letter · 3 of 256 tags       ┃        
+        ┃                                                     [ Done ] ┃        
+        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Traffic › Tags │ Intercept off                Enter add · Tab next · Esc close

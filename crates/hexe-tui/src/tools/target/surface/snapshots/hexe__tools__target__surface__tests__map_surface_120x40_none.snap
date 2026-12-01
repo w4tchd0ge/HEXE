@@ -1,0 +1,85 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests.rs
+assertion_line: 743
+expression: "a.styled_at(Depth::None)"
+---
+ Map  surface  scope 3  creds   / filter…    in scope  3 │ POST /api/v1/cart   endpoint · shop.acme.test:443 · in scope
+    · 0-1 @surface r | 1-5 accent@surface br | 5-6 @surface | 6-15 text@surface bu | 15-32 text_muted@surface | 32-34 key@surface b | 34-45 text_disabled@surface | 45-55 text_muted@surface | 55-57 text@surface b | 57-58 border | 59-76 text b | 79-119 text_muted
+   Host, service, path                   Req Status Sev. │
+    · 3-56 text_muted | 57-58 border
+ ● ▼ shop.acme.test  192.0.2.10           23 5xx         │
+    · 1-4 text_muted | 5-19 text b | 21-31 text_muted | 42-48 text | 57-58 border
+       22 ssh  OpenSSH 9.7p1                             │
+    · 7-13 text | 15-28 text_muted | 57-58 border
+       80 http  nginx · not browsed                      │
+    · 7-14 text | 16-35 text_muted | 57-58 border
+     ▼ 443 https  nginx 1.24.0            23 5xx         │
+    · 5-6 text_muted | 7-16 text | 18-30 text_muted | 42-48 text | 57-58 border
+         /  GET                            1             │
+    · 9-10 text | 12-15 text_muted | 43-44 text | 57-58 border
+         /account  GET                     2             │
+    · 9-17 text | 19-22 text_muted | 43-44 text | 57-58 border
+         /admin  GET                       1 4xx         │
+    · 9-15 text | 17-20 text_muted | 43-48 text | 57-58 border
+       ▼ /api/v1                          12 5xx         │
+    · 7-8 text_muted | 9-48 text | 57-58 border
+▸          cart  POST                      4 4xx    HIGH │
+    · 0-11 text br | 11-52 text r | 52-57 severity.high br | 57-58 border
+           debug  unseen · ffuf 403                      │
+    · 11-35 text_disabled | 57-58 border
+           export  GET  ?fmt ?from         1 5xx    MED  │
+    · 11-17 text | 19-34 text_muted | 43-48 text | 52-55 severity.medium b | 57-58 border
+           orders  GET                     2             │
+    · 11-17 text | 19-22 text_muted | 43-44 text | 57-58 border
+         ▼ users                           5 4xx         │
+    · 9-10 text_muted | 11-48 text | 57-58 border
+             1  GET                        1 4xx         │
+    · 13-14 text | 16-19 text_muted | 43-48 text | 57-58 border
+           ▶ 42  GET PUT DELETE            3             │
+    · 11-12 text_muted | 13-15 text | 17-31 text_muted | 43-44 text | 57-58 border
+             9001  GET                     1 4xx         │
+    · 13-17 text | 19-22 text_muted | 43-48 text | 57-58 border
+         /backup  unseen · ffuf 200                      │
+    · 9-35 text_disabled | 57-58 border
+         /favicon.ico  GET                 1 4xx         │                           Loading…
+    · 9-21 text | 23-26 text_muted | 43-48 text | 57-58 border | 85-93 text b
+         /login  POST                      1 3xx         │
+    · 9-15 text | 17-21 text_muted | 43-48 text | 57-58 border
+         /search  GET  ?page ?q ?sort      3             │
+    · 9-16 text | 18-37 text_muted | 43-44 text | 57-58 border
+       ▶ /static  2 files                  2             │
+    · 7-8 text_muted | 9-16 text | 18-25 text_muted | 43-44 text | 57-58 border
+       8080 http  Jetty 11 · not browsed                 │
+    · 7-16 text | 18-40 text_muted | 57-58 border
+ ● ▼ fs01.corp.acme.test  192.0.2.20                     │
+    · 1-4 text_muted | 5-24 text b | 26-36 text_muted | 57-58 border
+       445 smb  Windows Server 2016                 HIGH │
+    · 7-14 text | 16-35 text_muted | 52-56 severity.high b | 57-58 border
+       3389 rdp                                          │
+    · 7-15 text | 57-58 border
+       5985 winrm                                        │
+    · 7-17 text | 57-58 border
+ × ▶ cdn.acme.test  443 https             12             │
+    · 1-29 text_muted | 42-44 text | 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+ cart │ Intercept off       Enter open · ^G go to · F8 mode · ^R recast · t traffic · . pivot · ^P palette · Space menu
+    · 0-1 @surface | 1-6 text@surface | 6-28 text_muted@surface | 28-34 key@surface b | 34-39 text@surface | 39-41 border@surface | 41-44 key@surface b | 44-50 text@surface | 50-52 border@surface | 52-55 key@surface b | 55-60 text@surface | 60-62 border@surface | 62-65 key@surface b | 65-72 text@surface | 72-74 border@surface | 74-76 key@surface b | 76-84 text@surface | 84-86 border@surface | 86-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

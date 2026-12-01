@@ -1,0 +1,40 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   static  20 │ #10 · proxy · 22:56:17 UTC
+    # Method Path                           Status  Size │─ Request · 210 B ────────────────────────── brief  raw  hex ─
+    1 GET    /                                 200   914 │  1 GET /api/v1/orders HTTP/1.1
+    2 GET    /static/app.js                    200  2031 │  2 Host: 127.0.0.1:9000
+    3 GET    /static/site.css                  200  1551 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+    4 POST   /login                            302   462 │  4 Accept: */*
+    5 GET    /account                          200   815 │  5 Proxy-Connection: Keep-Alive
+    6 GET    /search?q=hexe&sort=name&page=1   200   890 │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=
+    7 GET    /api/v1/users/42                  200   418 │  7
+    8 GET    /api/v1/users/1                   403   339 │  8
+    9 GET    /api/v1/users/9001                404   342 │
+▸  10 GET    /api/v1/orders                    200   936 │
+   11 POST   /api/v1/cart                      201   329 │
+   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 │
+   13 GET    /admin                            401   743 │
+   14 GET    /search?q=%3Cscript%3E&sort=price 200   788 │
+   15 PUT    /api/v1/users/42                  200   418 │
+   16 DELETE /api/v1/users/42                  200   363 │
+   17 GET    /favicon.ico                      404   678 │
+   18 GET    /api/v1/orders                    200   936 │
+   19 GET    /account                          200   815 │─ Response · 936 B · 0 ms ───────────────── raw  hex  render ─
+   20 GET    /search?q=shoes&sort=name&page=2  200   891 │  1 HTTP/1.1 200 OK
+                                                         │  2 Server: shopd/2.4
+                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                                                         │  4 Content-Type: application/json
+                                                         │  5 Content-Length: 635
+                                                         │  6 X-Content-Type-Options: nosniff
+                                                         │  7 Content-Security-Policy: default-src 'none'; style-src 'se
+━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━form-action 'self';
+  Go                       Act on #10               Find                     App
+  Traffic            20  ▸ recast                   / filter                 bench               0
+  Held                0    ritual                   ; search bodies          event log              "date":"2026-09-02",
+  Map                 1    pick scan points…        . pivot                  extensions             "currency":"EUR"},{"
+  Findings            0    z cast a check…          go to id…                , settings             09-19","status":"del
+  Signals             0    d compare with…          palette                  variables…             R"},{"id":"ORD-7003"
+  Jobs                0    x transmute…                                      hooks…                 ":"returned","total"
+  Apprentice          0    v pipe to shell…                                  ? keys                 7004","user":42,"dat
+                           copy as…                                          quit                   total":"35.00","curr
+                           make a finding                                                           2,"date":"2026-11-03
+ Space │ Intercept off                                                                   Recording the example session…

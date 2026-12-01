@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
+expression: screen
+---
+ Jobs  tools  scans · 4 tasks                                         1 running 
+━ ▸ Scan tasks · 1 running ━━━━━━━│─ Issues ────────────────────────────────────
+  #     Check           Requests  │                                             
+▸   1 ✓ Reflected input 14/40     │                                             
+    2 ✓ T┏ Rerun scan ━━━━━━━━━━━━━━ was 14 of 40 requests · 1 issue ━┓         
+    3 ↻ H┃                                                            ┃         
+    4 ✗ R┃  Check            Reflected input ▾                        ┃fic      
+         ┃  Point            param.value q = <script> ▾               ┃         
+         ┃  Recipe           none ▾                                   ┃estart   
+         ┃  Max requests     40                                       ┃         
+         ┃  Calibrate        on  2 control samples                    ┃         
+         ┃  Shared cookies   on                                       ┃         
+         ┃▸ Target           http://localhost:9000  out of scope  ▎   ┃         
+         ┃  Target out of scope · add it in Map › scope               ┃         
+─ Ran · #┃  Changed fields are marked. The first run stays listed.    ┃─────────
+Result   ┃                                                            ┃         
+Request  ┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃         
+Point    ┃                                                            ┃         
+Check    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛         
+Recipe         none                                                             
+Max requests   40                                                               
+Calibrate      on  2 control samples                                            
+Shared cookies on                                                               
+ Rerun scan │ Intercept off             Tab next field · Enter run · Esc cancel

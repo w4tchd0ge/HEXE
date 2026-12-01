@@ -1,0 +1,10 @@
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "s6lib.py")).read())
+h = s6boot(30, 110, kc="memory")
+nmap_xml(J + "/scan.xml", [(445, "microsoft-ds", False), (8080, "http", False)])
+to_services(h); import_file(h, J + "/scan.xml")
+setup_creds(h)
+for name, ai in (("argv", 1), ("env", 2), ("file", 3)):
+    open_run(h, ai, 0)
+    show(h, 3, 30, "run dialog " + name)
+    h.send(b"\x1b", .5)
+h.quit()

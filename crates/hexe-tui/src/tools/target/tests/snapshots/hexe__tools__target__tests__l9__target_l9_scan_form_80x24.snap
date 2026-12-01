@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l9.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services   Scope   Credentials   Graph                              
+┌ Services ────────────────────────────────┐┌ Details ─────────────────────────┐
+│                                          ││                                  │
+│┏ Scan with nmap ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓│
+│┃                                                                            ┃│
+│┃  Target › host, address or CIDR · space between targets                    ┃│
+│┃           No include rule · add scope first, or type a target              ┃│
+│┃                                                                            ┃│
+│┃                                                                            ┃│
+│┃  ▸ Quick (top 1000)            -sV -T4 --top-ports 1000                    ┃│
+│┃    All TCP ports               -p- -sV -T4                                 ┃│
+│┃    Scripts + versions          -sC -sV                                     ┃│
+│┃    UDP top 100 (root)          -sU --top-ports 100                         ┃│
+│┃                                                                            ┃│
+│┃  Runs as a job after you review the command                                ┃│
+│┃                                                                            ┃│
+│┃  Enter reviews · ↑↓ profile · Tab target/profiles · Esc cancels            ┃│
+│┃                                                                            ┃│
+│┃                          [ Review ]   [ Cancel ]                           ┃│
+│┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│
+│                                          ││                                  │
+└──────────────────────────────────────────┘└──────────────────────────────────┘
+ Target › Scan with nmap │ Intercept off

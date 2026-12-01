@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/graph_view.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services   Scope   Credentials   Graph                              
+┏ ▸ Graph · q ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Hosts › q                                                                    ┃
+┃ appeared in (1)                                                              ┃
+┃   → GET /search · query · 3 requests                                         ┃
+┃ same name elsewhere (2)                                                      ┃
+┃   → GET /api/v1/export · query · 12 requests                                 ┃
+┃   → POST /login · form · 1 request                                           ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━ facets (graph-wide): hosts 3 · services 4 · endpoints 5 · requests 23 ━━━━━━┛
+ Target › Graph │ Intercept off   Enter focus · . pivot · Esc back · ^P palette

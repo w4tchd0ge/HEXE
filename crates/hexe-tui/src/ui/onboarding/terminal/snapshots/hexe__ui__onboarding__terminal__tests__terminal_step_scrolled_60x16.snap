@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/ui/onboarding/terminal/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
+┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ HEXE thinks this is kitty. Is that right? This only      ┃
+┃ picks which keys and pictures to show first.             ┃
+┃  Alacritty                                               ┃
+┃  foot                                                    ┃
+┃  iTerm2                                                  ┃
+┃  Terminal.app                                            ┃
+┃▸ Windows Terminal                                        ┃
+┃                                                          ┃
+┃ Also inside:  [x] tmux   [ ] zellij   [ ] screen         ┃
+┃ This sets: alternate keys · Sixel pictures · truecolor   ┃
+┃ tmux may hide some keys and pictures                     ┃
+┃ [ Use this ]  [ Skip ]                                   ┃
+┗ Enter use · Esc skip (auto) ━━━━━━━ ↑ 3 above · ↓ 5 more ┛
+ Terminal │ first start │ Intercept off       Esc keep auto

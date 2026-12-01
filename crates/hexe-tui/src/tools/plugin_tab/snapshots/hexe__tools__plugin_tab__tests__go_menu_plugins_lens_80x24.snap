@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+expression: app.screen()
+---
+ Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope 
+                                                                                
+            ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓             
+            ┃  Lenses                     Tools and pages         ┃             
+            ┃▸ Traffic              –     Recast                  ┃             
+            ┃  Held                 0     Ritual                  ┃             
+            ┃  Map                  0     Transmuter              ┃             
+            ┃  Findings             –     Comparer                ┃             
+            ┃  Signals              0     Settings                ┃             
+            ┃  Jobs                 0     Extensions              ┃             
+            ┃  Apprentice           0                             ┃             
+            ┃                             Plugins                 ┃             
+            ┃  Learn                      ◇ Host notes  host-notes┃             
+            ┃  k Start the tutorial                               ┃             
+            ┃  b Practice tasks           Bench                   ┃             
+            ┃  w Open example project     nothing pinned          ┃             
+            ┃                                                     ┃             
+            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Traffic › Go to │ Intercept off               letter go · Enter go · Esc close

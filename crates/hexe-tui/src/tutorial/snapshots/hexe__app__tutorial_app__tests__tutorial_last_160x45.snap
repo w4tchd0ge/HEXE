@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tutorial/app_tests.rs
+expression: steady(app.screen())
+---
+ ◆ example :9000 │ proxy · 127.0.0.1:9000   / filter…   static scope   20 flows │                                                                               
+                 │    # Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────────────────────────
+▸ Traffic     20 │    1 GET    /                                 200   914 █▊   │                                                                               
+  Held         0 │    2 GET    /static/app.js                    200  2031 ████ │                                                                               
+  Map          1 │    3 GET    /static/site.css                  200  1551 ███  │                                                                               
+  Findings     0 │    4 POST   /login                            302   462 ▉    │                                                                               
+  Signals      0 │    5 GET    /account                          200   815 █▋   │                                                                               
+  Jobs         0 │    6 GET    /search?q=hexe&sort=name&page=1   200   890 █▊   │                                                                               
+                 │    7 GET    /api/v1/users/42                  200   418 ▉    │                                                                               
+                 │    8 GET    /api/v1/users/1                   403   339 ▋    │                                                                               
+  Bench          │    9 GET    /api/v1/users/9001                404   342 ▋    │                              No request selected                              
+  nothing pinned │   10 GET    /api/v1/orders                    200   936 █▉   │                          Select one in HTTP history                           
+                 │   11 POST   /api/v1/cart                      201   329 ▋    │                         Ctrl+R Recast · Alt+I Ritual                          
+                 │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 █▎   │                                                                               
+                 │   13 GET    /admin                            401   743 █▌   │                                                                               
+                 │   14 GET    /search?q=%3Cs┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3 of 3 leads ━┓                                             
+                 │   15 PUT    /api/v1/users/┃ An error page, a cart that takes negative amounts, and a search    ┃                                             
+                 │   16 DELETE /api/v1/users/┃ that echoes input. You wrote down 2 as findings.                   ┃                                             
+                 │   17 GET    /favicon.ico  ┃                                                                    ┃                                             
+                 │   18 GET    /api/v1/orders┃  Ctrl+G go anywhere                 v      peek a request or a card┃                                             
+                 │   19 GET    /account      ┃  Space  every verb                  Enter  open, and Esc goes back ┃                                             
+                 │   20 GET    /search?q=shoe┃  Ctrl+P any action by name          Ctrl+R recast a request        ┃                                             
+                 │                           ┃  ?      keys for this place         Ctrl+Space cast                ┃─────────────────────────────────────────────
+                 │                           ┃  /      filter the list             F9     insertion points        ┃                                             
+                 │                           ┃                                                                    ┃                                             
+                 │                           ┃ Left for you: an account you should not be able to read.           ┃                                             
+                 │                           ┃                                                                    ┃                                             
+                 │                           ┃  [ Keep exploring ]  [ Set up my browser ]  [ Open a project ]     ┃                                             
+                 │                           ┃                                                                    ┃                                             
+                 │                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                             
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                             No response selected                              
+                 │                                                              │                          Select one in HTTP history                           
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Apprentice   0 │                                                              │                                                                               
+  ○ off          │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Proxy          │                                                              │                                                                               
+  ● 127.0.0.1    │                                                              │                                                                               
+    :NNNNN       │                                                              │                                                                               
+  Intercept off  │                                                              │                                                                               
+ Tutorial │ Practice tasks · palette                                                                                           Enter keep exploring · Esc close

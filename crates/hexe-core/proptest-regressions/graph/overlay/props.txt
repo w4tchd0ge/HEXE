@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 8c7a63e1a27933077242c4d2ed2b3389618693b2ec677ae2f3467f127b7c1d92 # shrinks to ops = [Port(2), SetNote(6, 1), Host(1), Host(3), Merge(1, 2), Merge(3, 1), SetNote(5, 1)], rows = 0, relations = 0, pending_max = 0

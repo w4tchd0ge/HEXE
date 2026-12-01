@@ -1,0 +1,40 @@
+[1m[38;2;22;24;29m[48;2;255;140;66m Signals [38;2;216;220;227m[48;2;51;65;90m oracle [0m[38;2;143;150;163m[48;2;34;37;44m canary [38;2;216;220;227m
+[38;2;255;140;66m[48;2;22;24;29m━[1m ▸ Oracle [0m[38;2;255;140;66m[48;2;22;24;29m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[38;2;216;220;227m
+
+
+
+
+
+
+
+
+
+
+
+ [1mOracle is off[0m[38;2;216;220;227m[48;2;22;24;29m
+
+ [38;2;143;150;163mPayloads that report DNS, HTTP and SMTP callbacks from targets[38;2;216;220;227m
+ [38;2;143;150;163mTurn it on in Settings › Oracle, or in ~/.cache/hexe-design-overhaul/a/config/config.toml, then restart hexe:[38;2;216;220;227m
+
+   [oracle]
+   backend = "interactsh"
+   server_url = "https://your-server.example"
+
+ [38;2;143;150;163mPublic interactsh servers (oast.fun, oast.pro) are run by a third party[38;2;216;220;227m
+ [38;2;143;150;163mwho sees every hit. Self-host interactsh-server for sensitive work.[38;2;216;220;227m
+ [38;2;143;150;163mDetails: docs/CONFIG.md, section [oracle][38;2;216;220;227m
+
+
+
+
+
+
+
+
+
+
+
+
+
+[48;2;34;37;44m Signals [38;2;143;150;163m│ Intercept off[38;2;216;220;227m [38;2;143;150;163m│ ◆ example [38;2;216;220;227m                              [1m^G[0m[38;2;216;220;227m[48;2;34;37;44m go to[38;2;74;80;92m · [1m[38;2;216;220;227mF8[0m[38;2;216;220;227m[48;2;34;37;44m mode[38;2;74;80;92m · [1m[38;2;216;220;227m^Q[0m[38;2;216;220;227m[48;2;34;37;44m quit[38;2;74;80;92m · [1m[38;2;216;220;227m^P[0m[38;2;216;220;227m[48;2;34;37;44m palette[38;2;74;80;92m · [1m[38;2;216;220;227mM-;[0m[38;2;216;220;227m[48;2;34;37;44m menu

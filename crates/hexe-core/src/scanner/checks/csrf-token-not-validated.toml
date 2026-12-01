@@ -1,0 +1,41 @@
+# "Tamper and nothing changed" for an anti-CSRF token: a marker, then an empty
+# value, is accepted like the real token. Only offered on fields and headers
+# with a token-like name, and only for a state-changing request. The request is
+# re-sent as it is, so it repeats whatever the original request does.
+[check]
+id = "csrf-token-not-validated"
+name = "Anti-CSRF token is not validated"
+kind = "single"
+severity = "low"
+tags = ["access-control", "csrf"]
+contexts = [
+  "body.form.csrf", "body.form.csrf_token", "body.form._csrf", "body.form._csrf_token",
+  "body.form.csrfmiddlewaretoken", "body.form._token", "body.form.authenticity_token",
+  "body.form.xsrf", "body.form.xsrf_token", "body.form.__RequestVerificationToken",
+  "body.multipart.csrf", "body.multipart.csrf_token", "body.multipart._csrf", "body.multipart._token",
+  "body.multipart.authenticity_token",
+  "body.json.csrf", "body.json.csrf_token", "body.json._csrf", "body.json.csrfToken",
+  "param.csrf", "param.csrf_token", "param._csrf", "param._token",
+  "header.X-CSRF-Token", "header.X-CSRFToken", "header.X-XSRF-Token", "header.CSRF-Token",
+]
+payloads = ["hexeINVALIDCSRFTOKEN0", ""]
+description = "The request was accepted with an invalid (or empty) anti-CSRF token."
+verify = "Confirm the action really happened with the tampered token, and that the session cookie is sent cross-site (SameSite)."
+remediation = "Compare the submitted token with the one bound to the session and reject the request when they differ or the token is missing."
+references = ["CWE-352"]
+
+[check.when]
+method = ["POST", "PUT", "PATCH", "DELETE"]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "diff"
+  negate = true              # the response did NOT diverge from the original
+  dimensions = ["status", "body_similarity"]
+
+[check.run]
+calibrate = true
+control = "repeat"           # controls re-send the original: a canary here would be a tampered request
+control_samples = 2
+max_requests = 8

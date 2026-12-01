@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
+expression: app.screen()
+---
+ ◆               │ surface  scope 3  creds   / filter…     in scope hide:404  3 │ 443 https on shop.acme.test                                service · in scope 
+                 │   Host, service, path                        Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────
+  Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │▸ Tags                                                          click to edit  
+  Held         0 │       22 ssh  OpenSSH 9.7p1                                  │  Note                                                                         
+▸ Map          3 │       80 http  nginx · not browsed                           │ Product     nginx 1.24.0                                                      
+  Findings     – │▸    ▼ 443 https  nginx 1.24.0                 23 ▄▄▄▄▄▄      │ Tech        PHP 8.2.3 · X-Powered-By header · claimed                         
+  Signals      0 │         /  GET                                 1 ▄▄▄▄▄▄      │             nginx/1.24.0\x1b[2J · Server header · claimed                     
+  Jobs         0 │         /account  GET                          2 ▄▄▄▄▄▄      │             OpenSSL 3.0 · scan                                                
+                 │         /admin  GET                            1 ▄▄▄▄▄▄      │             +1 more                                                           
+                 │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │ Seen        Nov 18 11:06 to Nov 20 15:53 UTC · 23 requests                    
+  Bench          │           cart  POST                           4 ▄▄▄▄▄▄ HIGH │ Sources     nmap import scan1.xml · proxy                                     
+  nothing pinned │           debug  unseen · ffuf 403                           │ Scope       rule *.acme.test                                                  
+                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │ Canary      2 endpoints reflect a canary                                      
+                 │           orders  GET                          2 ▄▄▄▄▄▄      │                                                                               
+                 │         ▼ users                                5 ▄▄▄▄▄▄      │                                                                               
+                 │             1  GET                             1 ▄▄▄▄▄▄      │                                                                               
+                 │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │                                                                               
+                 │             9001  GET                          1 ▄▄▄▄▄▄      │                                                                               
+                 │         /backup  unseen · ffuf 200                           │                                                                               
+                 │         /favicon.ico  GET                      1 ▄▄▄▄▄▄      │                                                                               
+                 │         /login  POST                           1 ▄▄▄▄▄▄      │                                                                               
+                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄▄      │                                                                               
+                 │       ▶ /static  2 files                       2 ▄▄▄▄▄▄      │                                                                               
+                 │       8080 http  Jetty 11 · not browsed                      │                                                                               
+                 │ ● ▼ fs01.corp.acme.test  192.0.2.20                          │                                                                               
+                 │       445 smb  Windows Server 2016                      HIGH │                                                                               
+                 │       3389 rdp                                               │                                                                               
+                 │       5985 winrm                                             │                                                                               
+                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Apprentice   0 │                                                              │                                                                               
+  ○ off          │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Proxy          │                                                              │                                                                               
+  ○ 127.0.0.1    │                                                              │                                                                               
+    :8080        │                                                              │                                                                               
+  Intercept off  │                                                              │                                                                               
+ Map › shop.acme.test:443 │ Intercept off       Enter open · ^G go to · F8 mode · a include · e exclude · r run · t traffic · . pivot · ^P palette · Space menu

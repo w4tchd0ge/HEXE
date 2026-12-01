@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/recast/brief_tests.rs
+expression: screen
+---
+ Recast  1 POST /api/login  to https://shop.test:443             attempts 1 200 
+ [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ] 
+━ ▸ Request · 144 B ━━ brief  raw  hex ━│─ Response · 97 B ─────── raw  render ─
+ POST /api/login HTTP/1.1               │  1 HTTP/1.1 200 OK                    
+ Content-Type: application/json         │  2 Content-Type: application/json     
+ Cookie: sid=abc123                     │  3 Content-Length: 27                 
+ +2 Host · Content-Length               │  4                                    
+ {"user":"alice","pass":"x"}            │  5 {"ok":true,"user":"alice"}         
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ Recast │ Intercept off    ^Space cast · M-Sh-. history · ^P palette · M-; menu

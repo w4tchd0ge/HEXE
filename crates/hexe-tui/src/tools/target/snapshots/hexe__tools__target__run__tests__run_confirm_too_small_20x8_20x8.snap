@@ -1,0 +1,12 @@
+---
+source: crates/hexe-tui/src/tools/target/run.rs
+expression: app.screen()
+---
+ ┏ Run nxc: host… ┓ 
+ ┃                ┃ 
+ ┃  Terminal too  ┃ 
+2┃    small to    ┃t
+ ┃   review this  ┃ 
+ ┃     command    ┃ 
+ ┃   [ Cancel ]   ┃ 
+ ┗━━━━━━━━━━━━━━━━┛

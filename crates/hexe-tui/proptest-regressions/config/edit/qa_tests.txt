@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc e593b879acf811f17c8f06e6a5bf8e815471d28ccb96498f98d83dbed750ca2e # shrinks to s = Spec { crlf: false, bom: false, final_newline: false, root: [], tables: [(0, [(0, 0, false)], false)], actions: false }, path = ["mouse"], key = "a", op = Remove

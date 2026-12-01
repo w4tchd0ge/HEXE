@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/menu/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ 1 GET /a  +                                                                                                            
+ Target https://a.test:443                                                                                      ^L edit 
+┌ Request ─────────────────────────────────────────────────┐┌ Response ────────────────────────────────────────────────┐
+│  1 GET /a?q=1 HTTP/1.1                                   ││                                                          │
+│  2 Host: a.test                                          ││                                                          │
+│  3 Cookie: sid=abc                                       ││                                                          │
+│  4                                                       ││                                                          │
+│  5  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓              ││                                                          │
+│     ┃    Cast request          Ctrl+Space ┃              ││                                                          │
+│     ┃─────────────────────────────────────┃              ││                                                          │
+│     ┃    Send to Recast            Ctrl+R ┃              ││                                                          │
+│     ┃    Send to Ritual             Alt+I ┃              ││                                                          │
+│     ┃    Send to Transmuter   Alt+Shift+D ┃              ││                                                          │
+│     ┃    Quick Cast…                      ┃              ││                                                          │
+│     ┃    Selection                      ▸ ┃              ││                                                          │
+│     ┃    Send to Comparer                 ┃              ││                                                          │
+│     ┃    Create finding from this   Alt+F ┃              ││                                                          │
+│     ┃    Add as evidence to…              ┃              ││                                                          │
+│     ┃─────────────────────────────────────┃              ││                                                          │
+│     ┃    Cut                       Ctrl+X ┃              ││                      No response yet                     │
+│     ┃    Copy                      Ctrl+C ┃              ││            Appears after you send the request            │
+│     ┃    Paste                     Ctrl+V ┃              ││                                                          │
+│     ┃    Select all                Ctrl+A ┃              ││                                                          │
+│     ┃    Expand selection    Ctrl+Shift+↑ ┃┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                            │
+│     ┃▸   Convert selection              ▸ ┃┃▸ URL-decode                ┃                                            │
+│     ┃    Insert Oracle payload          ▸ ┃┃  URL-encode key characters ┃                                            │
+│     ┃─────────────────────────────────────┃┃  Base64-decode             ┃                                            │
+│     ┃    Copy URL                         ┃┃  Base64-encode             ┃                                            │
+│     ┃    Copy as curl command             ┃┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                            │
+│     ┃    Copy as HTTP request             ┃              ││                                                          │
+│     ┃─────────────────────────────────────┃              ││                                                          │
+│     ┃  ✓ Line wrap                  Alt+Z ┃              ││                                                          │
+│     ┃  ✓ Line numbers               Alt+L ┃              ││                                                          │
+│     ┃─────────────────────────────────────┃              ││                                                          │
+│     ┃    Edit decoded…                    ┃              ││                                                          │
+│     ┃    Transmute selection…             ┃              ││                                                          │
+│     ┃    Copy decoded value               ┃              ││                                                          │
+└─ Ln ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ body · CRLF ─┘└──────────────────────────────────────────────────────────┘
+ Recast │ 127.0.0.1:8080 · Intercept off                                     ✓ Sent to Recast #1 · Alt+Shift+R shows it

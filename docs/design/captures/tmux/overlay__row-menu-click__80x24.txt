@@ -1,0 +1,24 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+    # Me┏ Pivot · request #11 ━━━━━━━━━━━━━━┓      Status  Size      Type  Time
+    1 GE┃  Related                          ┃         200   914 █▊   html  0 ms
+    2 GE┃  → requests to 127.0.0.1 (20)     ┃         200  2031 ████ js    0 ms
+    3 GE┃  Enrich                           ┃         200  1551 ███  css   0 ms
+    4 PO┃  this host also has 9000 tcp open ┃         302   462 ▉    -     0 ms
+    5 GE┃───────────────────────────────────┃         200   815 █▋   html  0 ms
+    6 GE┃  Send to Recast            Ctrl+R ┃         200   890 █▊   html  0 ms
+    7 GE┃  Send to Ritual             Alt+I ┃         200   418 ▉    json  0 ms
+    8 GE┃  Send to Transmuter   Alt+Shift+D ┃         403   339 ▋    json  0 ms
+    9 GE┃  Send to Comparer (request)       ┃         404   342 ▋    json  0 ms
+   10 GE┃  Send to Comparer (response)      ┃         200   936 █▉   json  0 ms
+▸  11 PO┃  Create finding from this   Alt+F ┃         201   329 ▋    json  0 ms
+   12 GE┃  Add as evidence to…              ┃-01-01   500   641 █▎   text  0 ms
+   13 GE┃───────────────────────────────────┃         401   743 █▌   html  0 ms
+   14 GE┃  Copy URL                         ┃e        200   788 █▌   html  0 ms
+   15 PU┃  Copy as curl command             ┃         200   418 ▉    json  0 ms
+   16 DE┃  Copy as HTTP request             ┃         200   363 ▊    json  0 ms
+   17 GE┃───────────────────────────────────┃         404   678 █▍   html  0 ms
+   18 GE┃  Highlight                      ▸ ┃         200   936 █▉   json  0 ms
+   19 GE┃  Comment…                       c ┃         200   815 █▋   html  0 ms
+   20 GE┃  Delete…                      Del ┃         200   891 █▊   html  0 ms
+        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Traffic › Menu │ Intercept off │ ◆ example  Enter run · Esc close · ^P palette

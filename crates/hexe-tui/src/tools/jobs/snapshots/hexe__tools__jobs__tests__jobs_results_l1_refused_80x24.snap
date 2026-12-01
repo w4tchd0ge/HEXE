@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+expression: app.screen()
+---
+‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions   ›
+┏ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━┓
+┃   Status        #   Action          Target          UTC      Duration Exit   ┃
+┃ ▸ ! done        #3  nmap            192.0.2.10      22:16:22 1m 03s   0      ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Results ─────────────────────────────────────────────────────────────────────┐
+│  Output   Results   #3 nmap · done · 0 lines · 192.0.2.10                    │
+│ $ nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.10                             │
+│ Not imported · this is nmap's normal output · import the .xml (-oX/-oA) or   │
+│ the .gnmap (-oG)                                                             │
+│ No results                                                                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Tools › Jobs │ Intercept off       r again · Enter output · n run · ^P palette

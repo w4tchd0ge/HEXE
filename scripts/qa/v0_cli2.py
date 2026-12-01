@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "v0lib.py")).read())
+reset()
+a = S(["--project", "acme"])
+st, t = ptyrun(["--project", "acme"]); print("second:", st, repr(t[-300:]))
+check("lock msg", "open in another hexe" in t and "pid %d" % a.pid in t, t)
+check("next step hint", "--project" in t.split("another")[-1], t)
+a.kill(9)
+st, t = ptyrun(["--project", "acme"], wait_s=1); print("after kill9:", st, repr(t[-200:]))
+os.makedirs(DATA + "/projects/legacy2", exist_ok=True); open(DATA + "/projects/legacy2/notes.txt", "w").write("x")
+st, t = ptyrun(["--project", "legacy2"]); print("foreign:", st, repr(t))
+os.makedirs(DATA + "/projects/g1"); open(DATA + "/projects/g1/project.toml", "w").write("[package]\nname='x'\n")
+st, t = ptyrun(["--project", "g1"]); print("garbage:", st, repr(t))
+open(DATA + "/projects/g1/project.toml", "w").write('format="hexe.project"\nschema=99\nid="x"\nname="g1"\ncreated="x"\n')
+st, t = ptyrun(["--project", "g1"]); print("newer:", st, repr(t))
+for n in ["..", "../x", "a\x01b", "a‮b", "a b", ".", "-x", "x" * 300, "a\nb", "con/..", "a/../../b"]:
+    st, t = ptyrun(["--project", n], wait_s=2); print("name", repr(n)[:30], st, repr(t[-160:]) if st != "HUNG" else "RUNNING")
+print(sorted(os.listdir(DATA + "/projects")), sorted(os.listdir(DATA)), sorted(os.listdir(QA)))

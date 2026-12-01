@@ -1,0 +1,40 @@
+[1;7m Traffic [0m[1;4m proxy [0m· 127.0.0.1:9000  [0m[1m/[0m filter…   static  [0m[1m20[0m │ [0m[1m#11[0m · proxy · 13:41:17 UTC             coupon applied twice? [0m
+[1m    # Method Path                           Status  Size [0m│─ Request · 245 B ────────────────────────── brief [0m[1;4m raw [0m hex ─[0m
+    1 [0m[1mGET   [0m /                                 [0m[1m200[0m   481 │  1 [0m[1mPOST[0m /api/v1/cart HTTP/1.1                                [0m
+    2 [0m[1mGET   [0m /static/app.js                    [0m[1m200[0m  3784 │  2 Host: 127.0.0.1:9000                                      [0m
+    3 [0m[1mGET   [0m /static/site.css                  [0m[1m200[0m  3770 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0 [0m
+    4 [0m[1mPOST  [0m /login                            [0m[1m302[0m   217 │  4 Accept: */*                                               [0m
+    5 [0m[1mGET   [0m /account                          [0m[1m200[0m   441 │  5 Cookie: sid=c0ffee1234                                    [0m
+    6 [0m[1mGET   [0m /search?q=hexe&sort=name&page=1   [0m[1m200[0m  2844 │  6 Content-Type: application/json                            [0m
+    7 [0m[1mGET   [0m /api/v1/users/42                  [0m[1m200[0m   266 │  7 Content-Length: 45                                        [0m
+    8 [0m[1mGET   [0m /api/v1/users/1                   [0m[1m403[0m   219 │  8                                                           [0m
+    9 [0m[1mGET   [0m /api/v1/users/9001                [0m[1m404[0m   196 │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}             [0m
+   10 [0m[1mGET   [0m /api/v1/orders                    [0m[1m200[0m  2299 │                                                              [0m
+▸● 11 [0m[1mPOST  [0m /api/v1/cart                      [0m[1m201[0m   193 │                                                              [0m
+ ● 12 [0m[1mGET   [0m /api/v1/export?fmt=csv&from=2026… [0m[1m500[0m   264 │                                                              [0m
+   13 [0m[1mGET   [0m /admin                            [0m[1m401[0m   216 │                                                              [0m
+   14 [0m[1mGET   [0m /search?q=%3Cscript%3E&sort=price [0m[1m200[0m  2852 │                                                              [0m
+   15 [0m[1mPUT   [0m /api/v1/users/42                  [0m[1m200[0m   266 │                                                              [0m
+   16 [0m[1mDELETE[0m /api/v1/users/42                  [0m[1m200[0m   266 │                                                              [0m
+   17 [0m[1mGET   [0m /favicon.ico                      [0m[1m404[0m   182 │                                                              [0m
+   18 [0m[1mGET   [0m /api/v1/orders                    [0m[1m200[0m  2299 │                                                              [0m
+   19 [0m[1mGET   [0m /account                          [0m[1m200[0m   441 │─ Response · 156 B · 56 ms ────────────────[0m[1;4m raw [0m hex  render ─[0m
+   20 [0m[1mGET   [0m /search?q=shoes&sort=name&page=2  [0m[1m200[0m  2844 │  1 HTTP/1.1 [0m[1m201[0m Created                                      [0m
+                                                         │  2 Server: shopd/2.4                                         [0m
+                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                       [0m
+                                                         │  4 Content-Type: application/json                            [0m
+                                                         │  5 Content-Length: 24                                        [0m
+                                                         │  6                                                           [0m
+                                                         │  7 {"ok": [0m[1mtrue[0m, "items": 3}                                  [0m
+━[0m[1m Space [0m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                    [0m
+  Go                       Act on #11               Find                     App                                        [0m
+  [0m[1;4mT[0mraffic            20  [0m[1;7m▸ [0m[1;4;7mr[0m[1;7mecast                 [0m  [0m[1;4m/[0m filter                 [0m[1;4mb[0mench               0                      [0m
+  [0m[1;4mH[0meld                0    r[0m[1;4mi[0mtual                   [0m[1;4m;[0m search bodies          event [0m[1;4ml[0mog                                  [0m
+  [0m[1;4mM[0map                 0    pi[0m[1;4mc[0mk scan points…        [0m[1;4m.[0m pivot                  [0m[1;4me[0mxtensions                                 [0m
+  [0m[1;4mF[0mindings                 [0m[4mz[0m cast check  on text    [0m[1;4mg[0mo to id…                [0m[1;4m,[0m settings                                 [0m
+  [0m[1;4mS[0mignals             0    [0m[1;4md[0m compare with…          [0m[1;4mp[0malette                  variables…                                 [0m
+  [0m[1;4mJ[0mobs                0    [0m[1;4mx[0m transmute…                                      hooks…                                     [0m
+  [0m[1;4mA[0mpprentice          0    [0m[4mv[0m pipe…       on text                             [0m[1;4m?[0m keys                                     [0m
+                           cop[0m[1;4my[0m as…                                          [0m[1;4mq[0muit                                       [0m
+                           ma[0m[1;4mk[0me a finding                                                                               [0m
+[1m Traffic [0m› Space │ Intercept off                                                                 [0m[1mletter[0m run · [0m[1mEsc[0m close [0m

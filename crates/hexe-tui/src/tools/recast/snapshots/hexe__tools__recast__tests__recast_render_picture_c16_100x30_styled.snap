@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/recast/tests.rs
+expression: styled_text(app.buffer())
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
+    · 0-3 @surface | 3-20 text_muted@surface | 20-21 @surface r | 21-28 accent@surface br | 28-29 @surface | 29-99 text_muted@surface | 99-100 accent@surface b
+ 1 POST /api/login  +
+    · 1-18 text bu | 20-21 accent b
+ Target https://shop.test:443                                                               ^L edit
+    · 1-7 text_muted | 8-29 text b | 92-99 text_muted
+┏ ▸ Request · 1/1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ─ Raw ─ Render ─── 200 · 97 B · 87 ms ┐
+    · 0-1 border_focus | 2-17 accent b | 18-50 border_focus | 50-51 border | 52-60 text | 61-62 border | 63-66 text_muted | 67-68 border | 69-75 text bu | 76-79 border | 80-83 ok b | 84-98 text_muted | 99-100 border
+┃  1 POST /api/login HTTP/1.1                    ┃│ Image · Image ▸ · Alt+N / F6 decoded body      │
+    · 0-1 border_focus | 3-4 text | 5-9 http.method b | 10-11 plain | 11-14 http.path | 14-15 plain | 15-20 http.path | 21-29 http.version | 49-50 border_focus | 50-51 border | 52-59 text_muted | 60-67 accent | 68-93 text_muted | 99-100 border
+┃  2 Host: shop.test                             ┃│                                                │
+    · 0-1 border_focus | 3-4 text_muted | 5-9 http.header_name | 9-10 http.header_separator | 11-20 http.header_value | 49-50 border_focus | 50-100 border
+┃  3 Content-Type: application/json              ┃│                                                │
+    · 0-1 border_focus | 3-4 text_muted | 5-17 http.header_name | 17-18 http.header_separator | 19-35 http.header_value | 49-50 border_focus | 50-100 border
+┃  4 Content-Length: 27                          ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-1 border_focus | 3-4 text_muted | 5-19 http.header_name | 19-20 http.header_separator | 21-23 http.header_value | 49-50 border_focus | 50-51 border | 52-64 http.status_5xx@http.status_5xx | 64-65 http.status_5xx@http.delimiter | 65-80 http.delimiter@http.delimiter | 80-81 http.delimiter@http.version | 81-99 http.version@http.version | 99-100 border
+┃  5 Cookie: sid=abc123                          ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-1 border_focus | 3-4 text_muted | 5-11 http.header_name | 11-12 http.header_separator | 13-16 http.cookie_name | 16-17 http.header_value | 17-23 http.cookie_value | 49-50 border_focus | 50-51 border | 52-62 http.status_5xx@http.status_5xx | 62-63 http.status_5xx@http.delimiter | 63-78 http.delimiter@http.delimiter | 78-79 http.delimiter@http.version | 79-99 http.version@http.version | 99-100 border
+┃  6                                             ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-1 border_focus | 3-4 text_muted | 49-50 border_focus | 50-51 border | 52-60 http.status_5xx@http.status_5xx | 60-61 http.status_5xx@http.delimiter | 61-76 http.delimiter@http.delimiter | 76-77 http.delimiter@http.version | 77-98 http.version@http.version | 98-99 http.version@http.method | 99-100 border
+┃  7 {"user":"alice","pass":"x"}                 ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-1 border_focus | 3-4 text_muted | 5-6 json.punctuation | 6-12 json.key | 12-13 json.punctuation | 13-20 json.string | 20-21 json.punctuation | 21-27 json.key | 27-28 json.punctuation | 28-31 json.string | 31-32 json.punctuation | 49-50 border_focus | 50-51 border | 52-58 http.status_5xx@http.status_5xx | 58-59 http.status_5xx@http.delimiter | 59-74 http.delimiter@http.delimiter | 74-75 http.delimiter@http.version | 75-96 http.version@http.version | 96-97 http.version@http.method | 97-99 http.method@http.method | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-56 http.status_5xx@http.status_5xx | 56-57 http.status_5xx@http.delimiter | 57-71 http.delimiter@http.delimiter | 71-73 http.delimiter@http.version | 73-74 http.version@http.version | 74-77 http.version@plain | 77-94 http.version@http.version | 94-95 http.version@http.method | 95-99 http.method@http.method | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-54 http.status_5xx@http.status_5xx | 54-55 http.status_5xx@http.delimiter | 55-69 http.delimiter@http.delimiter | 69-70 http.delimiter@http.version | 70-71 http.version@plain | 71-80 plain@plain | 80-81 http.version@plain | 81-92 http.version@http.version | 92-93 http.version@http.method | 93-99 http.method@http.method | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-53 http.status_5xx@http.delimiter | 53-67 http.delimiter@http.delimiter | 67-68 http.delimiter@http.version | 68-69 http.version@plain | 69-82 plain@plain | 82-83 http.version@plain | 83-90 http.version@http.version | 90-91 http.version@http.method | 91-99 http.method@http.method | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-66 http.delimiter@http.delimiter | 66-67 http.delimiter@http.version | 67-68 http.version@plain | 68-83 plain@plain | 83-84 http.version@plain | 84-89 http.version@http.version | 89-99 http.method@http.method | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-64 http.delimiter@http.delimiter | 64-65 http.delimiter@http.version | 65-67 http.version@http.version | 67-84 plain@plain | 84-87 http.version@http.version | 87-88 http.version@http.method | 88-99 http.method@http.method | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-62 http.delimiter@http.delimiter | 62-63 http.delimiter@http.version | 63-67 http.version@http.version | 67-84 plain@plain | 84-85 http.version@http.version | 85-86 http.version@http.method | 86-99 http.method@http.method | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-60 http.delimiter@http.delimiter | 60-61 http.delimiter@http.version | 61-67 http.version@http.version | 67-68 plain@http.version | 68-83 plain@plain | 83-84 plain@http.version | 84-85 http.version@http.method | 85-99 http.method@http.method | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-58 http.delimiter@http.delimiter | 58-59 http.delimiter@http.version | 59-68 http.version@http.version | 68-69 plain@http.version | 69-82 plain@plain | 82-83 plain@http.version | 83-84 http.version@http.method | 84-99 http.method@http.method | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-56 http.delimiter@http.delimiter | 56-57 http.delimiter@http.version | 57-70 http.version@http.version | 70-71 plain@http.version | 71-80 plain@plain | 80-81 plain@http.version | 81-82 http.version@http.method | 82-97 http.method@http.method | 97-98 http.method@http.status_3xx | 98-99 http.status_3xx@http.status_3xx | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-54 http.delimiter@http.delimiter | 54-55 http.delimiter@http.version | 55-74 http.version@http.version | 74-77 plain@http.version | 77-78 http.version@http.version | 78-80 http.version@http.method | 80-95 http.method@http.method | 95-96 http.method@http.status_3xx | 96-99 http.status_3xx@http.status_3xx | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-54 http.delimiter@http.version | 54-75 http.version@http.version | 75-76 http.version@http.method | 76-94 http.method@http.method | 94-99 http.status_3xx@http.status_3xx | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-73 http.version@http.version | 73-74 http.version@http.method | 74-92 http.method@http.method | 92-93 http.method@http.status_3xx | 93-99 http.status_3xx@http.status_3xx | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-71 http.version@http.version | 71-72 http.version@http.method | 72-90 http.method@http.method | 90-91 http.method@http.status_3xx | 91-99 http.status_3xx@http.status_3xx | 99-100 border
+┃                                                ┃│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    · 0-50 border_focus | 50-51 border | 52-69 http.version@http.version | 69-70 http.version@http.method | 70-88 http.method@http.method | 88-89 http.method@http.status_3xx | 89-99 http.status_3xx@http.status_3xx | 99-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│ PNG · 640 × 480 px · builtin · halfblocks ▸    │
+    · 0-50 border_focus | 50-51 border | 52-72 text_muted | 73-95 accent | 99-100 border
+┗━ Ln 1, Col 1 · 0/144 B ━━ JSON · ascii · CRLF ━┛└────────────────────────────────────────────────┘
+    · 0-2 border_focus | 3-24 text_muted | 25-27 border_focus | 28-47 text_muted | 48-50 border_focus | 50-100 border
+ Recast │ Intercept off       ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · ^P palette
+    · 0-1 @surface | 1-8 accent@surface b | 8-30 text_muted@surface | 30-37 key@surface b | 37-42 text@surface | 42-44 border@surface | 44-51 key@surface b | 51-59 text@surface | 59-61 border@surface | 61-65 key@surface b | 65-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-92 key@surface b | 92-100 text@surface

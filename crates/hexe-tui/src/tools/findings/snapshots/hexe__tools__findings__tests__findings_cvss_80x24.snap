@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/findings/tests.rs
+expression: screen
+---
+‹  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary      ›
+┌ Findings · 5 ────────────────────────┐┏ ▸ Detail · F-3 · v1 ━━━━━━━━━━━━━━━━━┓
+│ / filter                             │┃ Title       SQL injection in login   ┃
+│ crit high med low info none          │┃ Status      [Draft] Confirmed        ┃
+│ draft conf fp fixed retest           │┃ Severity    follows CVSS (Critical)  ┃
+│   #▼     Sev      Title              │┃ CVSS 4.0    ▾ 9.3 Critical CVSS:4.0/ ┃
+│   F-5    Low      Missing HSTS hea…  │┃   AV        [N] A  L  P   Attack Ve… ┃
+│   F-4    Critical Default credenti…  │┃   AC        [L] H   Attack Complexi… ┃
+│ ▸ F-3    Critical SQL injection in…  │┃   AT        [N] P   Attack Requirem… ┃
+│   F-2    Medium   Reflected XSS in…  │┃   PR        [N] L  H   Privileges R… ┃
+│   F-1    Info     Verbose error pa…  │┃   UI        [N] P  A   User Interac… ┃
+│                                      │┃   VC        [H] L  N   Vulnerable S… ┃
+│                                      │┗ AV Attack Vector: Network ━━━━━━ ↓16 ┛
+│                                      │┌ Description ─────────────────────────┐
+│                                      ││ The `user` parameter is concatenated │
+│                                      ││ into SQL.                            │
+│                                      ││ See the evidence.                    │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└──────────────────────────────────────┘└──────────────────────────────────────┘
+ Findings │ Intercept off       Right next · Left prev · Del clear · ^P palette

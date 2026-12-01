@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/s6.rs
+expression: app.screen()
+---
+‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter      ›
+ Site map   Services   Scope   Credentials 3   Graph        
+┌┏ Edit credential ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┐
+│┃ Label      lab admin                                   ┃│
+│┃ Kind       ‹ Password ›                                ┃│
+│┃ User       admin                                       ┃│
+│┃ Domain     CORP                                        ┃│
+│┃ Hosts      192.0.2.10, 192.0.2.11                      ┃│
+│┃ Password   ••••••••••••••                              ┃│
+│┃ Empty keeps the stored one · goes to the OS keychain … ┃│
+│┃ Enter saves · Tab next field · Esc cancels             ┃│
+│┃                                                        ┃│
+│┃                 [ Save ]   [ Cancel ]                  ┃│
+│┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│
+└──────────────────────────────────────────────────────────┘
+ Target › Credentials │ Intercept off

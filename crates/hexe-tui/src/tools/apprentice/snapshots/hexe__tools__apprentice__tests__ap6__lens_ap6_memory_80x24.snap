@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
+expression: app.screen()
+---
+ Apprentice  inbox  thread  activity  cage  memory                        1 new 
+ your pentest data never leaves this box                                        
+ temporary project · handoffs are not kept                                      
+ memory review · every write waits for your Accept  · Settings ›                
+ Files are not scrubbed: they hold what the agent wrote, target data and tokens 
+ included.                                                                      
+ Your prompts are kept as typed in threads/ and handoffs.jsonl: a token you     
+ paste into one is on disk there.                                               
+                                                                                
+ 1 proposal waiting for you                                                     
+ MEMORY.md                write · 2 changed line(s)                             
+                                                                                
+ Temporary project · its memory is deleted with it.                             
+ 2 file(s) · 343 B                                                              
+▸MEMORY.md                     33 B  current (abc123def456)  3 m  2 kept        
+ auth.md                      310 B  current (77aa88bb99cc)  3 m  0 kept        
+                                                                                
+ Versions of MEMORY.md                                                          
+▸current (abc123def456)                                                         
+ version 2 (0011223344aa)          20 B  5 m                                    
+ version 1 (ffeeddccbbaa)          12 B  9 m                                    
+                                                                                
+ [ Delete ]                                                                     
+ T1 · local │ Intercept off             Right version · Sh-F9 halt · Space menu

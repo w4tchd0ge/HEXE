@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 1894
+expression: app.screen()
+---
+ ◆               │ ◇ Host notes    host-notes · 5 hosts, 2 flagged                                                  [ Refresh ] [ Add note ] [ Export ] [ ⋯ ] 5 
+                 │━ ▸ Hosts · 5 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Notes ────────────────────────────────────────────────────────────────────────────
+  Traffic      – │▸ api.shop.test  3                                       │ host    api.shop.test                                                              
+  Held         0 │  www.shop.test  1                                       │ scope   in scope                                                                   
+  Map          0 │  cdn.shop.test  0                                       │ notes   3                                                                          
+  Findings     – │  admin.shop.test  2                                     │ owner   –                                                                          
+  Signals      0 │  mail.shop.test  0                                      │ first   token in the URL of /v1/export, seen twice on Monday and once more later   
+  Jobs         0 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+  Bench          │                                                         │                                                                                    
+  nothing pinned │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+  Apprentice   0 │                                                         │                                                                                    
+  ○ off          │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+                 │                                                         │                                                                                    
+  Proxy          │                                                         │                                                                                    
+  ○ 127.0.0.1    │                                                         │                                                                                    
+    :8080        │                                                         │                                                                                    
+  Intercept off  │                                                         │                                                                                    
+ ◇ host-notes: Host notes › Hosts │ Intercept off                                                        ^G go to · F8 mode · ^Q quit · ^P palette · Space menu

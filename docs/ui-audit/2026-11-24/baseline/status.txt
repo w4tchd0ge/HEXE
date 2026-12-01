@@ -1,0 +1,4 @@
+build exit 0
+clippy exit 0
+test exit 0
+fmt exit 0

@@ -1,0 +1,31 @@
+# Path traversal (spec §6 example), shipped as a template. The payloads are
+# placeholder *shapes*: supply a real list (payloads = "@traversal.txt") in a
+# project copy for live testing. Detection is file-content markers in the
+# response AND a calibrated divergence from the baseline.
+[check]
+id = "path-traversal"
+name = "Path traversal (template)"
+kind = "single"
+severity = "high"
+tags = ["traversal", "file-read"]
+contexts = ["param.value", "path.segment", "header.value:custom"]
+payloads = ["hexeTRAVERSAL_SHAPE_UNIX", "hexeTRAVERSAL_SHAPE_WINDOWS"]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  patterns = [
+    "root:[^:\\r\\n]*:0:0:",
+    "daemon:[^:\\r\\n]*:1:1:",
+    "(?i)\\[(fonts|extensions|boot loader)\\]",
+  ]
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["length", "body_similarity"]
+  weight = 0.6
+
+[check.run]
+calibrate = true
+control_samples = 2
+max_requests = 30

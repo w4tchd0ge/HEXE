@@ -1,0 +1,31 @@
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "L10_lib2.py")).read())
+# 200x60 views + resizes with pick / confirm / running
+P = 41000
+h = boot([P, P+1, P+2, P+3, P+4, P+5, P+6], oos_ports=[P+9])
+h.send(b"/", .3)
+h.send(b"name:http", .3)
+h.send(ENTER, .5)
+palette(h, "Run action on matching")
+h.send(ENTER, 1.0)
+for (r, c) in ((60, 200), (24, 80), (8, 20), (15, 60), (60, 200)):
+    h.size(r, c)
+    h.pump(.8)
+    show(h, 1, r, "pick %dx%d" % (c, r))
+h.send(ENTER, 1.5)
+for (r, c) in ((60, 200), (10, 40), (24, 80), (8, 20), (30, 100)):
+    h.size(r, c)
+    h.pump(.8)
+    show(h, 1, r, "confirm %dx%d" % (c, r))
+open(J + "/hold", "w").close()
+h.size(60, 200)
+h.pump(.5)
+h.send(ENTER, 2.0)
+show(h, 1, 12, "running 200x60")
+for (r, c) in ((8, 20), (24, 80)):
+    h.size(r, c)
+    h.pump(.8)
+    show(h, 1, r, "running %dx%d" % (c, r))
+print("alive", h.alive())
+h.send(b"S", .8)
+print(h.lines()[h.sc.rows - 1] if hasattr(h.sc, "rows") else "")
+h.quit()

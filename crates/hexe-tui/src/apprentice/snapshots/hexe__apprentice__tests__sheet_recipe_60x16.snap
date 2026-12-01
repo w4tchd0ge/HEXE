@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
+ Intercept   HTTP history   WebSockets history              
+┌ HTTP history ────────────────────────────────────────────┐
+│                      No traffic yet                      │
+│           Point your browser at 127.0.0.1:8080           │
+│   Get the CA certificate at http://127.0.0.1:8080/cert   │
+│                 Ctrl+T toggles intercept                 │
+━ Apprentice ━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━
+ about  no selection attached                               
+ cook_recipe · ok                                           
+ ▸ Recipe  "url2-base32"                             3 steps
+   1 url-encode   2 url-encode   3 base32-encode            
+   sample  <script>  becomes  EUZDKM2DONRXE2LQOQSTENJTIU===…
+   [ Import ]   [ Copy ]   [ Open in Transmuter ]           
+ > prompts come from your MCP client · 1 connected          
+ Apprentice │ Intercept off           Sh-F9 halt · Esc hide

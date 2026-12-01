@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+expression: app.screen()
+---
+‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions   ›
+┌ Jobs ───────────────────────────────────────────────────────── + Run a tool ─┐
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓d            [ Close ] │
+┃  Refused hosts · most refused first                  ┃                       │
+┃▸ cdn.example · 8                        out of scope ┃                       │
+┃  192.168.1.20 · 3                       out of scope ┃arget                  │
+┃  update.googleapis.c…  self-traffic · always refused ┃runs                   │
+┃  127.0.0.1 · 1      HEXE's own port · always refused ┃ never run             │
+┃──────────────────────────────────────────────────────┃                       │
+┃  Sort by name                                        ┃                       │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛───────────────────────┘
+┌ Output ──────────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                No job selected                               │
+│                   A job's live output and results show here                  │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Tools › Menu │ Intercept off                Enter run · Esc close · ^P palette

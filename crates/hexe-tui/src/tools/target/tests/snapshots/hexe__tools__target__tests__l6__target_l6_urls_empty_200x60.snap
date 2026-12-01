@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l6.rs
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Site map   Services 3   Scope   Credentials   Graph                                                                                                                                                    
+┌ Services · 3 hosts ──────────────────────────────────────────────────────────┐┏ ▸ Services › 192.0.2.10:443 › URLs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│ / filter…                                         scope open closed filtered │┃ URLs · 0 · sort path                                                                                                 ┃
+│    ▼ 192.0.2.10  www.example · Linux 5.0 - 6.2                             3 │┃ / filter…                                                                                    2xx 3xx 401/403 5xx new ┃
+│      ▶ 22/tcp    open          ssh OpenSSH 9.7p1                             │┃                                                                                                                      ┃
+│      ▶ 80/tcp    closed        http Apache httpd\x1b[2J 2.4.58               │┃                                                                                                                      ┃
+│      ▼ 443/tcp   open     ssl/http ⚑ nginx 1.24.0           not in last scan │┃                                                                                                                      ┃
+│ ▸        URLs · none yet                                                     │┃                                                                                                                      ┃
+│          Job runs · see Tools                                                │┃                                                                                                                      ┃
+│          Findings · see Findings                                             │┃                                                                                                                      ┃
+│    ▼ 192.0.2.20  !a\x1b]52;c;aGk=\x07                                      2 │┃                                                                                                                      ┃
+│      ▶ 25/tcp    open          smtp Postfix smtpd                            │┃                                                                                                                      ┃
+│      ▶ 53/udp    open|filtered domain                                        │┃                                                                                                                      ┃
+│    ▼ internal.example                                                      1 │┃                                                                                                                      ┃
+│      ▶ 21/tcp    filtered      ftp                                           │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                 No URLs yet · Run ▸ ffuf: common paths finds them · r                                ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┃                                                                                                                      ┃
+│                                                                              │┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│                                                                              │┌ Details ─────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                              ││ Select a URL                                                                                                         │
+│                                                                              ││                                                                                                                      │
+│                                                                              ││                                                                                                                      │
+│                                                                              ││                                                                                                                      │
+│                                                                              ││                                                                                                                      │
+│                                                                              ││                                                                                                                      │
+│                                                                              ││                                                                                                                      │
+│                                                                              ││                                                                                                                      │
+│                                                                              ││                                                                                                                      │
+│                                                                              ││                                                                                                                      │
+└─ ! unverified name · ⚑ TLS ──────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Target › Discovered URLs │ 127.0.0.1:8080 · Intercept off                                            ^R Recast · Esc back · / filter · g group · s sort · Space mark · M-M menu · ^Q quit · ^P palette

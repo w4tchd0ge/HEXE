@@ -1,0 +1,52 @@
+---
+source: crates/hexe-tui/src/tutorial/app_tests.rs
+expression: app.styled_at(depth)
+---
+ Recast
+    · 0-1 @surface | 1-80 accent@surface
+ [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-49 text_disabled | 51-79 accent
+━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Response ────────────────────────────
+    · 0-1 border_focus | 2-11 accent | 12-40 border_focus | 40-42 border | 43-51 text | 52-80 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+                                        │
+    · 40-41 border
+             No request yet             │
+    · 13-27 text | 40-41 border
+   Ctrl+R on any message sends it here  │            No response yet
+    · 3-9 key | 10-38 text_muted | 40-41 border | 53-68 text
+   Or paste a request or curl command   │  Appears after you send the request
+    · 3-37 text_muted | 40-41 border | 43-77 text_muted
+      Ctrl+N opens a blank request      │
+    · 6-12 key | 13-34 text_muted | 40-41 border
+                                        │
+    · 40-41 border
+        ┏ Tutorial · Recast ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4 of 9 ━┓
+    · 8-10 border_focus@surface | 10-28 accent@surface b | 28-63 border_focus@surface | 63-70 text_muted@surface | 70-72 border_focus@surface
+        ┃ Ask the shop for a negative amount.                          ┃
+    · 8-10 border_focus@surface | 10-71 text@surface | 71-72 border_focus@surface
+        ┃ [x] change 3 to -3 in the body                               ┃
+    · 8-10 border_focus@surface | 10-14 text@surface b | 14-71 text@surface | 71-72 border_focus@surface
+        ┃ [ ] cast it · Ctrl+Space, or click [ Cast ]                  ┃
+    · 8-10 border_focus@surface | 10-71 text@surface | 71-72 border_focus@surface
+        ┃                                                              ┃
+    · 8-72 border_focus@surface
+        ┃ [ Show me ]  [ Take me back ]             [ Back ]  [ Skip ] ┃
+    · 8-10 border_focus@surface | 10-71 accent@surface | 71-72 border_focus@surface
+        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 8-72 border_focus@surface
+ Tutorial │ tutorial test                           Ctrl+Space cast · Esc leave
+    · 0-1 @surface | 1-10 accent@surface b | 10-52 text@surface | 52-63 key@surface b | 63-68 text@surface | 68-70 text_muted@surface | 70-74 key@surface b | 74-80 text@surface

@@ -1,0 +1,223 @@
+//! `canary.toml`: the plaintext/git-friendly canary definitions (spec §3, §10).
+//!
+//! Definitions belong with scope and recipes in the engagement repo — small,
+//! diffable, shareable — so they live in a TOML file, not the traffic DB. Hits
+//! are a view derived over the history store and never written here.
+//!
+//! ```toml
+//! [[canary]]
+//! id = "cnry_7fQ2xZabcd"
+//! label = "admin-id-probe"
+//! active = true
+//! match = ["defaults", "base64 -> url-encode"]
+//! ```
+//!
+//! The `match` list names match-set forms: the `defaults` preset (the eight
+//! [`preset_forms`](super::preset_forms)) and/or transmutation chains written as
+//! `step -> step`. Loading is lenient — an unresolvable spec is dropped with a
+//! log line, never a hard failure — so a config written by a newer hexe still
+//! opens.
+
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+use crate::project::fsutil::{self, ReadError};
+use crate::transmuter::{
+    Base64Variant, Chain, HtmlEncodeMode, Transform, UnicodeEscapeMode, UrlEncodeMode,
+};
+
+use super::{preset_forms, Canary, CanaryId, MatchForm};
+
+/// File name in the project directory.
+pub const CANARY_FILE: &str = "canary.toml";
+
+/// Largest `canary.toml` accepted (definitions are tiny).
+pub const MAX_FILE_BYTES: u64 = 256 * 1024;
+
+/// The `defaults` preset keyword.
+pub const DEFAULTS: &str = "defaults";
+
+/// One canary's on-disk form.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CanaryConfig {
+    /// The `cnry_…` token.
+    pub id: String,
+    /// Human label.
+    #[serde(default)]
+    pub label: String,
+    /// Whether it matches new traffic.
+    #[serde(default = "default_true")]
+    pub active: bool,
+    /// Match-set form specs (`defaults`, chain strings).
+    #[serde(rename = "match", default)]
+    pub match_specs: Vec<String>,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// The whole file.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CanaryFile {
+    /// The canaries, in file order.
+    #[serde(rename = "canary", default)]
+    pub canaries: Vec<CanaryConfig>,
+}
+
+/// Errors reading or writing `canary.toml`.
+#[derive(Debug, Error)]
+pub enum FileError {
+    /// The file is larger than [`MAX_FILE_BYTES`].
+    #[error("canary.toml is too large ({0} bytes)")]
+    TooLarge(u64),
+    /// The file is not valid TOML / has the wrong shape.
+    #[error("canary.toml is not valid: {0}")]
+    Corrupt(String),
+    /// An I/O error.
+    #[error("canary.toml I/O error: {0}")]
+    Io(String),
+}
+
+impl CanaryConfig {
+    /// Serialises a runtime [`Canary`], collapsing the leading preset to
+    /// `defaults` sugar when the forms begin with it.
+    pub fn from_canary(canary: &Canary) -> Self {
+        let preset = preset_forms();
+        let mut specs = Vec::new();
+        let rest =
+            if canary.forms.len() >= preset.len() && canary.forms[..preset.len()] == preset[..] {
+                specs.push(DEFAULTS.to_owned());
+                &canary.forms[preset.len()..]
+            } else {
+                &canary.forms[..]
+            };
+        for form in rest {
+            specs.push(form.label.clone());
+        }
+        Self {
+            id: canary.id.to_string(),
+            label: canary.label.clone(),
+            active: canary.active,
+            match_specs: specs,
+        }
+    }
+
+    /// Resolves to a runtime [`Canary`]; `None` if the id is not a valid token.
+    /// Unresolvable form specs are skipped; a canary left with no forms gets the
+    /// raw form so it still matches its own token.
+    pub fn to_canary(&self) -> Option<Canary> {
+        let id = CanaryId::parse(&self.id).ok()?;
+        let mut forms = Vec::new();
+        for spec in &self.match_specs {
+            match resolve_spec(spec) {
+                Some(mut fs) => forms.append(&mut fs),
+                None => tracing::warn!(spec = %spec, "canary: unresolvable match form, skipped"),
+            }
+        }
+        if forms.is_empty() {
+            forms.push(MatchForm::raw());
+        }
+        Some(Canary {
+            id,
+            label: self.label.clone(),
+            active: self.active,
+            forms,
+        })
+    }
+}
+
+/// Expands one match spec into forms: `defaults` → the preset, else one chain.
+pub fn resolve_spec(spec: &str) -> Option<Vec<MatchForm>> {
+    let spec = spec.trim();
+    if spec.eq_ignore_ascii_case(DEFAULTS) {
+        return Some(preset_forms());
+    }
+    let mut steps = Vec::new();
+    for token in spec.split("->") {
+        let token = token.trim();
+        if token.is_empty() {
+            continue;
+        }
+        steps.extend(resolve_token(token)?);
+    }
+    // An all-empty spec (e.g. "raw") is the identity form.
+    Some(vec![MatchForm::new(spec, Chain::new(steps))])
+}
+
+/// Maps one chain step name to its transform(s). Accepts the preset names, a
+/// few aliases, and any [`Transform::id`].
+fn resolve_token(token: &str) -> Option<Vec<Transform>> {
+    let t = token.to_ascii_lowercase();
+    let out = match t.as_str() {
+        "raw" | "identity" | "none" => vec![],
+        "url-encode" | "url_encode" | "url" => vec![Transform::UrlEncode {
+            mode: UrlEncodeMode::NonUnreserved,
+        }],
+        "url-encode-all" | "url_encode_all" | "url-all" => vec![Transform::UrlEncode {
+            mode: UrlEncodeMode::AllChars,
+        }],
+        "double-url" | "double_url" | "double-url-encode" => vec![
+            Transform::UrlEncode {
+                mode: UrlEncodeMode::AllChars,
+            },
+            Transform::UrlEncode {
+                mode: UrlEncodeMode::AllChars,
+            },
+        ],
+        "base64" | "b64" => vec![Transform::Base64Encode {
+            variant: Base64Variant::Standard,
+        }],
+        "base32" | "b32" => vec![Transform::Base32Encode],
+        "hex" => vec![Transform::HexEncode],
+        "html-entity" | "html" | "html_entity" => vec![Transform::HtmlEncode {
+            mode: HtmlEncodeMode::AllChars,
+        }],
+        "unicode-escape" | "unicode" | "unicode_escape" => vec![Transform::UnicodeEscape {
+            mode: UnicodeEscapeMode::AllChars,
+        }],
+        _ => return Transform::from_id(token).map(|t| vec![t]),
+    };
+    Some(out)
+}
+
+/// Decodes `canary.toml` bytes.
+pub fn decode(bytes: &[u8]) -> Result<CanaryFile, FileError> {
+    let text = std::str::from_utf8(bytes).map_err(|e| FileError::Corrupt(e.to_string()))?;
+    toml::from_str(text).map_err(|e| FileError::Corrupt(e.to_string()))
+}
+
+/// Encodes a canary file to TOML.
+pub fn encode(file: &CanaryFile) -> Result<String, FileError> {
+    toml::to_string_pretty(file).map_err(|e| FileError::Corrupt(e.to_string()))
+}
+
+/// Loads canaries from `path`; a missing file yields none.
+pub fn load(path: &Path) -> Result<Vec<Canary>, FileError> {
+    let bytes = match fsutil::read_bounded(path, MAX_FILE_BYTES) {
+        Ok(b) => b,
+        Err(ReadError::NotFound) => return Ok(Vec::new()),
+        Err(ReadError::TooLarge(n)) => return Err(FileError::TooLarge(n)),
+        Err(ReadError::NotAFile) => return Err(FileError::Io("not a regular file".into())),
+        Err(ReadError::Io(e)) => return Err(FileError::Io(e.to_string())),
+    };
+    let file = decode(&bytes)?;
+    Ok(file
+        .canaries
+        .iter()
+        .filter_map(CanaryConfig::to_canary)
+        .collect())
+}
+
+/// Writes `canaries` to `path` atomically (0600).
+pub fn save(path: &Path, canaries: &[Canary]) -> Result<(), FileError> {
+    let file = CanaryFile {
+        canaries: canaries.iter().map(CanaryConfig::from_canary).collect(),
+    };
+    let text = encode(&file)?;
+    fsutil::write_atomic(path, text.as_bytes()).map_err(|e| FileError::Io(e.to_string()))
+}

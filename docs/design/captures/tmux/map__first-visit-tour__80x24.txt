@@ -1,0 +1,24 @@
+ Map  surface  scope 1  creds   / filter…     in scope hide:404 hide:static   1
+   Host,┏ Tour · Map ━━━━━━━━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓us Sev.
+▸● ▼ 127┃ Host, service, path: every host HEXE has seen or scanned. →  ┃▄▄
+     ▼ 9┃ opens a row, Enter its card. A dim row is unseen.            ┃▄▄
+        ┃ any key carries on                                           ┃▄▄
+        ┃ [ OK ]                                  [ Don't show again ] ┃▄▄
+        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▄▄
+       ▼ /api/v1                                                  9 ▄▄▄▄▄▄
+           cart  POST                                             1 ▄▄▄▄▄▄
+           export  GET  ?fmt ?from                                1 ▄▄▄▄▄▄
+           orders  GET                                            2 ▄▄▄▄▄▄
+         ▼ users                                                  5 ▄▄▄▄▄▄
+             1  GET                                               1 ▄▄▄▄▄▄
+             42  GET PUT DELETE                                   3 ▄▄▄▄▄▄
+             9001  GET                                            1 ▄▄▄▄▄▄
+         /backup  unseen · ffuf import 200
+         /favicon.ico  GET                                        1 ▄▄▄▄▄▄
+         /login  POST                                             1 ▄▄▄▄▄▄
+         /search  GET  ?page ?q ?sort                             3 ▄▄▄▄▄▄
+       ▶ /static  2 files                                         2 ▄▄▄▄▄▄
+
+
+
+ 127.0.0.1 │ Intercept off        Enter open · v peek · ^P palette · Space menu

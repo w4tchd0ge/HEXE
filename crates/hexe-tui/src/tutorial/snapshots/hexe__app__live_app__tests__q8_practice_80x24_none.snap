@@ -1,0 +1,46 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+expression: "app.styled_at(Depth::None)"
+---
+ Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
+    · 0-1 @surface r | 1-9 border@surface br | 9-10 @surface | 10-15 border@surface | 15-22 border@surface bu | 22-32 border@surface | 32-34 border@surface b | 34-80 border@surface
+
+
+
+     ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 8 done ━┓
+    · 5-7 border_focus@surface | 7-16 accent@surface b | 16-61 border_focus@surface | 61-73 text_muted@surface | 73-75 border_focus@surface
+     ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
+    · 5-7 border_focus@surface | 7-74 text@surface | 74-75 border_focus@surface
+     ┃                                                                    ┃
+    · 5-75 border_focus@surface
+     ┃  [x] Find the request that redirects                     [ Hint ]  ┃
+    · 5-8 border_focus@surface | 8-64 text@surface | 64-74 accent@surface | 74-75 border_focus@surface
+     ┃> [ ] Read an account you should not                      [ Hint ]  ┃
+    · 5-6 border_focus@surface | 6-64 text@surface r | 64-74 accent@surface | 74-75 border_focus@surface
+     ┃      Hint: Try other numbers in /api/v1/users/.                    ┃
+    · 5-12 border_focus@surface | 12-74 text_muted@surface | 74-75 border_focus@surface
+     ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃
+    · 5-8 border_focus@surface | 8-64 text@surface | 64-74 accent@surface | 74-75 border_focus@surface
+     ┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃
+    · 5-8 border_focus@surface | 8-64 text@surface | 64-74 accent@surface | 74-75 border_focus@surface
+     ┃  [ ] Decode a value and edit it                          [ Hint ]  ┃
+    · 5-8 border_focus@surface | 8-64 text@surface | 64-74 accent@surface | 74-75 border_focus@surface
+     ┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃
+    · 5-8 border_focus@surface | 8-64 text@surface | 64-74 accent@surface | 74-75 border_focus@surface
+     ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃
+    · 5-8 border_focus@surface | 8-64 text@surface | 64-74 accent@surface | 74-75 border_focus@surface
+     ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
+    · 5-8 border_focus@surface | 8-64 text@surface | 64-74 accent@surface | 74-75 border_focus@surface
+     ┃                                                                    ┃
+    · 5-75 border_focus@surface
+     ┃  [ Close ]                                                         ┃
+    · 5-8 border_focus@surface | 8-17 accent@surface br | 17-74 @surface | 74-75 border_focus@surface
+     ┃                                                                    ┃
+    · 5-75 border_focus@surface
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 5-75 border_focus@surface
+
+
+
+ Practice │ example project                              Enter hint · Esc close
+    · 0-1 @surface | 1-10 accent@surface b | 10-80 text@surface

@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/proxy/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Intercept   HTTP history   WebSockets history                                                                          
+┏ ▸ HTTP history · 20 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ / filter…                                                         2xx 3xx 4xx 5xx  hide:static params scope mime:all ┃
+┃    #▲ Host                 Method URL                Status Length MIME   Title         TLS UTC        Took Tool     ┃
+┃     5 www.example.com      POST   /                  200      1185 html   Page 5            22:13:25   35ms Proxy    ┃
+┃     6 api.example.com      GET    /login?next=/acco… 302      1222 html                 ✓   22:13:26   36ms Proxy    ┃
+┃     7 www.example.com      GET    /api/v1/users/42   ERR                                    22:13:27   37ms Proxy    ┃
+┃     8 www.example.com      GET    /static/app.js     500      1296 script               ✓   22:13:28   38ms Proxy    ┃
+┃     9 api.example.com      POST   /search?q=hexe     200      1333 html   Page 9            22:13:29   39ms Proxy    ┃
+┃    10 www.example.com      GET    /                  200      1370 html   Page 10       ✓   22:13:30   40ms Proxy    ┃
+┃    11 www.example.com      GET    /login?next=/acco… 302      1407 html                     22:13:31   41ms Proxy    ┃
+┃    12 api.example.com      GET    /api/v1/users/42   404      1444 html                 ✓   22:13:32   42ms Proxy    ┃
+┃    13 www.example.com      POST   /static/app.js     500      1481 script                   22:13:33   43ms Proxy    ┃
+┃    14 www.example.com      GET    /search?q=hexe     200      1518 html   Page 14       ✓   22:13:34   44ms Proxy    ┃
+┃    15 api.example.com      GET    /                  200      1555 html   Page 15           22:13:35   45ms Proxy    ┃
+┃    16 www.example.com      GET    /login?next=/acco… 302      1592 html                 ✓   22:13:36   46ms Proxy    ┃
+┃    17 www.example.com      POST   /api/v1/users/42   404      1629 html                     22:13:37   47ms Proxy    ┃
+┃    18 api.example.com      GET    /static/app.js     500      1666 script               ✓   22:13:38   48ms Proxy    ┃
+┃    19 www.example.com      GET    /search?q=hexe     200      1703 html   Page 19           22:13:39   49ms Proxy    ┃
+┃    20 www.example.com      GET    /                  200      1740 html   Page 20       ✓   22:13:40   50ms Proxy    ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Request ─────────────────────────────────────────────────┐┌ Response ────────────────────────────────────────────────┐
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                    No request selected                   ││                   No response selected                   │
+│                Select one in HTTP history                ││                Select one in HTTP history                │
+│               Ctrl+R Recast · Alt+I Ritual               ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+└──────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────┘
+ Proxy │ Intercept off   / filter · . pivot · ^R Recast · ^T intercept · h highlight · c comment · ^Q quit · ^P palette

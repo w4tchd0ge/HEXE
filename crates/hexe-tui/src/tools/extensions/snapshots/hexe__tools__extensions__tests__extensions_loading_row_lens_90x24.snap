@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests.rs
+expression: app.screen()
+---
+ Extensions                                                                               
+━ ▸ Extensions (4) ━━━━━━━━━━━━━━━━━━━━━━│─ Details ──────────────────────────────────────
+  ● ENABLED  Demo                        │Demo slow start (HEXE_DEMO_PLUGINS)             
+  ○ DISABLED Demo (Rhai)                 │id       hexe.demo.slow_start                   
+  ✖ FAULTED  broken                      │version  1.0  api      1.0                      
+▸ ◌ LOADING  Demo slow start (HEXE…      │source   native  state    LOADING               
+                                         │surfaces none                                   
+                                         │                                                
+                                         │Demo slow start (HEXE_DEMO_PLUGINS) sample      
+                                         │                                                
+                                         │                                                
+                                         │                                                
+                                         │                                                
+                                         │                                                
+                                         │                                                
+                                         │                                                
+                                         │                                                
+                                         │                                                
+                                         │                                                
+                                         │                                                
+                                         │                                                
+                                         │                                                
+                                         │                                                
+ Extensions │ Intercept off        l load · ^G go to · e enable · ^P palette · Space menu

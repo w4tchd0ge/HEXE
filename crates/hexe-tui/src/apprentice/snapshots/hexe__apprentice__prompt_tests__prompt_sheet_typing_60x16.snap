@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/apprentice/prompt_tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
+ Intercept   HTTP history   WebSockets history              
+┌ HTTP history ────────────────────────────────────────────┐
+│                      No traffic yet                      │
+│           Point your browser at 127.0.0.1:8080           │
+│   Get the CA certificate at http://127.0.0.1:8080/cert   │
+│                 Ctrl+T toggles intercept                 │
+━ Apprentice · main ━━━━━━━━━━━━━ Tier 1 read-only · local ━
+ about  no selection attached                               
+ Ready · qwen on 127.0.0.1:11434                            
+ Ask about what is on screen. It reads this project through 
+ read-only tools.                                           
+ Anything it hands over shows up here. Nothing is sent to a 
+ target.                                                    
+ >…then base32 encoding it                                  
+ Apprentice │ Intercept off         Enter send · Sh-F9 halt

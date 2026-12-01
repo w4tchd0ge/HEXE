@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/proxy/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
+ Intercept   HTTP history   WebSockets history              
+┏ ▸ HTTP history · 20 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ / filter…            2xx 3xx 4xx 5xx  hide:static params ┃
+┃    #▲ Host              Method URL                Status ┃
+┃     1 www.example.com   POST   /login?next=/acco… 302    ┃
+┃ ▸   2 www.example.com   GET    /api/v1/users/42   404    ┃
+┃  ●  3 api.example.com   GET    /static/app.js     500    ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Request · 103 B ─────────────────────────────────────────┐
+│ GET /api/v1/users/42 HTTP/1.1                            │
+└─ Ln 1, Col 1 · 0/103 B ───── read-only · No body · CRLF ─┘
+┌ Response · 404 · 101 B · 32ms ──────────── Raw ─ Render ─┐
+│ HTTP/1.1 200 OK                                          │
+└─ Ln 1, Col 1 · 0/101 B ─────── read-only · HTML · ascii ─┘
+ Proxy │ Intercept off      / filter · . pivot · ^P palette

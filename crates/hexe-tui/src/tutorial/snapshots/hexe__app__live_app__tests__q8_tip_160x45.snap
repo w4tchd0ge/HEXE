@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+expression: app.screen()
+---
+ ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │                                                                               
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
+▸ Traffic      – │                                                              │                                                                               
+  Held         0 │                                                              │                                                                               
+  Map          0 │                                                              │                                                                               
+  Findings     – │                                                              │                                                                               
+  Signals      0 │                                                              │                                                                               
+  Jobs         0 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Bench          │                                                              │                              No request selected                              
+  nothing pinned │                                                              │                          Select one in HTTP history                           
+                 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                        No traffic yet                        │                                                                               
+                 │             Point your browser at 127.0.0.1:8080             │                                                                               
+                 │     Get the CA certificate at http://127.0.0.1:8080/cert     │                                                                               
+                 │                   Ctrl+T toggles intercept                   │─ Response ────────────────────────────────────────────────────────────────────
+                 │         Select a row · . pivots to every next action         │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                             No response selected                              
+                 │                                                              │                          Select one in HTTP history                           
+                 │                                                              │                                                                               
+  Apprentice   0 │                                                              │                                                                               
+  ○ off          │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+  Proxy          │                                                              │                                                                               
+  ○ 127.0.0.1    │                                                              │                                                                               
+    :8080        │                                                              │                                                                               
+  Intercept off  │                                                              │                                                                               
+─ Tip ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Select bytes and Cast Settings decodes them. Press . to pivot on them.                                                                                         
+ [ OK ]  [ Don't show again ]                                                                                any key carries on · ^P palette › Don't show again 
+ HTTP history │ Intercept off  / filter · ^G go to · F8 mode · . pivot · ^R recast · ^T intercept · h highlight · c comment · ^Q quit · ^P palette · Space menu

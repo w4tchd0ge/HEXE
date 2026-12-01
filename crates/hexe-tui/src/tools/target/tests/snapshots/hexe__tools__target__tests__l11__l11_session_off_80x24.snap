@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l11.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map  ┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+┌ Services ┃                                                        ┃──────────┐
+│ / filter…┃  Active action on www.example:443/tcp.                 ┃          │
+│    ▼ 192.┃  Session in history: #1234 GET /account · not sent     ┃          │
+│      ▶ 22┃  This exact command runs:                              ┃in the    │
+│      ▶ 80┃  $ /usr/bin/ffuf -u https://www.example/FUZZ -w        ┃          │
+│ ▸    ▶ 44┃    /lists/common.txt -ac -t 40 -rate 100 -of json -o   ┃ TLS      │
+│    ▼ 192.┃    $TMPDIR/hexe-job-XXXXXX/output -noninteractive      ┃          │
+│      ▶ 25┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃          │
+│      ▶ 53┃  hexe-job-XXXXXX: the job's private folder, made when  ┃.example/ │
+│    ▼ inte┃  it starts                                             ┃ite map ] │
+│      ▶ 21┃                                                        ┃ed yet    │
+│          ┃  [ ] Send my session (Cookie/Authorization) with each  ┃rule ·    │
+│          ┃      request · S                                       ┃irst      │
+│          ┃                                                        ┃10:00 →   │
+│          ┃  [ ] Record hits live through a private recorder · L   ┃11:00     │
+│          ┃  [ ] Don't ask again for this action in this project   ┃          │
+│          ┃ Enter runs · E edits · S sends session · L records live┃          │
+│          ┃                                                        ┃          │
+│          ┃        [ Run ]   [ Edit command… ]   [ Cancel ]        ┃          │
+│          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          │
+└─ ! unverified name · ⚑ TLS ──────────────┘└──────────────────────────────────┘
+ Target › Run ffuf: common paths? │ Intercept off

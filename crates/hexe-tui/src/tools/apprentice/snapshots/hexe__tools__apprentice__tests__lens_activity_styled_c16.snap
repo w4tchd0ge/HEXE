@@ -1,0 +1,53 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tests.rs
+expression: app.styled_at(depth)
+---
+ Apprentice  inbox  thread  activity  cage  memory   / filter…                                                    2 new
+    · 0-1 @surface r | 1-12 accent@surface br | 12-13 @surface | 13-28 text_muted@surface | 28-38 text@surface bu | 38-53 text_muted@surface | 53-55 key@surface b | 55-114 text_disabled@surface | 114-120 warn@surface b
+ tool results went to your MCP client
+    · 1-37 info
+ temporary project · handoffs are not kept
+    · 1-42 text_muted
+ Time      Tool or event     Detail                                                                     Result
+    · 1-110 text_muted
+ 13:58:02  cook_recipe       3 steps in, 1 recipe out                                                   ok
+    · 1-9 text_muted | 11-22 text | 29-53 text_muted | 104-106 ok
+ 13:44:02  query_history     14 rows                                                                    ok
+    · 1-9 text_muted | 11-24 text | 29-36 text_muted | 104-106 ok
+ 13:40:02  connected         MCP client
+    · 1-9 text_muted | 11-20 text | 29-39 text_muted
+ 13:39:02  listening         127.0.0.1:8072 · Tier 1 read-only
+    · 1-9 text_muted | 11-20 text | 29-62 text_muted
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Tier 1 read-only · local │ Intercept off     / filter · ^G go to · M-Right view · Sh-F9 halt · ^P palette · Space menu
+    · 0-1 @surface | 1-26 text@surface | 26-46 text_muted@surface | 46-48 key@surface b | 48-55 text@surface | 55-57 border@surface | 57-60 key@surface b | 60-66 text@surface | 66-68 border@surface | 68-76 key@surface b | 76-81 text@surface | 81-83 border@surface | 83-89 key@surface b | 89-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

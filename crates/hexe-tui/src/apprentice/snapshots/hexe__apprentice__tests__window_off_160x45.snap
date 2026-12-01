@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice             
+ Intercept   HTTP history   WebSockets history                                                                                                                  
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                        No traffic yet                                                                        │
+│                                                             Point your browser at 127.0.0.1:8080                                                             │
+│                                                     Get the CA certificate at http://127.0.0.1:8080/cert                                                     │
+│                                                                   Ctrl+T toggles intercept                                                                   │
+│                                                         Select a row · . pivots to every next action                                                         │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+│                                                                                                                                                              │
+└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ off · local ━┓┘
+┌ Request ─────────────────────────────────────────────────────────────────────┐┌ Response ┃ about  no selection attached                                     ┃┐
+│                                                                              ││          ┃                                                                  ┃│
+│                                                                              ││          ┃ Apprentice is off.                                               ┃│
+│                                                                              ││          ┃ It lets an MCP client, or a local model, read this project and   ┃│
+│                                                                              ││          ┃ hand work back to you.                                           ┃│
+│                                                                              ││          ┃ Read-only and local by default. Nothing is sent to any target.   ┃│
+│                                                                              ││          ┃ [ Start ]  starts it at Tier 1 · ^P › Start the Apprentice       ┃│
+│                                                                              ││          ┃ Tier 2 (scope-caged send) is started from the palette only.      ┃│
+│                              No request selected                             ││          ┃ Tier 3 (autonomous run): palette › Tier 3 run panel.             ┃│
+│                          Select one in HTTP history                          ││          ┃                                                                  ┃│
+│                         Ctrl+R Recast · Alt+I Ritual                         ││          ┃                                                                  ┃│
+│                                                                              ││          ┃                                                                  ┃│
+│                                                                              ││          ┃                                                                  ┃│
+│                                                                              ││          ┃                                                                  ┃│
+│                                                                              ││          ┃                                                                  ┃│
+│                                                                              ││          ┃                                                                  ┃│
+│                                                                              ││          ┃ > Apprentice is off · ^P › Start the Apprentice                  ┃│
+│                                                                              ││          ┃                                                                  ┃│
+└──────────────────────────────────────────────────────────────────────────────┘└──────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘
+ Apprentice │ 127.0.0.1:8080 · Intercept off                                                                                    Enter start · z open · Esc hide

@@ -1,0 +1,92 @@
+[workspace]
+resolver = "2"
+members = ["crates/hexe-core", "crates/hexe-tui", "crates/hexe-oracle"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "Apache-2.0"
+rust-version = "1.88"
+repository = "https://github.com/w4tchd0ge/hexe"
+readme = "../../README.md"
+
+[workspace.dependencies]
+hexe-core = { path = "crates/hexe-core" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+dbg_macro = "warn"
+todo = "warn"
+
+# The bundled SQLite (B4 history) is C compiled by `cc`; unoptimised it makes
+# ingest tests several times slower. Optimise it in dev/test builds too.
+[profile.dev.package.libsqlite3-sys]
+opt-level = 3
+
+# QA-4 (docs/qa/ISSUES.md): crossterm 0.29 computes mouse coordinates as
+# `n - 1` without a check (event/sys/unix/parse.rs, SGR/1015/X10 paths), so
+# a report with column or row 0 panics the input task under debug overflow
+# checks. Release builds wrap to 65535, which hexe handles (hit-testing
+# finds nothing there). Match that in dev/test builds until upstream fixes
+# it; remove this when crossterm is bumped past the fix.
+[profile.dev.package.crossterm]
+overflow-checks = false
+
+# RSA key generation (K2 interactsh client) is seconds-slow unoptimised;
+# keep dev/test builds usable.
+[profile.dev.package.num-bigint-dig]
+opt-level = 3
+
+[profile.dev.package.rsa]
+opt-level = 3
+
+# R1 decoded-body view: decompressing up to the 64 MiB cap (and building
+# bombs in tests) is many times slower unoptimised.
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+
+[profile.dev.package.brotli-decompressor]
+opt-level = 3
+
+[profile.dev.package.brotli]
+opt-level = 3
+
+[profile.dev.package.ruzstd]
+opt-level = 3
+
+# R3 Render images: rasterising up to the SVG work budget and decoding up
+# to the image caps (and the bomb tests) are many times slower unoptimised.
+[profile.dev.package.resvg]
+opt-level = 3
+
+[profile.dev.package.tiny-skia]
+opt-level = 3
+
+[profile.dev.package.png]
+opt-level = 3
+
+[profile.dev.package.image]
+opt-level = 3
+
+# Shipping release profile (J6). Tuned for a small, fast `hexe` binary; see
+# docs/PACKAGING.md. `cargo build --release` and the prebuilt-binary workflow
+# both use it unchanged.
+[profile.release]
+opt-level = 3
+# Thin cross-crate LTO: nearly the win of fat LTO at a fraction of the build
+# time, which keeps the CI release job (clippy + test in release) affordable.
+# Packagers wanting the last few percent can override with `lto = "fat"`.
+lto = "thin"
+codegen-units = 1
+# Drop symbol tables from the shipped binary (smaller download). Panic
+# *messages* are strings and still print; only backtrace symbol names go.
+strip = "symbols"
+# MUST stay "unwind": the terminal-restore panic hook (raw mode / alt screen /
+# mouse capture guard, CLAUDE.md rule 6) runs during unwinding. panic = "abort"
+# would skip it and leave the user's terminal wedged after any panic.
+panic = "unwind"

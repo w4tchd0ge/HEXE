@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/s5.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services 3   Scope   Credentials   Graph                            
+┌ Services · 3 hosts ──────────────────────┐┌ Service · 443/tcp ───────────────┐
+│ / filter…              scope open closed ││ Port        443/tcp on           │
+│    ▼ 192.0.2.10  www.example · Linux … 3 ││             192.0.2.10           │
+│      ▶ 22┏ Replay 500 ffuf hits through hexe? ━━━━━━━━━━━━━━━━━━━━┓in the    │
+│      ▶ 80┃                                                        ┃          │
+│ ▸    ▼ 44┃  hexe sends a GET to each every 250 ms (about 2 min)   ┃ TLS      │
+│          ┃  Real traffic with your session goes to                ┃          │
+│          ┃  https://www.example                                   ┃          │
+│          ┃  Skipped: 1 not in scope, 0 excluded                   ┃.example/ │
+│    ▼ 192.┃  Not sent: 100 over the 500 cap                        ┃ite map ] │
+│      ▶ 25┃                                                        ┃ed yet    │
+│      ▶ 53┃  [x] Send my session (Cookie/Authorization) with each  ┃rule ·    │
+│    ▼ inte┃      request                                           ┃irst      │
+│      ▶ 21┃          Enter or Y replays them · Esc cancels         ┃10:00 →   │
+│          ┃                                                        ┃11:00     │
+│          ┃                [ Replay ]   [ Cancel ]                 ┃y ffuf ·  │
+│          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ row      │
+│                                          ││                                  │
+│                                          ││ Observations                     │
+│                                          ││   Loading…                       │
+└─ ! unverified name · ⚑ TLS ──────────────┘└──────────────────────────────────┘
+ Target › Replay 500 ffuf hits through hexe? │ Intercept off

@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/graph_view.rs
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice             
+ Site map   Services   Scope   Credentials   Graph                                                                                                              
+┏ ▸ Graph · shop.acme.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Hosts                                     │  → 22 http  OpenSSH                                               │Detail                                        ┃
+┃   › shop.acme.test                        │+ → 80 http  nginx                                                 │443 http                                      ┃
+┃                                           │  → 443 http  nginx                                                │open port · Service                           ┃
+┃ Facets (so far)                           │request to (21)                                                    │nginx                                         ┃
+┃ hosts  3                                  │  → GET /a  200 · #1                                               │                                              ┃
+┃ services  4                               │  → GET /a  200 · #2                                               │                                              ┃
+┃ endpoints  5                              │  → GET /a  200 · #3                                               │                                              ┃
+┃ requests  23                              │  → GET /a  200 · #4                                               │                                              ┃
+┃ ↻ reading history                         │  → GET /a  200 · #5                                               │                                              ┃
+┃                                           │  → GET /a  200 · #6                                               │                                              ┃
+┃                                           │  → GET /a  200 · #7                                               │                                              ┃
+┃                                           │  → GET /a  200 · #8                                               │                                              ┃
+┃                                           │  → GET /a  200 · #9                                               │                                              ┃
+┃                                           │  → GET /a  200 · #10                                              │                                              ┃
+┃                                           │  → GET /a  200 · #11                                              │                                              ┃
+┃                                           │  → GET /a  200 · #12                                              │                                              ┃
+┃                                           │  → GET /a  200 · #13                                              │                                              ┃
+┃                                           │  → GET /a  200 · #14                                              │                                              ┃
+┃                                           │  → GET /a  200 · #15                                              │                                              ┃
+┃                                           │  → GET /a  200 · #16                                              │                                              ┃
+┃                                           │  → GET /a  200 · #17                                              │                                              ┃
+┃                                           │  → GET /a  200 · #18                                              │                                              ┃
+┃                                           │  → GET /a  200 · #19                                              │                                              ┃
+┃                                           │  → GET /a  200 · #20                                              │                                              ┃
+┃                                           │+ → GET /a  200 · #21                                              │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┃                                           │                                                                   │                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Target › Graph │ 127.0.0.1:8080 · Intercept off                                                        Enter focus · . pivot · Esc back · ^Q quit · ^P palette

@@ -1,0 +1,36 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+expression: app.styled_at(depth)
+---
+ Transmuter
+    · 0-1 @surface r | 1-12 border@surface br | 12-60 @surface
+─ ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 8 done ━┓──
+    · 0-1 border | 2-4 border_focus@surface | 4-13 accent@surface b | 13-44 border_focus@surface | 44-56 text_muted@surface | 56-58 border_focus@surface | 58-60 border
+ T┃ Tasks for you in the demo shop. Each ticks itself    ┃
+    · 0-1 r | 1-2 border br | 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface
+  ┃ off.                                                 ┃
+    · 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface
+  ┃                                                      ┃
+    · 2-58 border_focus@surface
+  ┃▸ [ ] Find the request that redirects       [ Hint ]  ┃
+    · 2-3 border_focus@surface | 3-47 text@surface r | 47-57 accent@surface | 57-58 border_focus@surface
+  ┃  [ ] Read an account you should not        [ Hint ]  ┃
+    · 2-5 border_focus@surface | 5-47 text@surface | 47-57 accent@surface | 57-58 border_focus@surface
+  ┃  [ ] Cast two requests as a group          [ Hint ]  ┃
+    · 2-5 border_focus@surface | 5-47 text@surface | 47-57 accent@surface | 57-58 border_focus@surface
+  ┃  [ ] Run the scan again with a recipe      [ Hint ]  ┃
+    · 2-5 border_focus@surface | 5-47 text@surface | 47-57 accent@surface | 57-58 border_focus@surface
+  ┃  [ ] Decode a value and edit it            [ Hint ]  ┃
+    · 2-5 border_focus@surface | 5-47 text@surface | 47-57 accent@surface | 57-58 border_focus@surface
+  ┃  [ ] Find a path nobody has requested yet  [ Hint ]  ┃
+    · 2-5 border_focus@surface | 5-47 text@surface | 47-57 accent@surface | 57-58 border_focus@surface
+  ┃  [ ] Make a withheld variable fill         [ Hint ]  ┃
+    · 2-5 border_focus@surface | 5-47 text@surface | 47-57 accent@surface | 57-58 border_focus@surface
+  ┃  [ Close ]                                           ┃
+    · 2-5 border_focus@surface | 5-14 accent@surface br | 14-57 @surface | 57-58 border_focus@surface
+  ┃                                                      ┃
+    · 2-58 border_focus@surface
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 2-58 border_focus@surface
+ Practice │ example project          Enter hint · Esc close
+    · 0-1 @surface | 1-10 accent@surface b | 10-60 text@surface

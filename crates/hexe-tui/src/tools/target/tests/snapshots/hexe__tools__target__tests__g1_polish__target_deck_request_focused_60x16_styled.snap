@@ -1,0 +1,36 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/g1_polish.rs
+expression: app.styled()
+---
+‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter      ›
+    · 0-3 accent@surface b | 3-25 text_muted@surface | 25-26 @accent | 26-33 accent_fg@accent b | 33-34 @surface | 34-59 text_muted@surface | 59-60 accent@surface b
+ Site map   Services   Scope 1   Credentials   Graph
+    · 0-1 @selection | 1-10 selection_fg@selection b | 12-52 text_muted
+┌ Site map · 3 hosts ──────────────────────────────────────┐
+    · 0-1 border | 2-20 text | 21-60 border
+│ / filter…                     scope hide:404 hide:static │
+    · 0-1 border | 2-3 key b | 4-58 text_muted | 59-60 border
+│  ●   ▼ api                                             2 │
+    · 0-1 border | 3-4 ok | 7-8 text_muted | 9-12 text | 57-58 text_muted | 59-60 border
+│  ●       login                                         1 │
+    · 0-1 border | 3-4 ok | 11-16 text | 57-58 text_muted | 59-60 border
+│ ▸●       users?                                        1 │
+    · 0-1 border | 2-3 accent@selection b | 3-11 ok@selection | 11-16 selection_fg@selection | 16-58 text_muted@selection | 59-60 border
+└─ ● in scope · ○ partly ──────────────────────────────────┘
+    · 0-2 border | 3-4 ok | 5-15 text_muted | 16-17 ok | 18-24 text_muted | 25-60 border
+┏ Contents │ ▸ Request · 69 B │ Response ━━━━━━━━━━━━━━━━━━┓
+    · 0-1 border_focus | 2-12 text_muted | 13-29 accent b | 30-40 text_muted | 41-60 border_focus
+┃ GET /api/users?id=1&page=2 HTTP/1.1                      ┃
+    · 0-1 border_focus | 2-5 http.method b | 6-7 plain | 7-10 http.path | 10-11 plain | 11-16 http.path | 16-17 http.delimiter | 17-19 http.query_name | 19-20 http.delimiter | 20-21 http.query_value | 21-22 http.delimiter | 22-26 http.query_name | 26-27 http.delimiter | 27-28 http.query_value | 29-37 http.version | 59-60 border_focus
+┃ Host: shop.test                                          ┃
+    · 0-1 border_focus | 2-6 http.header_name | 6-7 http.header_separator | 8-17 http.header_value | 59-60 border_focus
+┃ Accept: */*                                              ┃
+    · 0-1 border_focus | 2-8 http.header_name | 8-9 http.header_separator | 10-13 http.header_value | 59-60 border_focus
+┃                                                          ┃
+    · 0-60 border_focus
+┃                                                          ┃
+    · 0-60 border_focus
+┗━ Ln 1, Col 1 · 0/69 B ━━━━━━ read-only · No body · CRLF ━┛
+    · 0-2 border_focus | 3-23 text_muted | 24-30 border_focus | 31-57 text_muted | 58-60 border_focus
+ Target › Request │ Intercept off    ^R Recast · ^P palette
+    · 0-1 @surface | 1-8 accent@surface b | 8-37 text_muted@surface | 37-40 key@surface b | 40-47 text@surface | 47-49 border@surface | 49-52 key@surface b | 52-60 text@surface

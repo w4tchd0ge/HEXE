@@ -1,0 +1,24 @@
+ Map  surface  scope 3  creds   / filter…     in scope hide:404 hide:static   3
+─ shop.acme.test ───────────────────────────────────────────── host · in scope ─
+─ Facts ────────────────────────────────────────────────────────────────────────
+ Address     192.0.2.10
+ Names       shop.acme.test certificate
+ OS          Linux 5.0 - 6.2  nmap guess · 95%
+ Scope       rule *.acme.test
+─ Services 4 ───────────────────────────────────────────────────────────────────
+▸ 22 ssh  OpenSSH 9.7p1
+  80 http  nginx
+  443 https  nginx 1.24.0 · 23 requests  HIGH
+  8080 http  Jetty 11
+
+
+
+
+
+
+
+
+
+
+
+ Map │ Intercept off            Enter open · Esc back · ^P palette · Space menu

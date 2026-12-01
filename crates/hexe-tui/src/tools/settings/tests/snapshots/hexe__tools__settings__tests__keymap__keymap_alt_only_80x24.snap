@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/keymap.rs
+assertion_line: 688
+expression: app.screen()
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+┌ Sections ────────┐┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│   Proxy          │┃   Context               ‹ Recast ›   [recast] · inherit… ┃
+│   Browser        │┃   Search                "recast.template_change" · 1 ma… ┃
+│   Display        │┃   Default keys · no keymap.toml yet, your first change c…┃
+│   Mouse          │┃                                                          ┃
+│   Clipboard      │┃   Bound here ────────────────────────────────────────    ┃
+│   Render         │┃ ▸ Change request tem…   [Alt+T] + add                    ┃
+│   Oracle         │┃                                                          ┃
+│   Apprentice     │┃   [ Show keyboard shortcuts ]                            ┃
+│   Scanner        │┃                                                          ┃
+│   Jobs           │┃                                                          ┃
+│   Findings       │┃                                                          ┃
+│   Target         │┃                                                          ┃
+│   Wordlists      │┃                                                          ┃
+│   Startup        │┃                                                          ┃
+│     Tutorial     │┃                                                          ┃
+│   Logging        │┃                                                          ┃
+│ ▸ Keymap         │┃                                                          ┃
+│ ── read-only ──  │┃ [recast] "recast.template_change" ───────────────────────┃
+│   Editors        │┃ Change request template · Alt-only: unreliable on macOS …┃
+│     Tools        │┃ Default Alt+T · not in keymap.toml                       ┃
+└ ↓ 3 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings │ Intercept off     Enter change · Del remove · / search · ^P palette

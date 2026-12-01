@@ -1,0 +1,40 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   static  20 │ #11 · proxy · 22:53:14 UTC
+    # Meth┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓raw  hex ─
+    1 GET ┃› Type to filter keys and actions                                                                 ┃
+    2 GET ┃ Project example · …ome/user/.cache/hexe-design-overhaul/a/data/temporary/20261127-225313-04c0ecc4┃
+    3 GET ┃ Here: global > proxy > history > list                                                            ┃fox/131.0
+    4 POST┃                                                                                                  ┃
+    5 GET ┃ History table                                                                                    ┃
+    6 GET ┃   Open Space menu ········································································ Space ┃0In0=
+    7 GET ┃   Peek / close peek ·········································································· v ┃
+    8 GET ┃   Sort history by next column ································································ s ┃
+    9 GET ┃   Reverse history sort order ··························································· Shift+S ┃
+   10 GET ┃   Highlight history item (next colour) ······················································· h ┃
+▸  11 POST┃   Highlight history item (previous colour) ············································· Shift+H ┃
+   12 GET ┃   Comment on history item ···································································· c ┃
+   13 GET ┃   Delete history item ······································································ Del ┃
+   14 GET ┃   Clear history filters ······································································ x ┃
+   15 PUT ┃                                                                                                  ┃
+   16 DELE┃ Proxy                                                                                            ┃
+   17 GET ┃   Fix Content-Length (intercept) ··································· Alt+K  Ctrl+Shift+K (kitty) ┃
+   18 GET ┃                                                                                                  ┃
+   19 GET ┃ History table (mouse)                                                                            ┃  render ─
+   20 GET ┃   Sort by a column, again to reverse ·············································· Click header ┃
+          ┃   Turn a filter chip on or off ······················································ Click chip ┃
+          ┃   Jump to the newest items ························································· Click N new ┃
+          ┃                                                                                                  ┃
+          ┃ List                                                                                             ┃
+          ┃   Move up ················································································· ↑  k ┃
+          ┃   Move down ··············································································· ↓  j ┃le-src 'se
+          ┃   Move to top ·········································································· Home  g ┃n 'self';
+          ┃   Move to bottom ·································································· End  Shift+G ┃
+          ┃   Page up ················································································· PgUp ┃
+          ┃   Page down ··············································································· PgDn ┃
+          ┃   Pivot (next actions) ······································································· . ┃
+          ┃   Search or filter ··········································································· / ┃
+          ┃                                                                                                  ┃
+          ┃ Global · Application                                                                             ┃
+          ┃   Quit hexe ············································································· Ctrl+Q ┃
+          ┃   Open command palette ············································ Ctrl+P  Ctrl+Shift+P (kitty) ┃
+          ┗ ↓ 637 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+ Traffic › Keyboard shortcuts │ Intercept off │ ◆ example                                        Esc close · ^P palette

@@ -1,0 +1,23 @@
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "s4lib.py")).read())
+fresh('[[include]]\nhost = "10.0.0.0/8"\n')
+fake("nmap", TREE % 'trap "" TERM')
+s = mk(30, 100, jobs_cfg="kill_grace_ms = 1500\n")
+try:
+    tools(s)
+    run_job(s, "nmap", "10.0.0.1"); confirm(s, 2.5)
+    print("alive before:", alive())
+    check("all started", len(alive()) >= 6, alive())
+    s.send(DEL, .6); sh(s, "del dialog", (9, 24))
+    check("Del asks", has(s, "Cancel job #1?"))
+    s.send(ESC, .5); check("Esc keeps running", has(s, "running") and len(alive()) >= 6)
+    s.send(DEL, .5); s.send(b"y", .3); t0 = time.time()
+    s.pump(.5); sh(s, "after y", (1, 24))
+    while time.time() - t0 < 12 and alive(): s.pump(.3)
+    print("died after %.1fs; alive:" % (time.time() - t0), alive())
+    check("tree dead after cancel", not alive(), alive())
+    sh(s, "end", (1, 30))
+finally:
+    quit_(s); s.pump(1)
+    print("leftover:", alive(), pg("sleep 777"))
+    reap_all()

@@ -1,0 +1,11 @@
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "v5lib.py")).read())
+s = vboot(24, 80, nfind=2)
+show(s, "findings 80x24")
+pal(s, "Export findings")
+show(s, "export dialog")
+s.send(ESC, .4)
+pal(s, "Import findings")
+show(s, "import dialog")
+s.send(ESC, .4)
+s.kill()

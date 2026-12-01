@@ -1,0 +1,40 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…  50000 flows │ #50000 · proxy · 13:42:20 UTC
+      # Method Path                       Status  Size   │─ Request · 167 B ────────────────────────── brief  raw  hex ─
+  49964 POST   /login                        302   217  ▀│  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1
+  49965 GET    /account                      200   441  ▀│  2 Host: 127.0.0.1:9000
+  49966 GET    /search?q=hexe&sort=name&pag… 200  2844  ▀│  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+  49967 GET    /api/v1/users/42              200   266  ▀│  4 Accept: */*
+  49968 GET    /api/v1/users/1               403   219  ▀│  5 Cookie: sid=c0ffee1234
+  49969 GET    /api/v1/users/9001            404   196  ▀│  6
+  49970 GET    /api/v1/orders                200  2299  ▀│  7
+  49971 POST   /api/v1/cart                  201   193  ▀│
+  49972 GET    /api/v1/export?fmt=csv&from=… 500   264  ▀│
+  49973 GET    /admin                        401   216  ▀│
+  49974 GET    /search?q=%3Cscript%3E&sort=… 200  2852  ▀│
+  49975 PUT    /api/v1/users/42              200   266  ▀│
+  49976 DELETE /api/v1/users/42              200   266  ▀│
+  49977 GET    /favicon.ico                  404   182  ▀│
+  49978 GET    /api/v1/orders                200  2299  ▀│
+  49979 GET    /account                      200   441  ▀│
+  49980 GET    /search?q=shoes&sort=name&pa… 200  2844  ▀│
+  49981 GET    /                             200   481  ▀│
+  49982 GET    /static/app.js                200  3784  ▀│─ Response · 262 B · 83 ms ──────────────── raw  hex  render ─
+  49983 GET    /static/site.css              200  3770  ▀│  1 HTTP/1.1 200 OK
+  49984 POST   /login                        302   217  ▀│  2 Server: shopd/2.4
+  49985 GET    /account                      200   441  ▀│  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+  49986 GET    /search?q=hexe&sort=name&pag… 200  2844  ▀│  4 Content-Type: text/html; charset=utf-8
+  49987 GET    /api/v1/users/42              200   266  ▀│  5 Content-Length: 126
+  49988 GET    /api/v1/users/1               403   219  ▀│  6
+  49989 GET    /api/v1/users/9001            404   196  ▀│  7 <!doctype html>
+  49990 GET    /api/v1/orders                200  2299  ▀│  8 <html><head><title>Demo shop</title></head>
+  49991 POST   /api/v1/cart                  201   193  ▀│  9 <body><h1>Demo shop</h1><p>Welcome back, alice.</p></body>
+  49992 GET    /api/v1/export?fmt=csv&from=… 500   264  ▀│    </html>
+  49993 GET    /admin                        401   216  ▀│ 10
+  49994 GET    /search?q=%3Cscript%3E&sort=… 200  2852  ▀│
+  49995 PUT    /api/v1/users/42              200   266  ▀│
+  49996 DELETE /api/v1/users/42              200   266  ▀│
+  49997 GET    /favicon.ico                  404   182  ▀│
+  49998 GET    /api/v1/orders                200  2299  ▀│
+  49999 GET    /account                      200   441  ▀│
+▸ 50000 GET    /search?q=shoes&sort=name&pa… 200  2844  ▀│
+ 50000/50000 │ Intercept off         Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · ^P palette · Space menu

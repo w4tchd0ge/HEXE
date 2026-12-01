@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 9ed4f5a38ac5f78613ced6e0916e8ae5bc8dd70f69e8a2f44b415e150dcd1aa8 # unified_rows_rebuild_both_sides_exactly: shrinks to a lone/trailing terminator (identical sides emitted no rows)
+cc 731e0005123caac545cf493f2d7637f33398f851d1a4d633bf15b909178954e6 # shrinks to a = [13], b = [13], bytes_mode = false

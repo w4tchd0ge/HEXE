@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
+expression: app.screen()
+---
+ Map  surface  scope 3  creds   / filter…       in scope  3 
+   Host, service, path                    Req Status Sev.   
+       ▶ /static  2 files                   2 ▄▄▄▄▄▄       ▀
+       8080 http  Jetty 11 · not browsed                   ▀
+ ● ▼ fs01.corp.acme.test  192.0.2.20                       ▀
+▸      445 smb  Windows Server 2016                  HIGH  ▀
+─ 445 smb on fs01.corp.acme.test ────── service · in scope ─
+                                                            
+                                                            
+                                                            
+                          Loading…                          
+                                                            
+                                                            
+                                                            
+                                                            
+ 445 smb │ Intercept off          v close peek · Space menu

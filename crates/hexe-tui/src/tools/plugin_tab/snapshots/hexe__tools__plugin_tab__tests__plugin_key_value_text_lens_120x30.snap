@@ -1,0 +1,35 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 396
+expression: app.screen()
+---
+ ◇ Host notes    host-notes                                                                                             
+━ ▸ Details ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Log ─────────────────────────────────────────────────────
+ host                 api.shop.test                         │ Log                                                       
+ state                reachable                             │                                                           
+ a label that is fa…  cut label                             │ 09:14 GET /v1/export                                      
+ notes                CORS allows any origin; an old build  │ failed twice, then answered 200                           
+                      id leaks in /health; the export keeps │ a long line that has to wrap at a word boundary when the  
+                      a token in its URL                    │ pane is narrow                                            
+ empty                –                                     │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ ◇ host-notes: Host notes › Details │ Intercept off              ^G go to · F8 mode · ^Q quit · ^P palette · Space menu

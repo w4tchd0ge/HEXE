@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/menu/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ 1 GET /a  +                                                                                                            
+ Target https://a.test:443                                                                                      ^L edit 
+┌ Request ─────────────────────────────────────────────────┐┌ Response ────────────────────────────────────────────────┐
+│  1 GET /a?q=1 HTTP/1.1                                   ││                                                          │
+│  2 Host: a.test                                          ││                                                          │
+│  3 Cookie: sid=abc                                       ││                                                          │
+│  4                                                       ││                                                          │
+│  5                                                       ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                   ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│                                                          ││                   ┃    Send to Recast             Ctrl+R ┃
+│                                                          ││                   ┃    Send to Ritual              Alt+I ┃
+│                                                          ││                   ┃    Send to Transmuter          empty ┃
+│                                                          ││                   ┃    Selection                       ▸ ┃
+│                                                          ││                   ┃    Send to Comparer            empty ┃
+│                                                          ││                   ┃    Create finding from this    Alt+F ┃
+│                                                          ││                   ┃    Add as evidence to…               ┃
+│                                                          ││                   ┃──────────────────────────────────────┃
+│                                                          ││            Appears┃    Cut                     read-only ┃
+│                                                          ││                   ┃    Copy             nothing selected ┃
+│                                                          ││                   ┃    Paste                   read-only ┃
+│                                                          ││                   ┃    Select all                 Ctrl+A ┃
+│                                                          ││                   ┃    Expand selection     Ctrl+Shift+↑ ┃
+│                                                          ││                   ┃    Convert selection       read-only ┃
+│                                                          ││                   ┃    Insert Oracle payload   read-only ┃
+│                                                          ││                   ┃──────────────────────────────────────┃
+│                                                          ││                   ┃    Copy URL                          ┃
+│                                                          ││                   ┃    Copy as curl command              ┃
+│                                                          ││                   ┃    Copy as HTTP request              ┃
+│                                                          ││                   ┃──────────────────────────────────────┃
+│                                                          ││                   ┃  ✓ Line wrap                   Alt+Z ┃
+│                                                          ││                   ┃  ✓ Line numbers                Alt+L ┃
+│                                                          ││                   ┃──────────────────────────────────────┃
+│                                                          ││                   ┃    Mark response as A    no response ┃
+│                                                          ││                   ┃    Compare with A        no anchor A ┃
+└─ Ln 1, Col 1 · 0/54 B ────────────────── No body · CRLF ─┘└───────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Recast │ 127.0.0.1:8080 · Intercept off                                     ✓ Sent to Recast #1 · Alt+Shift+R shows it

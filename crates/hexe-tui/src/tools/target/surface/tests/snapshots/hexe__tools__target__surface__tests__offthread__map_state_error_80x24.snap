@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
+expression: app.screen()
+---
+ Map  surface  scope  creds   / filter…       in scope hide:404 hide:static   0 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                 Map unavailable                                
+                                 disk I/O error                                 
+                           Rebuild site map try again                           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Map │ Intercept off  Enter open · v peek · a include · ^P palette · Space menu

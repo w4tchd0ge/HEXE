@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/scry/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Intercept   HTTP history   WebSockets history                                                                          
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│     ┏ Scry · A: A  ↔  B: B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓     │
+│     ┃ Request  Response    Words  Bytes    decoded  raw    Side by side  Unified    ◂ 1/2 ▸    → Comparer      ┃     │
+│     ┃ 2 differences · 2 modified  ·  decoded body  ·  A 152 B · B 152 B                                        ┃     │
+│     ┃┌ A · A · 647 B ────────────────────────────────────┐┌ B · B · 647 B ────────────────────────────────────┐┃     │
+│     ┃│HTTP/1.1 200 OK                                    ││HTTP/1.1 200 OK                                    │┃     │
+│     ┃│Date: Mon, 01 Jan 2024                             ││Date: Tue, 02 Jan 2024                             │┃     │
+│     ┃│Content-Encoding: gzip                             ││Content-Encoding: gzip                             │┃     │
+│     ┃│Content-Length: 65                                 ││Content-Length: 65                                 │┃     │
+│     ┃│                                                   ││                                                   │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+└─────┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃─────┘
+┌ Requ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃─────┐
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│<html>same page text</html>                        ││<html>same page text</html>                        │┃     │
+│     ┃│                                                   ││                                                   │┃     │
+│     ┃│                                                   ││                                                   │┃     │
+│     ┃└───────────────────────────────────────────────────┘└───────────────────────────────────────────────────┘┃     │
+│     ┃ Esc close · n next · Sh-N prev · Tab req/resp · u layout · b words/bytes · d decoded/raw · c to Comparer ┃     │
+│     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛     │
+│                                                          ││                                                          │
+└──────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────┘
+ Proxy › HTTP history │ 127.0.0.1:8080 · Intercept off                  ^R Recast · ^T intercept · ^Q quit · ^P palette

@@ -1,0 +1,6 @@
+---
+source: crates/hexe-tui/src/render_view/image/tests.rs
+expression: "dump(&cells, 4)"
+---
+▀ #ff0000/#ff0000  ▀ #ff5555/#ff5555  ▀ #ffaaaa/#ffaaaa  ▀ #ffffff/#ffffff
+▀ #000000/#000000  ▀ #555555/#555555  ▀ #aaaaaa/#aaaaaa  ▀ #ffffff/#ffffff

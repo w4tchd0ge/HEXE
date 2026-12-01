@@ -1,0 +1,40 @@
+ Traffic  proxy   / nothing-matches       clear  0 of 20 │
+    # Method Host             Path          Status  Size │─ Request ────────────────────────────────────────────────────
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │                      No request selected
+                                                         │                  Select one in HTTP history
+                                                         │                 Ctrl+R Recast · Alt+I Ritual
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                    No matching items                    │
+              20 items hidden by the filter              │─ Response ───────────────────────────────────────────────────
+                / edit · x clear filters                 │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │                     No response selected
+                                                         │                  Select one in HTTP history
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+ 0/0 │ Intercept off     Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · F9 points · ^P palette · Space menu

@@ -1,0 +1,17 @@
+import os, sys, shutil, json
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "v5lib.py")).read())
+F = QA + "/../files/"
+shutil.rmtree(HOME, ignore_errors=True); os.makedirs(HOME)
+fresh()
+s = mk(30, 100, env=dict(NOTOOLS))
+go_findings(s)
+do_import(s, F + "hostile.json"); print("import:", status(s))
+pal(s, "Export findings"); s.send(RIGHT * 2, .2); s.send(DOWN, .1); s.send(RIGHT * 2, .3)
+show(s, "scope selected", (5, 22))
+s.send(DOWN, .1); s.send(RIGHT * 4, .2); show(s, "status chips cursor", (5, 22))
+s.send(b" ", .2); show(s, "toggled", (8, 14))
+s.send(DOWN, .1); s.send(b" ", .2); show(s, "evidence off", (8, 14))
+s.send(DOWN, .1); s.send(b" ", .2); show(s, "redact on", (8, 14))
+s.send(b"\r", 1.0); print(status(s))
+j = json.load(open(HOME + "/hexe-findings.json")); print(len(j["findings"]), [f["finding"]["seq"] for f in j["findings"]], "blobs" in j)
+s.kill()

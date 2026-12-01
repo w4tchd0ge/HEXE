@@ -1,0 +1,52 @@
+---
+source: crates/hexe-tui/src/tutorial/app_tests.rs
+expression: styled
+---
+ Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+    · 0-1 @surface | 1-80 border@surface
+    # Method Path                                  Status  Size      Type  Time
+    · 4-79 border
+    1 GET    /                                        200   914 █▊   html  0 ms
+    · 4-5 text_muted b | 6-14 text b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
+    2 GET    /static/app.js                           200  2031 ████ js    0 ms
+    · 4-5 text_muted b | 6-27 text b | 54-57 ok b | 59-63 text b | 64-68 text_disabled b | 69-79 text_muted b
+    3 GET    /static/site.css                         200  1551 ███  css   0 ms
+    · 4-5 text_muted b | 6-29 text b | 54-57 ok b | 59-63 text b | 64-67 text_disabled b | 69-79 text_muted b
+    4 POST   /login                                   302   462 ▉    -     0 ms
+    · 4-5 text_muted b | 6-19 text b | 54-57 info b | 60-63 text b | 64-65 text_disabled b | 69-79 text_muted b
+    5 GET    /account                                 200   815 █▋   html  0 ms
+    · 4-5 text_muted b | 6-21 text b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
+    6 GET    /search?q=hexe&sort=name&page=1          200   890 █▊   html  0 ms
+    · 4-5 text_muted b | 6-20 text b | 20-44 text_muted b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
+    7 GET    /api/v1/users/42                         200   418 ▉    json  0 ms
+    · 4-5 text_muted b | 6-29 text b | 54-57 ok b | 60-63 text b | 64-65 text_disabled b | 69-79 text_muted b
+    8 GET    /api/v1/users/1                          403   339 ▋    json  0 ms
+    · 4-5 text_muted b | 6-28 text b | 54-57 warn b | 60-63 text b | 64-65 text_disabled b | 69-79 text_muted b
+    9 GET    /api/v1/users/9001                       404   342 ▋    json  0 ms
+    · 4-5 text_muted b | 6-31 text b | 54-57 warn b | 60-63 text b | 64-65 text_disabled b | 69-79 text_muted b
+   10 GET    /api/v1/orders                           200   936 █▉   json  0 ms
+    · 3-5 text_muted b | 6-27 text b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
+   11 POST   /api/v1/cart                             201   329 ▋    json  0 ms
+    · 3-5 text_muted b | 6-25 text b | 54-57 ok b | 60-63 text b | 64-65 text_disabled b | 69-79 text_muted b
+   12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   641 █▎   text  0 ms
+    · 3-5 text_muted b | 6-27 text b | 27-51 text_muted b | 54-57 danger b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
+   13 GET    /admin                                   401   743 █▌   html  0 ms
+    · 3-5 text_muted b | 6-19 text b | 54-57 warn b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
+   14 GET    /search?q=%3Cscript%3E&sort=price        200   788 █▌   html  0 ms
+    · 3-5 text_muted b | 6-20 text b | 20-46 text_muted b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
+   15 PUT    /api/v1/users/42                         200   418 ▉    json  0 ms
+    · 3-5 text_muted b | 6-29 text b | 54-57 ok b | 60-63 text b | 64-65 text_disabled b | 69-79 text_muted b
+   16 DELETE /api/v1/users/42                         200   363 ▊    json  0 ms
+    · 3-5 text_muted b | 6-29 text b | 54-57 ok b | 60-63 text b | 64-65 text_disabled b | 69-79 text_muted b
+   17 GET    /favicon.ico                             404   678 █▍   html  0 ms
+    · 3-5 text_muted b | 6-25 text b | 54-57 warn b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
+   18 GET    /api/v1/orders                           200   936 █▉   json  0 ms
+    · 3-5 text_muted b | 6-27 text b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
+   19 GET    /account                                 200   815 █▋   html  0 ms
+    · 3-5 text_muted b | 6-21 text b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
+   20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
+    · 3-5 text_muted b | 6-20 text b | 20-45 text_muted b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
+ Someone browsed the Acme demo shop… [ Show me ]   [ Next ]  [ Back ]  [ Skip ]
+    · 0-1 @surface | 1-37 text@surface | 37-80 accent@surface
+ Tutorial │ Recording the example session…                            Esc leave
+    · 0-1 @surface | 1-10 accent@surface b | 10-70 text@surface b | 70-74 key@surface b | 74-80 text@surface

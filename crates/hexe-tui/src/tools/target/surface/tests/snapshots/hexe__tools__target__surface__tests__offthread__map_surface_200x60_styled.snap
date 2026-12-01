@@ -1,0 +1,125 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
+assertion_line: 576
+expression: a.styled()
+---
+ ◆               │ surface  scope 3  creds   / filter…     in scope hide:404  3 │ POST /api/v1/cart                                                            endpoint · shop.acme.test:443 · in scope
+    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @selection | 19-27 selection_fg@selection b | 27-28 @surface | 28-45 text_muted@surface | 45-47 key@surface b | 47-59 text_disabled@surface | 59-78 text_muted@surface | 78-80 text@surface b | 80-81 border | 82-99 text b | 159-199 text_muted
+                 │   Host, service, path                        Req Status Sev. │
+    · 17-18 border | 21-79 text_muted | 80-81 border
+  Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 19-22 text_muted | 23-37 text b | 39-49 text_muted | 65-67 text | 68-71 border | 71-72 info | 72-73 warn | 73-74 danger | 80-81 border
+  Held         0 │       22 ssh  OpenSSH 9.7p1                                  │
+    · 2-6 text | 15-16 text_disabled | 17-18 border | 25-31 text | 33-46 text_muted | 80-81 border
+▸ Map          3 │       80 http  nginx · not browsed                           │
+    · 0-2 text_muted@selection b | 2-17 selection_fg@selection b | 17-18 border | 25-32 text | 34-53 text_muted | 80-81 border
+  Findings     – │     ▼ 443 https  nginx 1.24.0                 23 ▄▄▄▄▄▄      │
+    · 2-10 text | 15-16 text_disabled | 17-18 border | 23-24 text_muted | 25-34 text | 36-48 text_muted | 65-67 text | 68-71 border | 71-72 info | 72-73 warn | 73-74 danger | 80-81 border
+  Signals      0 │         /  GET                                 1 ▄▄▄▄▄▄      │
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 27-28 text | 30-33 text_muted | 66-67 text | 68-81 border
+  Jobs         0 │         /account  GET                          2 ▄▄▄▄▄▄      │
+    · 2-6 text | 15-16 text_disabled | 17-18 border | 27-35 text | 37-40 text_muted | 66-67 text | 68-81 border
+                 │         /admin  GET                            1 ▄▄▄▄▄▄      │
+    · 17-18 border | 27-33 text | 35-38 text_muted | 66-67 text | 68-74 warn | 80-81 border
+                 │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │
+    · 17-18 border | 25-26 text_muted | 27-67 text | 68-71 border | 71-73 warn | 73-74 danger | 80-81 border
+  Bench          │▸          cart  POST                           4 ▄▄▄▄▄▄ HIGH │
+    · 2-7 text_muted | 17-18 border | 18-29 accent@selection b | 29-68 selection_fg@selection | 68-72 border@selection | 72-75 warn@selection | 75-80 severity.high@selection b | 80-81 border
+  nothing pinned │           debug  unseen · ffuf 403                           │
+    · 2-16 text_disabled | 17-18 border | 29-53 text_disabled | 80-81 border
+                 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │
+    · 17-18 border | 29-35 text | 37-52 text_muted | 66-67 text | 68-74 danger | 75-78 severity.medium b | 80-81 border
+                 │           orders  GET                          2 ▄▄▄▄▄▄      │
+    · 17-18 border | 29-35 text | 37-40 text_muted | 66-67 text | 68-81 border
+                 │         ▼ users                                5 ▄▄▄▄▄▄      │
+    · 17-18 border | 27-28 text_muted | 29-67 text | 68-72 border | 72-74 warn | 80-81 border
+                 │             1  GET                             1 ▄▄▄▄▄▄      │
+    · 17-18 border | 31-32 text | 34-37 text_muted | 66-67 text | 68-74 warn | 80-81 border
+                 │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │
+    · 17-18 border | 29-30 text_muted | 31-33 text | 35-49 text_muted | 66-67 text | 68-81 border
+                 │             9001  GET                          1 ▄▄▄▄▄▄      │
+    · 17-18 border | 31-35 text | 37-40 text_muted | 66-67 text | 68-74 warn | 80-81 border
+                 │         /backup  unseen · ffuf 200                           │
+    · 17-18 border | 27-53 text_disabled | 80-81 border
+                 │         /favicon.ico  GET                      1 ▄▄▄▄▄▄      │
+    · 17-18 border | 27-39 text | 41-44 text_muted | 66-67 text | 68-74 warn | 80-81 border
+                 │         /login  POST                           1 ▄▄▄▄▄▄      │
+    · 17-18 border | 27-33 text | 35-39 text_muted | 66-67 text | 68-74 info | 80-81 border
+                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄▄      │
+    · 17-18 border | 27-34 text | 36-55 text_muted | 66-67 text | 68-81 border
+                 │       ▶ /static  2 files                       2 ▄▄▄▄▄▄      │
+    · 17-18 border | 25-26 text_muted | 27-34 text | 36-43 text_muted | 66-67 text | 68-81 border
+                 │       8080 http  Jetty 11 · not browsed                      │
+    · 17-18 border | 25-34 text | 36-58 text_muted | 80-81 border
+                 │ ● ▼ fs01.corp.acme.test  192.0.2.20                          │
+    · 17-18 border | 19-22 text_muted | 23-42 text b | 44-54 text_muted | 80-81 border
+                 │       445 smb  Windows Server 2016                      HIGH │
+    · 17-18 border | 25-32 text | 34-53 text_muted | 75-79 severity.high b | 80-81 border
+                 │       3389 rdp                                               │
+    · 17-18 border | 25-33 text | 80-81 border
+                 │       5985 winrm                                             │
+    · 17-18 border | 25-35 text | 80-81 border
+                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │
+    · 17-18 border | 19-47 text_muted | 65-67 text | 68-81 border
+                 │                                                              │                                                       Loading…
+    · 17-81 border | 136-144 text b
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+  Apprentice   0 │                                                              │
+    · 2-12 text | 15-16 text_disabled | 17-81 border
+  ○ off          │                                                              │
+    · 2-7 text_muted | 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+  Proxy          │                                                              │
+    · 2-7 text_muted | 17-81 border
+  ○ 127.0.0.1    │                                                              │
+    · 2-3 text_muted | 4-13 text | 17-81 border
+    :8080        │                                                              │
+    · 4-9 text | 17-81 border
+  Intercept off  │                                                              │
+    · 2-15 text | 17-81 border
+ Map › shop.acme.test:443/api/v1/cart │ Intercept off  Enter open · ^G go to · F8 mode · ^R recast · t traffic · . pivot · a include · e exclude · r run · / filter · ^Q quit · ^P palette · Space menu
+    · 0-1 @surface | 1-5 accent@surface b | 5-38 text@surface | 38-55 text_muted@surface | 55-61 key@surface b | 61-66 text@surface | 66-68 border@surface | 68-71 key@surface b | 71-77 text@surface | 77-79 border@surface | 79-82 key@surface b | 82-87 text@surface | 87-89 border@surface | 89-92 key@surface b | 92-99 text@surface | 99-101 border@surface | 101-103 key@surface b | 103-111 text@surface | 111-113 border@surface | 113-115 key@surface b | 115-121 text@surface | 121-123 border@surface | 123-125 key@surface b | 125-133 text@surface | 133-135 border@surface | 135-137 key@surface b | 137-145 text@surface | 145-147 border@surface | 147-149 key@surface b | 149-153 text@surface | 153-155 border@surface | 155-157 key@surface b | 157-164 text@surface | 164-166 border@surface | 166-169 key@surface b | 169-174 text@surface | 174-176 border@surface | 176-179 key@surface b | 179-187 text@surface | 187-189 border@surface | 189-195 key@surface b | 195-200 text@surface

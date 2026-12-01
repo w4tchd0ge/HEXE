@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=HEXE
+GenericName=Web Security Workbench
+Comment=Terminal workbench for testing web applications you are authorised to test
+Exec=hexe launch
+Terminal=false
+StartupWMClass=hexe
+Categories=Development;Network;
+Keywords=proxy;http;security;pentest;

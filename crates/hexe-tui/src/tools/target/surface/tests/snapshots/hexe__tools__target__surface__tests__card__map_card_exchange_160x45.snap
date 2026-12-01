@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+expression: app.screen()
+---
+ ◆               │ #23 · recast · 11:07:03 UTC                                                                                                                  
+                 │━ ▸ Request · 174 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Response · 101 B · 4 ms ────────────────────────────────────────────
+  Traffic      – │ POST /api/v1/cart HTTP/1.1                                            │ HTTP/1.1 201 Created                                                 
+  Held         0 │ Host: shop.acme.test                                                  │ Content-Type: application/json                                       
+▸ Map          3 │ Cookie: sid=c0ffee1234                                                │ Content-Length: 25                                                   
+  Findings     – │ Content-Type: application/json                                        │                                                                      
+  Signals      0 │ Content-Length: 46                                                    │ {"ok": true, "items": -3}                                            
+  Jobs         0 │                                                                       │                                                                      
+                 │ {"sku":"A-1001","qty":-3,"coupon":"WELCOME10"}                        │                                                                      
+                 │                                                                       │                                                                      
+  Bench          │                                                                       │                                                                      
+  nothing pinned │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Apprentice   0 │                                                                       │                                                                      
+  ○ off          │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Proxy          │                                                                       │                                                                      
+  ○ 127.0.0.1    │                                                                       │                                                                      
+    :8080        │                                                                       │                                                                      
+  Intercept off  │                                                                       │                                                                      
+ Map › shop.acme.test:443/api/v1/cart │ Intercept off                  Esc back · ^G go to · F8 mode · ^R recast · M-I ritual · ^Q quit · ^P palette · M-; menu

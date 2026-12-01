@@ -1,0 +1,63 @@
+# Practice tasks (`docs/ux/tour.md` §15, Q8): the example project's
+# unguided tasks. Each has a hint (never the answer) and the `anchors` its
+# hint lights on the screen the task starts from (the Traffic list), and
+# ticks itself off when its `check` holds (one of the fixed set,
+# `tutorial/check.rs`) against the demo shop of the example project. The
+# tutorial test resolves every hint's anchor and performs every task.
+
+[[task]]
+id = "redirect"
+task = "Find the request that redirects"
+hint = "A redirect answers with 3xx."
+anchors = ["context:nav.search", "region:list"]
+check = "view is traffic › exchange and response status is 3xx"
+
+[[task]]
+id = "account"
+task = "Read an account you should not"
+hint = "Try other numbers in /api/v1/users/."
+anchors = ["region:list"]
+check = "response holds a foreign account"
+
+[[task]]
+id = "group"
+task = "Cast two requests as a group"
+hint = "Mark both on the bench, then group them."
+anchors = ["hint:shell.go_menu", "region:status line"]
+check = "group attempts is at least 2"
+
+[[task]]
+id = "recipe"
+task = "Run the scan again with a recipe"
+hint = "Rerun with changes, from the scan's task."
+anchors = ["hint:shell.go_menu", "region:status line"]
+check = "task count is at least 2 and recipe tasks is at least 1"
+
+[[task]]
+id = "decode"
+task = "Decode a value and edit it"
+hint = "Select it and open Cast Settings."
+anchors = ["region:list"]
+check = "edit applied cast settings"
+
+[[task]]
+id = "unseen"
+task = "Find a path nobody has requested yet"
+hint = "Dim rows in the Map say unseen."
+anchors = ["hint:shell.go_menu", "region:status line"]
+check = "selection is path /backup"
+
+[[task]]
+id = "variable"
+task = "Make a withheld variable fill"
+hint = "Add a scope include rule."
+anchors = ["hint:shell.go_menu", "region:status line"]
+check = "a withheld variable fills"
+
+# EG5b (`entity-graph.md` tutorial checklist).
+[[task]]
+id = "tag-host"
+task = "Tag a host you will come back to"
+hint = "Open the host's card, then add a tag."
+anchors = ["hint:shell.go_menu", "region:status line"]
+check = "entity has tag"

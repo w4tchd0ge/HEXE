@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept 1   HTTP history   WebSockets history                                
+ [ Forward ] [ Drop ] [ Forward all ]     [ Intercept is on ] [ Responses off ] 
+┏ ▸ Intercept · request 1 of 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ → POST http://example.com/login · from 127.0.0.1:50001 · 22:13:21            ┃
+┃  1 POST /login HTTP/1.1                                                      ┃
+┃  2 Host: example.com                                                         ┃
+┃  3 Content-Length: 12                                                        ┃
+┃  4                                                                           ┃
+┃  5 user=alice&x                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━ Ln 1, Col 1 · 0/75 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Form · ascii · CRLF ━┛
+┌ Pending · 1 ─────────────────────────────────────────────────────────────────┐
+│ ▸  1 → POST    http://example.com/login                             22:13:21 │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Proxy │ Intercept on · 1 pending             ^F forward · ^D drop · ^P palette

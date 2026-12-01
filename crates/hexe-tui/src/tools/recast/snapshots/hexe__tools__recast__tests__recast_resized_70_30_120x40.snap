@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/recast/tests.rs
+expression: "draw_tool(&r, 120, 40)"
+---
+ 1 POST /api/login  +                                                                                                   
+ Target https://shop.test:443                                                                                   ^L edit 
+┏ ▸ Request · 1/1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ─ Raw ─ Render ──── 200 ┐
+┃  1 POST /api/login HTTP/1.1                                                      ┃│  1 HTTP/1.1 200 OK               │
+┃  2 Host: shop.test                                                               ┃│  2 Content-Type: application/json│
+┃  3 Content-Type: application/json                                                ┃│  3 Content-Length: 27            │
+┃  4 Content-Length: 27                                                            ┃│  4                               │
+┃  5 Cookie: sid=abc123                                                            ┃│  5 {"ok":true,"user":"alice"}    │
+┃  6                                                                               ┃│                                  │
+┃  7 {"user":"alice","pass":"x"}                                                   ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┃                                                                                  ┃│                                  │
+┗━ Ln 1, Col 1 · 0/144 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ JSON · ascii · CRLF ━┛└─ 1:1 · 0/97 B ─────── read-only ─┘

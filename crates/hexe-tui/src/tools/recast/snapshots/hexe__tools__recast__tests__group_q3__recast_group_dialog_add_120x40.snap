@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/recast/group_tests.rs
+expression: screen
+---
+ Recast  1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                      
+ [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
+━ ▸ Request · 51 B ━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
+  1 GET /api/v1/cart HTTP/1.1                               │                                                           
+  2 Host: 127.0.0.1:9000                                    │                                                           
+  3                                                         │                                                           
+  4                                                         │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                           ┏ Group ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                           
+                           ┃                                                                ┃                           
+                           ┃▸ Add GET /api/v1/cart to   login flow ▾                        ┃                           
+                           ┃                            New group…                          ┃                           
+                           ┃                                                                ┃                           
+                           ┃  Nothing is sent. [ Add ]  [ Cancel ]                          ┃e yet                      
+                           ┃                                                                ┃nd the request             
+                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ Recast › Group │ Intercept off  Ln 1, Col 1 · 0/51 B   No body · CRLF

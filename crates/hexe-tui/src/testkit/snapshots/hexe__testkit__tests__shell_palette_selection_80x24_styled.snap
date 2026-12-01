@@ -1,0 +1,52 @@
+---
+source: crates/hexe-tui/src/testkit/tests.rs
+expression: app.styled()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+    · 0-3 @surface | 3-13 border@surface | 13-14 @accent | 14-20 border@accent b | 20-21 @surface | 21-79 border@surface | 79-80 border@surface b
+ Intercept   HTTP history   WebSockets history
+    · 1-10 border | 12-13 @selection | 13-26 border@selection b | 28-46 border
+┌ HTTP history ────────────────────────────────────────────────────────────────┐
+    · 0-80 border
+│ ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
+    · 0-1 border | 2-4 border_focus@surface | 4-20 accent@surface b | 20-78 border_focus@surface | 79-80 border
+│ ┃› rec                                                                     ┃ │
+    · 0-1 border | 2-3 border_focus@surface | 3-5 accent@surface b | 5-77 text@surface | 77-78 border_focus@surface | 79-80 border
+│ ┃  Recast: Toggle Cast Settings                              Shift+F7  F19 ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-63 text@surface | 63-77 key@surface b | 77-78 border_focus@surface | 79-80 border
+│ ┃▸ Navigation: Go to Recast (tool 3)     Alt+Shift+R  Ctrl+Shift+R (kitty) ┃ │
+    · 0-1 border | 2-3 border_focus@surface | 3-5 accent@selection b | 5-23 selection_fg@selection | 23-26 accent@selection b | 26-43 selection_fg@selection | 43-56 key@selection b | 56-77 text_disabled@selection | 77-78 border_focus@surface | 79-80 border
+│ ┃  Message: Send to Recast                                          Ctrl+R ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-22 text@surface | 22-25 accent@surface b | 25-70 text@surface | 70-77 key@surface b | 77-78 border_focus@surface | 79-80 border
+│ ┃  Recast: Cast request                               Ctrl+Space in Recast ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-56 text@surface | 56-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
+│ ┃  Recast: Next request in history                   Alt+Shift+. in Recast ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-55 text@surface | 55-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
+│ ┃  Recast: Previous request in history               Alt+Shift+, in Recast ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-55 text@surface | 55-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
+│ ┃  Recast: Next Recast tab                                 Alt+. in Recast ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-61 text@surface | 61-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
+│ ┃  Recast: Previous Recast tab                             Alt+, in Recast ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-61 text@surface | 61-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
+└─┃  Recast: New Recast tab                                 Ctrl+N in Recast ┃─┘
+    · 0-2 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-60 text@surface | 60-77 text_disabled@surface | 77-78 border_focus@surface | 78-80 border
+┌ ┃  Recast: Close Recast tab                               Ctrl+W in Recast ┃─┐
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-60 text@surface | 60-77 text_disabled@surface | 77-78 border_focus@surface | 78-80 border
+│ ┃  Recast: Reopen closed tab                         Alt+Shift+T in Recast ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-55 text@surface | 55-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
+│ ┃  Recast: Rename Recast tab                                  F2 in Recast ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-64 text@surface | 64-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
+│ ┃  Recast: Edit target                                    Ctrl+L in Recast ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-60 text@surface | 60-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
+│ ┃  Recast: Change request template                         Alt+T in Recast ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-61 text@surface | 61-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
+│ ┃  Recast: Cast Settings: selection view                1 in Cast Settings ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-58 text@surface | 58-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
+│ ┃  Recast: Cast Settings: request view                  2 in Cast Settings ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-58 text@surface | 58-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
+│ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛ │
+    · 0-1 border | 2-55 border_focus@surface | 55-77 text_muted@surface | 77-78 border_focus@surface | 79-80 border
+└──────────────────────────────────────┘└──────────────────────────────────────┘
+    · 0-80 border
+ Proxy › Command palette │ Intercept off                  Enter run · Esc close
+    · 0-1 @surface | 1-7 border@surface b | 7-80 border@surface

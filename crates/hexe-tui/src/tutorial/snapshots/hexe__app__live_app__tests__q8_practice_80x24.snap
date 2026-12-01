@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 796
+expression: app.screen()
+---
+ Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope 
+                                                                                
+                                                                                
+                                                                                
+     ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 8 done ━┓     
+     ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃     
+     ┃                                                                    ┃     
+     ┃  [x] Find the request that redirects                     [ Hint ]  ┃     
+     ┃▸ [ ] Read an account you should not                      [ Hint ]  ┃     
+     ┃      Hint: Try other numbers in /api/v1/users/.                    ┃     
+     ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃     
+     ┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃     
+     ┃  [ ] Decode a value and edit it                          [ Hint ]  ┃     
+     ┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃     
+     ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃     
+     ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃     
+     ┃                                                                    ┃     
+     ┃  [ Close ]                                                         ┃     
+     ┃                                                                    ┃     
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛     
+                                                                                
+                                                                                
+                                                                                
+ Practice │ example project                              Enter hint · Esc close

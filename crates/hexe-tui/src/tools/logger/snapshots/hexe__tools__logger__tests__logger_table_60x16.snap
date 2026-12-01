@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/logger/tests.rs
+expression: screen
+---
+‹  Scanner  Transmuter  Comparer  Logger  Findings  Tools  ›
+┏ ▸ Log · 24 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ pause  clear… ━┓
+┃ / filter…          proxy recast ritual ffuf  2xx 3xx 4xx ┃
+┃    #▲ Tool     Method Host     URL                Status ┃
+┃     1 Recast   GET    api.sho… /login             302    ┃
+┃ ▸   2 Ritual   GET    shop.te… /api/users/42      404    ┃
+┃     3 Proxy    GET    api.sho… /search?q=x        500    ┃
+┃     4 Recast   GET    shop.te… /                  200    ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Request · Ritual · 70 B ─────────────────────────────────┐
+│ GET /api/users/42 HTTP/1.1                               │
+└─ Ln 1, Col 1 · 0/70 B ────── read-only · No body · CRLF ─┘
+┌ Response · 404 · 65 B · 32ms ────────────────────────────┐
+│ HTTP/1.1 200 OK                                          │
+└─ Ln 1, Col 1 · 0/65 B ─ read-only · HTML · ascii · CRLF ─┘
+ Logger │ Intercept off     / filter · . pivot · ^P palette

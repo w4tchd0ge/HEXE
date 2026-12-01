@@ -1,0 +1,24 @@
+ Recast  1 POST /api/v1/cart  to http://127.0.0.1:9000    attempts 1 201  2 201
+ [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]
+─ Request · 306 B ──── brief  raw  hex ─│─ Response · 329 B ────── raw  render ─
+  1 POST /api/v1/cart HTTP/1.1          │  1 HTTP/1.1 201 Created
+  2 Host: ┏ path.segment · 4 checks match ━━━━━━━━━━━━━━━━┓2.4
+  3 User-A┃  Saved Casts                                  ┃Nov 2026 13:46:10 GMT
+    x86_64┃▸ Byte range %00–%ff · 256 requests            ┃application/json
+  4 Accept┃  Byte range 0x00–0xff (raw) · 256 requests    ┃: 24
+  5 Proxy-┃  Printable ASCII (0x20–0x7e) · 95 requests    ┃-Options: nosniff
+  6 Cookie┃  Special characters · 28 requests             ┃ty-Policy: default-sr
+    tZSI6I┃  Numbers 0–999 · 1,000 requests               ┃e-src 'self'; img-src
+  7 Conten┃───────────────────────────────────────────────┃uri 'none'; form-acti
+  8 Conten┃  New Cast from file…                          ┃me-ancestors 'none'
+  9       ┃  New Cast…                                    ┃
+ 10 {"sku"┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃items": 3}
+    LCOME1┃───────────────────────────────────────────────┃
+          ┃  Checks for path.segment · 4                ▸ ┃
+          ┗ Enter starts at once · scope checked ━━━━━━━━━┛
+                                        │
+                                        │
+                                        │
+                                        │
+     path.segment  path[0]=api   1/11   │
+ Recast │ Intercept off Insertion mode · Tab next · Enter for checks · Esc lea…

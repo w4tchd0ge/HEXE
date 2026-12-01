@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 405
+expression: app.screen()
+---
+‹  Tools  Oracle  Canary  Extensions  Settings  Apprentice  ◇ Host notes        
+ ◇ host-notes                                                                   
+┏ ▸ Hosts · 0 rows ━━━━━━━━━━━━┓┌ Notes ───────────────────────────────────────┐
+┃                              ┃│                                              │
+┃ Nothing to show              ┃│ Nothing to show                              │
+┃ host-notes sent no rows for  ┃│ host-notes sent no details for this pane     │
+┃ this pane                    ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────┘
+ ◇ host-notes: Host notes › Hosts │ Intercept off          ^Q quit · ^P palette

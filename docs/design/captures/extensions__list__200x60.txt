@@ -1,0 +1,60 @@
+ ◆               │ Extensions
+                 │━ ▸ Extensions ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ─────────────────────────────────────────────────────────────────────────────────────────
+  Traffic      – │                                                                                  │
+  Held         0 │                                                                                  │
+  Map          0 │                                                                                  │
+  Findings     – │                                                                                  │
+  Signals      0 │                                                                                  │
+  Jobs         0 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+  Bench          │                                                                                  │
+  nothing pinned │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                 No plugins loaded                                │                                        No plugin selected
+                 │                                  l loads plugins                                 │                                      Select one for details
+                 │                          scripts live in the plugins dir                         │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+  Apprentice   0 │                                                                                  │
+  ○ off          │                                                                                  │
+                 │                                                                                  │
+                 │                                                                                  │
+  Proxy          │                                                                                  │
+  ○ 127.0.0.1    │                                                                                  │
+    :8080        │                                                                                  │
+  Intercept off  │                                                                                  │
+ Extensions │ Intercept off                                                                                       l load · ^G go to · F8 mode · e enable · x unload · ^Q quit · ^P palette · Space menu

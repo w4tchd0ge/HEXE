@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/proxy/tests.rs
+assertion_line: 2151
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Intercept   HTTP history   WebSockets history                                                                          
+┌ HTTP history · 20 ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ / filter…                                                         2xx 3xx 4xx 5xx  hide:static params scope mime:all │
+│    #▲ Host                 Method URL                Status Length MIME   Title         TLS UTC        Took Tool     │
+│     5 www.example.com      POST   /                  200      1185 html   Page 5            22:13:25   35ms Proxy    │
+│     6 api.example.com      GET    /login?next=/acco… 302      1222 html                 ✓   22:13:26   36ms Proxy    │
+│     7 www.example.com      GET    /api/v1/users/42   ERR                                    22:13:27   37ms Proxy    │
+│     8 www.example.com      GET    /static/app.js     500      1296 script               ✓   22:13:28   38ms Proxy    │
+│     9 api.example.com      POST   /search?q=hexe     200      1333 html   Page 9            22:13:29   39ms Proxy    │
+│  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          200      1370 html   Page 10       ✓   22:13:30   40ms Proxy    │
+│ ▸┃  Send to Recast                 Ctrl+R ┃xt=/acco… 302      1407 html                     22:13:31   41ms Proxy    │
+│  ┃  Send to Ritual                  Alt+I ┃sers/42   404      1444 html                 ✓   22:13:32   42ms Proxy    │
+│  ┃  Send to Transmuter            loading ┃pp.js     500      1481 script                   22:13:33   43ms Proxy    │
+│  ┃  Send to Comparer (request)    loading ┃=hexe     200      1518 html   Page 14       ✓   22:13:34   44ms Proxy    │
+│  ┃  Send to Comparer (response)   loading ┃          200      1555 html   Page 15           22:13:35   45ms Proxy    │
+│  ┃  Create finding from this        Alt+F ┃xt=/acco… 302      1592 html                 ✓   22:13:36   46ms Proxy    │
+│  ┃  Add as evidence to…                   ┃sers/42   404      1629 html                     22:13:37   47ms Proxy    │
+│  ┃────────────────────────────────────────┃pp.js     500      1666 script               ✓   22:13:38   48ms Proxy    │
+│  ┃  Copy URL                              ┃=hexe     200      1703 html   Page 19           22:13:39   49ms Proxy    │
+│  ┃  Copy as curl command                  ┃          200      1740 html   Page 20       ✓   22:13:40   50ms Proxy    │
+└──┃  Copy as HTTP request                  ┃──────────────────────────────────────────────────────────────────────────┘
+┌ R┃────────────────────────────────────────┃──────────────┐┌ Response ────────────────────────────────────────────────┐
+│  ┃  Highlight                           ▸ ┃              ││                                                          │
+│  ┃  Comment…                            c ┃              ││                                                          │
+│  ┃  Delete…                           Del ┃              ││                                                          │
+│  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛              ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                       Loading #11…                       ││                       Loading #11…                       │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+└──────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────┘
+ Proxy › Menu │ 127.0.0.1:8080 · Intercept off · 20 logged                           Enter run · Esc close · ^P palette

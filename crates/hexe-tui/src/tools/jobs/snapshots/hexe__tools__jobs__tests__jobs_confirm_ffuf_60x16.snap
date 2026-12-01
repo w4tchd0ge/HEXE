@@ -1,0 +1,21 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+assertion_line: 1119
+expression: app.screen()
+---
+‹  Comparer  Logger  Findings  Tools  Oracle  Canary       ›
+┌ Jobs ───────────────────────────────────── + Run a tool ─┐
+│┏ Run ffuf? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓│
+│┃                                                        ┃│
+│┃  ffuf -u 'https://app.test/api/v2/FUZZ?debug=1' -w '/  ┃│
+│┃  x/my  lists/raft-large-words.txt' -noninteractive -o  ┃│
+└┃  f json -o '{output_file}'                             ┃┘
+┌┃  Not in scope: https://app.test/api/v2/FUZZ?debug=1 ·  ┃┐
+│┃  runs only if you confirm (recorded)                   ┃│
+│┃  Add to scope adds the host · nothing runs             ┃│
+│┃   Tab, Enter runs it · A adds to scope · Esc cancels   ┃│
+│┃                                                        ┃│
+│┃        [ Run ]   [ Add to scope ]   [ Cancel ]         ┃│
+│┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│
+└──────────────────────────────────────────────────────────┘
+ Tools › Run ffuf? │ Intercept off

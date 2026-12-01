@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 1030
+expression: screen
+---
+ Recast  1 GET /login  2 GET /account  to http://127.0.0.1:9000                                                         
+ [ Cast ]  [ Cast group ]  group flow · 2 of 2 · sequence, one connection ▾    [ Group… ]  [ Cast Settings ]  [ + New ] 
+━ ▸ Request · 102 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
+  1 GET /account HTTP/1.1                                   │                                                           
+  2 Host: 127.0.0.1:9000                                    │                                                           
+  3 X-Csrf: {{csrf}}                                        │                                                           
+  4 X-Other: {{ nope }}                                     │                                                           
+  5 X-Open: {{csrf                                          │                                                           
+  6                                                         │                                                           
+  7                                                         │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                      No response yet                      
+                                                            │            Appears after you send the request             
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ Recast › flow · 2 of 2 │ Intercept off  4:13   ! nope: no capture                  ^Space cast · ^P palette · M-; menu

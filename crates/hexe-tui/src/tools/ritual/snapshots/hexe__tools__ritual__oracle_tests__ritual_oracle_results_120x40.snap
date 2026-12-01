@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/ritual/oracle_tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ 1 GET /?q=abc  +                                                                                                       
+ Positions  Payloads  Options  Results 5                                                       5/5 finished  ▶ Start F4 
+┏ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ ██████████ 5/5 · finished                                     hits differs refl outliers 2xx 3xx 4xx 5xx error match ┃
+┃   #▲ Payload                               Status   Length      W     L Δ  ◆  Interactions       Time Error          ┃
+┃    1 …aaaaaaaaaaaaaaaaaaaaaak601.oast.test 200         120                                        5ms                ┃
+┃ ▸  2 …aaaaaaaaaaaaaaaaaaaaaak612.oast.test 200         121                    2 DNS HTTP          6ms                ┃
+┃    3 …aaaaaaaaaaaaaaaaaaaaaak623.oast.test 200         122                                        7ms                ┃
+┃    4 …aaaaaaaaaaaaaaaaaaaaaak634.oast.test 200         123                                        8ms                ┃
+┃    5 …aaaaaaaaaaaaaaaaaaaaaak645.oast.test 200         124                    1 DNS               9ms                ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Request ─────────────────────────────────────────────────┐┌ Response ────────────────────────────────────────────────┐
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│               Not recorded (history is off)              ││               Not recorded (history is off)              │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+└──────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────┘
+ Ritual › Results │ 127.0.0.1:8080 · Intercept off      i interactions · s sort · ^R Recast · M-Right view · ^P palette

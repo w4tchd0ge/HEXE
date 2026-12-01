@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests.rs
+expression: app.screen()
+---
+ Extensions                                                 
+─ Extensions (4) ───────────────────────────────────────────
+  ● ENABLED ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓            
+  ○ DISABLED┃▸ Load plugins                  l ┃            
+  ✖ FAULTED ┃──────────────────────────────────┃            
+▸ ◌ LOADING ┃  Enable plugin    still starting ┃            
+            ┃  Disable plugin   still starting ┃            
+─ Details ──┃  Reload plugin    still starting ┃────────────
+Demo slow st┃  Unload plugin                 x ┃            
+id       hex┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛            
+version  1.0  api      1.0                                  
+source   native  state    LOADING                           
+surfaces none                                               
+                                                            
+Demo slow start (HEXE_DEMO_PLUGINS) sample                  
+ Extensions › Menu │ Intercept off   Enter run · ^P palette

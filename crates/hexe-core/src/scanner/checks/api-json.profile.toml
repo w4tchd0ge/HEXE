@@ -1,0 +1,13 @@
+# api-json.profile.toml — a built-in scan profile (see quick-web.profile.toml for
+# the manifest format).
+[profile]
+id = "api-json"
+name = "JSON API"
+description = "Checks for JSON request bodies."
+max_requests = 12
+
+[[profile.check]]
+ref = "json-type-confusion.toml"
+
+[[profile.check]]
+ref = "boundary-input.toml"

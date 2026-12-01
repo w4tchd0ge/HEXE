@@ -1,0 +1,40 @@
+ Findings
+━ ▸ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail ──────────────────────────────────────────────────
+ / filter                                                   │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │                     No finding selected
+                                                            │                   Select one in Findings
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                       No findings yet                      │
+              Right-click a request in any tool             │
+                  › Create finding (Alt+F)                  │
+                    n starts a blank one                    │
+                    Select one · . pivots                   │─ Viewer ──────────────────────────────────────────────────
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │                        Nothing open
+                                                            │              Select text or evidence in Detail
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+ Findings │ Intercept off          / filter · ^G go to · F8 mode · . pivot · n new · s status · ^P palette · Space menu

@@ -1,0 +1,24 @@
+---
+source: crates/hexe-tui/src/apprentice/tier3_tests.rs
+expression: text
+---
+┏ Apprentice · Tier 3 run ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Tier 3 · running · 42s · safe sends auto · mutations ask you     ┃
+┃ local · stays on this box · 127.0.0.1:11434                      ┃
+┃ Run  Plan  Activity  Facts  Coverage  Approvals                  ┃
+┃ GET /api/cart?id  ×4                                             ┃
+┃ POST /checkout  ×1                                               ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃ [ Pause ]  [ Stop ]  [ Message ]  [ Goal ]                       ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

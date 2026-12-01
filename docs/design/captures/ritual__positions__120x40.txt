@@ -1,0 +1,40 @@
+ Ritual  1 POST /api/v1/cart  +
+ Positions  Payloads  Options  Results                                                           0 requests  ▶ Start F4
+ Target http://127.0.0.1:9000                                                                                   ^L edit
+━ ▸ Template · 2 § ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Positions · Sniper ──────────────────────────
+  1 POST /api/v1/cart HTTP/1.1                                          │  Attack ‹ Sniper ›
+  2 Host: 127.0.0.1:9000                                                │  [Add §] [Clear §] [Auto §]
+  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0           │  1 sku JSON · JSON string
+  4 Accept: */*                                                         │  2 coupon JSON · JSON string
+  5 Cookie: sid=c0ffee1234                                              │
+  6 Content-Type: application/json                                      │
+  7 Content-Length: 45                                                  │
+  8                                                                     │
+  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                       │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+                                                                        │
+ Ritual │ Intercept off  9:15          M-A add § · ^G go to · F8 mode · F4 start · M-Right view · ^P palette · M-; menu

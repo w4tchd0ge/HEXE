@@ -1,0 +1,173 @@
+.\" Man page for hexe (HEXE, the HTTP EXploitation Engine).
+.\" Render with:  man ./docs/hexe.1   or   mandoc -a docs/hexe.1
+.TH HEXE 1 "2026-11-10" "hexe 0.1.0" "User Commands"
+.SH NAME
+hexe \- terminal workbench for web application security testing
+.SH SYNOPSIS
+.B hexe
+.RI [ OPTIONS ]
+.SH DESCRIPTION
+.B HEXE
+("HTTP EXploitation Engine", binary
+.BR hexe )
+is a clean-room, free-software terminal workbench for web application security
+testing, driven entirely by keyboard and mouse inside one terminal. It bundles
+an intercepting man-in-the-middle proxy, a request editor and replayer
+(Recast), a fuzzer (Ritual), Target/Sitemap and Services views, a byte
+transform tool (Transmuter), a Comparer, a Logger, an out-of-band interaction
+(OAST) client (Oracle), a Findings store with CVSS scoring, and a launcher for
+external tools such as
+.BR nmap (1),
+.BR ffuf (1)
+and
+.BR subfinder (1).
+.PP
+On first start (after a project is chosen) HEXE shows a short walkthrough: the
+authorized-use statement, where its locally generated CA certificate lives and
+how to trust it in a browser, and the proxy address to configure. HEXE never
+runs those commands and never changes your trust store or proxy settings.
+.SH OPTIONS
+.TP
+.BI "--project " NAME | PATH
+Open this project. A bare
+.I NAME
+lives under
+.I projects/
+in the data directory; a
+.I PATH
+(containing
+.RB ' / '
+or starting with
+.RB ' . '
+or
+.RB ' ~ ')
+is any directory. Created if missing. Without this flag the startup prompt
+(the
+.B [startup]
+section of
+.IR config.toml )
+decides. Mutually exclusive with
+.BR --temp .
+.TP
+.B --temp
+Start in a new temporary project that is deleted on quit unless you save it
+(command palette:
+.IR "Save project as\[u2026]" ).
+The first-run walkthrough is skipped for temporary sessions.
+.TP
+.B --example
+Start in a new example project with the Acme demo shop: a small web server
+on loopback that the tutorial uses. The project is temporary; every client
+of it reaches only the shop, so nothing leaves the machine. Quitting
+discards it. Mutually exclusive with
+.B --project
+and
+.BR --temp .
+.TP
+.BI "--config-dir " PATH
+Read
+.IR config.toml ", " keymap.toml " and " theme.toml
+from
+.IR PATH
+instead of the default configuration directory.
+.TP
+.BI "--data-dir " PATH
+Keep the CA
+.RI ( ca/ ),
+project history
+.RI ( projects/ )
+and the tutorial's progress
+.RI ( tutorial.toml )
+under
+.I PATH
+instead of the default data directory.
+.TP
+.BI "--log-dir " PATH
+Write log files and crash reports under
+.IR PATH .
+.TP
+.B --list-projects
+Print the known projects and exit.
+.TP
+.B --print-default-config
+Print the built-in, fully commented
+.I config.toml
+(which doubles as the configuration reference) and exit. Redirect it into your
+configuration directory to start customising.
+.TP
+.B --debug
+Log HEXE's own modules at debug level (default: info). Overridden by the
+.B HEXE_LOG
+environment variable.
+.TP
+.BR -h ", " --help
+Print a usage summary and exit.
+.TP
+.BR -V ", " --version
+Print the version and exit.
+.PP
+.B hexe
+also accepts a hidden
+.B --render-worker
+.I KIND
+subcommand, which HEXE spawns for itself to run a sandboxed renderer (for
+example a PDF rasteriser) off the UI thread. It is an internal mechanism, not a
+user-facing command, and is intentionally omitted from
+.BR "hexe --help" .
+.SH FILES
+Paths follow the platform conventions; the Linux/BSD locations are shown below.
+Use
+.B --config-dir
+and
+.B --data-dir
+to override them.
+.TP
+.I $XDG_CONFIG_HOME/hexe/
+Configuration
+.RI ( config.toml ", " keymap.toml ", " theme.toml );
+usually
+.IR ~/.config/hexe/ .
+On macOS
+.IR "~/Library/Application Support/hexe/" ,
+on Windows
+.IR %APPDATA%\[rs]hexe\[rs]config .
+.TP
+.I $XDG_STATE_HOME/hexe/
+Data: the CA
+.RI ( ca/hexe-ca-cert.pem ", " ca/hexe-ca-key.pem ),
+recent-projects list and per-project directories
+.RI ( projects/<name>/ );
+usually
+.IR ~/.local/state/hexe/ .
+Log files and crash reports live here too unless
+.B --log-dir
+is given.
+.PP
+While the proxy runs, the CA certificate is also served at
+.I http://hexe/cert
+to a browser already using the proxy.
+.SH ENVIRONMENT
+.TP
+.B HEXE_LOG
+A
+.BR tracing (1)-style
+filter directive (for example
+.IR hexe=trace,info );
+overrides
+.BR --debug .
+.SH AUTHORIZED USE
+Use HEXE only against systems you own or are explicitly permitted to test. HEXE
+respects a scope you define and confirms before it runs an external tool
+against a target, but it cannot know what you are allowed to touch. You are
+responsible for every request sent and every tool pointed at a host. Trust the
+CA only in a browser profile you keep for testing.
+.SH SEE ALSO
+Project documentation under
+.IR docs/
+(KEYBINDINGS.md, CONFIG.md, ARCHITECTURE.md) and
+.IR docs/PACKAGING.md .
+Source and issues:
+.UR https://github.com/w4tchd0ge/hexe
+.UE .
+.SH LICENSE
+Apache-2.0.

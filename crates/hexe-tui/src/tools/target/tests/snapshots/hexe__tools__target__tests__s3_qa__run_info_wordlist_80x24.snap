@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/s3_qa.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services 3   Scope   Credentials   Graph                            
+┌ Services · 3 hosts ──────────────────────┐┌ Service · 443/tcp ───────────────┐
+│ / filter…              scope open closed ││ Port        443/tcp on           │
+│    ▼ 192.0.2.10  www.example · Linux … 3 ││             192.0.2.10           │
+│      ▶ 22/tcp    open     ssh OpenSSH 9… ││ State       open · not in the    │
+│      ▶ 80┏ ffuf: common paths needs a wordlist ━━━━━━━━━━━━━━━━━━━┓          │
+│ ▸    ▶ 44┃                                                        ┃ TLS      │
+│    ▼ 192.┃  hexe ships no wordlists. Add one in Settings ›        ┃          │
+│      ▶ 25┃  Wordlists, or this line under [wordlists] in          ┃          │
+│      ▶ 53┃  config.toml:                                          ┃.example/ │
+│    ▼ inte┃  common = "/path/to/common.txt"                        ┃ite map ] │
+│      ▶ 21┃  Saving reloads the config and enables the row ·       ┃ed yet    │
+│          ┃  docs/CONFIG.md › [wordlists]                          ┃rule ·    │
+│          ┃                Enter copies · Esc closes               ┃irst      │
+│          ┃                                                        ┃10:00 →   │
+│          ┃               [ Copy line ]   [ Close ]                ┃11:00     │
+│          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          │
+│                                          ││ Observations                     │
+│                                          ││   Loading…                       │
+│                                          ││                                  │
+│                                          ││ Imports                          │
+└─ ! unverified name · ⚑ TLS ──────────────┘└──────────────────────────────────┘
+ Target › ffuf: common paths needs a wordlist │ Intercept off

@@ -1,0 +1,830 @@
+//! Context menu rendering (E3): a pure function of the [`Menu`] state.
+//!
+//! The root list opens below its anchor cell (the pointer, or the caret)
+//! starting at the anchor's column, and flips above it when there is no
+//! room below; a submenu opens beside its row, to the right if it fits,
+//! else to the left. Every list is clamped to the screen; a list taller
+//! than the screen scrolls to keep its highlighted row visible, and its
+//! `▾ n more` / `▴ n above` cues scroll it a page on their own (so rows
+//! that cannot be highlighted can still be read).
+//!
+//! Rows read `▸ ✓ Label ······ Ctrl+C`: the `▸` marks the highlighted row
+//! (so it survives no-colour terminals), `✓` a toggle that is on, and the
+//! right side shows the live full label of the item's first binding in
+//! the chain the menu opened from, `▸` for a submenu, or a disabled row's
+//! reason. The menu does not dim the screen: what it acts on (the
+//! selection) stays readable.
+
+use ratatui::layout::{Position, Rect};
+use ratatui::style::{Modifier, Style};
+use ratatui::text::{Line, Span};
+use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph};
+use ratatui::Frame;
+
+use super::{ellipsize, width};
+use crate::app::AppState;
+use crate::hit::{HitMap, HitTarget};
+use crate::keymap::label::Labeler;
+use crate::keymap::Context;
+use crate::menu::{Entry, Level, Menu};
+use crate::tools::FOCUS_MARKER;
+
+/// Widest a menu list gets (border included).
+pub const MAX_WIDTH: u16 = 56;
+/// Cells between a label and its key.
+const GAP: u16 = 3;
+/// Check-mark column (`✓ `), only in lists with a toggle.
+const CHECK: &str = "✓ ";
+
+/// What one row shows.
+struct RowText {
+    label: String,
+    right: String,
+    checked: Option<bool>,
+    /// `right` is an [`crate::menu::Item::tag`] (danger, bold).
+    tagged: bool,
+    /// `right` is an [`crate::menu::Item::note`] (muted).
+    noted: bool,
+}
+
+fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context]) -> RowText {
+    match entry {
+        Entry::Item(i) => RowText {
+            label: i.label.clone(),
+            right: match (i.disabled, i.tag, i.note.as_deref()) {
+                // A reason known only at run time (a plugin's) is cut: it
+                // must not push the label out of the row. Otherwise a note
+                // (the reason with its fix and live key) replaces the short
+                // reason.
+                (Some(reason), _, note) => i.why.as_ref().map_or_else(
+                    || note.unwrap_or(reason).to_owned(),
+                    |why| crate::ui::ellipsize(why, 32),
+                ),
+                (None, Some(tag), _) => tag.to_owned(),
+                (None, None, Some(note)) => note.to_owned(),
+                (None, None, None) => labels.primary_full(&i.action, chain).unwrap_or_default(),
+            },
+            checked: i.checked,
+            tagged: i.disabled.is_none() && i.tag.is_some(),
+            noted: i.disabled.is_none() && i.tag.is_none() && i.note.is_some(),
+        },
+        Entry::Submenu(s) => RowText {
+            label: s.label.clone(),
+            right: s.disabled.map_or_else(|| "▸".to_owned(), str::to_owned),
+            checked: None,
+            tagged: false,
+            noted: false,
+        },
+        Entry::Header(h) => RowText {
+            label: h.clone(),
+            right: String::new(),
+            checked: None,
+            tagged: false,
+            noted: false,
+        },
+        Entry::Separator => RowText {
+            label: String::new(),
+            right: String::new(),
+            checked: None,
+            tagged: false,
+            noted: false,
+        },
+    }
+}
+
+/// Width and height a level wants (border included), before clamping.
+fn size(level: &Level, labels: &Labeler, chain: &[Context]) -> (u16, u16) {
+    let checks = level
+        .entries
+        .iter()
+        .any(|e| matches!(e, Entry::Item(i) if i.checked.is_some()));
+    let check_w = if checks { width(CHECK) } else { 0 };
+    let inner = level
+        .entries
+        .iter()
+        .map(|e| {
+            let t = row_text(e, labels, chain);
+            let right = width(&t.right);
+            let gap = if right > 0 { GAP } else { 0 };
+            width(FOCUS_MARKER)
+                .saturating_add(check_w)
+                .saturating_add(width(&t.label))
+                .saturating_add(gap)
+                .saturating_add(right)
+                .saturating_add(1)
+        })
+        .max()
+        .unwrap_or(0);
+    let rows = u16::try_from(level.entries.len()).unwrap_or(u16::MAX);
+    (
+        inner.saturating_add(2).min(MAX_WIDTH),
+        rows.saturating_add(2),
+    )
+}
+
+/// Where a pointer-opened root list goes (QA-2170): its row `row` under
+/// the pointer cell `a`, the pointer on the row's first inner cell (the
+/// `▸` column), so a click without moving lands on that row and never on
+/// the backdrop. Shifted, not flipped, to stay on screen: near the right
+/// or bottom edge the pointer lands on a later cell or row of the list.
+fn place_under_pointer(area: Rect, (w, h): (u16, u16), a: Position, row: usize) -> Rect {
+    let w = w.min(area.width);
+    let h = h.min(area.height);
+    let a = Position::new(
+        a.x.clamp(area.x, area.right().saturating_sub(1).max(area.x)),
+        a.y.clamp(area.y, area.bottom().saturating_sub(1).max(area.y)),
+    );
+    // The row lies inside the border; past the shown rows it is the last.
+    let row = u16::try_from(row)
+        .unwrap_or(u16::MAX)
+        .min(h.saturating_sub(3));
+    let x =
+        a.x.saturating_sub(1)
+            .min(area.right().saturating_sub(w))
+            .max(area.x);
+    let y =
+        a.y.saturating_sub(1)
+            .saturating_sub(row)
+            .min(area.bottom().saturating_sub(h))
+            .max(area.y);
+    Rect::new(x, y, w, h)
+}
+
+/// Where the root list goes: below `anchor` from its column, above it if
+/// it does not fit below; if neither, beside it (one column right, so the
+/// cell that was clicked stays visible) as low as it fits. Clamped to
+/// `area`.
+fn place_root(area: Rect, (w, h): (u16, u16), anchor: Option<Position>) -> Rect {
+    let w = w.min(area.width);
+    let h = h.min(area.height);
+    let Some(a) = anchor else {
+        return Rect::new(
+            area.x + (area.width - w) / 2,
+            area.y + (area.height - h) / 3,
+            w,
+            h,
+        );
+    };
+    // The anchor was recorded in an earlier frame: after a resize it can
+    // lie outside the screen, and a list placed there is clipped away: an
+    // invisible modal that still traps every key. Pull it back onto the
+    // last row and column first.
+    let a = Position::new(
+        a.x.clamp(area.x, area.right().saturating_sub(1).max(area.x)),
+        a.y.clamp(area.y, area.bottom().saturating_sub(1).max(area.y)),
+    );
+    let fit_x = |x: u16| x.min(area.right().saturating_sub(w)).max(area.x);
+    let below = a.y.saturating_add(1);
+    let (x, y) = if below.saturating_add(h) <= area.bottom() {
+        (fit_x(a.x), below)
+    } else if a.y >= area.y.saturating_add(h) {
+        (fit_x(a.x), a.y - h)
+    } else {
+        (
+            fit_x(a.x.saturating_add(1)),
+            area.bottom().saturating_sub(h).max(area.y),
+        )
+    };
+    Rect::new(x, y, w, h)
+}
+
+/// Where a submenu goes: beside `row_y` of `parent`, right if it fits,
+/// else left, clamped to `area`.
+fn place_sub(area: Rect, (w, h): (u16, u16), parent: Rect, row_y: u16) -> Rect {
+    let w = w.min(area.width);
+    let h = h.min(area.height);
+    let beside =
+        parent.right().saturating_add(w) <= area.right() || parent.x >= area.x.saturating_add(w);
+    let x = if parent.right().saturating_add(w) <= area.right() {
+        parent.right()
+    } else if parent.x >= area.x.saturating_add(w) {
+        parent.x - w
+    } else {
+        area.right().saturating_sub(w).max(area.x)
+    };
+    // The submenu's first row lines up with the row that opened it. When
+    // it fits on neither side it must cover part of the parent: it then
+    // hangs below that row, so the row and the parent's rows above stay
+    // in view (L9 UX §15.26 #3).
+    let top = if beside {
+        row_y.saturating_sub(1)
+    } else {
+        row_y.saturating_add(1)
+    };
+    let y = top.min(area.bottom().saturating_sub(h)).max(area.y);
+    Rect::new(x, y, w, h)
+}
+
+/// First visible row of a level drawn in `rows` rows: its own scroll
+/// (a cue click) if it has one, else what keeps the highlight in
+/// view; clamped so the last page is full.
+fn scroll_offset(level: &Level, rows: u16) -> usize {
+    let visible = usize::from(rows).max(1);
+    let max = level.entries.len().saturating_sub(visible);
+    let follow = || {
+        level
+            .selected
+            .map_or(0, |s| (s + 1).saturating_sub(visible))
+    };
+    level.scroll.unwrap_or_else(follow).min(max)
+}
+
+/// The rows of a level drawn in `rows` rows from `offset`: a page, less
+/// one when it would end on a separator right above the `▾ n more` cue
+/// (findings.md section 14 fold 14).
+fn shown_rows(level: &Level, rows: u16, offset: usize) -> usize {
+    let visible = usize::from(rows);
+    let end = offset.saturating_add(visible);
+    let cut = end < level.entries.len()
+        && end
+            .checked_sub(1)
+            .and_then(|last| level.entries.get(last))
+            .is_some_and(|e| matches!(e, Entry::Separator | Entry::Header(_)));
+    if cut {
+        visible.saturating_sub(1)
+    } else {
+        visible
+    }
+}
+
+/// Where one open level is drawn and which of its rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Placed {
+    /// The list, border included.
+    rect: Rect,
+    /// Which rows are drawn.
+    page: Page,
+}
+
+/// Every open level placed, root first. A clamped page that would end on
+/// a separator right above the `▾ n more` cue draws one row less *and*
+/// is one row shorter, so its last row is an item and the cue sits right
+/// under it (QA-137), never under a blank row.
+fn place(menu: &Menu, area: Rect, labels: &Labeler) -> Vec<Placed> {
+    let mut out: Vec<Placed> = Vec::new();
+    for (i, level) in menu.levels().iter().enumerate() {
+        let mut want = size(level, labels, &menu.chain);
+        if let (0, Some(rows)) = (i, menu.max_rows) {
+            want.1 = want.1.min(rows.saturating_add(2));
+        }
+        // A titled root is wide enough for its title (` title ` + corners).
+        if let (0, Some(t)) = (i, menu.title.as_deref()) {
+            let note = menu
+                .title_note
+                .as_deref()
+                .map_or(0, |n| super::width(n).saturating_add(1));
+            want.0 = want
+                .0
+                .max(super::width(t).saturating_add(note).saturating_add(4))
+                .min(area.width);
+        }
+        // So is a root with a footer.
+        if let (0, Some(f)) = (i, menu.footer.as_deref()) {
+            want.0 = want
+                .0
+                .max(super::width(f).saturating_add(4))
+                .min(area.width);
+        }
+        let mut rect = match (out.last(), i) {
+            (Some(parent), 1..) => {
+                let shown = level.parent_row.saturating_sub(parent.page.offset);
+                let row_y = parent
+                    .rect
+                    .y
+                    .saturating_add(1)
+                    .saturating_add(u16::try_from(shown).unwrap_or(u16::MAX));
+                place_sub(area, want, parent.rect, row_y)
+            }
+            // UA2 (MENU-04): the whole list is shown whenever the screen has
+            // the height. Rows that landed above the row under the pointer
+            // (pivots) grow the list upward while there is room; against the
+            // top edge the list stays whole and that row moves down. Nothing
+            // scrolls away behind `▴ n above` (a row that moved is unseen for
+            // a moment, QA-2262).
+            _ => match (menu.anchor, menu.under_pointer) {
+                (Some(a), Some(row)) => place_under_pointer(area, want, a, row),
+                (anchor, _) => place_root(area, want, anchor),
+            },
+        };
+        let rows = rect.height.saturating_sub(2);
+        let offset = scroll_offset(level, rows);
+        let shown = shown_rows(level, rows, offset);
+        let unused = usize::from(rows).saturating_sub(shown);
+        rect.height = rect
+            .height
+            .saturating_sub(u16::try_from(unused).unwrap_or(0));
+        out.push(Placed {
+            rect,
+            page: Page {
+                offset,
+                shown,
+                visible: usize::from(rows),
+            },
+        });
+    }
+    out
+}
+
+/// Rects of every open level, root first (tests).
+#[cfg(test)]
+fn rects(menu: &Menu, area: Rect, labels: &Labeler) -> Vec<Rect> {
+    place(menu, area, labels)
+        .into_iter()
+        .map(|p| p.rect)
+        .collect()
+}
+
+/// The part of the screen a menu may cover: all of it but the status bar
+/// (QA-137), whose hints (`Enter run · Esc close`) stay readable.
+fn menu_area(area: Rect) -> Rect {
+    if area.width < super::MIN_WIDTH || area.height < super::MIN_HEIGHT {
+        return area;
+    }
+    Rect {
+        height: area.height.saturating_sub(1),
+        ..area
+    }
+}
+
+/// Draws `menu` over `area` and records its rows.
+pub fn render(state: &AppState, menu: &Menu, area: Rect, frame: &mut Frame, hits: &mut HitMap) {
+    let theme = &state.theme;
+    let labels = state.labeler();
+    let placed = place(menu, menu_area(area), &labels);
+    for (li, (level, p)) in menu.levels().iter().zip(placed).enumerate() {
+        let rect = p.rect;
+        frame.render_widget(Clear, rect);
+        let block = Block::default()
+            .borders(Borders::ALL)
+            .border_type(BorderType::Thick)
+            .border_style(Style::default().fg(theme.border_focus))
+            .style(Style::default().bg(theme.surface).fg(theme.text));
+        let block = match (li, menu.title.as_deref()) {
+            (0, Some(t)) => {
+                let room = rect.width.saturating_sub(4);
+                let title = crate::tools::proxy::columns::fit(t, room);
+                let mut spans = vec![Span::raw(format!(" {title} "))];
+                // The chip only where it fits whole after the title.
+                if let Some(n) = menu.title_note.as_deref() {
+                    if width(&title).saturating_add(width(n)).saturating_add(1) <= room {
+                        spans.push(Span::styled(
+                            format!("{n} "),
+                            Style::default().fg(theme.text_muted),
+                        ));
+                    }
+                }
+                block.title(Line::from(spans))
+            }
+            _ => block,
+        };
+        let block = match (li, menu.footer.as_deref()) {
+            (0, Some(f)) => block.title_bottom(Line::from(Span::styled(
+                format!(
+                    " {} ",
+                    crate::tools::proxy::columns::fit(f, rect.width.saturating_sub(4))
+                ),
+                Style::default().fg(theme.text_muted),
+            ))),
+            _ => block,
+        };
+        let inner = block.inner(rect);
+        frame.render_widget(block, rect);
+        hits.push(rect, HitTarget::Overlay);
+        if inner.width == 0 || inner.height == 0 {
+            continue;
+        }
+        let checks = level
+            .entries
+            .iter()
+            .any(|e| matches!(e, Entry::Item(i) if i.checked.is_some()));
+        let page = p.page;
+        let (offset, shown_n) = (page.offset, page.shown);
+        overflow_cue(level, li, page, rect, frame, hits, theme);
+        // Below the rows (recorded first), above the frame.
+        if li == 0 {
+            border_under_pointer(menu, level, rect, inner, page, hits);
+        }
+        for (shown, (ri, entry)) in level
+            .entries
+            .iter()
+            .enumerate()
+            .skip(offset)
+            .take(shown_n)
+            .enumerate()
+        {
+            let y = inner
+                .y
+                .saturating_add(u16::try_from(shown).unwrap_or(u16::MAX));
+            let row = Rect::new(inner.x, y, inner.width, 1);
+            if *entry == Entry::Separator {
+                let rule = "─".repeat(usize::from(inner.width));
+                frame.render_widget(
+                    Paragraph::new(Span::styled(rule, Style::default().fg(theme.border))),
+                    row,
+                );
+                continue;
+            }
+            if let Entry::Header(h) = entry {
+                // A muted, non-selectable group label (QA-1266): indented past
+                // the focus-marker column so its rows read as its members, and
+                // never a hit target, so a click on it is inert.
+                let indent = usize::from(width(FOCUS_MARKER));
+                let text = format!("{}{}", " ".repeat(indent), h);
+                let style = Style::default()
+                    .fg(theme.text_muted)
+                    .add_modifier(Modifier::BOLD);
+                frame.render_widget(
+                    Paragraph::new(Span::styled(ellipsize(&text, inner.width), style)),
+                    row,
+                );
+                continue;
+            }
+            let selected = level.selected == Some(ri);
+            let enabled = entry.enabled();
+            // theme.md §5: `selection_fg` on `selection`, or reverse video
+            // in 16 colours and no-colour mode (where `selection` is no
+            // colour at all), bold either way.
+            let base = match (selected, enabled) {
+                (true, _) => theme.selected().add_modifier(Modifier::BOLD),
+                (false, true) => Style::default().fg(theme.text),
+                (false, false) => Style::default().fg(theme.text_disabled),
+            };
+            let t = row_text(entry, &labels, &menu.chain);
+            let right_style = if t.tagged {
+                Style::default()
+                    .fg(theme.danger)
+                    .add_modifier(Modifier::BOLD)
+            } else if t.noted {
+                Style::default().fg(theme.text_muted)
+            } else if enabled {
+                Style::default().fg(theme.key)
+            } else {
+                Style::default().fg(theme.text_disabled)
+            };
+            let right_w = width(&t.right).min(inner.width.saturating_sub(1));
+            let right = ellipsize(&t.right, right_w);
+            let mut left = vec![if selected {
+                // `▸` in `accent`; in reverse video the row's one colour.
+                Span::styled(FOCUS_MARKER, theme.tint(base, theme.accent, true))
+            } else {
+                Span::raw(" ".repeat(usize::from(width(FOCUS_MARKER))))
+            }];
+            if checks {
+                left.push(Span::raw(match t.checked {
+                    Some(true) => CHECK.to_owned(),
+                    _ => " ".repeat(usize::from(width(CHECK))),
+                }));
+            }
+            let used = left
+                .iter()
+                .map(|s| width(&s.content))
+                .fold(0u16, u16::saturating_add);
+            let gap = if right_w > 0 { GAP.min(2) } else { 0 };
+            let room = inner
+                .width
+                .saturating_sub(used)
+                .saturating_sub(right_w)
+                .saturating_sub(gap)
+                .saturating_sub(1);
+            left.push(Span::raw(ellipsize(&t.label, room)));
+            frame.render_widget(Paragraph::new(Line::from(left)).style(base), row);
+            if right_w > 0 && right_w < inner.width {
+                let kr = Rect::new(inner.x + inner.width - right_w - 1, y, right_w, 1);
+                let style = if selected {
+                    base
+                } else {
+                    base.patch(right_style)
+                };
+                frame.render_widget(Paragraph::new(Span::styled(right, style)), kr);
+            }
+            hits.push(row, HitTarget::MenuRow { level: li, row: ri });
+        }
+    }
+}
+
+/// A pointer-opened list held against the screen's top or left edge has
+/// its border under the pointer (QA-2170). That one cell is the nearest
+/// shown row too, so a click without moving is never a no-op on the frame.
+fn border_under_pointer(
+    menu: &Menu,
+    level: &Level,
+    rect: Rect,
+    inner: Rect,
+    page: Page,
+    hits: &mut HitMap,
+) {
+    let (Some(a), Some(_)) = (menu.anchor, menu.under_pointer) else {
+        return;
+    };
+    if !rect.contains(a) || inner.contains(a) || page.shown == 0 || inner.width == 0 {
+        return;
+    }
+    let shown = usize::from(a.y.saturating_sub(inner.y)).min(page.shown.saturating_sub(1));
+    let ri = page.offset.saturating_add(shown);
+    if level
+        .entries
+        .get(ri)
+        .is_some_and(|e| !matches!(e, Entry::Separator | Entry::Header(_)))
+    {
+        hits.push(
+            Rect::new(a.x, a.y, 1, 1),
+            HitTarget::MenuRow { level: 0, row: ri },
+        );
+    }
+}
+
+/// Which rows of a level are drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Page {
+    /// The first shown row.
+    offset: usize,
+    /// How many rows are drawn (a separator above the cue is not).
+    shown: usize,
+    /// How many rows fit.
+    visible: usize,
+}
+
+/// A clamped list's overflow cue (findings.md section 13 request 6,
+/// interaction.md section 9 #6): `▴ n above` at the right of the top
+/// border, `▾ n more` at the right of the bottom one. A click on either
+/// scrolls a page, independently of the highlight (section 14 fold 14),
+/// so rows that cannot be highlighted can still be read.
+fn overflow_cue(
+    level: &Level,
+    li: usize,
+    page: Page,
+    rect: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &crate::theme::Theme,
+) {
+    let Page {
+        offset,
+        shown,
+        visible,
+    } = page;
+    let n = level.entries.len();
+    if visible == 0 || n <= visible || rect.height < 2 {
+        return;
+    }
+    let more = n.saturating_sub(offset.saturating_add(shown));
+    let style = Style::default().fg(theme.text_muted).bg(theme.surface);
+    let mut put = |text: String, y: u16, top: usize| {
+        let w = width(&text);
+        if w.saturating_add(2) > rect.width {
+            return;
+        }
+        let x = rect.right().saturating_sub(1 + w);
+        frame.buffer_mut().set_string(x, y, &text, style);
+        hits.push(
+            Rect::new(x, y, w, 1),
+            HitTarget::Button(Box::new(crate::action::Action::MenuPage {
+                level: li,
+                top,
+                visible,
+            })),
+        );
+    };
+    if offset > 0 {
+        put(
+            format!(" ▴ {offset} above "),
+            rect.y,
+            offset.saturating_sub(visible),
+        );
+    }
+    if more > 0 {
+        // The next page starts after the last shown row, past a separator.
+        let next = offset.saturating_add(shown);
+        let next = match level.entries.get(next) {
+            Some(Entry::Separator) => next.saturating_add(1),
+            _ => next,
+        };
+        put(
+            format!(" ▾ {more} more "),
+            rect.bottom().saturating_sub(1),
+            next,
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn root_opens_below_the_anchor_and_flips_above_at_the_bottom() {
+        let area = Rect::new(0, 0, 80, 24);
+        let r = place_root(area, (20, 8), Some(Position::new(10, 5)));
+        assert_eq!(r, Rect::new(10, 6, 20, 8));
+        // No room below: the list ends on the row above the anchor.
+        let r = place_root(area, (20, 8), Some(Position::new(10, 20)));
+        assert_eq!(r, Rect::new(10, 12, 20, 8));
+        // Right edge: shifted left to fit.
+        let r = place_root(area, (20, 8), Some(Position::new(75, 2)));
+        assert_eq!(r, Rect::new(60, 3, 20, 8));
+        // Taller than either side: clamped to the screen, covering it.
+        let r = place_root(area, (20, 20), Some(Position::new(0, 10)));
+        assert_eq!(r, Rect::new(1, 4, 20, 20), "beside the pointer");
+        let r = place_root(area, (100, 40), Some(Position::new(79, 23)));
+        assert_eq!(r, area);
+        // No anchor: centred near the top third.
+        let r = place_root(area, (20, 6), None);
+        assert_eq!(r, Rect::new(30, 6, 20, 6));
+    }
+
+    /// QA-2170: a right-press menu puts its first enabled row under the
+    /// pointer, clamped to the screen, so a click without moving is on a
+    /// row, never the backdrop.
+    #[test]
+    fn a_pointer_menu_puts_its_first_enabled_row_under_the_pointer() {
+        let area = Rect::new(0, 0, 80, 23);
+        let inside = |r: Rect, a: Position, row: u16| {
+            let row_y = r.y + 1 + row;
+            assert!(a.x > r.x && a.x < r.right() - 1, "{r:?} {a:?}");
+            assert_eq!(row_y, a.y, "{r:?} {a:?}");
+        };
+        let a = Position::new(10, 5);
+        let r = place_under_pointer(area, (20, 8), a, 0);
+        assert_eq!(r, Rect::new(9, 4, 20, 8));
+        inside(r, a, 0);
+        // A leading header (row 0) is skipped: row 1 is under the pointer.
+        let r = place_under_pointer(area, (20, 8), a, 1);
+        inside(r, a, 1);
+        // Right edge: shifted left, the pointer still on the row.
+        let a = Position::new(79, 5);
+        let r = place_under_pointer(area, (20, 8), a, 0);
+        assert_eq!(r.right(), 80);
+        assert_eq!(r.y + 1, a.y);
+        // Bottom: shifted up, the pointer lands on a later row, not a border.
+        let a = Position::new(10, 20);
+        let r = place_under_pointer(area, (20, 8), a, 0);
+        assert_eq!(r.bottom(), 23);
+        assert!(a.y > r.y && a.y < r.bottom() - 1, "{r:?}");
+        // Top-left corner: the list starts at the screen's edge.
+        let r = place_under_pointer(area, (20, 8), Position::new(0, 0), 0);
+        assert_eq!((r.x, r.y), (0, 0));
+        // Off screen and oversized: still inside.
+        for (want, a) in [
+            ((100, 40), Position::new(u16::MAX, u16::MAX)),
+            ((1, 1), Position::new(0, 0)),
+        ] {
+            let r = place_under_pointer(area, want, a, usize::MAX);
+            assert_eq!(r.intersection(area), r);
+        }
+    }
+
+    /// Regression: a menu stays open across a resize, so its anchor (and a
+    /// submenu's parent) can lie outside the new screen. Every rect must
+    /// stay inside it, down to 1×1, or the menu is clipped away while it
+    /// still traps input.
+    #[test]
+    fn rects_stay_on_screen_when_the_anchor_is_off_screen() {
+        let sizes = [(1u16, 1u16), (2, 2), (20, 8), (80, 24)];
+        let wants = [(1u16, 1u16), (10, 3), (20, 8), (56, 30)];
+        let anchors = [
+            Position::new(0, 0),
+            Position::new(79, 23),
+            Position::new(199, 59),
+            Position::new(u16::MAX, u16::MAX),
+        ];
+        for (aw, ah) in sizes {
+            for origin in [Position::new(0, 0), Position::new(3, 2)] {
+                let area = Rect::new(origin.x, origin.y, aw, ah);
+                for want in wants {
+                    for a in anchors {
+                        let r = place_root(area, want, Some(a));
+                        assert_eq!(r.intersection(area), r, "{area:?} {want:?} {a:?}");
+                        let sub = place_sub(area, want, r, a.y);
+                        assert_eq!(sub.intersection(area), sub, "{area:?} {want:?} {a:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn submenus_open_right_then_left_and_stay_on_screen() {
+        let area = Rect::new(0, 0, 80, 24);
+        let parent = Rect::new(10, 4, 30, 10);
+        assert_eq!(place_sub(area, (20, 6), parent, 7), Rect::new(40, 6, 20, 6));
+        let parent = Rect::new(50, 4, 25, 10);
+        assert_eq!(place_sub(area, (20, 6), parent, 7), Rect::new(30, 6, 20, 6));
+        // Near the bottom: pushed up to fit.
+        assert_eq!(place_sub(area, (20, 12), parent, 22).bottom(), 24);
+        // Neither side fits: clamped to the right edge.
+        let wide = Rect::new(10, 0, 65, 10);
+        assert_eq!(place_sub(area, (20, 6), wide, 3).right(), 80);
+        // ... and hangs below the row that opened it (L9 UX §15.26 #3).
+        assert_eq!(place_sub(area, (20, 6), wide, 3).y, 4);
+    }
+
+    fn level(entries: Vec<Entry>) -> Level {
+        match Menu::new(entries).levels().first() {
+            Some(l) => l.clone(),
+            None => panic!("no root"),
+        }
+    }
+
+    fn row(label: &str) -> Entry {
+        crate::menu::Item::new(crate::action::Action::Copy)
+            .label(label)
+            .into()
+    }
+
+    /// findings.md section 14 fold 14: a level's own scroll wins over the
+    /// highlight and is clamped so the last page is full.
+    #[test]
+    fn own_scroll_wins_and_is_clamped_to_the_content() {
+        let mut l = level((0..10).map(|i| row(&format!("r{i}"))).collect());
+        l.selected = Some(0);
+        assert_eq!(scroll_offset(&l, 4), 0);
+        l.selected = Some(7);
+        assert_eq!(scroll_offset(&l, 4), 4, "follows the highlight");
+        l.scroll = Some(2);
+        assert_eq!(scroll_offset(&l, 4), 2, "independent of the highlight");
+        l.scroll = Some(99);
+        assert_eq!(scroll_offset(&l, 4), 6, "clamped to the content");
+        assert_eq!(scroll_offset(&l, 20), 0, "everything fits");
+    }
+
+    /// findings.md section 14 fold 14: a clamped page never ends on a
+    /// separator right above the `▾ n more` cue; the last page may.
+    #[test]
+    fn a_page_does_not_end_on_a_separator_above_the_cue() {
+        let mut entries: Vec<Entry> = (0..3).map(|i| row(&format!("a{i}"))).collect();
+        entries.push(Entry::Separator);
+        entries.extend((0..3).map(|i| row(&format!("b{i}"))));
+        let l = level(entries);
+        assert_eq!(shown_rows(&l, 4, 0), 3, "row 3 is the separator");
+        assert_eq!(shown_rows(&l, 3, 0), 3);
+        assert_eq!(shown_rows(&l, 5, 0), 5);
+        assert_eq!(shown_rows(&l, 4, 3), 4, "a separator on top is fine");
+        // Nothing follows: no cue, so the page stays whole.
+        assert_eq!(shown_rows(&l, 7, 0), 7);
+    }
+
+    fn labeler(km: &crate::keymap::Keymap) -> Labeler<'_> {
+        Labeler::new(km, false, crate::keymap::label::KeyLabels::Physical)
+    }
+
+    /// QA-137: a page that would end on a separator above the cue is one
+    /// row shorter, so its last row is an item (no blank row under it).
+    #[test]
+    fn a_cut_page_shrinks_to_its_last_item() {
+        let km = crate::keymap::Keymap::defaults().unwrap_or_else(|e| panic!("{e}"));
+        let mut entries: Vec<Entry> = (0..3).map(|i| row(&format!("a{i}"))).collect();
+        entries.push(Entry::Separator);
+        entries.extend((0..3).map(|i| row(&format!("b{i}"))));
+        let menu = Menu::new(entries).at(Position::new(0, 0));
+        // Six rows of screen: four list rows, the fourth the separator.
+        let area = Rect::new(0, 0, 40, 6);
+        let placed = place(&menu, area, &labeler(&km));
+        let p = placed.first().copied().unwrap_or_else(|| panic!("root"));
+        assert_eq!(p.page.shown, 3);
+        assert_eq!(p.page.visible, 4, "pages keep their size");
+        assert_eq!(p.rect.height, 5, "three rows and the borders");
+        assert_eq!(rects(&menu, area, &labeler(&km)), vec![p.rect]);
+        // With room for all, nothing shrinks.
+        let p = place(&menu, Rect::new(0, 0, 40, 12), &labeler(&km));
+        assert_eq!(p.first().map(|p| p.rect.height), Some(9));
+    }
+
+    /// UA2 (MENU-04): pivots that land above the row under the pointer of
+    /// a menu opened near the top grow it downward: every row is shown
+    /// (the title's first row is the first pivot), no `▴ n above`.
+    #[test]
+    fn rows_landing_above_the_pointer_row_stay_on_screen() {
+        let km = crate::keymap::Keymap::defaults().unwrap_or_else(|e| panic!("{e}"));
+        let tool: Vec<Entry> = (0..4).map(|i| row(&format!("tool{i}"))).collect();
+        let mut menu = Menu::new(tool.clone());
+        menu.at_pointer(Position::new(10, 2));
+        let mut grown: Vec<Entry> = (0..5).map(|i| row(&format!("pivot{i}"))).collect();
+        grown.push(Entry::Separator);
+        grown.extend(tool);
+        assert!(menu.refresh(Menu::new(grown)));
+        assert_eq!(menu.under_pointer, Some(6), "follows tool0");
+        let area = Rect::new(0, 0, 80, 23);
+        let p = place(&menu, area, &labeler(&km));
+        let p = p.first().copied().unwrap_or_else(|| panic!("root"));
+        assert_eq!(p.page.offset, 0, "nothing scrolled away");
+        assert_eq!(p.page.shown, 10, "every row");
+        assert_eq!(p.rect.y, 0, "held at the top edge");
+        // Lower down there is room: the pointer row stays under the pointer.
+        let mut menu2 = menu.clone();
+        menu2.anchor = Some(Position::new(10, 15));
+        let p = place(&menu2, area, &labeler(&km));
+        let p = p.first().copied().unwrap_or_else(|| panic!("root"));
+        assert_eq!(p.page.shown, 10);
+        assert_eq!(p.rect.y + 1 + 6, 15, "tool0 under the pointer");
+    }
+
+    /// QA-137: menus never cover the status bar row.
+    #[test]
+    fn menus_stay_above_the_status_bar() {
+        let area = Rect::new(0, 0, 80, 24);
+        assert_eq!(menu_area(area), Rect::new(0, 0, 80, 23));
+        // Too small for the full layout: there is no status bar.
+        let tiny = Rect::new(0, 0, 40, 10);
+        assert_eq!(menu_area(tiny), tiny);
+    }
+}

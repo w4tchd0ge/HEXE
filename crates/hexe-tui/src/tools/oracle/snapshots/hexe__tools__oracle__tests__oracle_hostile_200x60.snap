@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/oracle/tests.rs
+assertion_line: 1528
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Interactions 1    Payloads 0                                                                                                                   oast.fun ✗ unreachable since 22:00:00 UTC [ Retry now ] 
+ Payload  none yet · Alt+C copies a new one                                                                                                                                                [ Copy new ] 
+┏ ▸ Interactions · 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃dns http smtp  payload:all                                                                                                                                                                            ┃
+┃     # UTC      Type Payload   Custom        Client IP       Detail                                                                                                           Note                    ┃
+┃▸    1 22:00:00 SMTP …a5g00001 x·[2J·evil·e· 192.0.2.66      220 x·[2J·evil·e·                                                                                                notex·[2J·evil·e·       ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┗━ ! bad x·[2J·evil·e· ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Interaction #1 · SMTP ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ from 192.0.2.66:51544 · x·[2J·evil·e· · notex·[2J·evil·e· · 22:00:00 UTC                                                                                                                             │
+│ payload c58bduhe008dovpvhvugmz6kfa5g00001                                                                                                                                                            │
+│ 220 x\x1b[2J\u{202e}evil\u{200b}e\u{301}                                                                                                                                                             │
+│ EHLO a                                                                                                                                                                                               │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+└─ Ln 1, Col 1 · 0/32 B ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── read-only · No body · CRLF ─┘
+ Oracle › Interactions │ 127.0.0.1:8080 · Intercept off · OAST ✗ unreachable                                                M-C copy payload · F5 poll · p by payload · M-M menu · ^Q quit · ^P palette

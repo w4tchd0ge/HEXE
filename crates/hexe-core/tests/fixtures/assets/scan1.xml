@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<!-- Hand-written fixture (S1): documentation addresses only, no real scan data. -->
+<nmaprun scanner="nmap" args="nmap -sS -sU -sV -O --script=default -oA scan1 192.0.2.10 192.0.2.20 192.0.2.30 2001:db8::5" start="1793527200" startstr="Sun Nov  1 10:00:00 2026" version="7.94" xmloutputversion="1.05">
+<scaninfo type="syn" protocol="tcp" numservices="65535" services="1-65535"/>
+<host starttime="1793527201" endtime="1793527300"><status state="up" reason="echo-reply" reason_ttl="63"/>
+<address addr="192.0.2.10" addrtype="ipv4"/>
+<address addr="02:00:5E:10:00:0A" addrtype="mac" vendor="Example"/>
+<hostnames>
+<hostname name="WWW.Example" type="user"/>
+<hostname name="-oX /tmp/x" type="PTR"/>
+</hostnames>
+<ports><extraports state="filtered" count="65531"/>
+<port protocol="tcp" portid="22"><state state="open" reason="syn-ack" reason_ttl="63"/><service name="ssh" product="OpenSSH" version="9.6p1 Ubuntu 3ubuntu13" extrainfo="Ubuntu Linux; protocol 2.0" ostype="Linux" method="probed" conf="10"><cpe>cpe:/a:openbsd:openssh:9.6p1</cpe><cpe>cpe:/o:linux:linux_kernel</cpe></service><script id="ssh-hostkey" output="&#xa;  256 aa:bb (ECDSA)&#xa;  256 cc:dd (ED25519)"/></port>
+<port protocol="tcp" portid="80"><state state="open" reason="syn-ack" reason_ttl="63"/><service name="http" product="Apache httpd" version="2.4.58" extrainfo="(Ubuntu)" method="probed" conf="10"><cpe>cpe:/a:apache:http_server:2.4.58</cpe></service><script id="http-title" output="It works&#x1b;]52;c;aGk=&#x7;"><elem key="title">It works</elem></script></port>
+<port protocol="tcp" portid="443"><state state="open" reason="syn-ack" reason_ttl="63"/><service name="http" product="nginx" version="1.24.0" tunnel="ssl" method="probed" conf="10"><cpe>cpe:/a:igor_sysoev:nginx:1.24.0</cpe></service></port>
+<port protocol="tcp" portid="8080"><state state="closed" reason="reset" reason_ttl="63"/><service name="http-proxy" method="table" conf="3"/></port>
+</ports>
+<os><osmatch name="Linux 5.0 - 6.2" accuracy="96" line="1"><osclass type="general purpose" vendor="Linux" osfamily="Linux" osgen="5.X" accuracy="96"><cpe>cpe:/o:linux:linux_kernel:5</cpe></osclass></osmatch></os>
+<hostscript><script id="clock-skew" output="0s"/></hostscript>
+<times srtt="1000" rttvar="100" to="100000"/>
+</host>
+<host starttime="1793527201" endtime="1793527300"><status state="up" reason="echo-reply" reason_ttl="63"/>
+<address addr="192.0.2.20" addrtype="ipv4"/>
+<hostnames>
+<hostname name=";rm -rf ~" type="PTR"/>
+</hostnames>
+<ports>
+<port protocol="tcp" portid="25"><state state="open" reason="syn-ack" reason_ttl="63"/><service name="smtp" product="Postfix smtpd" hostname="mail.example" method="probed" conf="10"><cpe>cpe:/a:postfix:postfix</cpe></service></port>
+<port protocol="udp" portid="53"><state state="open" reason="udp-response" reason_ttl="63"/><service name="domain" product="ISC BIND" version="9.18.18" method="probed" conf="10"/></port>
+</ports>
+</host>
+<host starttime="1793527201" endtime="1793527300"><status state="down" reason="no-response" reason_ttl="0"/>
+<address addr="192.0.2.30" addrtype="ipv4"/>
+</host>
+<host starttime="1793527201" endtime="1793527300"><status state="up" reason="echo-reply" reason_ttl="63"/>
+<address addr="2001:db8::5" addrtype="ipv6"/>
+<hostnames/>
+<ports>
+<port protocol="tcp" portid="3389"><state state="open" reason="syn-ack" reason_ttl="127"/><service name="ms-wbt-server" product="Microsoft Terminal Services" ostype="Windows" method="probed" conf="10"/></port>
+</ports>
+</host>
+<runstats><finished time="1793527300" timestr="Sun Nov  1 10:01:40 2026" elapsed="100.00" exit="success"/><hosts up="3" down="1" total="4"/></runstats>
+</nmaprun>

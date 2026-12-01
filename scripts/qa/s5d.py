@@ -1,0 +1,17 @@
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "s5lib.py")).read())
+import sys
+cols = int(sys.argv[1]) if len(sys.argv) > 1 else 120; rows = int(sys.argv[2]) if len(sys.argv) > 2 else 40
+PORT = freeport(); srv = serve(PORT)
+h = s5boot(rows, cols)
+nmap_xml(J + "/scan.xml", [(PORT, "http", False), (8443, "http", True)])
+to_services(h); import_file(h, J + "/scan.xml")
+sel(h, PORT)
+h.send(b"\x1bm", .8); h.send(ENTER, .8); h.send(ENTER, 1.0); h.send(ENTER, 3.0)
+h.send(b"\x1b[C", .5); h.send(DOWN, .6)
+print("click button:", h.clickt(r"\[ Replay through hexe", dx=3, t=.8))
+show(h, 3, min(rows - 1, 30), "replay confirm"); print(h.sc.lines()[rows - 1])
+t0 = time.time()
+h.send(ENTER, .3); show(h, 3, 14, "replaying"); print(h.sc.lines()[rows - 1])
+h.pump(4); print("hits:", [x[0] for x in HITS], "elapsed", round(time.time() - t0, 1))
+show(h, 3, 14, "after replay"); print(h.sc.lines()[rows - 1])
+h.quit()

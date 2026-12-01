@@ -1,0 +1,40 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   static  20 │ #11 · proxy · 22:53:14 UTC
+    # Method Path                           Status  Size │─ Request · 306 B ────────────────────────── brief  raw  hex ─
+    1 GET    /                                 200   914 │  1 POST /api/v1/cart HTTP/1.1
+    2 GET    /static/app.js                    200  2031 │  2 Host: 127.0.0.1:9000
+    3 GET    /static/site.css                  200  1551 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+    4 POST   /login                            302   462 │  4 Accept: */*
+    5 GET    /account                          200   815 │  5 Proxy-Connection: Keep-Alive
+    6 GET    /search?q=hexe&sort=name&page=1   200   890 │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=
+    7 GET    /api/v1/users/42   ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓json
+    8 GET    /api/v1/users/1    ┃  Lenses                      Tools and pages         ┃
+    9 GET    /api/v1/users/9001 ┃▸ Traffic              20     Recast, new item        ┃
+   10 GET    /api/v1/orders     ┃  Held                  0     Ritual, new item        ┃oupon":"WELCOME10"}
+▸  11 POST   /api/v1/cart       ┃  Map                   1     Transmuter              ┃
+   12 GET    /api/v1/export?fmt=┃  Findings              0     Comparer                ┃
+   13 GET    /admin             ┃  Signals               0     Settings                ┃
+   14 GET    /search?q=%3Cscript┃  Jobs                  0     Extensions              ┃
+   15 PUT    /api/v1/users/42   ┃  Apprentice            0                             ┃
+   16 DELETE /api/v1/users/42   ┃                              Bench                   ┃
+   17 GET    /favicon.ico       ┃  Learn                       nothing pinned          ┃
+   18 GET    /api/v1/orders     ┃  k Start the tutorial                                ┃
+   19 GET    /account           ┃  b Practice tasks                                    ┃───────────── raw  hex  render ─
+   20 GET    /search?q=shoes&sor┃  y Close example project                             ┃
+                                ┃                                                      ┃
+                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛46:10 GMT
+                                                         │  4 Content-Type: application/json
+                                                         │  5 Content-Length: 24
+                                                         │  6 X-Content-Type-Options: nosniff
+                                                         │  7 Content-Security-Policy: default-src 'none'; style-src 'se
+                                                         │    lf'; img-src 'self'; base-uri 'none'; form-action 'self';
+                                                         │    frame-ancestors 'none'
+                                                         │  8
+                                                         │  9 {"ok": true, "items": 3}
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+ Traffic › Go to │ Intercept off │ ◆ example                                           letter go · Enter go · Esc close

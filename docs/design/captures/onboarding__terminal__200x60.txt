@@ -1,0 +1,60 @@
+ ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▸ Traffic      – │                                                              │
+  Held         0 │                                                              │
+  Map          0 │                                                              │
+  Findings     – │                                                              │
+  Signals      0 │                                                              │
+  Jobs         0 │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Bench          │                                                              │
+  nothing pinned │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │                                                  No request selected
+                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
+                 │                                                              │
+                 │                                                              │
+                 │                                          ┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                 │                                          ┃ HEXE could not tell which terminal this is. Pick yours, or choose Other if   ┃
+                 │                                          ┃ it isn't listed.                                                             ┃
+                 │                                          ┃  kitty                                                                       ┃
+                 │                                          ┃  WezTerm                                                                     ┃
+                 │                                          ┃  Ghostty                                                                     ┃
+                 │                                          ┃  Alacritty                                                                   ┃
+                 │                                          ┃  foot                                                                        ┃
+                 │                        No traffic yet    ┃  iTerm2                                                                      ┃
+                 │             Point your browser at 127.0.0┃  Terminal.app                                                                ┃
+                 │     Get the CA certificate at http://127.┃  Windows Terminal                                                            ┃
+                 │                   Ctrl+T toggles intercep┃  GNOME Terminal / VTE                                                        ┃────────────────────────────────────────────────────────────
+                 │         Select a row · . pivots to every ┃  Konsole                                                                     ┃
+                 │                                          ┃  xterm                                                                       ┃
+                 │                                          ┃  Linux console                                                               ┃
+                 │                                          ┃▸ Other            (best guess)                                               ┃
+                 │                                          ┃                                                                              ┃
+                 │                                          ┃ Also inside:  [ ] tmux   [ ] zellij   [ ] screen                             ┃
+                 │                                          ┃ This sets: nothing; every auto follows the environment                       ┃
+                 │                                          ┃                                                                              ┃
+                 │                                          ┃ [ Use this ]  [ Use auto ]                                                   ┃
+                 │                                          ┗ ↓ choose · Enter use · Esc close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │                                                 No response selected
+                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Apprentice   0 │                                                              │
+  ○ off          │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Proxy          │                                                              │
+  ○ 127.0.0.1    │                                                              │
+    :8080        │                                                              │
+  Intercept off  │                                                              │
+ Terminal │ Intercept off                                                                                                                                                         Enter use · Esc close

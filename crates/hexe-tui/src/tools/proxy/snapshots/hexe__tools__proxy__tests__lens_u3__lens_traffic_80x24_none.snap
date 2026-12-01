@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/proxy/lens_tests.rs
+assertion_line: 214
+expression: none
+---
+ Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+    · 0-1 @surface r | 1-9 accent@surface br | 9-10 @surface | 10-16 text@surface bu | 16-18 border@surface | 18-34 text@surface | 34-36 key@surface b | 36-46 text_disabled@surface | 46-77 text_muted@surface | 77-80 text@surface b
+    # Method Path                                  Status  Size      Type  Time
+    · 4-79 text_muted b
+    6 GET    /search?q=hexe&sort=name&page=1          200  2844 ███  html  0 ms
+    · 4-5 text_muted | 6-9 text b | 13-20 text | 20-44 text_muted | 54-57 ok b | 59-63 text | 64-67 text_disabled | 69-79 text_muted
+    7 GET    /api/v1/users/42                         200   266 ▎    json  0 ms
+    · 4-5 text_muted | 6-9 text b | 13-29 text | 54-57 ok b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+    8 GET    /api/v1/users/1                          403   219 ▎    json  0 ms
+    · 4-5 text_muted | 6-9 text b | 13-28 text | 54-57 warn b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+    9 GET    /api/v1/users/9001                       404   196 ▎    json  0 ms
+    · 4-5 text_muted | 6-9 text b | 13-31 text | 54-57 warn b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+   10 GET    /api/v1/orders                           200  2299 ██▍  json  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-27 text | 54-57 ok b | 59-63 text | 64-67 text_disabled | 69-79 text_muted
+▸  11 POST   /api/v1/cart                             201   193 ▎    json  0 ms
+    · 0-3 text br | 3-6 text r | 6-13 text br | 13-54 text r | 54-60 text br | 60-79 text r
+   12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   264 ▎    text  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-27 text | 27-51 text_muted | 54-57 danger b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+   13 GET    /admin                                   401   216 ▎    html  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-19 text | 54-57 warn b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+   14 GET    /search?q=%3Cscript%3E&sort=price        200  2852 ███  html  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-20 text | 20-46 text_muted | 54-57 ok b | 59-63 text | 64-67 text_disabled | 69-79 text_muted
+   15 PUT    /api/v1/users/42                         200   266 ▎    json  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-29 text | 54-57 ok b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+─ Peek ───────────────────────────────────────────────────────────  brief  raw ─
+    · 0-1 border | 2-6 text | 7-66 border | 68-73 text bu | 75-78 text_muted | 79-80 border
+
+
+
+
+                                  Loading #11…
+    · 34-46 text b
+
+
+
+
+
+ 11/20 │ Intercept off      Enter open · v close peek · ^P palette · Space menu
+    · 0-1 @surface | 1-7 text@surface | 7-28 text_muted@surface | 28-34 key@surface b | 34-39 text@surface | 39-41 border@surface | 41-43 key@surface b | 43-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

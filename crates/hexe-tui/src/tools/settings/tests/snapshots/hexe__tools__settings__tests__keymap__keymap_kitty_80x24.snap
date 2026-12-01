@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/keymap.rs
+assertion_line: 297
+expression: app.screen()
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+┌ Sections ────────┐┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│   Proxy          │┃   Context          ‹ Recast ›   [recast] · inherits Glo… ┃
+│   Browser        │┃   Search           "recast.cast" · 2 matches · Esc clea… ┃
+│   Display        │┃   Default keys · no keymap.toml yet, your first change c…┃
+│   Mouse          │┃                                                          ┃
+│   Clipboard      │┃   Bound here ────────────────────────────────────────    ┃
+│   Render         │┃ ▸ Cast request     [Ctrl+Space] F5  + add                ┃
+│   Oracle         │┃   Cast group        Shift+F5  F17  + add                 ┃
+│   Apprentice     │┃                                                          ┃
+│   Scanner        │┃   [ Show keyboard shortcuts ]                            ┃
+│   Jobs           │┃                                                          ┃
+│   Findings       │┃                                                          ┃
+│   Target         │┃                                                          ┃
+│   Wordlists      │┃                                                          ┃
+│   Startup        │┃ Cast request · [recast] · change Ctrl+Space ─────────────┃
+│     Tutorial     │┃ Got Ctrl+I · the terminal sent 'i' + Ctrl                ┃
+│   Logging        │┃ ! It hides [global] Send to Ritual (selection becomes a  ┃
+│ ▸ Keymap         │┃   payload position) wherever [recast] has focus          ┃
+│ ── read-only ──  │┃ ! Needs the kitty keyboard protocol, which is off here:  ┃
+│   Editors        │┃   this terminal sends Tab                                ┃
+│     Tools        │┃ [ Bind ]  [ Bind, unbind it ]  [ Other key ]  [ Cancel ] ┃
+└ ↓ 3 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings │ Intercept off   Enter choose · Right next · Esc cancel · ^P palette

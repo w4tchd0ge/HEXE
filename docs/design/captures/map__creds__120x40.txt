@@ -1,0 +1,40 @@
+ Map  surface  scope  creds                                                                               0 credentials
+━ ▸ Credentials ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ Checking the keychain…
+ + Add  Edit  Test unlock  Delete
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                   No credentials yet
+                                       a adds one · secrets go to the OS keychain
+                                   Service actions that log in pick one when they run
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Credentials │ Intercept off                             a add · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu

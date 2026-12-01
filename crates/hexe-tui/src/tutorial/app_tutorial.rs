@@ -1,0 +1,1722 @@
+//! The tutorial's app side (Q6, `tour.md` §5): a child of `app` so it
+//! reaches the app's private state.
+//!
+//! - **The gate** sits at the one `Action` choke point
+//!   ([`AppState::apply`]): while a step is on, an action the step does not
+//!   allow is not run and the callout adds `Not yet · …` (no error, no
+//!   beep, no toast). Keys and clicks are the same `Action`s, so a click on
+//!   a dimmed control is gated like its key.
+//! - **Completion**: after each applied action (and each engine notice or
+//!   tick) the app takes a [`Probe`] and the runner checks the step's action
+//!   or named check. Never in render.
+//! - **Scripts**: `[ Show me ]` and `[ Take me back ]` apply the step's
+//!   scripted actions as the user's own (the gate lets them through; scope
+//!   and confirm dialogs do not).
+//! - **Containment**: the tutorial's own code runs under
+//!   [`hexe_core::contain::contained`]; a panic in it ends the tutorial
+//!   with a toast and never reaches the terminal-restore panic hook. The
+//!   scripted actions are **not** contained (QA-1862): tutorial code queues
+//!   them ([`Job`]) and they run after its contained part returned, through
+//!   the ordinary dispatcher, so a bug in the app's own handling of one
+//!   surfaces exactly as it would for a key press instead of being
+//!   swallowed with the app's state half-changed. What the tutorial does
+//!   after them (count the step done, take a baseline) is contained again.
+
+use std::hash::{Hash, Hasher};
+use std::path::PathBuf;
+
+use super::*;
+use crate::tutorial::check::{ListFacts, Probe};
+use crate::tutorial::model::{Script, Step};
+use crate::tutorial::progress::{self, Progress};
+use crate::tutorial::{words, Card, CardButton, CardKind, Mode, Moved, Runner, TutorialCmd};
+
+/// Layout note of the tutorial layer: slot 0 the lit anchor, slot 1 the
+/// callout, slot 2 a render failure.
+pub const TUTORIAL_NOTE: usize = usize::MAX - 3;
+/// [`TUTORIAL_NOTE`] slot of the resolved anchor.
+pub const ANCHOR_SLOT: usize = 0;
+/// [`TUTORIAL_NOTE`] slot of the callout.
+pub const CALLOUT_SLOT: usize = 1;
+/// [`TUTORIAL_NOTE`] slot noting that drawing the layer panicked.
+pub const FAILED_SLOT: usize = 2;
+
+/// Most moves a `point` script makes.
+const POINT_STEPS: usize = 64;
+/// Most queued jobs one drain runs (a job's follow-up may queue the next
+/// chapter's start; nothing chains further).
+const MAX_JOBS: usize = 16;
+
+/// Scripted moves the tutorial's code asked for, run outside its
+/// containment (QA-1862), then what the tutorial does after them.
+#[derive(Debug, Clone)]
+struct Job {
+    /// The scripted moves, as the user's own input.
+    scripts: Vec<Script>,
+    /// An action to apply after them (a card's `[ Set up my browser ]`).
+    action: Option<Action>,
+    /// The tutorial's follow-up (contained).
+    then: Then,
+}
+
+/// What the tutorial does once a [`Job`]'s moves ran.
+#[derive(Debug, Clone)]
+enum Then {
+    /// Nothing.
+    Nothing,
+    /// The chapter's start state is set: step 1's baseline is taken now.
+    ChapterStart,
+    /// `[ Take me back ]`: the step starts afresh from the restored state.
+    TakeBack,
+    /// The step at this position came on (its setup ran): a Do step whose
+    /// check already holds completes (QA-2080).
+    Entered(Option<crate::tutorial::Position>),
+    /// `[ Show me ]` did the step: count it done, or wait for its answers.
+    ShowMe {
+        /// Where the tutorial was when it was pressed.
+        at: Option<crate::tutorial::Position>,
+        /// What it says it did.
+        said: String,
+        /// A Look step (done whatever the check says).
+        look: bool,
+    },
+}
+
+/// The tutorial's state in [`AppState`].
+#[derive(Debug)]
+pub struct TutorialState {
+    /// The runner; `None` only if the compiled-in data is broken.
+    pub runner: Option<Runner>,
+    /// `[tutorial] mode`.
+    pub mode: Mode,
+    /// `<state dir>/tutorial.toml`; `None` keeps progress in memory
+    /// (tests, no state directory).
+    pub path: Option<PathBuf>,
+    /// What was read and is written back.
+    pub progress: Progress,
+    writer: progress::Writer,
+    /// Keys in a row that did nothing (gated, unbound, no-op).
+    pub dead_keys: u8,
+    /// The current action did nothing (set by the app's no-op arm).
+    pub(super) dead: bool,
+    /// Scripted actions run: the gate lets them through.
+    pub(super) scripting: bool,
+    /// Scripted moves queued by tutorial code, run outside its containment.
+    queue: std::collections::VecDeque<Job>,
+    /// The rest of a job after its `wait`, and until when it waits.
+    deferred: Option<(Job, Instant)>,
+    /// The step that was on screen when the job was deferred: a job held
+    /// past its grace for a `select` row is dropped once that step is gone
+    /// (it was the step's own setup).
+    deferred_at: Option<crate::tutorial::Position>,
+    /// Test hook: whether each scripted action ran inside a containment.
+    #[cfg(test)]
+    pub scripts_contained: Vec<bool>,
+    /// The status line's slot (`tour.md` §5.2), set by whoever opens the
+    /// tutorial session (Q7: `example project · nothing leaves this
+    /// machine`); `None` reads the data's neutral label.
+    pub label: Option<String>,
+    /// `Without sending` was chosen in the switch question (Q7): the
+    /// tutorial runs here, its sending chapters skipped.
+    pub here: bool,
+    /// Test hook: the next tutorial entry point panics.
+    #[cfg(test)]
+    pub panic_next: bool,
+    /// Test hook: drawing the callout or a card panics while set.
+    #[cfg(test)]
+    pub panic_render: std::cell::Cell<bool>,
+    /// `config.toml` sets `[tutorial] mode` (an explicit choice; unset is
+    /// read as `tips`, Q8).
+    pub mode_set: bool,
+    /// The live tip on screen (index into [`crate::tutorial::model::tips`]).
+    pub tip: Option<usize>,
+    /// The tip on screen was counted as shown: only once a frame drew its
+    /// strip (QA: a tip closed or covered before any frame drew it never
+    /// counts toward its showings).
+    pub tip_counted: bool,
+    /// The first-visit tour on screen: (index into
+    /// [`crate::tutorial::model::tours`], step).
+    pub tour: Option<(usize, usize)>,
+    /// The practice task whose hint is shown.
+    pub hint: Option<usize>,
+    /// The walkthrough the first-start question resumes when it closes.
+    pub(super) resume_walk: Option<crate::onboarding::Walkthrough>,
+    /// The `[tutorial] mode` write in flight (J5).
+    pub(super) mode_write: Option<ModeWrite>,
+    /// Chapter 7's preview layer (Q8, brief Open 1): the config in effect
+    /// before the chapter. While set, Settings applies its changes in
+    /// memory only and nothing is written; it is put back when the chapter
+    /// ends, the tutorial is left or stops.
+    pub(super) preview: Option<std::sync::Arc<crate::config::Config>>,
+    /// The focused editor wrapped a long line at the last frame (the wrap
+    /// tip fires on the rising edge only).
+    pub(super) wrapped: bool,
+    /// The Map card showed an intrusive Next row in the last check (U9:
+    /// the `!` tip is a rising edge).
+    pub(super) intrusive: bool,
+    /// The Map card showed a busy untagged host in the last check (EG5b:
+    /// the tags tip is a rising edge).
+    pub(super) untagged_host: bool,
+    /// The Map tour ended during this visit to the Map (EG5 §10 item 8:
+    /// the Facts tour waits for a later visit, so two Map cards never come
+    /// one after the other). Cleared when the Map is left.
+    pub(super) map_toured_here: bool,
+    /// The Apprentice threads/memory tip showed this session (AP6 §16.2:
+    /// it waits until no overlay is up, then shows once).
+    pub(super) apprentice_noted: bool,
+    /// The hook-flag tip showed this session (P0.5: shown on the first
+    /// flag that may show it, then never again this session).
+    pub(super) hook_flag_noted: bool,
+    /// The plugin error-pane tip was offered this session (TV4).
+    pub(super) plugin_error_noted: bool,
+    /// The withheld-variable card or tip showed this session (P0.2: on the
+    /// first cast that left a `{{name}}` as typed and may show it).
+    pub(crate) vars_withheld_noted: bool,
+    /// The authorized-use statement was acknowledged for the first time in
+    /// this session: the first-start question follows it.
+    pub first_start: bool,
+    /// The user has acted in this session (a key, a click, a paste): no
+    /// live tip shows before (QA-2013).
+    pub user_acted: bool,
+    /// No first-visit tour until then: the quiet minutes after the
+    /// tutorial's last card or leaving it (QA-2304).
+    pub quiet_until: Option<Instant>,
+    /// The key chain where the step on screen came on (its first frame):
+    /// a key its words name is read there when focus has since moved into
+    /// a field or a menu that shadows it (QA-2301: `/` read `palette ›
+    /// Search or filter` once the filter prompt had the keyboard).
+    pub(super) step_chain: Option<(crate::tutorial::Position, Vec<crate::keymap::Context>)>,
+}
+
+/// The first-start answer's write.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ModeWrite {
+    /// Waiting for the engine (and its write queue).
+    Pending(Mode),
+    /// Queued as this request.
+    Sent(crate::engine::RequestId),
+}
+
+impl Default for TutorialState {
+    fn default() -> Self {
+        Self {
+            runner: crate::tutorial::model::builtin().map(Runner::new),
+            mode: Mode::default(),
+            path: None,
+            progress: Progress::default(),
+            writer: progress::Writer::default(),
+            dead_keys: 0,
+            dead: false,
+            scripting: false,
+            queue: std::collections::VecDeque::new(),
+            deferred: None,
+            deferred_at: None,
+            #[cfg(test)]
+            scripts_contained: Vec::new(),
+            label: None,
+            here: false,
+            #[cfg(test)]
+            panic_next: false,
+            #[cfg(test)]
+            panic_render: std::cell::Cell::new(false),
+            mode_set: false,
+            tip: None,
+            tip_counted: false,
+            tour: None,
+            hint: None,
+            resume_walk: None,
+            mode_write: None,
+            preview: None,
+            wrapped: false,
+            intrusive: false,
+            untagged_host: false,
+            map_toured_here: false,
+            apprentice_noted: false,
+            hook_flag_noted: false,
+            plugin_error_noted: false,
+            vars_withheld_noted: false,
+            first_start: false,
+            user_acted: false,
+            quiet_until: None,
+            step_chain: None,
+        }
+    }
+}
+
+impl TutorialState {
+    /// True while a step or closing line is on.
+    pub fn running(&self) -> bool {
+        self.runner.as_ref().is_some_and(Runner::running)
+    }
+
+    /// The status line's slot.
+    pub fn label(&self) -> String {
+        self.label.clone().unwrap_or_else(|| {
+            self.runner
+                .as_ref()
+                .map(|r| r.data.label.clone())
+                .unwrap_or_default()
+        })
+    }
+
+    /// The help hint is lit: three keys in a row did nothing.
+    pub fn help_lit(&self) -> bool {
+        self.dead_keys >= crate::tutorial::DEAD_KEYS
+    }
+}
+
+/// The probe's name for an overlay.
+fn overlay_name(o: &Overlay) -> &'static str {
+    match o {
+        Overlay::Palette(_) => "palette",
+        Overlay::Dialog(_) => "dialog",
+        Overlay::Menu(_) => "menu",
+        Overlay::Projects(_) => "projects",
+        Overlay::Help(_) => "help",
+        Overlay::Walkthrough(_) => "walkthrough",
+        Overlay::Terminal(_) => "terminal",
+        Overlay::Colours(_) => "colours",
+        Overlay::Apprentice(_) => "apprentice",
+        Overlay::Quick(q) => match q.kind {
+            crate::shell::quick_menu::QuickKind::Go => "go menu",
+            crate::shell::quick_menu::QuickKind::Mode => "mode menu",
+            crate::shell::quick_menu::QuickKind::Space => "space menu",
+        },
+        Overlay::GoToId(_) => "go to id",
+        Overlay::Tutorial(_) => "tutorial",
+        Overlay::CastForm(_) => "cast form",
+        Overlay::EntityEdit(_) => "tags or note",
+    }
+}
+
+/// True for overlays a step may ask for (they work normally and the
+/// callout stays); any other pauses the tutorial (`tour.md` §5.3).
+fn asked_for(o: &Overlay) -> bool {
+    matches!(
+        o,
+        Overlay::Palette(_)
+            | Overlay::Help(_)
+            | Overlay::Menu(_)
+            | Overlay::Quick(_)
+            | Overlay::GoToId(_)
+    )
+}
+
+impl AppState {
+    /// True while a tutorial step is on and not paused (the callout shows,
+    /// the gate holds).
+    pub fn tutorial_live(&self) -> bool {
+        self.tutorial.running() && !self.tutorial_paused()
+    }
+
+    /// The tutorial is running but paused: an overlay it did not ask for is
+    /// open, or the screen is below the minimum size (`tour.md` §5.6).
+    pub fn tutorial_paused(&self) -> bool {
+        if self.overlay.as_ref().is_some_and(|o| !asked_for(o)) {
+            return true;
+        }
+        self.screen
+            .is_some_and(|r| r.width < crate::ui::MIN_WIDTH || r.height < crate::ui::MIN_HEIGHT)
+    }
+
+    /// True while `[tutorial]` is innermost on the key chain: a Look step
+    /// or the closing line with no overlay over it (C44).
+    pub fn tutorial_on_look(&self) -> bool {
+        self.overlay.is_none()
+            && self.tutorial_live()
+            && self.tutorial.runner.as_ref().is_some_and(Runner::on_look)
+    }
+
+    /// The probe the named checks read.
+    pub fn tutorial_probe(&self) -> Probe {
+        let tool = self.active_tool();
+        let lens = self
+            .lens_shown()
+            .map(|l| l.def().id.to_owned())
+            .or_else(|| {
+                let desc = self.tools.desc(self.active);
+                desc.map(|d| d.layout_key.clone().into_owned())
+            })
+            .unwrap_or_default();
+        let mut facts = tool
+            .map(crate::tools::tutorial_facts_of)
+            .unwrap_or_default();
+        if facts.task_state.is_none() {
+            // The scan tasks, from any lens (QA-2083: which check the
+            // newest one runs, and how many there are, for `scan started`).
+            if let Some(scans) = self
+                .tools
+                .get(ToolId::Scanner.index())
+                .map(|t| crate::tools::tutorial_facts_of(t.as_ref()))
+            {
+                facts.task_state = scans.task_state;
+                facts.task_check = scans.task_check;
+                if facts.tasks.is_none() {
+                    facts.tasks = scans.tasks;
+                    facts.recipe_tasks = scans.recipe_tasks;
+                }
+            }
+        }
+        // Q8: what chapter 7's preview layer changed (`setting changed`).
+        if facts.settings_changed.is_empty() {
+            facts.settings_changed = self.preview_changed();
+        }
+        if facts.findings.is_none() {
+            facts.findings = self
+                .tools
+                .get(ToolId::Findings.index())
+                .and_then(|t| crate::tools::tutorial_facts_of(t.as_ref()).findings);
+        }
+        let point = self
+            .insertion
+            .as_ref()
+            .filter(|v| v.tool() == self.active)
+            .and_then(|v| v.hot_point())
+            .map(point_label);
+        let overlay = self.overlay.as_ref().map(overlay_name);
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        (
+            self.active,
+            overlay,
+            self.mode.is_some(),
+            &lens,
+            &facts.view,
+        )
+            .hash(&mut h);
+        (&facts.selection, &point, self.insertion.is_some()).hash(&mut h);
+        facts
+            .list
+            .as_ref()
+            .map(|l: &ListFacts| (l.shown, l.total))
+            .hash(&mut h);
+        if let Some(t) = tool {
+            t.panes().focus().hash(&mut h);
+        }
+        self.chain().hash(&mut h);
+        Probe {
+            lens,
+            overlay,
+            tool: facts,
+            point,
+            nav: h.finish(),
+        }
+    }
+
+    /// The gate (`tour.md` §5.3): true if `action` must not run now.
+    pub(super) fn tutorial_blocks(&mut self, action: &Action) -> bool {
+        if self.tutorial.scripting || !self.tutorial_live() {
+            return false;
+        }
+        // An overlay the step asked for works normally.
+        if self.overlay.is_some() {
+            return false;
+        }
+        self.tutorial_judge(action)
+    }
+
+    /// A menu row is about to run `action` (the menu still open): true if
+    /// the step does not allow it — the menu then stays open and nothing
+    /// runs (QA-2303: a check the Scan step does not ask for is refused
+    /// before anything is sent, not noticed after).
+    pub(super) fn tutorial_refuses_row(&mut self, action: &Action) -> bool {
+        if self.tutorial.scripting || !self.tutorial_live() {
+            return false;
+        }
+        self.tutorial_judge(action)
+    }
+
+    /// The scan check `action` would run (`Action::InsertionScan`'s row
+    /// in the hot point's matched list), by id.
+    fn tutorial_scan_check(&self, action: &Action) -> Option<String> {
+        let Action::InsertionScan { check } = action else {
+            return None;
+        };
+        let point = self.insertion.as_ref().and_then(|v| v.hot_point())?;
+        let checks = self.engine.as_ref()?.scanner_checks(point);
+        checks.get(*check).map(|c| c.id().to_owned())
+    }
+
+    /// The gate's verdict on `action` (refused: the `Not yet ·` line, the
+    /// dead-key count).
+    fn tutorial_judge(&mut self, action: &Action) -> bool {
+        // QA-2303: a step that names the checks it runs refuses any other
+        // before it is sent, with its `wrong` line.
+        let only = self
+            .tutorial_step()
+            .map(|s| s.scan_checks.clone())
+            .unwrap_or_default();
+        if !only.is_empty() && matches!(action, Action::InsertionScan { .. }) {
+            let id = self.tutorial_scan_check(action);
+            if !id.as_ref().is_some_and(|id| only.contains(id)) {
+                if let Some(s) = self.tutorial.runner.as_mut().and_then(|r| r.step.as_mut()) {
+                    s.wrong = true;
+                    s.wrong_refused = true;
+                    s.not_yet = true;
+                }
+                self.tutorial.dead_keys = self.tutorial.dead_keys.saturating_add(1);
+                self.dirty = true;
+                return true;
+            }
+        }
+        let judged = self.tutorial_as_key(action);
+        let blocked = self
+            .tutorial_contained(|s| {
+                s.tutorial
+                    .runner
+                    .as_ref()
+                    .is_some_and(|r| !r.allows(judged.as_ref().unwrap_or(action)))
+            })
+            .unwrap_or(false);
+        if blocked {
+            if let Some(r) = self.tutorial.runner.as_mut() {
+                r.refused();
+            }
+            self.tutorial.dead_keys = self.tutorial.dead_keys.saturating_add(1);
+            self.dirty = true;
+        }
+        blocked
+    }
+
+    /// Before an action runs: what the `Esc` rule compares with (the
+    /// navigation fingerprint), when it matters.
+    pub(super) fn tutorial_before(&self, action: &Action) -> Option<(u64, bool)> {
+        if *action != Action::Cancel || !self.tutorial_live() || self.tutorial.scripting {
+            return None;
+        }
+        // The probe reads the tools: contained like every tutorial entry
+        // point (a panic here is met again, and stops the tutorial, in
+        // `tutorial_after`'s contained probe).
+        let nav = hexe_core::contain::contained(|| self.tutorial_probe().nav).ok()?;
+        Some((nav, self.overlay.is_some()))
+    }
+
+    /// QA-2052: a double click on a list row opens it as `Enter` does in
+    /// that place (the tools do so), so the tutorial judges it as the action
+    /// `Enter` runs there (`nav.confirm` in Traffic, `scanner.open` on a
+    /// scan's issue): key and mouse alike.
+    fn tutorial_as_key(&self, action: &Action) -> Option<Action> {
+        match action {
+            Action::DoubleClick(at) if matches!(at.target, Some(HitTarget::Row { .. })) => {
+                let enter = crate::keymap::KeyChord::new(
+                    crate::keymap::Mods::NONE,
+                    crate::keymap::chord::Key::Enter,
+                );
+                Some(
+                    self.keymap
+                        .lookup(&self.chain_inner(), &enter)
+                        .cloned()
+                        .unwrap_or(Action::Confirm),
+                )
+            }
+            _ => None,
+        }
+    }
+
+    /// After an action ran: the dead-key count, completion, and `Esc`
+    /// leaving when it changed nothing (`tour.md` §5.6: the tutorial never
+    /// traps).
+    pub(super) fn tutorial_after(&mut self, action: &Action, before: Option<(u64, bool)>) {
+        if !is_motion_action(action) {
+            if std::mem::take(&mut self.tutorial.dead) {
+                self.tutorial.dead_keys = self.tutorial.dead_keys.saturating_add(1);
+            } else if !matches!(action, Action::Tutorial(_)) {
+                self.tutorial.dead_keys = 0;
+            }
+        }
+        if !self.tutorial_live() {
+            return;
+        }
+        let judged = self.tutorial_as_key(action);
+        let r = self.tutorial_contained(|s| {
+            let action = judged.as_ref().unwrap_or(action);
+            let probe = s.tutorial_probe();
+            if let Some((nav, had_overlay)) = before {
+                if !had_overlay && s.overlay.is_none() && probe.nav == nav {
+                    // QA-2011: a step that asks for `Esc` takes the first
+                    // one that changed nothing; the next leaves.
+                    if s.tutorial.runner.as_mut().is_some_and(Runner::take_esc) {
+                        s.dirty = true;
+                    } else {
+                        s.tutorial_leave();
+                        return;
+                    }
+                }
+            }
+            let Some(runner) = s.tutorial.runner.as_mut() else {
+                return;
+            };
+            let fired = runner.on_action(action);
+            let done = fired || runner.satisfied(&probe);
+            if done {
+                s.tutorial_complete();
+            }
+        });
+        if r.is_none() {
+            self.dirty = true;
+        }
+        self.tutorial_drain();
+    }
+
+    /// The state changed without an action (an engine notice, a tick):
+    /// checks the step again.
+    pub(crate) fn tutorial_recheck(&mut self) {
+        if !self.tutorial_live() {
+            return;
+        }
+        self.tutorial_contained(|s| {
+            let probe = s.tutorial_probe();
+            let done = s
+                .tutorial
+                .runner
+                .as_mut()
+                .is_some_and(|r| r.satisfied(&probe));
+            if done {
+                s.tutorial_complete();
+            }
+        });
+        self.tutorial_drain();
+        self.preview_sync();
+    }
+
+    /// The clock moved: the stuck ladder (copy only, never state).
+    pub(crate) fn tutorial_tick(&mut self, now: Instant) {
+        // A `wait` past its grace runs at the next frame.
+        if self
+            .tutorial
+            .deferred
+            .as_ref()
+            .is_some_and(|(_, until)| now >= *until)
+        {
+            self.dirty = true;
+        }
+        if !self.tutorial_live() {
+            return;
+        }
+        if self.tutorial.runner.as_mut().is_some_and(|r| r.tick(now)) {
+            self.dirty = true;
+        }
+        if self
+            .tutorial
+            .runner
+            .as_ref()
+            .is_some_and(|r| r.show_due(now))
+        {
+            self.tutorial_contained(|s| s.tutorial_show_due());
+            self.tutorial_drain();
+        }
+    }
+
+    /// When the stuck ladder's next rung is due.
+    pub(crate) fn tutorial_deadline(&self) -> Option<Instant> {
+        // Past its grace a `wait` holding for a `select` row is woken by the
+        // build's notice; its clock only bounds it (never a busy loop).
+        let waiting = self.tutorial.deferred.as_ref().map(|(_, until)| {
+            if self.now() >= *until {
+                *until + crate::tutorial::SELECT_GRACE
+            } else {
+                *until
+            }
+        });
+        if !self.tutorial_live() {
+            return waiting;
+        }
+        let step = self.tutorial.runner.as_ref().and_then(Runner::deadline);
+        step.into_iter().chain(waiting).min()
+    }
+
+    /// A frame was drawn: whether the anchor was on it (`[ Take me back ]`
+    /// is offered when it was not) and whether drawing the layer failed.
+    pub(crate) fn tutorial_drawn(&mut self, hits: &HitMap) {
+        let mut anchored = false;
+        let mut failed = false;
+        for (slot, _) in hits.notes_for(TUTORIAL_NOTE) {
+            match slot {
+                ANCHOR_SLOT => anchored = true,
+                FAILED_SLOT => failed = true,
+                _ => {}
+            }
+        }
+        if failed {
+            self.tutorial_stop("drawing the callout");
+            return;
+        }
+        self.tutorial_sync_width();
+        if !self.tutorial_live() {
+            return;
+        }
+        let at = self.tutorial.runner.as_ref().and_then(|r| r.at);
+        if let Some(at) = at {
+            if self.tutorial.step_chain.as_ref().map(|(p, _)| *p) != Some(at) {
+                self.tutorial.step_chain = Some((at, self.chain_inner()));
+            }
+        }
+        if let Some(s) = self.tutorial.runner.as_mut().and_then(|r| r.step.as_mut()) {
+            let wandered = !anchored;
+            if s.wandered != wandered {
+                s.wandered = wandered;
+                self.dirty = true;
+            }
+        }
+    }
+
+    /// After a frame was drawn and laid out (the tools' `on_layout` ran):
+    /// a job's moves after its `wait`.
+    pub(crate) fn tutorial_resume(&mut self) {
+        let Some((_, until)) = &self.tutorial.deferred else {
+            return;
+        };
+        let until = *until;
+        let loaded = self
+            .active_tool()
+            .is_some_and(|t| crate::tools::tutorial_facts_of(t).request.is_some());
+        if !loaded && self.now() < until && self.tutorial.running() {
+            return;
+        }
+        // A `select <path>` after the wait needs its row: a tree built off
+        // the UI thread (the Map's `target.expand_all`) may land after the
+        // grace under load, so the wait holds on until the row is listed,
+        // at most [`crate::tutorial::SELECT_GRACE`] more.
+        let here = self.tutorial.runner.as_ref().and_then(|r| r.at);
+        if self.tutorial.running() && self.tutorial_select_ready_or_moved(here) {
+            if here != self.tutorial.deferred_at {
+                // Held past its grace while its step was completed: the
+                // rest (that step's setup) is not run.
+                self.tutorial.deferred = None;
+                return;
+            }
+            if self.now() < until + crate::tutorial::SELECT_GRACE {
+                return;
+            }
+        }
+        if let Some((job, _)) = self.tutorial.deferred.take() {
+            if self.tutorial.running() {
+                self.tutorial.queue.push_front(job);
+                self.tutorial_drain();
+                self.dirty = true;
+            }
+        }
+    }
+
+    /// True while a held job must not run yet: its `select` row is not
+    /// listed, or (past the grace) its step is no longer on screen.
+    fn tutorial_select_ready_or_moved(&self, here: Option<crate::tutorial::Position>) -> bool {
+        let held = self
+            .tutorial
+            .deferred
+            .as_ref()
+            .is_some_and(|(j, _)| j.scripts.iter().any(|s| matches!(s, Script::Select(_))));
+        held && (here != self.tutorial.deferred_at || !self.tutorial_select_ready())
+    }
+
+    /// True unless the deferred job's first `select <path>` names a row the
+    /// active tool does not list yet.
+    fn tutorial_select_ready(&self) -> bool {
+        let Some((job, _)) = &self.tutorial.deferred else {
+            return true;
+        };
+        let Some(path) = job.scripts.iter().find_map(|s| match s {
+            Script::Select(p) => Some(p.as_str()),
+            _ => None,
+        }) else {
+            return true;
+        };
+        self.active_tool().is_some_and(|t| {
+            crate::tools::tutorial_facts_of(t)
+                .list
+                .and_then(|l| l.rows)
+                .is_some_and(|rows| rows.iter().any(|r| r.path.starts_with(path)))
+        })
+    }
+
+    /// Runs `f` under the containment of `hexe_core::contain`: a panic in
+    /// it ends the tutorial with a toast (`tour.md` §2 rule 4).
+    fn tutorial_contained<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> Option<T> {
+        let r = hexe_core::contain::contained(|| {
+            #[cfg(test)]
+            if std::mem::take(&mut self.tutorial.panic_next) {
+                panic!("tutorial test panic");
+            }
+            f(self)
+        });
+        match r {
+            Ok(v) => Some(v),
+            Err(what) => {
+                self.tutorial.scripting = false;
+                // Nothing the failed code asked for runs.
+                self.tutorial.queue.clear();
+                tracing::error!("tutorial stopped by a panic in its code: {what}");
+                self.tutorial_stop(&what);
+                None
+            }
+        }
+    }
+
+    /// Queues scripted moves (and an action) for [`Self::tutorial_drain`],
+    /// with the tutorial's follow-up.
+    fn tutorial_queue(&mut self, scripts: Vec<Script>, action: Option<Action>, then: Then) {
+        self.tutorial.queue.push_back(Job {
+            scripts,
+            action,
+            then,
+        });
+    }
+
+    /// Runs the queued jobs: their moves through the ordinary dispatcher,
+    /// **outside** any containment (a panic there is the app's and is
+    /// treated as one, QA-1862), then each follow-up contained. Called at
+    /// the end of every tutorial entry point.
+    fn tutorial_drain(&mut self) {
+        for _ in 0..MAX_JOBS {
+            let Some(job) = self.tutorial.queue.pop_front() else {
+                return;
+            };
+            if let Some(rest) = self.tutorial_scripts(&job.scripts) {
+                // A `wait`: the rest (and the follow-up) after the frame.
+                let until = self.now() + crate::tutorial::SHOW_GRACE;
+                self.tutorial.deferred_at = self.tutorial.runner.as_ref().and_then(|r| r.at);
+                self.tutorial.deferred = Some((
+                    Job {
+                        scripts: rest,
+                        ..job
+                    },
+                    until,
+                ));
+                self.dirty = true;
+                continue;
+            }
+            if let Some(a) = job.action {
+                self.apply(a);
+            }
+            self.tutorial_contained(|s| s.tutorial_then(job.then));
+        }
+        if !self.tutorial.queue.is_empty() {
+            tracing::warn!("tutorial: queued moves dropped (more than {MAX_JOBS})");
+            self.tutorial.queue.clear();
+        }
+    }
+
+    /// A job's follow-up.
+    fn tutorial_then(&mut self, then: Then) {
+        match then {
+            Then::Nothing => {}
+            Then::ChapterStart => {
+                // A chapter's steps are about the tool's panes: the rail
+                // gives focus back (the playtest's arrows moved the rail).
+                self.rail.focused = false;
+                // The step's baseline is taken after the chapter's start
+                // state.
+                let now = self.now();
+                let probe = self.tutorial_probe();
+                if let Some(r) = self.tutorial.runner.as_mut() {
+                    if let Some(at) = r.at {
+                        if at.step == 0 {
+                            r.start(at.chapter, now, &probe);
+                        }
+                    }
+                }
+            }
+            Then::TakeBack => {
+                let now = self.now();
+                let probe = self.tutorial_probe();
+                if let Some(s) = self.tutorial.runner.as_mut().and_then(|r| r.step.as_mut()) {
+                    s.restart(now, &probe);
+                }
+                self.dirty = true;
+            }
+            Then::ShowMe { at, said, look } => self.tutorial_shown(at, said, look),
+            Then::Entered(at) => {
+                let probe = self.tutorial_probe();
+                let done = self
+                    .tutorial
+                    .runner
+                    .as_ref()
+                    .is_some_and(|r| r.at == at && r.holds_on_entry(&probe));
+                if done {
+                    self.tutorial_complete();
+                }
+            }
+        }
+    }
+
+    /// Ends the tutorial after a failure: `Tutorial stopped · <what>`.
+    pub(super) fn tutorial_stop(&mut self, what: &str) {
+        self.tutorial.deferred = None;
+        if let Some(r) = self.tutorial.runner.as_mut() {
+            r.leave();
+            r.failed = Some(what.to_owned());
+        }
+        // Q8: chapter 7's previewed settings go back at once.
+        self.preview_end();
+        if matches!(self.overlay, Some(Overlay::Tutorial(_))) {
+            self.overlay = None;
+        }
+        let what: String = what.chars().take(28).collect();
+        self.toast(format!("Tutorial stopped · {what}"), ToastLevel::Warn);
+    }
+
+    /// The step on screen is done: lead, next step, closing line, next
+    /// chapter or the last card; progress saved.
+    fn tutorial_complete(&mut self) {
+        let now = self.now();
+        let probe = self.tutorial_probe();
+        let Some(r) = self.tutorial.runner.as_mut() else {
+            return;
+        };
+        let from = r.at.map(|a| a.chapter);
+        let moved = r.advance(now, &probe);
+        let to = r.at.map(|a| a.chapter);
+        self.dirty = true;
+        match moved {
+            Moved::Finished => {
+                self.tutorial_save();
+                self.tutorial_quiet();
+                self.overlay = Some(Overlay::Tutorial(Card {
+                    kind: CardKind::Last,
+                    row: 0,
+                }));
+            }
+            Moved::Step if to != from => {
+                self.tutorial_save();
+                self.tutorial_chapter_restore();
+            }
+            Moved::Step => {
+                // QA-2051: the closing line takes `Enter` itself; a menu the
+                // last step opened (chapter 5's checks) would take it
+                // instead, so it closes (the next chapter's start state
+                // opens it again).
+                let closing = self.tutorial.runner.as_ref().is_some_and(Runner::closing);
+                if closing && matches!(self.overlay, Some(Overlay::Menu(_))) {
+                    self.overlay = None;
+                    self.pivot = None;
+                }
+                self.tutorial_setup();
+                // After the setup (and its fresh baseline): a Do step
+                // already done by the last move completes (QA-2080).
+                let at = self.tutorial.runner.as_ref().and_then(|r| r.at);
+                self.tutorial_queue(Vec::new(), None, Then::Entered(at));
+            }
+            Moved::Stay => {}
+        }
+        self.tutorial_say_withheld();
+    }
+
+    /// Runs the chapter's `restore` before its first step (a start, a
+    /// replay, the next chapter).
+    fn tutorial_chapter_restore(&mut self) {
+        let Some(r) = self.tutorial.runner.as_ref() else {
+            return;
+        };
+        let Some(at) = r.at else { return };
+        let scripts = r
+            .data
+            .chapters
+            .get(at.chapter)
+            .map(|c| c.restore.clone())
+            .unwrap_or_default();
+        // Run after this contained code returns; step 1's baseline after.
+        self.tutorial_queue(scripts, None, Then::ChapterStart);
+        self.tutorial_setup();
+    }
+
+    /// The step on screen came on: its `setup` is queued (run as the
+    /// user's own moves after this code returns), then its baseline is
+    /// taken again.
+    fn tutorial_setup(&mut self) {
+        self.tutorial_sync_width();
+        let Some(step) = self.tutorial.runner.as_ref().and_then(Runner::current) else {
+            return;
+        };
+        if step.setup.is_empty() {
+            return;
+        }
+        self.tutorial_queue(step.setup.clone(), None, Then::TakeBack);
+    }
+
+    /// From two columns a step's `wide` variant is on screen: the runner
+    /// follows the screen's width (a change restarts the step's state).
+    fn tutorial_sync_width(&mut self) {
+        let wide = self
+            .screen
+            .is_some_and(|r| r.width >= crate::shell::levels::TWO_COLUMNS);
+        let now = self.now();
+        let probe = self.tutorial_probe();
+        if let Some(r) = self.tutorial.runner.as_mut() {
+            if r.wide != wide {
+                r.wide = wide;
+                let parts = r.current().map_or(0, |s| s.parts.len());
+                let on = r.running();
+                if let Some(s) = r.step.as_mut() {
+                    s.restart(now, &probe);
+                    s.parts_done = vec![false; parts];
+                }
+                // Only a step on screen changes what is drawn.
+                self.dirty |= on;
+            }
+        }
+    }
+
+    /// Writes the progress file (off the UI thread).
+    pub(super) fn tutorial_save(&mut self) {
+        let Some(r) = self.tutorial.runner.as_ref() else {
+            return;
+        };
+        let p = &mut self.tutorial.progress;
+        p.chapters_done = r
+            .done
+            .iter()
+            .filter_map(|i| r.data.chapters.get(*i).map(|c| c.id.clone()))
+            .collect();
+        p.current =
+            r.at.or(r.left_at)
+                .and_then(|a| r.data.chapters.get(a.chapter))
+                .map(|c| c.id.clone());
+        p.leads = r.leads.iter().copied().collect();
+        if let Some(path) = self.tutorial.path.clone() {
+            let text = self.tutorial.progress.to_toml();
+            self.tutorial.writer.save(&path, text);
+        }
+    }
+
+    /// Writes the remembered state as it stands (off the UI thread), with
+    /// or without a tutorial runner: for what is not chapter progress (the
+    /// U7 shell note).
+    pub(crate) fn tutorial_state_write(&mut self) {
+        if self.tutorial.runner.is_some() {
+            self.tutorial_save();
+        } else if let Some(path) = self.tutorial.path.clone() {
+            let text = self.tutorial.progress.to_toml();
+            self.tutorial.writer.save(&path, text);
+        }
+    }
+
+    /// Quit (QA-1867): a running tutorial's chapter is remembered, and the
+    /// progress writer is ended; the shutdown joins the returned thread
+    /// (bounded, off the UI loop) so the last write is not lost.
+    pub(crate) fn tutorial_finish(&mut self) -> Option<std::thread::JoinHandle<()>> {
+        if self.tutorial.running() {
+            self.tutorial_save();
+        }
+        self.tutorial.writer.finish()
+    }
+
+    /// Reads the progress file into the runner (startup).
+    pub fn tutorial_load(&mut self, path: Option<PathBuf>) {
+        self.tutorial.path = path.clone();
+        let Some(path) = path else { return };
+        match progress::load(&path) {
+            progress::Loaded::Read(p) => self.tutorial_adopt(p),
+            progress::Loaded::Missing => {}
+            progress::Loaded::Bad(why) => {
+                tracing::warn!("tutorial progress unreadable, starting afresh: {why}");
+                self.toast(
+                    "Tutorial progress unreadable · starting afresh",
+                    ToastLevel::Warn,
+                );
+            }
+        }
+    }
+
+    /// Takes `p` as the remembered progress.
+    fn tutorial_adopt(&mut self, p: Progress) {
+        if let Some(r) = self.tutorial.runner.as_mut() {
+            r.done = p
+                .chapters_done
+                .iter()
+                .filter_map(|id| r.data.chapters.iter().position(|c| &c.id == id))
+                .collect();
+            r.leads = p.leads.iter().copied().collect();
+            // After a restart the unfinished chapter starts over: the
+            // example project is temporary (`tour.md` §5.6).
+            r.left_at = p
+                .current
+                .as_ref()
+                .and_then(|id| r.data.chapters.iter().position(|c| &c.id == id))
+                .map(|chapter| crate::tutorial::Position { chapter, step: 0 });
+        }
+        self.tutorial.progress = p;
+    }
+
+    /// `[tutorial] mode` changed (hot reload): switching to `off` while the
+    /// tutorial runs pauses it (`tour.md` §3.3).
+    pub(super) fn tutorial_mode(&mut self, mode: Mode) {
+        let was = self.tutorial.mode;
+        self.tutorial.mode = mode;
+        // Q8: `off` removes what appears by itself at once.
+        if mode == Mode::Off && (self.tutorial.tip.is_some() || self.tutorial.tour.is_some()) {
+            self.tutorial.tip = None;
+            self.tutorial.tour = None;
+            self.dirty = true;
+        }
+        if was != mode {
+            self.live_share();
+        }
+        if mode == Mode::Off && was != Mode::Off && self.tutorial.running() {
+            self.tutorial_leave();
+        }
+    }
+
+    /// The quiet minutes after the tutorial start now (QA-2304).
+    fn tutorial_quiet(&mut self) {
+        self.tutorial.quiet_until = Some(self.now() + crate::app::live_app::TOUR_QUIET);
+    }
+
+    /// Leaves at once: `Tutorial paused · <key> continues`.
+    pub(super) fn tutorial_leave(&mut self) {
+        self.tutorial.deferred = None;
+        self.tutorial_quiet();
+        if let Some(r) = self.tutorial.runner.as_mut() {
+            r.leave();
+        }
+        self.tutorial_save();
+        let chain = self.tool_chain();
+        let labels = self.labeler();
+        let key = words::key("tutorial.start", &chain, &labels).unwrap_or_default();
+        // QA-2306: its key is the navigation menu's letter (`Ctrl+G k`),
+        // not the palette.
+        let go = words::key("shell.go_menu", &chain, &labels).unwrap_or_default();
+        let letter = words::key("tutorial.start@go_menu", &chain, &labels).unwrap_or_default();
+        let text = if !key.starts_with(words::PALETTE_ROUTE) {
+            format!("Tutorial paused · {key} continues")
+        } else if !go.starts_with(words::PALETTE_ROUTE) && !letter.starts_with(words::PALETTE_ROUTE)
+        {
+            format!("Tutorial paused · {go} {letter} continues")
+        } else {
+            "Tutorial paused · palette: Start the tutorial".to_owned()
+        };
+        self.toast(text, ToastLevel::Info);
+        self.dirty = true;
+    }
+
+    /// A tutorial command (bindable, or a button of the callout or a card).
+    pub(super) fn tutorial_command(&mut self, cmd: TutorialCmd) {
+        if self.tutorial.runner.is_none() {
+            self.toast("The tutorial could not load", ToastLevel::Warn);
+            return;
+        }
+        self.tutorial_contained(|s| s.tutorial_command_inner(cmd));
+        self.tutorial_drain();
+        self.tutorial_say_withheld();
+        self.preview_sync();
+    }
+
+    /// A chapter that sends was skipped (not the example project): say so
+    /// once, `Recast needs the example project · skipped`.
+    fn tutorial_say_withheld(&mut self) {
+        let Some(r) = self.tutorial.runner.as_mut() else {
+            return;
+        };
+        let Some(i) = r.withheld.take() else { return };
+        let title = r
+            .data
+            .chapters
+            .get(i)
+            .map_or_else(String::new, |c| c.title.clone());
+        self.toast(
+            format!("{title} needs the example project · skipped"),
+            ToastLevel::Info,
+        );
+    }
+
+    /// True if the scripted action may run: a sending action only in the
+    /// example project (a second lock behind [`Runner::go`]'s chapter skip,
+    /// so tutorial data can never cast or scan at the user's own targets).
+    fn tutorial_script_may_send(&self, id: &str) -> bool {
+        !crate::tutorial::model::sends(id)
+            || self.tutorial.runner.as_ref().is_some_and(|r| r.example)
+    }
+
+    fn tutorial_command_inner(&mut self, cmd: TutorialCmd) {
+        self.tutorial_sync_width();
+        let now = self.now();
+        self.dirty = true;
+        // Q7 (`tour.md` §4.1): the tutorial runs only in the example
+        // project, whose only scope is the demo shop. Anywhere else,
+        // starting it asks to switch there first; it never casts or scans
+        // against the user's scope.
+        // (`Without sending` in that question runs the chapters that send
+        // nothing here; the runner skips the others.)
+        if cmd == TutorialCmd::Start
+            && !self.in_example()
+            && !self.tutorial.here
+            && self.theme.shell.is_lens()
+        {
+            if matches!(self.overlay, Some(Overlay::Tutorial(_))) {
+                self.overlay = None;
+            }
+            self.example_open(true);
+            return;
+        }
+        match cmd {
+            TutorialCmd::Start => self.tutorial_start(),
+            TutorialCmd::Leave => {
+                if self.tutorial.running() {
+                    self.tutorial_leave();
+                }
+            }
+            TutorialCmd::Next => {
+                let look = self
+                    .tutorial
+                    .runner
+                    .as_ref()
+                    .is_some_and(|r| r.running() && r.on_look());
+                if look {
+                    self.tutorial_complete();
+                } else if self.tour_up() {
+                    // Q8: a first-visit tour's step is a Look too.
+                    self.live_command(TutorialCmd::TourNext);
+                }
+            }
+            TutorialCmd::Back => {
+                let probe = self.tutorial_probe();
+                if let Some(r) = self.tutorial.runner.as_mut() {
+                    r.back(now, &probe);
+                }
+                self.tutorial_take_back();
+                self.tutorial_setup();
+            }
+            TutorialCmd::Skip => {
+                let probe = self.tutorial_probe();
+                let moved = self
+                    .tutorial
+                    .runner
+                    .as_mut()
+                    .map_or(Moved::Stay, |r| r.skip(now, &probe));
+                match moved {
+                    Moved::Finished => {
+                        self.tutorial_save();
+                        self.tutorial_quiet();
+                        self.overlay = Some(Overlay::Tutorial(Card {
+                            kind: CardKind::Last,
+                            row: 0,
+                        }));
+                    }
+                    Moved::Step => {
+                        self.tutorial_save();
+                        self.tutorial_chapter_restore();
+                    }
+                    Moved::Stay => {}
+                }
+            }
+            TutorialCmd::ShowMe => self.tutorial_show_me(),
+            TutorialCmd::TakeBack => self.tutorial_take_back(),
+            TutorialCmd::Reset => self.tutorial_reset_ask(),
+            TutorialCmd::Card(b) => self.tutorial_card_button(b),
+            TutorialCmd::Chapter(i) => self.tutorial_replay(i),
+            // Q8's commands (`app_live.rs`).
+            other => self.live_command(other),
+        }
+    }
+
+    /// `Reset tutorial progress`: asks first (`tour.md` §16, Cancel the
+    /// default).
+    fn tutorial_reset_ask(&mut self) {
+        if matches!(self.overlay, Some(Overlay::Tutorial(_))) {
+            self.overlay = None;
+        }
+        if self.overlay.is_some() {
+            return;
+        }
+        // Cancel is the default (destructive), so Enter alone stays
+        // (QA-2082): the key line names the routes to `[ Forget ]`.
+        let keys = self.reset_dialog_keys();
+        let mut d = Dialog::confirm(
+            ToolId::Settings,
+            "Forget tutorial progress?",
+            vec!["Chapters, tours, tips and practice start over.".to_owned()],
+            keys,
+            "Forget",
+            true,
+        );
+        d.selected = dialog::Button::Cancel;
+        d.purpose = dialog::Purpose::TutorialReset;
+        self.overlay = Some(Overlay::Dialog(d));
+    }
+
+    /// The reset dialog's key line (QA-2082), from the live keymap: `Y`
+    /// (the dialog's own accelerator) or the focus-next key then Enter
+    /// forget; Enter alone and Esc stay. `Y or Tab, Enter forgets · Enter
+    /// or Esc stays` with the defaults.
+    pub(super) fn reset_dialog_keys(&self) -> String {
+        let labels = self.labeler();
+        let label = |a: &Action, fallback: &str| {
+            labels
+                .primary_full(a, &[])
+                .unwrap_or_else(|| fallback.to_owned())
+        };
+        let next = label(&Action::FocusNext, "Tab");
+        let enter = label(&Action::Confirm, "Enter");
+        let esc = label(&Action::Cancel, "Esc");
+        format!("Y or {next}, {enter} forgets · {enter} or {esc} stays")
+    }
+
+    /// The reset was confirmed: everything the tutorial remembers is
+    /// forgotten (the mode in `config.toml` stays).
+    pub(super) fn tutorial_reset_confirmed(&mut self) {
+        if let Some(r) = self.tutorial.runner.as_mut() {
+            r.leave();
+            r.leads.clear();
+            r.done.clear();
+            r.left_at = None;
+            r.completed.clear();
+            r.findings_made = 0;
+        }
+        self.tutorial.tip = None;
+        self.tutorial.tour = None;
+        self.tutorial.hint = None;
+        self.tutorial.progress.reset();
+        self.tutorial_save();
+        self.live_share();
+        self.toast("Tutorial progress forgotten", ToastLevel::Info);
+    }
+
+    /// `tutorial.start`: the map when there is progress, else chapter 1.
+    /// Works in every mode; under the classic shell it says why not.
+    fn tutorial_start(&mut self) {
+        if !self.theme.shell.is_lens() {
+            self.toast(
+                "Tutorial: lens shell only · [ui] shell = \"lens\"",
+                ToastLevel::Info,
+            );
+            return;
+        }
+        let Some(r) = self.tutorial.runner.as_mut() else {
+            return;
+        };
+        if r.running() {
+            r.leave();
+        }
+        let progress = !r.done.is_empty() || r.left_at.is_some() || !r.leads.is_empty();
+        if progress {
+            let row = r
+                .left_at
+                .map_or_else(|| r.first_unfinished(), |a| a.chapter);
+            self.overlay = Some(Overlay::Tutorial(Card {
+                kind: CardKind::Map,
+                row,
+            }));
+        } else {
+            self.tutorial_replay(0);
+        }
+    }
+
+    /// Starts chapter `i` at its step 1, from its start state.
+    fn tutorial_replay(&mut self, i: usize) {
+        if matches!(self.overlay, Some(Overlay::Tutorial(_))) {
+            self.overlay = None;
+        }
+        let now = self.now();
+        let probe = self.tutorial_probe();
+        if let Some(r) = self.tutorial.runner.as_mut() {
+            r.left_at = None;
+            r.start(i, now, &probe);
+        }
+        self.tutorial_chapter_restore();
+    }
+
+    /// A card's button.
+    fn tutorial_card_button(&mut self, b: CardButton) {
+        let close = |s: &mut Self| {
+            if matches!(s.overlay, Some(Overlay::Tutorial(_))) {
+                s.overlay = None;
+            }
+        };
+        match b {
+            CardButton::Continue => {
+                close(self);
+                let now = self.now();
+                let probe = self.tutorial_probe();
+                let first = self.tutorial.runner.as_mut().map(|r| {
+                    r.resume(now, &probe);
+                    r.at.is_some_and(|a| a.step == 0)
+                });
+                if first == Some(true) {
+                    self.tutorial_chapter_restore();
+                }
+            }
+            CardButton::StartOver => {
+                close(self);
+                let now = self.now();
+                let probe = self.tutorial_probe();
+                if let Some(r) = self.tutorial.runner.as_mut() {
+                    r.start_over(now, &probe);
+                }
+                self.tutorial_save();
+                self.tutorial_chapter_restore();
+            }
+            CardButton::Close | CardButton::KeepExploring => close(self),
+            CardButton::SetUpBrowser => {
+                close(self);
+                let open = Action::Walkthrough(crate::onboarding::WalkCmd::Open);
+                self.tutorial_queue(Vec::new(), Some(open), Then::Nothing);
+            }
+            CardButton::OpenProject => {
+                close(self);
+                self.tutorial_queue(Vec::new(), Some(Action::ProjectOpen), Then::Nothing);
+            }
+            CardButton::Start => {
+                let row = match self.overlay {
+                    Some(Overlay::Tutorial(c)) => c.row,
+                    _ => 0,
+                };
+                self.question_answer(Mode::ALL.get(row).copied().unwrap_or(Mode::Full));
+            }
+            CardButton::OpenExample => {
+                close(self);
+                self.tutorial_queue(Vec::new(), Some(Action::ExampleOpen), Then::Nothing);
+            }
+        }
+    }
+
+    /// Keys and clicks while a card is up (the overlay traps them).
+    pub(super) fn tutorial_card_action(&mut self, action: &Action) {
+        let Some(Overlay::Tutorial(card)) = self.overlay else {
+            return;
+        };
+        if matches!(card.kind, CardKind::Question | CardKind::Practice) {
+            self.live_card_action(card, action);
+            return;
+        }
+        let chapters = self
+            .tutorial
+            .runner
+            .as_ref()
+            .map_or(0, |r| r.data.chapters.len());
+        let set_row = |s: &mut Self, row: usize| {
+            if let Some(Overlay::Tutorial(c)) = &mut s.overlay {
+                c.row = row;
+            }
+        };
+        match action {
+            Action::ScrollUp if card.kind == CardKind::Map => {
+                set_row(self, card.row.saturating_sub(1));
+            }
+            Action::ScrollDown if card.kind == CardKind::Map => {
+                set_row(self, (card.row + 1).min(chapters.saturating_sub(1)));
+            }
+            Action::Confirm | Action::Tutorial(TutorialCmd::Next) => match card.kind {
+                CardKind::Last => {
+                    self.tutorial_command(TutorialCmd::Card(CardButton::KeepExploring))
+                }
+                CardKind::Map => {
+                    let resume = self.tutorial.runner.as_ref().map(|r| {
+                        r.left_at
+                            .map_or_else(|| r.first_unfinished(), |a| a.chapter)
+                    });
+                    if resume == Some(card.row) {
+                        self.tutorial_command(TutorialCmd::Card(CardButton::Continue));
+                    } else {
+                        self.tutorial_command(TutorialCmd::Chapter(card.row));
+                    }
+                }
+                CardKind::Question | CardKind::Practice => {}
+            },
+            Action::Cancel => self.overlay = None,
+            Action::Tutorial(cmd) => self.tutorial_command(*cmd),
+            Action::Quit => self.overlay = Some(Overlay::Dialog(self.quit_dialog())),
+            _ => {}
+        }
+    }
+
+    /// `[ Show me ]`: does the step as the user would, says what it did,
+    /// and counts the step as done (`tour.md` §5.5): at once when its
+    /// scripts made it hold (or it is a Look), else when the answers they
+    /// asked for arrive, and after [`crate::tutorial::SHOW_GRACE`] anyway.
+    fn tutorial_show_me(&mut self) {
+        let Some(step) = self.tutorial.runner.as_ref().and_then(Runner::current) else {
+            // The closing line: `[ Next ]`.
+            self.tutorial_complete();
+            return;
+        };
+        let at = self.tutorial.runner.as_ref().and_then(|r| r.at);
+        // Said in the keys of the place it was done in.
+        let said = self.tutorial_fill(&step.show_me_says);
+        let look = step.kind == crate::tutorial::model::Kind::Look;
+        self.tutorial_queue(step.show_me.clone(), None, Then::ShowMe { at, said, look });
+    }
+
+    /// `[ Show me ]`'s moves ran: the step is done if they made it hold
+    /// (or it is a Look), else it waits for their answers.
+    fn tutorial_shown(&mut self, at: Option<crate::tutorial::Position>, said: String, look: bool) {
+        let still = self.tutorial.runner.as_ref().and_then(|r| r.at) == at;
+        if still {
+            let probe = self.tutorial_probe();
+            let holds = self
+                .tutorial
+                .runner
+                .as_mut()
+                .is_some_and(|r| r.satisfied(&probe));
+            if holds || look {
+                self.tutorial_complete();
+            } else {
+                let now = self.now();
+                if let Some(s) = self.tutorial.runner.as_mut().and_then(|r| r.step.as_mut()) {
+                    s.showing = Some(now);
+                }
+            }
+        }
+        if let Some(s) = self.tutorial.runner.as_mut().and_then(|r| r.step.as_mut()) {
+            s.said = Some(said);
+        }
+    }
+
+    /// `[ Show me ]` waited long enough: the step counts as done, marked
+    /// forced (the tutorial test refuses that outside its pending list).
+    fn tutorial_show_due(&mut self) {
+        if let Some(r) = self.tutorial.runner.as_mut() {
+            if let Some(at) = r.at {
+                r.forced.push((at.chapter, at.step));
+            }
+            if let Some(s) = r.step.as_mut() {
+                s.forced = true;
+            }
+        }
+        self.tutorial_complete();
+    }
+
+    /// `[ Take me back ]` (and `[ Back ]`): the step's start state.
+    fn tutorial_take_back(&mut self) {
+        let Some(r) = self.tutorial.runner.as_ref() else {
+            return;
+        };
+        let Some(step) = r.current() else { return };
+        let scripts = if step.restore.is_empty() && r.at.is_some_and(|a| a.step == 0) {
+            r.data
+                .chapters
+                .get(r.at.map_or(0, |a| a.chapter))
+                .map(|c| c.restore.clone())
+                .unwrap_or_default()
+        } else {
+            step.restore.clone()
+        };
+        self.tutorial_queue(scripts, None, Then::TakeBack);
+    }
+
+    /// Applies scripted moves as the user's own input (never inside a
+    /// containment: [`Self::tutorial_drain`] runs them). At a `wait` it
+    /// stops and returns the moves after it.
+    fn tutorial_scripts(&mut self, scripts: &[Script]) -> Option<Vec<Script>> {
+        let was = std::mem::replace(&mut self.tutorial.scripting, true);
+        let mut rest = None;
+        for (i, s) in scripts.iter().enumerate() {
+            if *s == Script::Wait {
+                rest = Some(scripts.get(i + 1..).unwrap_or_default().to_vec());
+                break;
+            }
+            self.tutorial_script(s);
+        }
+        self.tutorial.scripting = was;
+        rest
+    }
+
+    fn tutorial_script(&mut self, s: &Script) {
+        if s.action_id()
+            .is_some_and(|id| !self.tutorial_script_may_send(id))
+        {
+            tracing::warn!("tutorial: refused a sending script outside the example project");
+            return;
+        }
+        #[cfg(test)]
+        self.tutorial
+            .scripts_contained
+            .push(hexe_core::contain::is_contained());
+        match s {
+            Script::Act(id) => {
+                if let Some(a) = Action::from_id(id) {
+                    self.apply(a);
+                }
+            }
+            Script::Type(text) => {
+                for c in text.chars() {
+                    self.apply(Action::Key(crate::keymap::KeyChord::new(
+                        crate::keymap::Mods::NONE,
+                        crate::keymap::chord::Key::Char(c),
+                    )));
+                }
+            }
+            Script::Select(path) => {
+                let id = self.active_tool().and_then(|t| {
+                    crate::tools::tutorial_facts_of(t).list.and_then(|l| {
+                        l.rows.and_then(|rows| {
+                            rows.into_iter()
+                                .find(|r| r.path.starts_with(path.as_str()))
+                                .and_then(|r| r.id)
+                        })
+                    })
+                });
+                if let Some(id) = id {
+                    let mut cx = ToolCx::at(self.engine.clone(), self.now());
+                    if let Some(tool) = self
+                        .tools
+                        .view_mut(self.active)
+                        .and_then(|t| t.lens_data_mut())
+                    {
+                        let _ = tool.go_to_id(hexe_core::history::HistoryId(id as i64), &mut cx);
+                    }
+                    self.run_requests(cx.take_requests(), 0);
+                    self.dirty = true;
+                }
+            }
+            Script::Point(label) => {
+                // The points are revealed first when they are not (a
+                // chapter's start state may begin with them hidden).
+                if !self
+                    .insertion
+                    .as_ref()
+                    .is_some_and(|v| v.tool() == self.active)
+                {
+                    self.apply(Action::Insertion(crate::action::InsertionCmd::Toggle));
+                }
+                for _ in 0..POINT_STEPS {
+                    if self.tutorial_probe().point.as_deref() == Some(label.as_str()) {
+                        break;
+                    }
+                    self.apply(Action::Insertion(crate::action::InsertionCmd::Next));
+                }
+            }
+            Script::Menu(id, label) => {
+                let row = match &self.overlay {
+                    Some(Overlay::Menu(m)) => m.levels().iter().enumerate().find_map(|(li, l)| {
+                        l.entries.iter().enumerate().find_map(|(ri, e)| match e {
+                            crate::menu::Entry::Item(it)
+                                if it.action.id() == id
+                                    && label.as_ref().is_none_or(|w| {
+                                        crate::tutorial::anchor::label_matches(&it.label, w)
+                                    }) =>
+                            {
+                                Some((li, ri))
+                            }
+                            _ => None,
+                        })
+                    }),
+                    _ => None,
+                };
+                if let Some((level, row)) = row {
+                    self.apply(Action::ActivateMenuRow { level, row });
+                }
+            }
+            Script::Replace(from, to) => {
+                let active = self.active;
+                let selected = self
+                    .tools
+                    .view_mut(active)
+                    .and_then(|t| t.sources_mut())
+                    .and_then(|s| s.insertion_host())
+                    .is_some_and(|ed| {
+                        let at = ed
+                            .message()
+                            .as_bytes()
+                            .windows(from.len())
+                            .position(|w| w == from.as_bytes());
+                        at.map(|i| ed.set_selection(hexe_core::http::Span::new(i, i + from.len())))
+                            .is_some()
+                    });
+                if selected {
+                    self.apply(Action::InsertText(to.clone()));
+                }
+            }
+            Script::Wait => {}
+            Script::Quick(id) => {
+                if let Some(a) = Action::from_id(id) {
+                    if matches!(self.overlay, Some(Overlay::Quick(_))) {
+                        self.apply(a);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The chains a step's keys are read in, first that binds wins: where
+    /// focus is now, then where the step came on (QA-2301), then the
+    /// tool's own pane chain (an app-level mode such as insertion points
+    /// is in the first).
+    pub(crate) fn tutorial_chains(&self) -> Vec<Vec<crate::keymap::Context>> {
+        let mut chains = vec![self.chain_inner()];
+        let at = self.tutorial.runner.as_ref().and_then(|r| r.at);
+        if let Some((p, c)) = &self.tutorial.step_chain {
+            if Some(*p) == at {
+                chains.push(c.clone());
+            }
+        }
+        chains.push(self.tool_chain());
+        chains
+    }
+
+    /// `text` with its placeholders from the live keymap.
+    pub(crate) fn tutorial_fill(&self, text: &str) -> String {
+        // The place's own keys (`[tutorial]` would shadow `Enter` there);
+        // the tutorial's keys from `[tutorial]`.
+        let text = text.replace("{tutorial.next}", "{tutorial.next@tutorial}");
+        let text = text.as_str();
+        let n = self
+            .active_tool()
+            .and_then(|t| crate::tools::tutorial_facts_of(t).list)
+            .and_then(|l| l.total);
+        words::fill_first(
+            text,
+            &self.tutorial_chains(),
+            &self.labeler(),
+            words::Values { n },
+        )
+        .0
+    }
+
+    /// A chapter's closing line with its keys: the place's own first, then
+    /// any place's (QA-2053: after a mouse run the focus may be somewhere
+    /// `/` or `v` is not bound, and the line read `palette › …`; what the
+    /// chapter taught is the key where it was taught).
+    pub(crate) fn tutorial_fill_learned(&self, text: &str) -> String {
+        let text = text.replace("{tutorial.next}", "{tutorial.next@tutorial}");
+        // The place's chain, then each context on its own (QA-2084: one
+        // chain of them all let a later context shadow `?` and `Esc`).
+        let place = self.chain_inner();
+        let chains: Vec<Vec<crate::keymap::Context>> = std::iter::once(place)
+            .chain(self.keymap.contexts().map(|c| vec![c]))
+            .collect();
+        words::fill_first(&text, &chains, &self.labeler(), words::Values::default()).0
+    }
+
+    /// The step on screen, for the renderer.
+    pub(crate) fn tutorial_step(&self) -> Option<&'static Step> {
+        self.tutorial.runner.as_ref().and_then(Runner::current)
+    }
+
+    /// The step on screen lights a context-line item running `action` (a
+    /// `context:` anchor, QA-2052): the line keeps it while others give way,
+    /// since the step's words tell the user to click it.
+    pub(crate) fn tutorial_lights(&self, action: &Action) -> bool {
+        use crate::tutorial::anchor::Anchor;
+        self.tutorial_live()
+            && self.tutorial_step().is_some_and(|s| {
+                s.anchors
+                    .iter()
+                    .chain(s.also.iter())
+                    .any(|a| matches!(a, Anchor::Context(m) if m.matches(action)))
+            })
+    }
+}
+
+/// The insertion point's label as the checks name it (`param.value q`).
+pub fn point_label(p: &hexe_core::insertion::InsertionPoint) -> String {
+    if p.name.is_empty() {
+        p.context.taxonomy()
+    } else {
+        format!("{} {}", p.context.taxonomy(), p.name)
+    }
+}
+
+/// Pointer motion and terminal events: they neither count as a dead key
+/// nor reset the count.
+fn is_motion_action(a: &Action) -> bool {
+    matches!(
+        a,
+        Action::PointerMoved(_)
+            | Action::Scroll { .. }
+            | Action::Resize { .. }
+            | Action::FocusChanged(_)
+            | Action::Drag { .. }
+    )
+}
+
+#[cfg(test)]
+#[path = "app_tests.rs"]
+mod tests;

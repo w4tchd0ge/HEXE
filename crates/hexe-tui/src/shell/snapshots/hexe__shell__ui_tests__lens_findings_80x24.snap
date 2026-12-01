@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/shell/ui_tests.rs
+assertion_line: 188
+expression: app.screen()
+---
+ Findings                                                            5 findings 
+─ Findings · 5 ─────────────────────────│─ Detail · F-3 · v1 ─────── ↑ 2 above ─
+ / filter                               │ Severity    follows CVSS (Critical)   
+ crit high med low info none            │ CVSS 4.0    ▸ 9.3 Critical CVSS:4.0/AV
+ draft conf fp fixed retest             │ Asset       api.shop.test             
+   #▼     Sev      Title                │             + add asset               
+   F-5    Low      Missing HSTS header  │ Reference   CWE-89                    
+   F-4    Critical Default credentials… │             + add reference           
+ ▸ F-3    Critical SQL injection in lo… │ Tags        none                      
+   F-2    Medium   Reflected XSS in se… │ Description The `user` par… · 2 lines 
+   F-1    Info     Verbose error page … │ Risk        empty · Enter writes it   
+                                        │ Remediation empty · Enter writes it   
+                                        │ Evidence    1 Exchange POST /login · …
+                                        │━ ▸ Evidence 1 · Request │ Response ━━━
+                                        │ POST /login HTTP/1.1                  
+                                        │ Host: api.shop.test                   
+                                        │ Content-Type: application/x-www-form-u
+                                        │ rlencoded                             
+                                        │                                       
+                                        │ user=admin'--&pass=x                  
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ 3/5 │ Intercept off  1:1              M-Right response · ^P palette · M-; menu

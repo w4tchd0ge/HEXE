@@ -1,0 +1,835 @@
+//! [`Editor::handle`]: every [`Action`] the editor understands.
+//!
+//! Typing, editing and caret motion arrive as [`Action::Key`] (the `[editor]`
+//! context is text entry, so unbound typing keys stop here), named editor
+//! actions come from the keymap or palette, and mouse actions carry screen
+//! cells that are mapped to byte offsets through the last [`EditorView`].
+//!
+//! [`EditorView`]: super::EditorView
+
+use std::time::Instant;
+
+use hexe_core::http::{Glyphs, LineEnding, Region, Span};
+
+use super::history::EditKind;
+use super::{DragState, Editor, EditorOutcome, Rejection, AUTOSCROLL_EVERY};
+use crate::action::{Action, MouseAt, ScrollDir};
+use crate::keymap::chord::Key;
+use crate::keymap::KeyChord;
+
+/// Bytes that belong to a "word" for ctrl+arrow motion and double-click
+/// fallback: ASCII alphanumerics, `_`, and anything non-ASCII.
+fn is_word(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_' || b >= 0x80
+}
+
+/// Normalises pasted text. In the head, every line break (CRLF, LF or a
+/// lone CR) becomes `head_eol` until the paste's own blank line; from there
+/// on (and for pastes into the body) CRLF and LF are kept as they are and
+/// only lone CRs, which terminals send for pasted newlines, become
+/// `body_eol`. `at_line_start` says whether the paste begins on an empty
+/// line prefix (so a leading break can end the head).
+pub(super) fn normalise_paste(
+    text: &str,
+    in_head: bool,
+    at_line_start: bool,
+    head_eol: &[u8],
+    body_eol: &[u8],
+) -> Vec<u8> {
+    normalise_paste_bytes(text.as_bytes(), in_head, at_line_start, head_eol, body_eol)
+}
+
+/// [`normalise_paste`] on raw bytes, so a non-UTF-8 paste recovered for the
+/// byte-exact editor keeps its bytes (QA-64) rather than U+FFFD.
+pub(super) fn normalise_paste_bytes(
+    bytes: &[u8],
+    in_head: bool,
+    at_line_start: bool,
+    head_eol: &[u8],
+    body_eol: &[u8],
+) -> Vec<u8> {
+    let mut out = Vec::with_capacity(bytes.len() + 16);
+    let mut head = in_head;
+    let mut line_empty = at_line_start;
+    let mut i = 0;
+    while let Some(&b) = bytes.get(i) {
+        let brk = match b {
+            b'\r' if bytes.get(i + 1) == Some(&b'\n') => Some((2, &b"\r\n"[..])),
+            b'\r' => Some((1, &b"\r"[..])),
+            b'\n' => Some((1, &b"\n"[..])),
+            _ => None,
+        };
+        match brk {
+            Some((n, raw)) => {
+                if head {
+                    out.extend_from_slice(head_eol);
+                    if line_empty {
+                        head = false;
+                    }
+                } else if raw == b"\r" {
+                    out.extend_from_slice(body_eol);
+                } else {
+                    out.extend_from_slice(raw);
+                }
+                line_empty = true;
+                i += n;
+            }
+            None => {
+                out.push(b);
+                line_empty = false;
+                i += 1;
+            }
+        }
+    }
+    out
+}
+
+impl Editor {
+    /// Handles one action. See [`EditorOutcome`] for what the host should
+    /// do next (mark dirty, toast a rejection, or handle it itself).
+    pub fn handle(&mut self, action: &Action) -> EditorOutcome {
+        self.tick_highlight();
+        let out = match action {
+            Action::Key(chord) => self.key(chord),
+            Action::Paste(text) => self.paste(text),
+            Action::InsertText(text) => self.insert_text(text.as_bytes()),
+            Action::Undo => self.undo(),
+            Action::Redo => self.redo(),
+            // The app copies the selection first (it owns the clipboard);
+            // here the bytes go, as one undo step.
+            Action::Convert(c) => self.convert(c.transform()),
+            Action::Cut => match self.selection() {
+                Some(sel) => self.edit(sel, Vec::new(), EditKind::Other),
+                None => EditorOutcome::Rejected(Rejection::NoSelection),
+            },
+            Action::ExpandSelection => self.expand(),
+            Action::ShrinkSelection => self.shrink(),
+            Action::SelectAll => {
+                self.anchor = Some(0);
+                self.cursor = self.msg.len();
+                self.expand_stack.clear();
+                self.history.close_group();
+                self.ensure_visible();
+                EditorOutcome::Handled
+            }
+            Action::ToggleWrap => {
+                let mut o = self.opts;
+                o.wrap = !o.wrap;
+                self.set_options(o);
+                EditorOutcome::Handled
+            }
+            Action::ToggleLineNumbers => {
+                let mut o = self.opts;
+                o.line_numbers = !o.line_numbers;
+                self.set_options(o);
+                EditorOutcome::Handled
+            }
+            Action::ScrollUp => self.vertical(-1, false),
+            Action::ScrollDown => self.vertical(1, false),
+            Action::PageUp => self.page(-1, false),
+            Action::PageDown => self.page(1, false),
+            Action::Click(at) => self.click(at),
+            Action::DoubleClick(at) => self.double_click(at),
+            Action::TripleClick(at) => self.triple_click(at),
+            Action::Drag { from, to } => self.drag_to(from, to, false),
+            Action::DragEnd { from, to } => self.drag_to(from, to, true),
+            Action::Scroll { at, dir } => self.wheel(at, *dir),
+            // The app launches the external editor; the editor only says
+            // whether it may (the host toasts a refusal).
+            Action::OpenExternalEditor => match self.external_refusal() {
+                Some(r) => EditorOutcome::Rejected(r),
+                None => EditorOutcome::Ignored,
+            },
+            Action::ExternalEdited(bytes) => self.replace_all(&bytes.0),
+            Action::ReplaceSelection(bytes) => match self.selection() {
+                Some(sel) => self.replace_selection(sel, &bytes.0),
+                None => EditorOutcome::Rejected(Rejection::NoSelection),
+            },
+            Action::FixContentLength => self.fix_content_length(),
+            _ => EditorOutcome::Ignored,
+        };
+        if !matches!(action, Action::Drag { .. }) {
+            // Any other input ends a drag's auto-scroll (a lost DragEnd
+            // must not leave the view scrolling).
+            if let Some(d) = self.drag.as_mut() {
+                d.outside = None;
+            }
+        }
+        out
+    }
+
+    // ---- keyboard ---------------------------------------------------------
+
+    fn key(&mut self, chord: &KeyChord) -> EditorOutcome {
+        let m = chord.mods;
+        let shift = m.shift;
+        // alt+arrows belong to Recast history and other tools.
+        if m.alt && !m.ctrl && chord.text().is_none() {
+            return EditorOutcome::Ignored;
+        }
+        match chord.key {
+            Key::Left if m.ctrl => self.word_left(shift),
+            Key::Right if m.ctrl => self.word_right(shift),
+            Key::Left => self.left(shift),
+            Key::Right => self.right(shift),
+            Key::Up if m.ctrl => self.scroll_rows(-1),
+            Key::Down if m.ctrl => self.scroll_rows(1),
+            Key::Up => self.vertical(-1, shift),
+            Key::Down => self.vertical(1, shift),
+            Key::Home if m.ctrl => self.motion(0, shift),
+            Key::End if m.ctrl => self.motion(self.msg.len(), shift),
+            Key::Home => self.home(shift),
+            Key::End => self.end(shift),
+            Key::PageUp => self.page(-1, shift),
+            Key::PageDown => self.page(1, shift),
+            Key::Backspace if m.ctrl => self.delete_word_back(),
+            Key::Backspace => self.backspace(),
+            Key::Delete if m.ctrl => self.delete_word_forward(),
+            Key::Delete => self.delete(),
+            Key::Enter if !m.ctrl => self.newline(),
+            Key::Char(_) => match chord.text() {
+                Some(c) => {
+                    let mut b = [0u8; 4];
+                    self.insert(c.encode_utf8(&mut b).as_bytes().to_vec(), EditKind::Typing)
+                }
+                None => EditorOutcome::Ignored,
+            },
+            _ => EditorOutcome::Ignored,
+        }
+    }
+
+    fn motion(&mut self, offset: usize, extend: bool) -> EditorOutcome {
+        self.goal_x = None;
+        self.move_to(offset, extend);
+        EditorOutcome::Handled
+    }
+
+    fn prev_boundary(&self, c: usize) -> usize {
+        let buf = self.msg.as_bytes();
+        if c == 0 {
+            return 0;
+        }
+        let p = c - 1;
+        if self.in_hex(p) {
+            return p;
+        }
+        if buf.get(p) == Some(&b'\n') {
+            return if p > 0 && buf.get(p - 1) == Some(&b'\r') {
+                p - 1
+            } else {
+                p
+            };
+        }
+        self.snap(p)
+    }
+
+    fn next_boundary(&self, c: usize) -> usize {
+        let buf = self.msg.as_bytes();
+        let len = buf.len();
+        if c >= len {
+            return len;
+        }
+        if self.in_hex(c) {
+            return c + 1;
+        }
+        match (buf.get(c), buf.get(c + 1)) {
+            (Some(b'\r'), Some(b'\n')) => c + 2,
+            (Some(b'\n'), _) => c + 1,
+            _ => Glyphs::new(buf, Span::new(c, len), 0, self.display_options())
+                .next()
+                .map_or(len, |g| g.span.end),
+        }
+    }
+
+    fn left(&mut self, extend: bool) -> EditorOutcome {
+        if let (Some(sel), false) = (self.selection(), extend) {
+            return self.motion(sel.start, false);
+        }
+        let p = self.prev_boundary(self.cursor);
+        self.motion(p, extend)
+    }
+
+    fn right(&mut self, extend: bool) -> EditorOutcome {
+        if let (Some(sel), false) = (self.selection(), extend) {
+            return self.motion(sel.end, false);
+        }
+        let n = self.next_boundary(self.cursor);
+        self.motion(n, extend)
+    }
+
+    fn word_left_of(&self, c: usize) -> usize {
+        let buf = self.msg.as_bytes();
+        let mut i = c.min(buf.len());
+        while i > 0 && buf.get(i - 1).is_some_and(|b| !is_word(*b)) {
+            i -= 1;
+        }
+        while i > 0 && buf.get(i - 1).is_some_and(|b| is_word(*b)) {
+            i -= 1;
+        }
+        self.snap(i)
+    }
+
+    fn word_right_of(&self, c: usize) -> usize {
+        let buf = self.msg.as_bytes();
+        let mut i = c;
+        while buf.get(i).is_some_and(|b| !is_word(*b)) {
+            i += 1;
+        }
+        while buf.get(i).is_some_and(|b| is_word(*b)) {
+            i += 1;
+        }
+        self.snap(i)
+    }
+
+    fn word_left(&mut self, extend: bool) -> EditorOutcome {
+        let p = self.word_left_of(self.cursor);
+        self.motion(p, extend)
+    }
+
+    fn word_right(&mut self, extend: bool) -> EditorOutcome {
+        let n = self.word_right_of(self.cursor);
+        self.motion(n, extend)
+    }
+
+    /// Moves by `rows` visual rows keeping the goal column; past the first
+    /// or last row the caret goes to the start or end of the message.
+    fn vertical(&mut self, rows: isize, extend: bool) -> EditorOutcome {
+        let lay = self.layout();
+        let row = lay.row_of(self.cursor);
+        let x = self.goal_x.unwrap_or_else(|| lay.x_of(&row, self.cursor));
+        let n = rows.unsigned_abs();
+        let target = if rows < 0 {
+            lay.retreat(row.at, n)
+        } else {
+            lay.advance(row.at, n)
+        };
+        let off = if target == row.at {
+            if rows < 0 {
+                0
+            } else {
+                self.msg.len()
+            }
+        } else {
+            match lay.row(target) {
+                Some(r) => lay.offset_at_x(&r, x),
+                None => self.cursor,
+            }
+        };
+        self.move_to(off, extend);
+        self.goal_x = Some(x);
+        EditorOutcome::Handled
+    }
+
+    fn page(&mut self, dir: isize, extend: bool) -> EditorOutcome {
+        let rows = self.page_rows().saturating_sub(1).max(1);
+        let signed = isize::try_from(rows).unwrap_or(isize::MAX);
+        self.scroll_rows(dir.saturating_mul(signed));
+        self.vertical(dir.saturating_mul(signed), extend)
+    }
+
+    fn home(&mut self, extend: bool) -> EditorOutcome {
+        let lay = self.layout();
+        let line = lay.line_of(self.cursor);
+        let start = match lay.text_line(line) {
+            Some(l) => l.content.start,
+            None => lay.row_of(self.cursor).start,
+        };
+        self.motion(start, extend)
+    }
+
+    fn end(&mut self, extend: bool) -> EditorOutcome {
+        let lay = self.layout();
+        let line = lay.line_of(self.cursor);
+        let end = match lay.text_line(line) {
+            Some(l) => l.content.end,
+            None => {
+                let r = lay.row_of(self.cursor);
+                if r.end == self.msg.len() {
+                    r.end
+                } else {
+                    r.end.saturating_sub(1).max(r.start)
+                }
+            }
+        };
+        self.motion(end, extend)
+    }
+
+    /// Scrolls the view by `rows` without moving the caret.
+    fn scroll_rows(&mut self, rows: isize) -> EditorOutcome {
+        let h = self.page_rows();
+        let lay = self.layout();
+        let top = lay.clamp(self.top);
+        let n = rows.unsigned_abs();
+        self.top = if rows < 0 {
+            lay.retreat(top, n)
+        } else {
+            let moved = lay.advance(top, n);
+            // Never scroll past the point where the last row sits at the
+            // bottom. Only near the end is the exact limit worked out, so
+            // scrolling a long wrapped line never lays all of it out.
+            let (_, below) = lay.advance_counted(moved, h.saturating_sub(1));
+            if below + 1 >= h {
+                moved
+            } else {
+                moved.min(lay.max_top(h).max(top))
+            }
+        };
+        EditorOutcome::Handled
+    }
+
+    // ---- editing ------------------------------------------------------------
+
+    /// The selection, or an empty span at the caret.
+    fn target(&self) -> Span {
+        self.selection().unwrap_or(Span::empty(self.cursor))
+    }
+
+    /// Inserts over the selection (or at the caret). Typing over a
+    /// selection stays [`EditKind::Typing`], so the replacement and the
+    /// characters typed after it undo as one step, restoring the selection.
+    fn insert(&mut self, bytes: Vec<u8>, kind: EditKind) -> EditorOutcome {
+        let span = self.target();
+        let kind = if span.is_empty() || kind == EditKind::Typing {
+            kind
+        } else {
+            EditKind::Other
+        };
+        self.edit(span, bytes, kind)
+    }
+
+    /// True if typing at `offset` goes into the head.
+    fn in_head(&self, offset: usize) -> bool {
+        self.msg.region_at(offset) != Region::Body
+    }
+
+    /// The line ending of the head (CRLF unless the head uses LF).
+    fn head_eol(&self) -> &'static [u8] {
+        self.msg.preferred_line_ending().as_bytes()
+    }
+
+    /// The body's own line ending (its first one); the head's if it has none.
+    fn body_eol(&self) -> &'static [u8] {
+        let body = self.msg.body();
+        match body.iter().position(|b| *b == b'\n') {
+            Some(i) if i > 0 && body.get(i - 1) == Some(&b'\r') => LineEnding::Crlf.as_bytes(),
+            Some(_) => LineEnding::Lf.as_bytes(),
+            None => self.head_eol(),
+        }
+    }
+
+    fn newline(&mut self) -> EditorOutcome {
+        let at = self.target().start;
+        let eol = if self.in_head(at) {
+            self.head_eol()
+        } else {
+            self.body_eol()
+        };
+        self.insert(eol.to_vec(), EditKind::Other)
+    }
+
+    fn paste(&mut self, text: &str) -> EditorOutcome {
+        if text.is_empty() {
+            return EditorOutcome::Handled;
+        }
+        let at = self.target().start;
+        let lay = self.layout();
+        let line = lay.line_of(at);
+        let at_line_start = lay.text_line(line).is_some_and(|l| l.content.start == at);
+        let in_head = self.in_head(at);
+        let (head_eol, body_eol) = (self.head_eol(), self.body_eol());
+        // QA-64: a non-UTF-8 paste was delivered lossily as `text`; recover its
+        // raw bytes so the editor (and the Transmuter) keep them, shown as
+        // `\xNN`, instead of the U+FFFD the string carries.
+        let bytes = match crate::terminal::raw_paste::recover(text) {
+            Some(raw) => normalise_paste_bytes(&raw, in_head, at_line_start, head_eol, body_eol),
+            None => {
+                normalise_paste_bytes(text.as_bytes(), in_head, at_line_start, head_eol, body_eol)
+            }
+        };
+        self.insert(bytes, EditKind::Other)
+    }
+
+    fn backspace(&mut self) -> EditorOutcome {
+        if let Some(sel) = self.selection() {
+            return self.edit(sel, Vec::new(), EditKind::Other);
+        }
+        let p = self.prev_boundary(self.cursor);
+        if p == self.cursor {
+            return EditorOutcome::Handled;
+        }
+        self.edit(Span::new(p, self.cursor), Vec::new(), EditKind::DeleteBack)
+    }
+
+    fn delete(&mut self) -> EditorOutcome {
+        if let Some(sel) = self.selection() {
+            return self.edit(sel, Vec::new(), EditKind::Other);
+        }
+        let n = self.next_boundary(self.cursor);
+        if n == self.cursor {
+            return EditorOutcome::Handled;
+        }
+        self.edit(
+            Span::new(self.cursor, n),
+            Vec::new(),
+            EditKind::DeleteForward,
+        )
+    }
+
+    fn delete_word_back(&mut self) -> EditorOutcome {
+        if let Some(sel) = self.selection() {
+            return self.edit(sel, Vec::new(), EditKind::Other);
+        }
+        let p = self.word_left_of(self.cursor);
+        self.edit(Span::new(p, self.cursor), Vec::new(), EditKind::Other)
+    }
+
+    fn delete_word_forward(&mut self) -> EditorOutcome {
+        if let Some(sel) = self.selection() {
+            return self.edit(sel, Vec::new(), EditKind::Other);
+        }
+        let n = self.word_right_of(self.cursor);
+        self.edit(Span::new(self.cursor, n), Vec::new(), EditKind::Other)
+    }
+
+    // ---- selection ----------------------------------------------------------
+
+    fn select(&mut self, span: Span) {
+        let len = self.msg.len();
+        self.anchor = Some(self.snap(span.start.min(len)));
+        self.cursor = self.snap(span.end.min(len));
+        self.goal_x = None;
+        self.history.close_group();
+        self.ensure_visible();
+    }
+
+    fn expand(&mut self) -> EditorOutcome {
+        let cur = self.target();
+        let next = if self.body_tokens_cold(cur) {
+            self.expand_without_body_tokens(cur)
+        } else {
+            self.msg.expand_selection(cur)
+        };
+        if next == cur {
+            return EditorOutcome::Handled;
+        }
+        self.expand_stack.push(cur);
+        let stack = std::mem::take(&mut self.expand_stack);
+        self.select(next);
+        self.expand_stack = stack;
+        EditorOutcome::Handled
+    }
+
+    fn shrink(&mut self) -> EditorOutcome {
+        let Some(prev) = self.expand_stack.pop() else {
+            return EditorOutcome::Handled;
+        };
+        let stack = std::mem::take(&mut self.expand_stack);
+        if prev.is_empty() {
+            self.anchor = None;
+            self.cursor = prev.start;
+            self.ensure_visible();
+        } else {
+            self.select(prev);
+        }
+        self.expand_stack = stack;
+        EditorOutcome::Handled
+    }
+
+    /// [`HttpMessage::expand_selection`] without the body's structural
+    /// tokens (they are still being computed in the background): head
+    /// tokens and parameters, the word, the line, the section, everything.
+    fn expand_without_body_tokens(&self, cur: Span) -> Span {
+        let whole = Span::new(0, self.msg.len());
+        if self.opts.mode != super::ViewMode::Http {
+            // Plain bytes: word, line, everything (no HTTP parse).
+            return self
+                .word_at(cur.start)
+                .into_iter()
+                .chain(self.plain_line_at(cur.start))
+                .filter(|c| c.encloses(cur) && c.len() > cur.len())
+                .min_by_key(Span::len)
+                .unwrap_or(whole);
+        }
+        self.msg
+            .tokens()
+            .iter()
+            .map(|t| t.span)
+            .chain(self.word_at(cur.start))
+            .chain(self.msg.line_at(cur.start))
+            .chain([self.msg.section_at(cur.start), whole])
+            .filter(|c| c.encloses(cur) && c.len() > cur.len())
+            .min_by_key(Span::len)
+            .unwrap_or(whole)
+    }
+
+    /// The line around `offset` in plain bytes, without its line break
+    /// (`\n` or `\r\n`); `None` past the end.
+    fn plain_line_at(&self, offset: usize) -> Option<Span> {
+        let buf = self.msg.as_bytes();
+        if offset > buf.len() {
+            return None;
+        }
+        let start = buf
+            .get(..offset)
+            .and_then(|b| b.iter().rposition(|&c| c == b'\n'))
+            .map_or(0, |i| i + 1);
+        let mut end = buf
+            .get(offset..)
+            .and_then(|b| b.iter().position(|&c| c == b'\n'))
+            .map_or(buf.len(), |i| offset + i);
+        if end > start && buf.get(end - 1) == Some(&b'\r') && end < buf.len() {
+            end -= 1;
+        }
+        Some(Span::new(self.snap(start), self.snap(end.max(start))))
+    }
+
+    /// The word around `offset` (for double-click outside any token).
+    fn word_at(&self, offset: usize) -> Option<Span> {
+        let buf = self.msg.as_bytes();
+        let mut s = offset;
+        while s > 0 && buf.get(s - 1).is_some_and(|b| is_word(*b)) {
+            s -= 1;
+        }
+        let mut e = offset;
+        while buf.get(e).is_some_and(|b| is_word(*b)) {
+            e += 1;
+        }
+        (e > s).then(|| Span::new(self.snap(s), self.snap(e)))
+    }
+
+    // ---- mouse ----------------------------------------------------------------
+
+    /// Offset under a screen cell. With `clamp`, cells outside the text area
+    /// map to the nearest edge (drags); without, they map to `None`.
+    pub(super) fn offset_at_cell(&self, col: u16, row: u16, clamp: bool) -> Option<usize> {
+        let g = self.geometry(self.view.area);
+        let body = ratatui::layout::Rect {
+            x: g.gutter.x,
+            width: g.gutter.width + g.text.width,
+            ..g.text
+        };
+        if body.is_empty() {
+            return None;
+        }
+        let inside = body.contains(ratatui::layout::Position::new(col, row));
+        if !inside && !clamp {
+            return None;
+        }
+        let row = row.clamp(body.y, body.bottom() - 1);
+        let col = col.clamp(body.x, body.right().saturating_sub(1));
+        let lay = self.layout();
+        let mut a = lay.clamp(self.top);
+        for _ in 0..(row - body.y) {
+            match lay.next(a) {
+                Some(n) => a = n,
+                None => return Some(self.msg.len()),
+            }
+        }
+        let r = lay.row(a)?;
+        if col < g.text.x {
+            return Some(r.start);
+        }
+        let mut x = usize::from(col - g.text.x);
+        if !self.opts.wrap {
+            x += self.hcol;
+        }
+        Some(lay.offset_at_x(&r, x))
+    }
+
+    fn click(&mut self, at: &MouseAt) -> EditorOutcome {
+        let Some(off) = self.offset_at_cell(at.column, at.row, false) else {
+            return self.ignore_unless_inside(at);
+        };
+        self.drag = None;
+        self.goal_x = None;
+        self.move_to(off, at.mods.shift);
+        EditorOutcome::Handled
+    }
+
+    fn double_click(&mut self, at: &MouseAt) -> EditorOutcome {
+        let Some(off) = self.offset_at_cell(at.column, at.row, false) else {
+            return self.ignore_unless_inside(at);
+        };
+        let span = if self.in_hex(off) {
+            None
+        } else if self.body_tokens_cold(Span::new(off, off.saturating_add(1))) {
+            // Never tokenize a large body on the UI thread (2 MiB of JSON
+            // takes 50-180 ms): words until the background tokens land.
+            self.word_at(off)
+        } else {
+            self.msg
+                .token_at(off)
+                .map(|t| t.span)
+                .or_else(|| self.word_at(off))
+        };
+        match span {
+            Some(s) => self.select(s),
+            None => self.move_to(off, false),
+        }
+        self.expand_stack.clear();
+        EditorOutcome::Handled
+    }
+
+    fn triple_click(&mut self, at: &MouseAt) -> EditorOutcome {
+        let Some(off) = self.offset_at_cell(at.column, at.row, false) else {
+            return self.ignore_unless_inside(at);
+        };
+        let span = if self.in_hex(off) {
+            let r = self.layout().row_of(off);
+            Some(Span::new(r.start, r.end))
+        } else if self.opts.mode != super::ViewMode::Http {
+            self.plain_line_at(off)
+        } else {
+            self.msg.line_at(off)
+        };
+        if let Some(s) = span {
+            self.select(s);
+        }
+        self.expand_stack.clear();
+        EditorOutcome::Handled
+    }
+
+    fn ignore_unless_inside(&self, at: &MouseAt) -> EditorOutcome {
+        if self
+            .view
+            .area
+            .contains(ratatui::layout::Position::new(at.column, at.row))
+        {
+            EditorOutcome::Handled
+        } else {
+            EditorOutcome::Ignored
+        }
+    }
+
+    fn drag_to(&mut self, from: &MouseAt, to: &MouseAt, end: bool) -> EditorOutcome {
+        let cell = (from.column, from.row);
+        let anchor = match self.drag {
+            Some(d) if d.from == cell => d.anchor,
+            _ => match self.offset_at_cell(from.column, from.row, false) {
+                Some(a) => a,
+                None => return EditorOutcome::Ignored,
+            },
+        };
+        // Dragging past the top or bottom edge scrolls one row per event,
+        // and (driven by `tick`) keeps scrolling while the mouse is held
+        // still out there.
+        let text = self.geometry(self.view.area).text;
+        let outside =
+            (!end && (to.row < text.y || to.row >= text.bottom())).then_some((to.column, to.row));
+        self.drag = (!end).then_some(DragState {
+            from: cell,
+            anchor,
+            outside,
+            scrolled_at: Instant::now(),
+        });
+        self.drag_scroll(anchor, to.column, to.row);
+        EditorOutcome::Handled
+    }
+
+    /// One drag step at pointer cell (`col`, `row`): scroll a row if it is
+    /// past the top or bottom edge, then extend the selection to it.
+    fn drag_scroll(&mut self, anchor: usize, col: u16, row: u16) {
+        let text = self.geometry(self.view.area).text;
+        if row < text.y {
+            self.scroll_rows(-1);
+        } else if row >= text.bottom() {
+            self.scroll_rows(1);
+        }
+        let Some(off) = self.offset_at_cell(col, row, true) else {
+            return;
+        };
+        let len = self.msg.len();
+        self.anchor = Some(self.snap(anchor.min(len)));
+        self.cursor = self.snap(off.min(len));
+        self.goal_x = None;
+        self.history.close_group();
+        self.expand_stack.clear();
+        if !self.opts.wrap {
+            self.ensure_visible();
+        }
+    }
+
+    /// Auto-scroll for a drag held still above or below the view.
+    pub(super) fn tick_autoscroll(&mut self) -> bool {
+        let Some(d) = self.drag else {
+            return false;
+        };
+        let Some((col, row)) = d.outside else {
+            return false;
+        };
+        if d.scrolled_at.elapsed() < AUTOSCROLL_EVERY {
+            return false;
+        }
+        let before = (self.top, self.cursor);
+        self.drag_scroll(d.anchor, col, row);
+        if let Some(d) = self.drag.as_mut() {
+            d.scrolled_at = Instant::now();
+        }
+        (self.top, self.cursor) != before
+    }
+
+    fn wheel(&mut self, at: &MouseAt, dir: ScrollDir) -> EditorOutcome {
+        let n = isize::from(i16::try_from(self.opts.scroll_lines).unwrap_or(i16::MAX)).max(1);
+        let dir = match (dir, at.mods.shift) {
+            (ScrollDir::Up, true) => ScrollDir::Left,
+            (ScrollDir::Down, true) => ScrollDir::Right,
+            (d, _) => d,
+        };
+        match dir {
+            ScrollDir::Up => self.scroll_rows(-n),
+            ScrollDir::Down => self.scroll_rows(n),
+            ScrollDir::Left | ScrollDir::Right if self.opts.wrap => EditorOutcome::Handled,
+            ScrollDir::Left => {
+                self.hcol = self.hcol.saturating_sub(n.unsigned_abs() * 2);
+                EditorOutcome::Handled
+            }
+            ScrollDir::Right => {
+                let limit = self.max_hcol().max(self.hcol);
+                self.hcol = self.hcol.saturating_add(n.unsigned_abs() * 2).min(limit);
+                EditorOutcome::Handled
+            }
+        }
+    }
+
+    /// The furthest horizontal scroll: the end of the widest visible row
+    /// (plus the cell a caret after it takes) at the right edge.
+    fn max_hcol(&self) -> usize {
+        let g = self.geometry(self.view.area);
+        let width = usize::from(g.text.width).max(1);
+        let lay = self.layout();
+        let mut a = lay.clamp(self.top);
+        let mut widest = 0;
+        for _ in 0..g.text.height.max(1) {
+            if let Some(r) = lay.row(a) {
+                widest = widest.max(lay.row_width(&r));
+            }
+            match lay.next(a) {
+                Some(n) => a = n,
+                None => break,
+            }
+        }
+        (widest + 1).saturating_sub(width)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paste_normalises_head_and_keeps_body() {
+        let crlf = b"\r\n";
+        // Head: everything up to the paste's blank line becomes CRLF; the
+        // body after it keeps LF.
+        let got = normalise_paste("GET / HTTP/1.1\nHost: a\n\n{\n}\n", true, true, crlf, crlf);
+        assert_eq!(got, b"GET / HTTP/1.1\r\nHost: a\r\n\r\n{\n}\n");
+        // Lone CRs (terminal paste) become line breaks in either place.
+        let got = normalise_paste("a\rb", true, false, crlf, b"\n");
+        assert_eq!(got, b"a\r\nb");
+        let got = normalise_paste("a\rb\r\nc", false, false, crlf, b"\n");
+        assert_eq!(got, b"a\nb\r\nc");
+        // A leading break mid-line does not end the head.
+        let got = normalise_paste("\nX: y\n", true, false, crlf, crlf);
+        assert_eq!(got, b"\r\nX: y\r\n");
+    }
+}

@@ -1,0 +1,60 @@
+ ◆               │ proxy · 127.0.0.1:9000   / filter…   static scope   20 flows │ #11 · proxy · 13:41:17 UTC                                                                      coupon applied twice?
+                 │    # Method Path               ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓──────────────────────────────── brief  raw  hex ─
+▸ Traffic     20 │    1 GET    /                  ┃› filter                                                                                          ┃
+  Held         0 │    2 GET    /static/app.js     ┃ Here: global > proxy > history > list                                                            ┃
+  Map          0 │    3 GET    /static/site.css   ┃                                                                                                  ┃
+  Findings     – │    4 POST   /login             ┃ History table                                                                                    ┃
+  Signals      0 │    5 GET    /account           ┃   Clear history filters ······································································ x ┃
+  Jobs         0 │    6 GET    /search?q=hexe&sort┃                                                                                                  ┃
+                 │    7 GET    /api/v1/users/42   ┃ History table (mouse)                                                                            ┃
+                 │    8 GET    /api/v1/users/1    ┃   Turn a filter chip on or off ······················································ Click chip ┃
+  Bench          │    9 GET    /api/v1/users/9001 ┃                                                                                                  ┃
+  nothing pinned │   10 GET    /api/v1/orders     ┃ List                                                                                             ┃
+                 │▸● 11 POST   /api/v1/cart       ┃   Search or filter ··········································································· / ┃
+                 │ ● 12 GET    /api/v1/export?fmt=┃                                                                                                  ┃
+                 │   13 GET    /admin             ┃ ── Elsewhere · not active in this pane ──                                                        ┃
+                 │   14 GET    /search?q=%3Cscript┃                                                                                                  ┃
+                 │   15 PUT    /api/v1/users/42   ┃ Interactions                                                                                     ┃
+                 │   16 DELETE /api/v1/users/42   ┃   Clear Oracle filters ······································································· x ┃
+                 │   17 GET    /favicon.ico       ┃                                                                                                  ┃
+                 │   18 GET    /api/v1/orders     ┃ Ritual results                                                                                   ┃
+                 │   19 GET    /account           ┃   Clear results filters ······································································ x ┃
+                 │   20 GET    /search?q=shoes&sor┃                                                                                                  ┃
+                 │                                ┃ Site map                                                                                         ┃
+                 │                                ┃   Clear site map filters ····································································· x ┃
+                 │                                ┃                                                                                                  ┃
+                 │                                ┃ Services                                                                                         ┃
+                 │                                ┃   Clear services filters ····································································· x ┃
+                 │                                ┃                                                                                                  ┃
+                 │                                ┃ Findings list                                                                                    ┃
+                 │                                ┃   Clear finding filters ······································································ x ┃
+                 │                                ┃                                                                                                  ┃─────────────────────────────── raw  hex  render ─
+                 │                                ┃ WebSockets history                                                                               ┃
+                 │                                ┃   Cycle WebSockets direction filter ·························································· t ┃
+                 │                                ┃   Cycle WebSockets message type filter ······················································· m ┃
+                 │                                ┃   Clear WebSockets filters ··································································· x ┃
+                 │                                ┃                                                                                                  ┃
+                 │                                ┃ Canary hits                                                                                      ┃
+                 │                                ┃   Cycle hit source filter ···································································· t ┃
+                 │                                ┃   Clear canary filters ······································································· x ┃
+                 │                                ┃                                                                                                  ┃
+                 │                                ┃ Space menu                                                                                       ┃
+                 │                                ┃   Search or filter ··········································································· / ┃
+                 │                                ┃                                                                                                  ┃
+                 │                                ┃                                                                                                  ┃
+                 │                                ┃                                                                                                  ┃
+                 │                                ┃                                                                                                  ┃
+                 │                                ┃                                                                                                  ┃
+                 │                                ┃                                                                                                  ┃
+                 │                                ┃                                                                                                  ┃
+                 │                                ┃                                                                                                  ┃
+                 │                                ┃                                                                                                  ┃
+  Apprentice   0 │                                ┃                                                                                                  ┃
+  ○ off          │                                ┃                                                                                                  ┃
+                 │                                ┃                                                                                                  ┃
+                 │                                ┃                                                                                                  ┃
+  Proxy          │                                ┃                                                                                                  ┃
+  ● 127.0.0.1    │                                ┃                                                                                                  ┃
+    :8080        │                                ┃                                                                                                  ┃
+  Intercept off  │                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+ Traffic › Keyboard shortcuts │ Intercept off                                                                                                                                    Esc close · ^P palette

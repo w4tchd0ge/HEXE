@@ -1,0 +1,15 @@
+import sys, os
+os.environ["KITTY"] = "1"
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "v2lib.py")).read())
+fresh()
+op, log = vorigin()
+s = mk(40, 120)
+print("kitty push seen:", re.findall(rb"\x1b\[>\d+u", s.raw))
+curl(s, "http://127.0.0.1:%d/a" % op)
+s.send(b"\x1bp"); s.click(30, 6)
+s.send(b"\x1b[102;3u", .6); print("kitty alt+f:", status(s))
+s.send(b"\x1b[102;6u", .6); print("kitty ctrl+shift+f:", status(s))
+s.send(b"\x1b[102;4u", .6); print("kitty alt+shift+f (102;4):", tool_of(s))
+s.send(b"\x1b[70;4u", .6); print("kitty alt+shift+f (70;4):", tool_of(s))
+sh(s, "f", (2, 8))
+s.kill()

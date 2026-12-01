@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 577
+expression: app.screen()
+---
+ ◇ Host notes    host-notes                                                     
+─ Host notes ───────────────────────────────────────────────────────────────────
+                                                                                
+ ✗ host-notes failed                                                            
+ index out of bounds: the len is 3 but the index is 7                           
+                                                                                
+ F7 opens Extensions                                                            
+ [ Reload plugin ] [ Open Extensions ]                                          
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+─ Tip ──────────────────────────────────────────────────────────────────────────
+ palette › Reload this plugin reloads it · why: F7                              
+ [ OK ]  [ Don't show again ]                     ^P palette › Don't show again 
+ ◇ Host notes │ Intercept off      ^G go to · F8 mode · ^P palette · Space menu

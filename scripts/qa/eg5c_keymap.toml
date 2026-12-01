@@ -1,0 +1,4 @@
+# EG5b real-app test: bind the three tag/note actions (they ship with no default key).
+[global]
+"graph.tag_add" = "f7"
+"graph.note_edit" = "f12"

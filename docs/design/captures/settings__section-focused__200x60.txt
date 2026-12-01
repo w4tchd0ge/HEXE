@@ -1,0 +1,60 @@
+ ◆               │ Settings  / filter…
+                 │─ Sections ───────────────│━ ▸ Clipboard · [clipboard] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Traffic      – │   Proxy                  │ ▸ Clipboard      [auto]  osc52  native  internal            1 of 4   Where Copy, Cut and Copy as curl put text
+  Held         0 │   Browser                │   OSC 52 limit   100000 B                            1024–10485760   Largest OSC 52 sequence sent; bigger copies stay here
+  Map          0 │   Display                │
+  Findings     – │   Mouse                  │
+  Signals      0 │ ▸ Clipboard              │
+  Jobs         0 │   Render                 │
+                 │   Oracle                 │
+                 │   Apprentice             │
+  Bench          │   Scanner                │
+  nothing pinned │   Jobs                   │
+                 │   Findings               │
+                 │   Target                 │
+                 │   Wordlists              │
+                 │   Startup                │
+                 │     Tutorial             │
+                 │   Logging                │
+                 │   Keymap                 │
+                 │ ── read-only ──          │
+                 │   Editors                │
+                 │     Tools                │
+                 │     Actions              │
+                 │     Project              │
+                 │   Files                  │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │
+  Apprentice   0 │                          │
+  ○ off          │                          │
+                 │                          │
+                 │                          │
+  Proxy          │                          │
+  ○ 127.0.0.1    │                          │ [clipboard] backend ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    :8080        │                          │ Where Copy, Cut and Copy as curl put text
+  Intercept off  │                          │ Default auto · No config.toml yet · your first change creates it · applies now
+ Settings › Clipboard │ Intercept off                                                                                                    ^E path · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu

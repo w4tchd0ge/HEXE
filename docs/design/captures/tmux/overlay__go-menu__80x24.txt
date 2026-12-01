@@ -1,0 +1,24 @@
+ Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+    # Method Path                                  Status  Size      Type  Time
+    1 GET   ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ html  0 ms
+    2 GET   ┃  Lenses                      Tools and pages         ┃ js    0 ms
+    3 GET   ┃▸ Traffic              20     Recast, new item        ┃ css   0 ms
+    4 POST  ┃  Held                  0     Ritual, new item        ┃ -     0 ms
+    5 GET   ┃  Map                   1     Transmuter              ┃ html  0 ms
+    6 GET   ┃  Findings              0     Comparer                ┃ html  0 ms
+    7 GET   ┃  Signals               0     Settings                ┃ json  0 ms
+    8 GET   ┃  Jobs                  0     Extensions              ┃ json  0 ms
+    9 GET   ┃  Apprentice            0                             ┃ json  0 ms
+   10 GET   ┃                              Bench                   ┃ json  0 ms
+▸  11 POST  ┃  Learn                       nothing pinned          ┃ json  0 ms
+   12 GET   ┃  k Start the tutorial                                ┃ text  0 ms
+   13 GET   ┃  b Practice tasks                                    ┃ html  0 ms
+   14 GET   ┃  y Close example project                             ┃ html  0 ms
+   15 PUT   ┃                                                      ┃ json  0 ms
+   16 DELETE┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ json  0 ms
+   17 GET    /favicon.ico                             404   678 █▍   html  0 ms
+   18 GET    /api/v1/orders                           200   936 █▉   json  0 ms
+   19 GET    /account                                 200   815 █▋   html  0 ms
+   20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
+
+ Traffic › Go to │ Intercept off │ ◆ example   letter go · Enter go · Esc close

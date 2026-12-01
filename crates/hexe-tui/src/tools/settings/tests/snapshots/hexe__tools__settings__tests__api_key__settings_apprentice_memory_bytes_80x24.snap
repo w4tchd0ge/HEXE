@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/api_key.rs
+expression: app.screen()
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+┌ Sections ────────┐┏ ▸ Apprentice · [apprentice] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│   Proxy          │┃   Model endpoint    • htt…4/v1                           ┃
+│   Browser        │┃   Model             • qwen                      model id ┃
+│   Display        │┃   [ Test connection ]                                    ┃
+│   Mouse          │┃   Allow remote        [ ] off                       asks ┃
+│   Clipboard      │┃   Allow plain http    [ ] off                       asks ┃
+│   Render         │┃   CA file             unset · none              path.pem ┃
+│   Oracle         │┃   Use API key       • [x] on                             ┃
+│ ▸ Apprentice  •3 │┃   API key           • set                       keychain ┃
+│   Scanner        │┃   Answer time         120 s                      10–1800 ┃
+│   Jobs           │┃   Idle timeout        30 s                         5–600 ┃
+│   Findings       │┃   Rounds per answer   8                             1–32 ┃
+│   Target         │┃   Answer size         16384 B                4096–262144 ┃
+│   Wordlists      │┃   Tool result size    8192 B                 2048–262144 ┃
+│   Startup        │┃   Earlier exchanges   6                             0–64 ┃
+│     Tutorial     │┃   Context size        32768 B               8192–2097152 ┃
+│   Logging        │┃   Project memory      [on]  review  off           1 of 3 ┃
+│   Keymap         │┃ ▸ Memory per prompt   8192 B                    0–262144 ┃
+│ ── read-only ──  │┃ [apprentice] memory_context_bytes ───────────────────────┃
+│   Editors        │┃ MEMORY.md bytes sent with each prompt                    ┃
+│     Tools        │┃ Default 8192 · not in config.toml · applies now          ┃
+└ ↓ 3 more ────────┘┗ ↓ 10 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings │ Intercept off      Right more · Left less · Enter edit · ^P palette

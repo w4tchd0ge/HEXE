@@ -1,0 +1,35 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 2428
+expression: app.screen()
+---
+ Extensions                                                                                                             
+━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
+▸ ● ENABLED  Host notes                               │Host notes                                                       
+                                                      │id       host-notes                                              
+                                                      │version  1.0  api      1.0                                       
+                                                      │source   native  state    ENABLED                                
+                                                      │surfaces view                                                    
+                                                      │views    ◇ hosts      Host notes     2 panes · place             
+                                                      │keys     r → Refresh          suggested                          
+                                                      │         ✗ g → Export           taken · used by Move to top      
+                                                      │         ✗ Ctrl+E → Add note                                     
+                                                      │           taken · used by Open in external editor               
+                                                      │                                                                 
+                                                      │Notes per host                                                   
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+                                                      │                                                                 
+ Extensions │ Intercept off       l load · ^G go to · F8 mode · e enable · x unload · ^Q quit · ^P palette · Space menu

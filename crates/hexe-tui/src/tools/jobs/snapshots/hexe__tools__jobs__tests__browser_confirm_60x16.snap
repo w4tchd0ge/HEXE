@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+expression: app.screen()
+---
+‹┏ Open HEXE's browser ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓›
+┌┃  Browser /usr/lib/chromium/chromium · Chromium         ┃┐
+│┃  156.0.8078.79 built on Debian                         ┃│
+│┃  Proxy 127.0.0.1:41873 (this browser only)             ┃│
+│┃  Profile                                               ┃│
+│┃  /home/u/.local/share/hexe/projects/acme/browser/prof  ┃│
+└┃  ile · kept with the project                           ┃┘
+┌┃  Trust the project's CA (HEXE CA 1a2b3c4d), in this    ┃┐
+│┃  profile only (key pin) · Chromium shows a flag        ┃│
+│┃  warning bar                                           ┃│
+│┃  Outside scope refused (3 include rules)               ┃│
+│┃  ! /usr/bin/chromium is a launcher script that adds    ┃│
+│┃  flags of its own; HEXE starts the browser binary     ▼┃│
+│┃             Enter launches it · Esc cancels            ┃│
+└┃                [ Launch ]   [ Cancel ]                 ┃┘
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

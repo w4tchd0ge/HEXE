@@ -1,0 +1,60 @@
+ ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▸ Traffic      – │                                                              │
+  Held         0 │                                                              │
+  Map          0 │                                                              │
+  Findings     – │                                                              │
+  Signals      0 │                                                              │
+  Jobs         0 │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Bench          │                                                              │
+  nothing pinned │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │                                                  No request selected
+                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                               ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓
+                 │                                               ┃ No leads found yet: they are still there to find.                  ┃
+                 │                                               ┃                                                                    ┃
+                 │                                               ┃  Ctrl+G go anywhere                 v      peek a request or a card┃
+                 │                        No traffic yet         ┃  Space  every verb                  Enter  open, and Esc goes back ┃
+                 │             Point your browser at 127.0.0.1:80┃  Ctrl+P any action by name          Ctrl+R recast a request        ┃
+                 │     Get the CA certificate at http://127.0.0.1┃  ?      keys for this place         Ctrl+Space cast                ┃
+                 │                   Ctrl+T toggles intercept    ┃  /      filter the list             F9     insertion points        ┃─────────────────────────────────────────────────────────────────
+                 │         Select a row · . pivots to every next ┃                                                                    ┃
+                 │                                               ┃ Left for you: an account you should not be able to read.           ┃
+                 │                                               ┃                                                                    ┃
+                 │                                               ┃  [ Keep exploring ]  [ Set up my browser ]  [ Open a project ]     ┃
+                 │                                               ┃                                                                    ┃
+                 │                                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │                                                 No response selected
+                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Apprentice   0 │                                                              │
+  ○ off          │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Proxy          │                                                              │
+  ○ 127.0.0.1    │                                                              │
+    :8080        │                                                              │
+  Intercept off  │                                                              │
+ Tutorial │ Practice tasks · palette                                                                                                                                   Enter keep exploring · Esc close

@@ -1,0 +1,368 @@
+view	state	size	inventory	status	reason
+traffic	empty	80x24	traffic-proxy	ok	
+traffic	empty	120x40	traffic-proxy	ok	
+traffic	empty	200x60	traffic-proxy	ok	
+traffic	populated	80x24	traffic-proxy, shell-rail, shell-status-bar	ok	
+traffic	populated	120x40	traffic-proxy, shell-rail, shell-status-bar	ok	
+traffic	populated	200x60	traffic-proxy, shell-rail, shell-status-bar	ok	
+traffic	peek-open	80x24	traffic-peek	ok	
+traffic	peek-open	120x40	traffic-peek	ok	
+traffic	peek-open	200x60	traffic-peek	ok	
+traffic	peek-brief	80x24	view-brief	ok	
+traffic	peek-brief	120x40	view-brief	ok	
+traffic	peek-brief	200x60	view-brief	ok	
+traffic	exchange-open	80x24	traffic-exchange	ok	
+traffic	exchange-open	120x40	traffic-exchange	ok	
+traffic	exchange-open	200x60	traffic-exchange	ok	
+traffic	filter-typing	80x24	traffic-filter	ok	
+traffic	filter-typing	120x40	traffic-filter	ok	
+traffic	filter-typing	200x60	traffic-filter	ok	
+traffic	filter-applied	80x24	traffic-filter	ok	
+traffic	filter-applied	120x40	traffic-filter	ok	
+traffic	filter-applied	200x60	traffic-filter	ok	
+traffic	filter-nomatch	80x24	traffic-filter	ok	
+traffic	filter-nomatch	120x40	traffic-filter	ok	
+traffic	filter-nomatch	200x60	traffic-filter	ok	
+traffic	proxy-stopped	80x24	shell-status-bar	ok	
+traffic	proxy-stopped	120x40	shell-status-bar	ok	
+traffic	proxy-stopped	200x60	shell-status-bar	ok	
+traffic	intercept-on	80x24	shell-status-bar	ok	
+traffic	intercept-on	120x40	shell-status-bar	ok	
+traffic	intercept-on	200x60	shell-status-bar	ok	
+traffic	too-small	50x14	shell-too-small	ok	
+traffic	too-small	60x16	shell-too-small	ok	
+traffic	classic	80x24	proxy-history-classic, shell-tab-bar	ok	
+traffic	classic	120x40	proxy-history-classic, shell-tab-bar	ok	
+traffic	classic	200x60	proxy-history-classic, shell-tab-bar	ok	
+recast	classic	80x24	recast-classic	ok	
+recast	classic	120x40	recast-classic	ok	
+recast	classic	200x60	recast-classic	ok	
+traffic	all-logger	80x24	traffic-all	ok	
+traffic	all-logger	120x40	traffic-all	ok	
+traffic	all-logger	200x60	traffic-all	ok	
+traffic	sockets	80x24	traffic-sockets	ok	
+traffic	sockets	120x40	traffic-sockets	ok	
+traffic	sockets	200x60	traffic-sockets	ok	
+traffic	sockets-empty	80x24	traffic-sockets	ok	
+traffic	sockets-empty	120x40	traffic-sockets	ok	
+traffic	sockets-empty	200x60	traffic-sockets	ok	
+held	parked-response	80x24	held	ok	
+held	parked-response	120x40	held	ok	
+held	parked-response	200x60	held	ok	
+held	empty	80x24	held	ok	
+held	empty	120x40	held	ok	
+held	empty	200x60	held	ok	
+traffic	long-url	80x24	hostile: long URL	ok	
+traffic	long-url	120x40	hostile: long URL	ok	
+traffic	long-url	200x60	hostile: long URL	ok	
+traffic	non-utf8	80x24	hostile: non-UTF-8 body	ok	
+traffic	non-utf8	120x40	hostile: non-UTF-8 body	ok	
+traffic	non-utf8	200x60	hostile: non-UTF-8 body	ok	
+traffic	many-rows	80x24	hostile: 50k rows	ok	
+traffic	many-rows	120x40	hostile: 50k rows	ok	
+traffic	many-rows	200x60	hostile: 50k rows	ok	
+traffic	failed-row	80x24	hostile: failed send	ok	
+traffic	failed-row	120x40	hostile: failed send	ok	
+traffic	failed-row	200x60	hostile: failed send	ok	
+dashboard	stub	80x24	dashboard	ok	
+dashboard	stub	120x40	dashboard	ok	
+dashboard	stub	200x60	dashboard	ok	
+overlay	space-menu	80x24	ovl-space-menu	ok	
+overlay	space-menu	120x40	ovl-space-menu	ok	
+overlay	space-menu	200x60	ovl-space-menu	ok	
+overlay	go-menu	80x24	ovl-go-menu	ok	
+overlay	go-menu	120x40	ovl-go-menu	ok	
+overlay	go-menu	200x60	ovl-go-menu	ok	
+overlay	mode-menu	80x24	ovl-mode-menu	ok	
+overlay	mode-menu	120x40	ovl-mode-menu	ok	
+overlay	mode-menu	200x60	ovl-mode-menu	ok	
+mode	mark-rows	80x24	mode-mark-rows, shell-mode-bar	ok	
+mode	mark-rows	120x40	mode-mark-rows, shell-mode-bar	ok	
+mode	mark-rows	200x60	mode-mark-rows, shell-mode-bar	ok	
+mode	resize-panes	80x24	mode-resize, shell-mode-bar	ok	
+mode	resize-panes	120x40	mode-resize, shell-mode-bar	ok	
+mode	resize-panes	200x60	mode-resize, shell-mode-bar	ok	
+overlay	palette-empty	80x24	ovl-palette	ok	
+overlay	palette-empty	120x40	ovl-palette	ok	
+overlay	palette-empty	200x60	ovl-palette	ok	
+overlay	palette-query	80x24	ovl-palette	ok	
+overlay	palette-query	120x40	ovl-palette	ok	
+overlay	palette-query	200x60	ovl-palette	ok	
+overlay	palette-nomatch	80x24	ovl-palette	ok	
+overlay	palette-nomatch	120x40	ovl-palette	ok	
+overlay	palette-nomatch	200x60	ovl-palette	ok	
+overlay	help	80x24	ovl-help	ok	
+overlay	help	120x40	ovl-help	ok	
+overlay	help	200x60	ovl-help	ok	
+overlay	help-filtered	80x24	ovl-help	ok	
+overlay	help-filtered	120x40	ovl-help	ok	
+overlay	help-filtered	200x60	ovl-help	ok	
+overlay	row-menu	80x24	traffic-row-menu, ovl-context-menu	ok	
+overlay	row-menu	120x40	traffic-row-menu, ovl-context-menu	ok	
+overlay	row-menu	200x60	traffic-row-menu, ovl-context-menu	ok	
+overlay	lens-menu	80x24	menu-lens	ok	
+overlay	lens-menu	120x40	menu-lens	ok	
+overlay	lens-menu	200x60	menu-lens	ok	
+overlay	copy-as	80x24	menu-copy-as	ok	
+overlay	copy-as	120x40	menu-copy-as	ok	
+overlay	copy-as	200x60	menu-copy-as	ok	
+overlay	go-to-id	80x24	ovl-prompt-line	ok	
+overlay	go-to-id	120x40	ovl-prompt-line	ok	
+overlay	go-to-id	200x60	ovl-prompt-line	ok	
+toast	success	80x24	shell-toast	ok	
+toast	success	120x40	shell-toast	ok	
+toast	success	200x60	shell-toast	ok	
+toast	error	80x24	shell-toast	ok	
+toast	error	120x40	shell-toast	ok	
+toast	error	200x60	shell-toast	ok	
+dialog	history-delete	80x24	dlg-history-delete, dlg-widget	ok	
+dialog	history-delete	120x40	dlg-history-delete, dlg-widget	ok	
+dialog	history-delete	200x60	dlg-history-delete, dlg-widget	ok	
+dialog	quit	80x24	dlg-quit	ok	
+dialog	quit	120x40	dlg-quit	ok	
+dialog	quit	200x60	dlg-quit	ok	
+overlay	projects-open	80x24	ovl-projects	ok	
+overlay	projects-open	120x40	ovl-projects	ok	
+overlay	projects-open	200x60	ovl-projects	ok	
+overlay	projects-new	80x24	ovl-projects	ok	
+overlay	projects-new	120x40	ovl-projects	ok	
+overlay	projects-new	200x60	ovl-projects	ok	
+recast	empty	80x24	recast	ok	
+recast	empty	120x40	recast	ok	
+recast	empty	200x60	recast	ok	
+recast	request	80x24	recast, recast-action-bar	ok	
+recast	request	120x40	recast, recast-action-bar	ok	
+recast	request	200x60	recast, recast-action-bar	ok	
+recast	response	80x24	recast	ok	
+recast	response	120x40	recast	ok	
+recast	response	200x60	recast	ok	
+recast	attempts	80x24	recast-attempts, recast-tabs	ok	
+recast	attempts	120x40	recast-attempts, recast-tabs	ok	
+recast	attempts	200x60	recast-attempts, recast-tabs	ok	
+recast	group-dialog	80x24	dlg-recast-group	ok	
+recast	group-dialog	120x40	dlg-recast-group	ok	
+recast	group-dialog	200x60	dlg-recast-group	ok	
+recast	inspector	80x24	cast-settings	ok	
+recast	inspector	120x40	cast-settings	ok	
+recast	inspector	200x60	cast-settings	ok	
+recast	inspector-options	80x24	cast-settings	ok	
+recast	inspector-options	120x40	cast-settings	ok	
+recast	inspector-options	200x60	cast-settings	ok	
+recast	menu	80x24	recast-menu	ok	
+recast	menu	120x40	recast-menu	ok	
+recast	menu	200x60	recast-menu	ok	
+recast	target-edit	80x24	recast-target	ok	
+recast	target-edit	120x40	recast-target	ok	
+recast	target-edit	200x60	recast-target	ok	
+insertion	reveal	80x24	mode-insertion	ok	
+insertion	reveal	120x40	mode-insertion	ok	
+insertion	reveal	200x60	mode-insertion	ok	
+insertion	checks-menu	80x24	menu-insertion-checks	ok	
+insertion	checks-menu	120x40	menu-insertion-checks	ok	
+insertion	checks-menu	200x60	menu-insertion-checks	ok	
+ritual	empty	80x24	ritual-positions	ok	
+ritual	empty	120x40	ritual-positions	ok	
+ritual	empty	200x60	ritual-positions	ok	
+ritual	positions	80x24	ritual-positions, ritual-view-strip	ok	
+ritual	positions	120x40	ritual-positions, ritual-view-strip	ok	
+ritual	positions	200x60	ritual-positions, ritual-view-strip	ok	
+ritual	payloads	80x24	ritual-payloads	ok	
+ritual	payloads	120x40	ritual-payloads	ok	
+ritual	payloads	200x60	ritual-payloads	ok	
+ritual	options	80x24	ritual-options	ok	
+ritual	options	120x40	ritual-options	ok	
+ritual	options	200x60	ritual-options	ok	
+ritual	results	80x24	ritual-results	ok	
+ritual	results	120x40	ritual-results	ok	
+ritual	results	200x60	ritual-results	ok	
+transmuter	empty	80x24	transmuter	ok	
+transmuter	empty	120x40	transmuter	ok	
+transmuter	empty	200x60	transmuter	ok	
+transmuter	input	80x24	transmuter	ok	
+transmuter	input	120x40	transmuter	ok	
+transmuter	input	200x60	transmuter	ok	
+transmuter	smart-decode	80x24	transmuter	ok	
+transmuter	smart-decode	120x40	transmuter	ok	
+transmuter	smart-decode	200x60	transmuter	ok	
+comparer	empty	80x24	comparer	ok	
+comparer	empty	120x40	comparer	ok	
+comparer	empty	200x60	comparer	ok	
+comparer	two-items	80x24	comparer	ok	
+comparer	two-items	120x40	comparer	ok	
+comparer	two-items	200x60	comparer	ok	
+map	empty	80x24	map-surface	ok	
+map	empty	120x40	map-surface	ok	
+map	empty	200x60	map-surface	ok	
+map	surface	80x24	map-surface	ok	
+map	surface	120x40	map-surface	ok	
+map	surface	200x60	map-surface	ok	
+map	node-card	80x24	map-card	ok	
+map	node-card	120x40	map-card	ok	
+map	node-card	200x60	map-card	ok	
+map	row-menu	80x24	map-menu	ok	
+map	row-menu	120x40	map-menu	ok	
+map	row-menu	200x60	map-menu	ok	
+map	scope	80x24	map-scope	ok	
+map	scope	120x40	map-scope	ok	
+map	scope	200x60	map-scope	ok	
+map	creds	80x24	map-creds	ok	
+map	creds	120x40	map-creds	ok	
+map	creds	200x60	map-creds	ok	
+target	services-classic	80x24	target-services-classic	ok	
+target	services-classic	120x40	target-services-classic	ok	
+target	services-classic	200x60	target-services-classic	ok	
+findings	empty	80x24	findings	ok	
+findings	empty	120x40	findings	ok	
+findings	empty	200x60	findings	ok	
+findings	list	80x24	findings	ok	
+findings	list	120x40	findings	ok	
+findings	list	200x60	findings	ok	
+findings	detail-evidence	80x24	findings	ok	
+findings	detail-evidence	120x40	findings	ok	
+findings	detail-evidence	200x60	findings	ok	
+jobs	tools-empty	80x24	jobs	ok	
+jobs	tools-empty	120x40	jobs	ok	
+jobs	tools-empty	200x60	jobs	ok	
+jobs	scans-empty	80x24	scans	ok	
+jobs	scans-empty	120x40	scans	ok	
+jobs	scans-empty	200x60	scans	ok	
+jobs	scans-issues	80x24	scans	ok	
+jobs	scans-issues	120x40	scans	ok	
+jobs	scans-issues	200x60	scans	ok	
+jobs	scans-tasks	80x24	scans, scans-menu	ok	
+jobs	scans-tasks	120x40	scans, scans-menu	ok	
+jobs	scans-tasks	200x60	scans, scans-menu	ok	
+signals	oracle-off	80x24	signals-oracle	ok	
+signals	oracle-off	120x40	signals-oracle	ok	
+signals	oracle-off	200x60	signals-oracle	ok	
+signals	oracle-interaction	80x24	signals-oracle	ok	
+signals	oracle-interaction	120x40	signals-oracle	ok	
+signals	oracle-interaction	200x60	signals-oracle	ok	
+signals	canary-empty	80x24	signals-canary	ok	
+signals	canary-empty	120x40	signals-canary	ok	
+signals	canary-empty	200x60	signals-canary	ok	
+settings	sections	80x24	settings	ok	
+settings	sections	120x40	settings	ok	
+settings	sections	200x60	settings	ok	
+settings	section-focused	80x24	settings	ok	
+settings	section-focused	120x40	settings	ok	
+settings	section-focused	200x60	settings	ok	
+extensions	list	80x24	extensions	ok	
+extensions	list	120x40	extensions	ok	
+extensions	list	200x60	extensions	ok	
+apprentice	window	80x24	ovl-apprentice	ok	
+apprentice	window	120x40	ovl-apprentice	ok	
+apprentice	window	200x60	ovl-apprentice	ok	
+apprentice	window-running	80x24	ovl-apprentice	ok	
+apprentice	window-running	120x40	ovl-apprentice	ok	
+apprentice	window-running	200x60	ovl-apprentice	ok	
+apprentice	lens-inbox	80x24	apprentice-lens	ok	
+apprentice	lens-inbox	120x40	apprentice-lens	ok	
+apprentice	lens-inbox	200x60	apprentice-lens	ok	
+apprentice	lens-activity	80x24	apprentice-lens	ok	
+apprentice	lens-activity	120x40	apprentice-lens	ok	
+apprentice	lens-activity	200x60	apprentice-lens	ok	
+apprentice	lens-cage	80x24	apprentice-lens	ok	
+apprentice	lens-cage	120x40	apprentice-lens	ok	
+apprentice	lens-cage	200x60	apprentice-lens	ok	
+onboarding	walkthrough-authorized	80x24	ovl-walkthrough	ok	
+onboarding	walkthrough-authorized	120x40	ovl-walkthrough	ok	
+onboarding	walkthrough-authorized	200x60	ovl-walkthrough	ok	
+onboarding	walkthrough-ca	80x24	ovl-walkthrough	ok	
+onboarding	walkthrough-ca	120x40	ovl-walkthrough	ok	
+onboarding	walkthrough-ca	200x60	ovl-walkthrough	ok	
+onboarding	walkthrough-proxy	80x24	ovl-walkthrough	ok	
+onboarding	walkthrough-proxy	120x40	ovl-walkthrough	ok	
+onboarding	walkthrough-proxy	200x60	ovl-walkthrough	ok	
+onboarding	walkthrough-check	80x24	ovl-walkthrough	ok	
+onboarding	walkthrough-check	120x40	ovl-walkthrough	ok	
+onboarding	walkthrough-check	200x60	ovl-walkthrough	ok	
+onboarding	terminal-first-start	80x24	ovl-terminal	ok	
+onboarding	terminal-first-start	120x40	ovl-terminal	ok	
+onboarding	terminal-first-start	200x60	ovl-terminal	ok	
+onboarding	terminal	80x24	ovl-terminal	ok	
+onboarding	terminal	120x40	ovl-terminal	ok	
+onboarding	terminal	200x60	ovl-terminal	ok	
+tutorial	question	80x24	tut-question	ok	
+tutorial	question	120x40	tut-question	ok	
+tutorial	question	200x60	tut-question	ok	
+tutorial	step-look	80x24	tut-chapter	ok	
+tutorial	step-look	120x40	tut-chapter	ok	
+tutorial	step-look	200x60	tut-chapter	ok	
+tutorial	step-press	80x24	tut-chapter	ok	
+tutorial	step-press	120x40	tut-chapter	ok	
+tutorial	step-press	200x60	tut-chapter	ok	
+tutorial	chapter-two	80x24	tut-chapter	ok	
+tutorial	chapter-two	120x40	tut-chapter	ok	
+tutorial	chapter-two	200x60	tut-chapter	ok	
+tutorial	map	80x24	tut-map	ok	
+tutorial	map	120x40	tut-map	ok	
+tutorial	map	200x60	tut-map	ok	
+tutorial	last-card	80x24	tut-complete	ok	
+tutorial	last-card	120x40	tut-complete	ok	
+tutorial	last-card	200x60	tut-complete	ok	
+tutorial	practice	80x24	tut-practice	ok	
+tutorial	practice	120x40	tut-practice	ok	
+tutorial	practice	200x60	tut-practice	ok	
+traffic	populated-light	120x40	wp-01 palette	ok	
+traffic	populated-nightshade	120x40	wp-01 palette	ok	
+traffic	populated-hc	120x40	wp-01 palette	ok	
+traffic	populated-hc-light	120x40	wp-01 palette	ok	
+traffic	populated-c16	120x40	wp-01 palette	ok	
+traffic	populated-c16-light	120x40	wp-01 palette	ok	
+traffic	populated-none	120x40	wp-01 palette	ok	
+overlay	space-menu-light	120x40	wp-01 palette	ok	
+overlay	space-menu-nightshade	120x40	wp-01 palette	ok	
+overlay	space-menu-hc	120x40	wp-01 palette	ok	
+overlay	space-menu-hc-light	120x40	wp-01 palette	ok	
+overlay	space-menu-c16	120x40	wp-01 palette	ok	
+overlay	space-menu-c16-light	120x40	wp-01 palette	ok	
+overlay	space-menu-none	120x40	wp-01 palette	ok	
+dialog	quit-light	120x40	wp-01 palette	ok	
+dialog	quit-nightshade	120x40	wp-01 palette	ok	
+dialog	quit-hc	120x40	wp-01 palette	ok	
+dialog	quit-hc-light	120x40	wp-01 palette	ok	
+dialog	quit-c16	120x40	wp-01 palette	ok	
+dialog	quit-c16-light	120x40	wp-01 palette	ok	
+dialog	quit-none	120x40	wp-01 palette	ok	
+insertion	reveal-light	120x40	wp-01 palette	ok	
+insertion	reveal-nightshade	120x40	wp-01 palette	ok	
+insertion	reveal-hc	120x40	wp-01 palette	ok	
+insertion	reveal-hc-light	120x40	wp-01 palette	ok	
+insertion	reveal-c16	120x40	wp-01 palette	ok	
+insertion	reveal-c16-light	120x40	wp-01 palette	ok	
+insertion	reveal-none	120x40	wp-01 palette	ok	
+findings	list-light	120x40	wp-01 palette	ok	
+findings	list-nightshade	120x40	wp-01 palette	ok	
+findings	list-hc	120x40	wp-01 palette	ok	
+findings	list-hc-light	120x40	wp-01 palette	ok	
+findings	list-c16	120x40	wp-01 palette	ok	
+findings	list-c16-light	120x40	wp-01 palette	ok	
+findings	list-none	120x40	wp-01 palette	ok	
+map	surface-light	120x40	wp-01 palette	ok	
+map	surface-nightshade	120x40	wp-01 palette	ok	
+map	surface-hc	120x40	wp-01 palette	ok	
+map	surface-hc-light	120x40	wp-01 palette	ok	
+map	surface-c16	120x40	wp-01 palette	ok	
+map	surface-c16-light	120x40	wp-01 palette	ok	
+map	surface-none	120x40	wp-01 palette	ok	
+colours	graphite-light-plum	80x24	Your colours	ok	
+colours	graphite-light-plum	120x40	Your colours	ok	
+colours	graphite-light-plum	200x60	Your colours	ok	
+colours	nightshade-berry	80x24	Your colours	ok	
+colours	nightshade-berry	120x40	Your colours	ok	
+colours	nightshade-berry	200x60	Your colours	ok	
+colours	custom-accent	80x24	Your colours	ok	
+colours	custom-accent	120x40	Your colours	ok	
+colours	custom-accent	200x60	Your colours	ok	
+shell	hover	-	shell-hover	skipped	the hover highlight shows in the .ansi of any capture with a pointer; no dedicated state
+held	parked-request	-	held	skipped	parking a request needs the intercept view's private API (intercept tests' park()); held__parked-response uses the public fixture
+external-editor	running	-	external-editor	skipped	hexe draws nothing while $EDITOR runs
+overlay	pivot-menu	-	menu-pivot	skipped	pivots are the engine graph's reply; without an engine the row menu has no pivot section (overlay__row-menu)
+recast	failed-send	-	recast	skipped	a failed cast needs the tab's private send state (Recast tests' fail()) or a live engine; Traffic › failed-row shows a failed exchange
+signals	canary-populated	-	signals-canary	skipped	Canary reads the engine's CanaryEngine snapshot; its populated fixture is private to the canary tests
+jobs	browser	-	jobs-browser	skipped	the managed browser needs a Chromium process
+render	image	-	render-view	skipped	pictures need a graphics protocol and the render worker; text captures cannot show them
+startup	prompt	-	startup-prompt	skipped	drawn before AppState exists (startup.rs), outside the App driver
+cli	errors	-	cli-errors	skipped	printed to stderr outside the TUI
+tutorial	tour-box	-	tour-box	skipped	first-visit tours need the progress file and a first visit; not set up in memory

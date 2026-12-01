@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/proxy/levels_tests.rs
+assertion_line: 198
+expression: screen
+---
+ Traffic  #11 · proxy · 13:46:10 UTC                                            
+━ ▸ Request · 275 B ━━ brief  raw  hex ━│─ Response · 193 B ─ raw  hex  render ─
+  1 POST /api/v1/cart HTTP/1.1          │  1 HTTP/1.1 201 Created               
+  2 Host: 127.0.0.1:9000                │  2 Server: BaseHTTP/0.6 Python/3.13.18
+  3 User-Agent: Mozilla/5.0 (X11; Linux │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+    x86_64) Firefox/131.0               │  4 Content-Type: application/json     
+  4 Accept: */*                         │  5 Content-Length: 24                 
+  5 Proxy-Connection: Keep-Alive        │  6 Server: shopd/2.4                  
+  6 Cookie: sid=c0ffee1234              │  7                                    
+  7 Content-Type: application/json      │  8 {"ok": true, "items": 3}           
+  8 Content-Length: 45                  │                                       
+  9                                     │                                       
+ 10 {"sku":"A-1001","qty":3,"coupon":"WE│                                       
+    LCOME10"}                           │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ 11/20 │ Intercept off  1:1        ^R recast · Esc back · ^P palette · M-; menu

@@ -1,0 +1,110 @@
+# cargo-deny configuration — supply-chain gate for the hexe workspace.
+#
+# Run locally with:
+#     cargo install cargo-deny         # once
+#     cargo deny check                 # advisories + licences + bans + sources
+#
+# CI runs `cargo deny check` and `cargo audit` in the `supply-chain` job
+# (.github/workflows/ci.yml).
+#
+# The licence allow-list below is the *actual* set of SPDX identifiers present
+# in the locked dependency tree (derived from `cargo metadata`), not a guess.
+# When a dependency bump introduces a new licence, `cargo deny check licenses`
+# fails and this list must be reviewed and updated deliberately.
+
+[graph]
+# Check every target we build for; licences/advisories are platform-wide.
+all-features = false
+
+# ---------------------------------------------------------------------------
+# Security advisories (RustSec database)
+# ---------------------------------------------------------------------------
+[advisories]
+version = 2
+# Default: deny `vulnerability` and `unmaintained`, warn `yanked`. Only the
+# advisories listed below are tolerated, each with a written rationale.
+ignore = [
+    # RUSTSEC-2023-0071 — "Marvin" timing side-channel in `rsa` 0.9's
+    # non-constant-time decryption (no fixed upstream release yet; `rsa` 0.10
+    # with constant-time `crypto-bigint` is not stable).
+    #
+    # Where rsa is used: crates/hexe-core/src/oast/interactsh/crypto.rs, the
+    # interactsh OAST client's key handling. The client owns an RSA-2048 key
+    # pair and the ONLY ciphertext it ever RSA-decrypts is the AES-256 session
+    # key the interactsh *server* wraps (RSA-OAEP) and returns on each poll.
+    #
+    # Why accepted: this is not an attacker-controlled padding oracle in hexe's
+    # own attack surface. Exploiting Marvin needs ~10^5–10^6+ chosen
+    # ciphertexts whose decryption timing the attacker measures precisely.
+    # Here the wrapped key is server-generated (the server gains nothing from
+    # recovering the client key), interactsh returns the *same* wrapped key on
+    # every poll — so the client unwraps once and caches it — and private-key
+    # operations on *changed* ciphertexts are rate-limited by a token bucket
+    # (burst 3, then one/minute; `AesState` in the parent module). Timing is
+    # only observable across the network, through jitter. The same rationale
+    # is documented in crypto.rs's `# Marvin (RUSTSEC-2023-0071)` section.
+    # Revisit when `rsa` 0.10 is stable.
+    { id = "RUSTSEC-2023-0071", reason = "rsa 0.9 Marvin side-channel; only used to unwrap the interactsh server's AES key (oast/interactsh/crypto.rs), rate-limited and cached, not an attacker-controlled oracle — see the inline rationale in crypto.rs" },
+]
+
+# ---------------------------------------------------------------------------
+# Licences — the real set found in the tree
+# ---------------------------------------------------------------------------
+[licenses]
+version = 2
+# Confidence of the licence-text match required before we trust a detection.
+confidence-threshold = 0.8
+# Permissive / public-domain licences actually present in the locked tree.
+# Every entry is reachable from a real dependency (see the note by each
+# non-obvious one). Nothing here is strong (GPL/AGPL-style) copyleft.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception", # wasi/linux-raw-sys et al.
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD",                           # adler2 (OR MIT/Apache)
+    "Zlib",                           # foldhash, zlib-rs (Zlib only)
+    "BSL-1.0",                        # clipboard-win, error-code (Boost, permissive)
+    "CC0-1.0",                        # notify (public domain dedication)
+    "Unlicense",                      # OR MIT crates (public domain)
+    "WTFPL",                          # terminfo (permissive, public domain)
+    "Unicode-3.0",                    # unicode-ident (AND with MIT/Apache)
+    "Unicode-DFS-2016",               # finl_unicode, wezterm-bidi (AND component)
+    "CDLA-Permissive-2.0",            # webpki-roots (CA certificate data, permissive)
+    # Weak, file-level copyleft (NOT GPL/AGPL). `option-ext` (MPL-2.0 only) is
+    # pulled transitively via directories -> dirs-sys; we link it unmodified,
+    # so MPL imposes no obligation on hexe's own sources. `termina` is
+    # MIT-or-MPL and resolves to MIT. No AGPL deps (e.g. no mupdf-backed PDF
+    # render) are in the tree; if one is ever added it MUST sit behind an
+    # opt-in, off-by-default feature and be noted here.
+    "MPL-2.0",
+]
+# No per-crate licence exceptions are needed: every crate's SPDX expression is
+# satisfiable from the allow-list above.
+exceptions = []
+
+# ---------------------------------------------------------------------------
+# Banned / duplicate crates
+# ---------------------------------------------------------------------------
+[bans]
+# Duplicate versions are common and harmless in a large tree; surface them
+# without failing the gate.
+multiple-versions = "warn"
+# Workspace path deps use `*`-style version requirements; don't flag them.
+wildcards = "allow"
+# No crates are outright banned yet.
+deny = []
+skip = []
+skip-tree = []
+
+# ---------------------------------------------------------------------------
+# Crate sources
+# ---------------------------------------------------------------------------
+[sources]
+# Only crates.io and declared git sources are allowed.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

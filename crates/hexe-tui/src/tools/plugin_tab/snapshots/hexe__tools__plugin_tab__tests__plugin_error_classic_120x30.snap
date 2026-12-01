@@ -1,0 +1,35 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 514
+expression: app.screen()
+---
+‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice  ◇ Host notes        
+ ◇ host-notes                                                                                                           
+┌ Host notes ──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                      │
+│ ✗ host-notes failed                                                                                                  │
+│ index out of bounds: the len is 3 but the index is 7 and more and more and more and more and more and more and more  │
+│ and more and more and more and more and more and more and more and more and more and more and more and more and more │
+│ and more and more and more and more and more and more and more and more and more and more and more and more and mo…… │
+│                                                                                                                      │
+│ [ Reload plugin ] [ Open Extensions ]                                                                                │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ◇ host-notes: Host notes › Error │ 127.0.0.1:8080 · Intercept off                                 ^Q quit · ^P palette

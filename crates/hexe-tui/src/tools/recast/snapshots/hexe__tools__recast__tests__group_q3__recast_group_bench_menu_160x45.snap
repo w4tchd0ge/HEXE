@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/recast/group_tests.rs
+expression: menu
+---
+ ◆               │ Recast  1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                            
+                 │ [ Cast ]  [ Cast group ]  group login flow · 1 of 3 · sequence, one connection ▾                    [ Group… ]  [ Cast Settings ]  [ + New ] 
+  Traffic      – │─ Request · 45 B ──────────────────────────────────── brief  raw  hex ─│─ Response ───────────────────────────────────────────────────────────
+  Held         0 │  1 GET /login HTTP/1.1                                                │                                                                      
+  Map          0 │  2 Host: 127.0.0.1:9000                                               │                                                                      
+  Findings     – │  3                                                                    │                                                                      
+  Signals      0 │  4                                                                    │                                                                      
+  Jobs         0 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Ben┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                       │                                                                      
+  ▼ l┃  group login flow         ┃                                                       │                                                                      
+▸   G┃  Cast group      Shift+F5 ┃                                                       │                                                                      
+    G┃  Rename group…            ┃                                                       │                                                                      
+    G┃  Change mode…             ┃                                                       │                                                                      
+  GET┃  Collapse   Ctrl+Shift+F5 ┃                                                       │                                                                      
+     ┃  Group…           Ctrl+F5 ┃                                                       │                                                                      
+     ┃  Delete group…            ┃                                                       │                                                                      
+     ┃  item GET /login          ┃                                                       │                                                                      
+     ┃  Remove from group        ┃                                                       │                                                                      
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                            No response yet                           
+                 │                                                                       │                  Appears after you send the request                  
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Apprentice   0 │                                                                       │                                                                      
+  ○ off          │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Proxy          │                                                                       │                                                                      
+  ○ 127.0.0.1    │                                                                       │                                                                      
+    :8080        │                                                                       │                                                                      
+  Intercept off  │                                                                       │                                                                      
+ Recast › Menu │ Intercept off                                                                                               Enter run · Esc close · ^P palette

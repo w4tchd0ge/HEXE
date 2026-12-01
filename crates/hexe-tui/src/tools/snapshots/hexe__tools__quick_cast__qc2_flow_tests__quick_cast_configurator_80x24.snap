@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/quick_cast_qc2_tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ 1 GET /  +                                                                     
+ Target https://a.test:443                                              ^L edit 
+┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
+│ ┏ New Cast → a.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
+│ ┃ Name        New Cast                                                     ┃ │
+│ ┃ Payloads    ‹ bytes ›                                                    ┃ │
+│ ┃ From        0x00                                                         ┃ │
+│ ┃ To          0xff                                                         ┃ │
+│ ┃ Step        1                                                            ┃ │
+│ ┃ Insert      ‹ replace ›                                                  ┃ │
+│ ┃ Encoding    ‹ context ›                                                  ┃ │
+│ ┃ Encode      none  ‹ + url-encode-key › [−]                               ┃ │
+│ ┃ Save        ‹ don't save ›                                               ┃ │
+│ ┃                                                                          ┃ │
+│ ┃ 256 requests · first: %00 · last: %FF                                    ┃ │
+│ ┃ Names the Ritual tab · Save below keeps it                               ┃ │
+│ ┃ Enter next field · Shift+Tab back · Esc cancels                          ┃ │
+│ ┃                           [ Run ]   [ Cancel ]                           ┃ │
+│ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
+│                                      ││                                      │
+│                                      ││                                      │
+└─ 1:12 · 11/38 B · 3 B sel ─ No body ─┘└──────────────────────────────────────┘
+ Recast › New Cast │ Intercept off

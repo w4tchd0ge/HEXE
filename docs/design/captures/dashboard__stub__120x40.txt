@@ -1,0 +1,40 @@
+ Dashboard
+━ ▸ Tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+
+
+
+
+
+                                                      No tasks yet
+                                        Scans, attacks and tool runs report here
+
+
+
+
+
+
+
+─ Event log ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+                                                     Welcome to hexe
+                                            Proxy listening on 127.0.0.1:8080
+                                       CA certificate: http://127.0.0.1:8080/cert
+                                                CA file: not created yet
+                                        Ctrl+P lists every action · ? shows keys
+                                     Hold Shift to use your terminal's own selection
+
+
+
+
+
+
+
+ Dashboard › Tasks │ Intercept off                        ? help · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu

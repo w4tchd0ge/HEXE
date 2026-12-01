@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l10.rs
+assertion_line: 1009
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Site map   Services 4   Scope 1   Credentials   Graph                                                                                                                                                  
+┏ ▸ Services · 4 hosts · ffuf 3/5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Details ───────────────────────────────────────────────────────────────────────────────┐
+┃ Filter: name:http                                                         scope open closed filtered clear ┃│ Hosts       4                                                                          │
+┃  ● ▼ 192.0.2.10                                                                                          3 ┃│ Services    8 · 8 open                                                                 │
+┃      ▶ 80/tcp    open          http                                                                        ┃│                                                                                        │
+┃      ▶ 443/tcp   open          ssl/http ⚑                                                                  ┃│ Select a host or service                                                               │
+┃  ● ▼ 192.0.2.20                                                                                          1 ┃│                                                                                        │
+┃      ▶ 8080/tcp  open          http                                                                        ┃│ Imports                                                                                │
+┃  ● ▼ 192.0.2.30                                                                                          2 ┃│   None yet                                                                             │
+┃      ▶ 80/tcp    open          http                                                                        ┃│                                                                                        │
+┃      ▶ 8000/tcp  open          http                                                                        ┃│                                                                                        │
+┃    ▼ 198.51.100.7                                                                                        2 ┃│                                                                                        │
+┃      ▶ 80/tcp    open          http                                                                        ┃│                                                                                        │
+┃      ▶ 8443/tcp  open          ssl/http ⚑                                                                  ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┃                                                                                                            ┃│                                                                                        │
+┗━ ● in scope · ⚑ TLS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└────────────────────────────────────────────────────────────────────────────────────────┘
+ Target › Services │ 127.0.0.1:8080 · Intercept off                                                                             Sh-S stop batch · / filter · i import · M-M menu · ^Q quit · ^P palette

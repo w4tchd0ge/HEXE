@@ -1,0 +1,36 @@
+---
+source: crates/hexe-tui/src/editor/tests.rs
+expression: "render_annotated(&mut e, 72, 16)"
+---
+  1 POST /upload HTTP/1.1
+    · 2-3 text | 4-8 http.method b | 9-10 plain | 10-16 http.path | 17-25 http.version
+  2 Content-Type: multipart/form-data; boundary=XyZ
+    · 2-3 muted | 4-16 http.header_name | 16-17 http.header_separator | 18-38 http.header_value | 39-51 http.header_value
+  3
+    · 2-3 muted
+  4 --XyZ
+    · 2-3 muted | 4-9 multipart.boundary b
+  5 Content-Disposition: form-data; name="title"
+    · 2-3 muted | 4-23 part.header_name | 23-24 part.header_separator | 25-35 part.header_value | 36-42 part.header_value | 42-47 part.param_value | 47-48 part.header_value
+  6
+    · 2-3 muted
+  7 hello
+    · 2-3 muted | 4-9 part.body
+  8 --XyZ
+    · 2-3 muted | 4-9 multipart.boundary b
+  9 Content-Disposition: form-data; name="file"; filename="a.txt"
+    · 2-3 muted | 4-23 part.header_name | 23-24 part.header_separator | 25-35 part.header_value | 36-42 part.header_value | 42-46 part.param_value | 46-48 part.header_value | 49-59 part.header_value | 59-64 http.multipart_filename u | 64-65 part.header_value
+ 10 Content-Type: text/plain
+    · 1-3 muted | 4-16 part.header_name | 16-17 part.header_separator | 18-28 part.header_value
+ 11
+    · 1-3 muted
+ 12 data
+    · 1-3 muted | 4-8 part.body
+ 13 --XyZ--
+    · 1-3 muted | 4-11 multipart.boundary b
+ 14
+    · 1-3 muted
+
+Ln 1, Col 1 · 0/249 B                           Multipart · ascii · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-19 muted | 20-21 muted | 48-57 muted | 58-59 muted | 60-65 muted | 66-67 muted | 68-72 muted
+cursor at (4, 0)

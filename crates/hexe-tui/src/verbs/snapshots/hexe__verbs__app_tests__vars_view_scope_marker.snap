@@ -1,0 +1,9 @@
+---
+source: crates/hexe-tui/src/verbs/tests.rs
+expression: "d.message.join(\"\\n\")"
+---
+No include rule in scope yet, so [vars] fill nowhere. Add one in Scope, or use a [target] table.
+A request uses a variable as {{name}}; it is filled in on send.
+[vars] fill in-scope hosts only; [target] tables fill their own origin.
+own = MINE   (project · target · this origin)
+token = SECRET   (project · scope only)

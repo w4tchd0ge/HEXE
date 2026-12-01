@@ -1,0 +1,35 @@
+# Reflection context. Refines `reflected-input`: each payload is the marker
+# followed by ONE syntax-significant character class, most serious class first.
+# Every class that comes back unencoded is reported as its own issue
+# (`stop_on_first = false`). The marker characters are inert on their own; this
+# only reports that the response did not encode them.
+[check]
+id = "reflection-context"
+name = "Reflected input: unencoded syntax characters"
+kind = "single"
+severity = "low"
+tags = ["reflection", "xss-candidate"]
+contexts = ["param.value", "body.form.value", "body.json.value", "body.multipart.value", "cookie.value", "header.value", "path.segment"]
+payloads = [
+  "hexeRfx7Ctx<>",   # tag delimiters
+  "hexeRfx7Ctx\"",   # attribute delimiter (double quote)
+  "hexeRfx7Ctx'",    # attribute / string delimiter (single quote)
+  "hexeRfx7Ctx`",    # template-literal delimiter
+  "hexeRfx7Ctx\\",   # escape character
+  "hexeRfx7Ctx{}",     # template braces
+]
+description = "The value of this input comes back in the response body with a syntax-significant character (tag, quote, backtick, backslash or brace) left unencoded. Each character class that survives is its own issue. This is a reflection signal, not proof of script execution: whether it is exploitable depends on where in the page the value lands."
+verify = "Open the response and find the marker: note the context it lands in (HTML text, an attribute, a script block, a template) and whether the unencoded character can end that context there."
+remediation = "Encode the value for the context it is written into (HTML text, attribute, JavaScript string, URL) at output time, using the template engine's context-aware escaping, and validate the input against what the field expects."
+references = ["CWE-79", "CWE-116"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "reflect"
+  where = "body"
+
+[check.run]
+calibrate = false
+stop_on_first = false
+max_requests = 12

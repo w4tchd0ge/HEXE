@@ -1,0 +1,60 @@
+ ◆               │ Ritual  + New tab
+                 │━ ▸ Template ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Positions ────────────────────────────────────────────────────────────
+  Traffic      – │                                                                                                             │
+  Held         0 │                                                                                                             │
+  Map          0 │                                                                                                             │
+  Findings     – │                                                                                                             │
+  Signals      0 │                                                                                                             │
+  Jobs         0 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+  Bench          │                                                                                                             │
+  nothing pinned │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                No attack yet                                                │                            No positions yet
+                 │                                     Alt+I on any message sends it here                                      │                        Ctrl+N opens a blank tab
+                 │                                  The selection becomes a payload position                                   │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+  Apprentice   0 │                                                                                                             │
+  ○ off          │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+  Proxy          │                                                                                                             │
+  ○ 127.0.0.1    │                                                                                                             │
+    :8080        │                                                                                                             │
+  Intercept off  │                                                                                                             │
+ Ritual › Template │ Intercept off                                                                                                    ^N new tab · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu

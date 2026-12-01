@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/project_picker.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+┌ HTTP history ────────────────────────────────────────────────────────────────┐
+│ ┏ Open project ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
+│ ┃› acme                                                                    ┃ │
+│ ┃▸ Checking…                                                               ┃ │
+│ ┗ now: default ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter pick · Esc close ┛ │
+│             Get the CA certificate at http://127.0.0.1:8080/cert             │
+│                           Ctrl+T toggles intercept                           │
+│                 Select a row · . pivots to every next action                 │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
+│                                      ││                                      │
+│                                      ││                                      │
+│          No request selected         ││         No response selected         │
+│      Select one in HTTP history      ││      Select one in HTTP history      │
+│     Ctrl+R Recast · Alt+I Ritual     ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└──────────────────────────────────────┘└──────────────────────────────────────┘
+ Proxy › Open project │ Intercept off                    Enter pick · Esc close

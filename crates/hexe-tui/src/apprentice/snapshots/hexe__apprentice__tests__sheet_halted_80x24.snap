@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+┌ HTTP history ────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                                No traffic yet                                │
+│                     Point your browser at 127.0.0.1:8080                     │
+│             Get the CA certificate at http://127.0.0.1:8080/cert             │
+│                           Ctrl+T toggles intercept                           │
+│                 Select a row · . pivots to every next action                 │
+│                                                                              │
+━ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ off · local ━
+ about  no selection attached                                                   
+ ▸ Send  POST https://shop.example/api/v1/cart                            denied
+   cage    in scope                                                             
+   source  none named                                                           
+   denied · halted                                                              
+ Halted at 13:58:02 · 1 pending send denied.                                    
+ [ Start ]  Apprentice is off · starts it at Tier 1                             
+                                                                                
+                                                                                
+                                                                                
+ > Apprentice is off · ^P › Start the Apprentice                                
+ Apprentice │ Intercept off                                   z open · Esc hide

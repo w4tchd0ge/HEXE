@@ -1,0 +1,40 @@
+ Jobs  tools  scans                                                                                              0 jobs
+━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
+
+
+
+
+
+
+                                             No jobs in the example project
+                External tools (nmap, ffuf, subfinder) are unavailable here: nothing leaves this machine
+                             In your own project n runs one; you see the exact command first
+
+
+
+
+
+
+
+─ Output ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+                                                     No job selected
+                                        A job's live output and results show here
+
+
+
+
+
+
+
+
+
+ 0/0 │ Intercept off │ ◆ example                         n run · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu

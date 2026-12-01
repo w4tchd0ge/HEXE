@@ -1,0 +1,24 @@
+ Ritual  1 POST /api/v1/cart  +
+ Positions  Payloads  Options  Results                   0 requests  ▶ Start F4
+━ ▸ Payloads · 0 requests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ Payload set
+  Set           ‹ 1 of 1 › · every position
+  Type          ‹ Simple list ›
+                + Add item · or paste lines here
+ Processing, in order
+                + ‹ Add prefix ›
+ Requests
+                0 requests
+                Set 1: The list is empty
+
+
+
+
+
+
+
+
+
+
+
+ Ritual │ Intercept off         F4 start · M-Right view · ^P palette · M-; menu

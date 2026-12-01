@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/qa.rs
+assertion_line: 45
+expression: app.screen()
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+┌ Sections ────────┐┏ ▸ Render · [render] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│   Proxy          │┃                                                          ┃
+│   Browser        │┃   Chromium ────────────────────────────────────────      ┃
+│   Display        │┃   Binary             unset · searches PATH               ┃
+│   Mouse          │┃   Timeout            10 s                           1–30 ┃
+│   Clipboard      │┃   Viewport           auto                       320–2560 ┃
+│ ▸ Render         │┃   Images             none  [history-only]         2 of 2 ┃
+│   Oracle         │┃                                                          ┃
+│   Apprentice     │┃   PDF ────────────────────────────────────────           ┃
+│   Scanner        │┃   Max pages          5                              1–20 ┃
+│   Jobs           │┃   DPI                110                          36–200 ┃
+│   Findings       │┃                                                          ┃
+│   Target         │┃   Limits ────────────────────────────────────────        ┃
+│   Wordlists      │┃   Max HTML body      5 MiB                          1–16 ┃
+│   Startup        │┃   Max SVG body       2 MiB                           1–8 ┃
+│     Tutorial     │┃   Max PDF body       32 MiB                         1–32 ┃
+│   Logging        │┃   Max image body     16 MiB                         1–32 ┃
+│   Keymap         │┃ ▸ Max images         50                            0–200 ┃
+│ ── read-only ──  │┃ [render.limits] max_images ──────────────────────────────┃
+│   Editors        │┃ Images one HTML render may load                          ┃
+│     Tools        │┃ Default 50                                               ┃
+└ ↓ 3 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings │ Intercept off      Right more · Left less · Enter edit · ^P palette

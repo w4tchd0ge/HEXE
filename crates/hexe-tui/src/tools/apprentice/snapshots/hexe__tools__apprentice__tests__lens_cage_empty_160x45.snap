@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tests.rs
+expression: app.screen()
+---
+ ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                        
+                 │ your pentest data never leaves this box                                                                                                      
+  Traffic      – │ temporary project · handoffs are not kept                                                                                                    
+  Held         0 │ Tier     off · no tier is in force                                                                                                           
+  Map          0 │ Tools    none · the Apprentice is off                                                                                                        
+  Findings     – │          when started: query_history, get_entity, list_insertion_points, add_note, cook_recipe, propose_cast                                 
+  Signals      0 │ Nothing reads this project and nothing is sent while it is off.                                                                              
+  Jobs         0 │                                                                                                                                              
+                 │ Scope                                                                                                                                        
+                 │ no include rules · the Apprentice can reach nothing                                                                                          
+  Bench          │                                                                                                                                              
+  nothing pinned │ Dropped 0                                                                                                                                    
+                 │ Nothing dropped yet. The cage drops any request outside your scope before it leaves this box; at Tier 1 nothing is ever sent.                
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+▸ Apprentice   0 │                                                                                                                                              
+  ○ off          │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Proxy          │                                                                                                                                              
+  ○ 127.0.0.1    │                                                                                                                                              
+    :8080        │                                                                                                                                              
+  Intercept off  │                                                                                                                                              
+ Apprentice › Apprentice off │ Intercept off                                              M-Right view · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu

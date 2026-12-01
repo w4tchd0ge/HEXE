@@ -1,0 +1,24 @@
+ Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
+┏ First-run walkthrough · 2 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check         ┃
+┃                                                                              ┃
+┃ CA file     not created yet (hexe creates it at start)                       ┃
+┃ Trust it only in a Firefox profile kept for testing, and remove it after     ┃
+┃ testing: whoever holds hexe's CA key can read its HTTPS.                     ┃
+┃                                                                              ┃
+┃ [Firefox] [Chrome (Linux)] [Debian/Ubuntu] [Fedora/Arch] [macOS] [Windows]   ┃
+┃                                                                              ┃
+┃ Firefox keeps its own store. Settings › Privacy & Security › Certificates ›  ┃
+┃ View Certificates › Authorities › Import…, pick the file, tick "Trust this   ┃
+┃ CA to identify websites".                                                    ┃
+┃ Or with NSS certutil, Firefox closed, <profile> your test profile:           ┃
+┃   $ certutil -A -n 'hexe CA' -t C,, -i hexe-ca.pem -d                        ┃
+┃     sql:"$HOME/.mozilla/firefox/<profile>"                                   ┃
+┃ Undo: certutil -D -n 'hexe CA' -d sql:"$HOME/.mozilla/firefox/<profile>"     ┃
+┃ hexe-ca.pem is the file http://hexe/cert downloads on that machine.          ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ [ ◂ Back ]                                     [ Copy commands ]  [ Next ▸ ] ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tab platform · c copy · Enter next · Esc close ┛
+ Traffic › First-run walkthrough │ Intercept off

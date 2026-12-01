@@ -1,0 +1,1279 @@
+# hexe default keymap.
+#
+# Format: one [context] table per context (global, proxy, recast, ritual,
+# editor, text_input, list, history, menu, palette, oracle, interactions,
+# payloads, results, target, sitemap, scope, transmuter, comparer, logger,
+# findings, finding_list, finding_detail, jobs, settings, settings_sections,
+# settings_fields), mapping an action id to a chord
+# or a list of chords. An empty list unbinds.
+#
+# Contexts form a focus path, innermost first, e.g. editor > recast, with
+# [global] always last. The Proxy HTTP history table is list > history >
+# proxy (text_input > list > history > proxy while its filter or comment
+# field is open). Lookup walks outward and the first level that binds
+# the chord wins. Text-entry levels (editor, text_input, palette) keep
+# unmodified typing keys (letters, `?`, enter, arrows, ...) for the widget:
+# those never reach outer levels, while chords like ctrl+space still do.
+#
+# Chords: `mod+mod+key`. Modifiers: ctrl, alt, shift, super (case-insensitive).
+# Named keys: space enter esc tab backtab backspace delete insert up down left
+# right home end pageup pagedown menu f1..f24 plus.
+#
+# Canonical form: letters are lowercase + `shift` (`ctrl+R` == `ctrl+shift+r`);
+# punctuation is the character produced, without `shift`
+# (`ctrl+shift+.` == `ctrl+>` on a US layout). Both spellings are accepted.
+#
+# Alternates for chords terminals often cannot deliver (docs/ux/interaction.md
+# section 3, "Default alternates"):
+# - Next/previous tool and Recast tab: ctrl+. / ctrl+, need the kitty
+#   protocol. Alternates alt+. / alt+, (tools also ctrl+pagedown/pageup).
+# - Next/previous request in history: ctrl+shift+. / ctrl+shift+, need kitty.
+#   Alternates alt+shift+. / alt+shift+, (US layout) and alt+right / alt+left
+#   (any layout).
+# - Cast request: ctrl+space is often taken by input methods. Alternate f5.
+# - Send to Ritual: ctrl+i is the same byte as Tab without kitty.
+#   Alternate alt+i.
+# - Open command palette: ctrl+shift+p arrives as ctrl+p on legacy terminals.
+#   Alternate ctrl+p.
+# - Go to Recast: ctrl+shift+r arrives as ctrl+r (Send to Recast) on
+#   legacy terminals. Alternate alt+shift+r.
+# - Open context menu: shift+f10 is taken by VTE terminals and few laptops
+#   have a menu key. Alternate alt+m.
+# - Show keyboard shortcuts: f1 is taken by GNOME Terminal, so `?` is primary.
+# - Quit hexe: ctrl+q always arrives (raw mode clears IXON). No bare `q`.
+#   It asks for confirmation; ctrl+q again (or enter / y) quits.
+# - Copy selection: ctrl+c is copy, never quit. With nothing selected the
+#   status bar says so and names the quit key.
+# - Go to Proxy intercept / HTTP history: ctrl+shift+i / ctrl+shift+h primary
+#   (kitty), alt+shift+i / alt+shift+h fallback (global, so the "Request
+#   intercepted" toast can name a key from any tool). No-ALT remap 2026-11-10.
+# - Toggle intercept: ctrl+t is global; its state shows in every tool.
+# - Forward / Drop intercepted message: ctrl+f / ctrl+d are bound globally
+#   but act only in Proxy's Intercept view. Elsewhere (other tools, Proxy's
+#   HTTP history) they never touch a message you cannot see: a toast says
+#   where to go. Ctrl+F is therefore not editor find (alt+f in editors).
+# - Oracle (docs/ux/oracle.md section 10): ctrl+shift+y (yank; alt+c fallback)
+#   copies a new payload from anywhere; in an editor it inserts one at the
+#   caret instead (a read-only editor copies). ctrl+shift+c is the terminal's
+#   own copy and stays unbound, which is why copy uses ctrl+shift+y. Go to
+#   Oracle is ctrl+shift+o (alt+shift+c fallback; alt+shift+o is never used:
+#   ESC O is the SS3 prefix).
+
+[global]
+"app.quit" = "ctrl+q"
+"app.palette" = ["ctrl+shift+p", "ctrl+p"]
+"app.help" = ["?", "f1"]
+# Redraw the screen (CQ-9): clears the terminal and repaints everything.
+# ctrl+shift+l ONLY, by user decision (2026-11-30): the one default without a
+# legacy-safe alternate. Without the kitty protocol the chord arrives as
+# ctrl+l (Edit target in Recast and Ritual, nothing elsewhere), so there
+# redraw is run from the palette ("Redraw the screen").
+"app.redraw" = "ctrl+shift+l"
+# Space menu (U6, docs/ux/shell.md L11): alt+; opens it from every context,
+# text entry included; bare space opens it in the list contexts that bind it
+# below (not in [scope], [service_urls], [settings_fields], [canary_list],
+# [insertion] or [mark_rows], whose space wins). PROVISIONAL keys.
+"leader.open" = "alt+;"
+"focus.next" = "tab"
+"focus.prev" = "backtab"
+# Resizable split panes ([layout]): grow / shrink the focused pane and swap the
+# split orientation. Modified-F11 chords are used, not ctrl+shift letters or
+# arrows: every ctrl+shift letter is taken or collapses to a bound ctrl key on
+# legacy terminals, the editor owns ctrl+shift+arrow (word-select) and
+# ctrl+shift+up/down (select-expand), plain F3/Shift+F3 are reserved for editor
+# find, and the plain high function keys (f7/f8/f9/f11/f12) are kept free for
+# user rebinding. Modified function keys are sent by every terminal, carry no
+# layout ambiguity and are ignored by the editor, so these work in any
+# multi-pane tool, editors included. Rebind them (or add your own) in your
+# keymap.toml; all three are listed in the command palette.
+"layout.pane_shrink" = "ctrl+f11"
+"layout.pane_grow" = "shift+f11"
+"layout.split_toggle" = "ctrl+shift+f11"
+"tab.next" = ["ctrl+.", "alt+.", "ctrl+pagedown"]
+"tab.prev" = ["ctrl+,", "alt+,", "ctrl+pageup"]
+# Go to tool 1-9: no default key (alt+digit is a workspace switch in many
+# desktops). Palette, the clickable tab bar, or bind them yourself:
+# "tab.select.3" = "alt+3".
+"tab.select.1" = []
+"tab.select.2" = []
+"tab.select.3" = []
+"tab.select.4" = []
+"tab.select.5" = []
+"tab.select.6" = []
+"tab.select.7" = []
+"tab.select.8" = []
+"tab.select.9" = []
+"nav.confirm" = "enter"
+"nav.cancel" = "esc"
+"nav.context_menu" = ["shift+f10", "menu", "alt+m"]
+"recast.send_to" = "ctrl+r"
+"recast.switch_to" = ["ctrl+shift+r", "alt+shift+r"]
+# No-ALT remap (2026-11-10): the go-to-Proxy-view actions take a kitty-only
+# ctrl+shift primary (ctrl+shift+i arrives as Tab on legacy terminals, so the
+# alt+shift chord stays as the fallback). Primary first, Alt fallback after.
+"proxy.show_intercept" = ["ctrl+shift+i", "alt+shift+i"]
+"proxy.show_history" = ["ctrl+shift+h", "alt+shift+h"]
+"proxy.show_websockets" = ["ctrl+shift+w", "alt+shift+w"]
+# Palette and the WebSockets history menu only (no default key):
+# WebSocket interception is off by default and switched per direction.
+"proxy.intercept_ws_to_server" = []
+"proxy.intercept_ws_to_client" = []
+"ritual.send_to" = ["ctrl+i", "alt+i"]
+# Send to Transmuter: the editor selection, or the whole message. No-ALT remap:
+# ctrl+shift+t (Transmuter) primary (kitty — not ctrl+shift+d, which arrives as
+# ctrl+d = Drop on legacy terminals), alt+shift+d fallback (the old cross-tool
+# chord). The Transmuter / Comparer / WebSocket-message view chords and Recast's
+# reopen-tab also use ctrl+shift+t in their own panes, so this global send-to is
+# reached by the menu or palette there.
+"transmuter.send_to" = ["ctrl+shift+t", "alt+shift+d"]
+# Send to Comparer: the editor selection, else the whole message, else the
+# selected row's request (no default key). Menus and palette only.
+"comparer.send_to" = []
+"comparer.send_response_to" = []
+# Quick Cast (QC1, the P0.1 selection verb scan.quick_cast): select bytes in
+# any request editor (or leave a caret) and pick a saved Cast, e.g. every byte
+# %00–%ff (it runs at once as a new Ritual tab), or a check for the selection's
+# context. No global chord: the editor menu, the Space menu (z, in [leader])
+# and the palette. provisional (keybindings.md section 3.11).
+"scan.quick_cast" = []
+# New Cast from file… / New Cast… (QC2): the Quick Cast menu's "new" rows, also in
+# the palette (they capture the focused selection). No default key.
+"cast.from_file" = []
+"cast.new" = []
+"editor.external" = "ctrl+e"
+"editor.copy" = "ctrl+c"
+# No-ALT remap: ctrl+shift+y (yank) primary — ctrl+shift+c is the terminal's
+# own copy and stays unbound (see the Oracle note above); alt+c is the
+# fallback. Go to Oracle: ctrl+shift+o primary, alt+shift+c fallback.
+"oast.copy_payload" = ["ctrl+shift+y", "alt+c"]
+"oast.show" = ["ctrl+shift+o", "alt+shift+c"]
+# Go to Canary (M7): ctrl+shift+m primary (mnemonic: marker), alt+shift+m
+# fallback. ritual.pause re-binds ctrl+shift+m inside Ritual (inner wins), so
+# this reaches Canary from every other tool.
+"canary.show" = ["ctrl+shift+m", "alt+shift+m"]
+# Go to Scanner (M6): ctrl+shift+s primary, alt+shift+s fallback.
+# transmuter.smart_decode re-binds ctrl+shift+s inside Transmuter (inner wins),
+# where alt+shift+s still reaches Scanner. The legacy collapse ctrl+s is a
+# save, not a consequential action (keybindings §5 C5).
+"scanner.show" = ["ctrl+shift+s", "alt+shift+s"]
+# Insertion-reveal mode (M6): F9 toggles it on a focused request pane; alt+g is
+# the fallback. Not a Ctrl+letter (every free one is a legacy collapse of a
+# shipped Ctrl+Shift primary; keybindings §4). The pointer also reveals: hover a
+# point or click the pane. See [insertion] for the mode's own keys.
+"insertion.toggle" = ["f9", "alt+g"]
+# Cast Settings (Q2/Q4, docs/ux/recast.md section C): the pane under Recast's
+# response; [ Cast Settings ] in the action bar is the same action. f19 is
+# what rxvt-style terminals send for shift+f7. PROVISIONAL (keybindings.md
+# section 3.11).
+"cast_settings.toggle" = ["shift+f7", "f19"]
+# Palette only: copy as an http:// URL, start a new client (asks first, no
+# chord on purpose), status.
+"oast.copy_payload_url" = []
+"oast.new_client" = []
+"oast.status" = []
+"proxy.intercept_toggle" = "ctrl+t"
+"proxy.forward" = "ctrl+f"
+"proxy.drop" = "ctrl+d"
+# Findings (docs/ux/findings.md section 8): create a finding from the
+# selected request in any tool (an editor selection becomes its first
+# highlight); it never switches tools. No-ALT remap: ctrl+shift+b primary
+# (alt+f fallback). ctrl+shift+f is NOT used because without the kitty protocol
+# it arrives as ctrl+f = Forward, which forwards the held message in Proxy >
+# Intercept (QA review V2/V3); the natural finding letter is therefore avoided
+# and ctrl+shift+b (free, collapsing to an unbound ctrl+b) is used. Add as
+# evidence is menu and palette only. Go to Findings: the letter f in the
+# navigation menu (ctrl+g); alt+shift+f until the lens shell is the default.
+# It gave ctrl+shift+g to the navigation menu (Q1).
+"findings.create_from" = ["ctrl+shift+b", "alt+f"]
+"findings.add_evidence" = []
+"findings.show" = "alt+shift+f"
+# Quick menus (Q1, docs/ux/shell.md L19-L21). PROVISIONAL defaults, awaiting
+# the user's keymap layout decision (docs/ux/keybindings.md section 3.11).
+# The navigation menu opens from every context, text entry included:
+# ctrl+g first so the hint reads the same on every terminal; without the
+# kitty protocol ctrl+shift+g arrives as ctrl+g, the same action. The mode
+# menu is f8 (f9 still toggles insertion points directly).
+"shell.go_menu" = ["ctrl+g", "ctrl+shift+g"] # provisional
+"shell.mode_menu" = "f8" # provisional
+# Palette (and menu) only: the menus' rows and the modes.
+"recast.go_new" = []
+"ritual.go_new" = []
+"extensions.show" = []
+"plugin_view.actions" = []
+"plugin_view.reload" = []
+"mode.mark_rows" = []
+"mode.resize" = []
+# Settings (docs/ux/settings.md): no default chord on purpose (the tab bar
+# and the palette reach it; alt+shift+s is kept for Scanner). "Open
+# settings for this tool" goes to the active tool's section.
+"settings.show" = []
+"settings.show_for_tool" = []
+# Go to the Tools tab (Jobs panel): where a queued service action shows up.
+# J for Jobs. No-ALT remap: ctrl+shift+j primary, alt+shift+j fallback.
+"jobs.show" = ["ctrl+shift+j", "alt+shift+j"]
+# Render view (docs/ux/render.md): alt+r switches the response shown in
+# Proxy history, Recast or Oracle between Raw and Render, from any
+# pane of that tool; alt+n picks the next renderer for that response only.
+# Show raw / Show render and "Save renderer as default for <kind>" are chips,
+# palette and menu. No-ALT remap: ctrl+shift+e (rEnder — ctrl+shift+r is Go to
+# Recast, so the natural letter is taken), alt+r fallback.
+"render.toggle" = ["ctrl+shift+e", "alt+r"]
+# R4 UX review: f6 is the non-Alt alternate (sent by every terminal).
+"render.cycle" = ["alt+n", "f6"]
+"render.raw" = []
+"render.show" = []
+# Pictures (R3): switch the image backend (builtin / ratatui-image) or the
+# protocol (auto, kitty, iterm2, sixel, halfblocks) for this session; the
+# third writes both into [render] in config.toml.
+"render.image_backend" = []
+"render.image_protocol" = []
+"render.save_image_defaults" = []
+# Apprentice window (AP2): the local read-only MCP analyst. Toggle opens the
+# window from anywhere, or hides it (A for Apprentice; ctrl+shift+a primary,
+# alt+shift+a fallback). Halt stops the MCP server from anywhere (shift+f9;
+# f21 is what some terminals send for it: a panic button). Start brings it up
+# (palette and the window's [ Start ] only — opt-in and deliberate; Tier 2 is
+# never one key). Delete finished handoffs is palette only and asks first.
+"apprentice.toggle" = ["ctrl+shift+a", "alt+shift+a"]
+"apprentice.halt" = ["shift+f9", "f21"]
+"apprentice.start" = []
+"apprentice.start_tier2" = []
+"apprentice.clear_finished" = []
+# The Apprentice lens (AP3): Go to Apprentice and its four views are palette,
+# rail, navigation-menu (a) and context-line actions; no chord (provisional).
+"apprentice.show" = []
+"apprentice.view.inbox" = []
+"apprentice.view.thread" = []
+"apprentice.view.activity" = []
+"apprentice.view.cage" = []
+"apprentice.view.memory" = []
+# AP6 threads and memory (docs/design/apprentice-driver.md sections 14 and
+# 16): palette only, each asks first where it deletes. provisional
+# (docs/ux/keybindings.md section 3.11).
+"apprentice.new_task" = []
+"apprentice.task_close" = []
+"apprentice.thread_delete" = []
+"apprentice.new_main_thread" = []
+"apprentice.memory_revert" = []
+"apprentice.memory_delete" = []
+"apprentice.memory_wipe" = []
+# AP6 observer (section 15): pause or resume it for this session; with a
+# remote endpoint it asks for the observation consent first. Palette and the
+# lens's activity badge only. provisional (keybindings.md section 3.11).
+"apprentice.observe_toggle" = []
+# Scry (docs/ux/comparer.md, Scry section). PROVISIONAL defaults: mark the
+# shown response as anchor A (again on the same one clears it), then compare
+# it with whatever response is shown later. Modified F12 (plain f7-f12 stay
+# free for you). Clear anchor A is palette and menu only.
+"scry.anchor" = ["shift+f12"]
+"scry.compare" = ["ctrl+f12"]
+"scry.clear_anchor" = []
+
+[proxy]
+# Intercept keys are in [global] (see the note above).
+# Fix Content-Length (C5): rewrites the intercepted message's Content-Length
+# to its body length, as one undo step you see before forwarding. Never
+# applied on its own; the border warning names this key. Not in [editor]:
+# it would shadow Ritual's cancel chord in the template editor. No-ALT remap:
+# ctrl+shift+k primary, alt+k fallback.
+"editor.fix_content_length" = ["ctrl+shift+k", "alt+k"]
+
+[recast]
+"recast.cast" = ["ctrl+space", "f5"]
+"recast.history_next" = ["ctrl+shift+.", "alt+shift+.", "alt+right"]
+"recast.history_prev" = ["ctrl+shift+,", "alt+shift+,", "alt+left"]
+"recast.tab_next" = ["ctrl+.", "alt+."]
+"recast.tab_prev" = ["ctrl+,", "alt+,"]
+# Tabs (docs/ux/recast.md section 6). ctrl+n / ctrl+w / ctrl+l are single
+# control bytes every terminal delivers. alt+w is the alternate for IDE
+# terminals that take ctrl+w. Closing a tab with unsent edits asks first
+# (Cancel is the default); alt+shift+t reopens the last ten closed tabs.
+# Mouse: `+` opens, a label click selects, double-click renames, middle
+# click closes; a click on the target bar edits it. Reopen: ctrl+shift+t is the
+# browser convention (No-ALT remap; alt+shift+t fallback for legacy terminals).
+"recast.tab_new" = "ctrl+n"
+"recast.tab_close" = ["ctrl+w", "alt+w"]
+"recast.tab_reopen" = ["ctrl+shift+t", "alt+shift+t"]
+"recast.tab_rename" = "f2"
+"recast.edit_target" = "ctrl+l"
+# Palette only: Esc (and a click on `↻`) cancels a send; ctrl+r inside
+# Recast copies the shown request to a new tab; pasting into a blank tab
+# is the keyboard path for paste-as-tab.
+"recast.tab_duplicate" = []
+# AP6: undo a title the Apprentice gave the tab (tab menu, palette).
+# provisional (keybindings.md section 3.11).
+"recast.title_restore" = []
+"recast.cancel" = []
+"recast.paste_as_tab" = []
+# Content-Length (C5): alt+k fixes it in the request now (one undo step).
+# "Fix Content-Length on cast" is a per-tab switch (palette, the request
+# menu): the fix is then applied in the editor, where you see it, just
+# before each cast. Off by default; a mismatch always shows in the border.
+# No-ALT remap: ctrl+shift+k primary, alt+k fallback.
+"editor.fix_content_length" = ["ctrl+shift+k", "alt+k"]
+"recast.auto_content_length" = []
+# Session templates (L7): a tab opened from a discovered URL names its
+# template under the target bar; alt+t (or a click on that row) picks
+# another same-origin history request or Plain GET. Never sends.
+"recast.template_change" = "alt+t"
+# Q4: follow the shown 3xx by hand (Follow redirects off): the
+# [ Follow redirect ] button in the action bar and Cast Settings; palette.
+"recast.follow_redirect" = []
+# Q3 groups (docs/ux/recast.md section B): cast the shown item's group with
+# its mode, the [ Group... ] dialog, the chip's mode menu. Never sent by
+# adding an item to a group. All provisional (keybindings.md section 3.11).
+"recast.cast_group" = ["shift+f5", "f17"] # provisional
+"recast.group_dialog" = "ctrl+f5" # provisional
+"recast.group_mode_menu" = []
+"recast.group_rename" = []
+"recast.group_delete" = []
+"recast.group_marked" = []
+# Collapse or expand the shown item's group on the bench (a click on the
+# heading does it too); take the shown item out of its group (it stays open).
+"recast.group_collapse" = "ctrl+shift+f5" # provisional
+"recast.group_remove_item" = []
+
+[ritual]
+# docs/ux/ritual.md. Start: ctrl+enter needs the kitty protocol (legacy
+# terminals send it as enter), so f4 is the alternate. Not f5, deliberately:
+# f5 is Recast's Cast request, and a Recast habit must never start an attack
+# (ritual.md §11 Q1). The out-of-scope and replace-results questions are
+# not answered by the start chords either: f4 f4 starts nothing. Esc never
+# cancels an attack (too easy to hit while reading results); alt+k does.
+# Tabs use the
+# Recast keys (ctrl+n / ctrl+w / alt+w / f2 / ctrl+l, ctrl+. / ctrl+,
+# shadowing the tool switch inside Ritual). ctrl+shift+. / ctrl+shift+, step
+# through Positions, Payloads, Options and Results (alt+right / alt+left
+# fallback). No-ALT remap: pause / cancel / add / clear / auto take kitty-only
+# ctrl+shift primaries (none of which is a global, so they still reach the
+# template editor) with their old alt chords kept as fallbacks. Pause has no
+# free mnemonic letter — ctrl+shift+p is the command palette — so it uses the
+# free ctrl+shift+m (clicking the Pause button, or alt+p, works too).
+"ritual.start" = ["ctrl+enter", "f4"]
+"ritual.pause" = ["ctrl+shift+m", "alt+p"]
+"ritual.cancel" = ["ctrl+shift+k", "alt+k"]
+"ritual.add_point" = ["ctrl+shift+a", "alt+a"]
+"ritual.clear_points" = ["ctrl+shift+x", "alt+x"]
+"ritual.auto_points" = ["ctrl+shift+u", "alt+u"]
+"ritual.tab_new" = "ctrl+n"
+"ritual.tab_close" = ["ctrl+w", "alt+w"]
+"ritual.tab_rename" = "f2"
+"ritual.tab_next" = ["ctrl+.", "alt+."]
+"ritual.tab_prev" = ["ctrl+,", "alt+,"]
+"ritual.edit_target" = "ctrl+l"
+"ritual.view_next" = ["ctrl+shift+.", "alt+right"]
+"ritual.view_prev" = ["ctrl+shift+,", "alt+left"]
+# Palette only (and clicks on the view strip, the attack type, the header
+# and the filter chips). Auto § marks parameters, cookies and path segments;
+# header values only through "Auto § including headers".
+"ritual.auto_points_headers" = []
+"ritual.attack_type" = []
+"ritual.show_positions" = []
+"ritual.show_payloads" = []
+"ritual.show_options" = []
+"ritual.show_results" = []
+
+[editor]
+# Caret motion (arrows, home/end, pageup/pagedown, ctrl+left/right by word,
+# ctrl+home/end, shift+... to select) is built into the editor and not
+# rebindable here. alt+left/right stay free for Recast history.
+# ctrl+shift+z needs the kitty protocol; ctrl+y is the legacy-safe redo.
+# Copy is ctrl+c in [global]. Cut and paste act on the clipboard of
+# [clipboard] in config.toml; ctrl+v reads the native clipboard when that
+# is in use, else what hexe copied. Your terminal's own paste
+# (ctrl+shift+v, cmd+v, middle click) always works too.
+"editor.cut" = "ctrl+x"
+"editor.paste" = "ctrl+v"
+"editor.undo" = "ctrl+z"
+"editor.redo" = ["ctrl+y", "ctrl+shift+z"]
+# No-ALT remap: expand / shrink take ctrl+shift+up / ctrl+shift+down (legacy
+# terminals do send these), alt+up / alt+down fallback. Line wrap uses
+# ctrl+shift+n: ctrl+shift+w is Compare words in the Comparer's read-only
+# editor panes, ctrl+shift+z is redo, and ctrl+shift+q arrives as ctrl+q = Quit
+# on legacy terminals; ctrl+shift+n is free and collapses harmlessly to a
+# new-tab chord. Line numbers: alt+l only (ctrl+shift+l is Redraw the screen
+# everywhere, user decision 2026-11-30).
+"editor.expand_selection" = ["ctrl+shift+up", "alt+up"]
+"editor.shrink_selection" = ["ctrl+shift+down", "alt+down"]
+"editor.select_all" = "ctrl+a"
+"editor.toggle_wrap" = ["ctrl+shift+n", "alt+z"]
+"editor.toggle_line_numbers" = "alt+l"
+# Insert an Oracle payload at the caret (or over the selection), one
+# undo step; shadows the global copy on purpose (ctrl+shift+y / alt+c, matching
+# the global Copy new Oracle payload). Palette: as an http:// URL.
+"oast.insert_payload" = ["ctrl+shift+y", "alt+c"]
+"oast.insert_payload_url" = []
+
+[text_input]
+"editor.paste" = "ctrl+v"
+
+[list]
+# g / G: top and bottom where there is no Home / End key (macOS laptops) and
+# for vim parity with j / k.
+"nav.up" = ["up", "k"]
+"nav.down" = ["down", "j"]
+"nav.top" = ["home", "g"]
+"nav.bottom" = ["end", "shift+g"]
+"nav.page_up" = "pageup"
+"nav.page_down" = "pagedown"
+"nav.search" = "/"
+# Pivot popup (M9b): stand on the selected row, one key → every sensible next
+# action (the context menu's first section). Bare `.` is free on list panes;
+# in editors `.` stays text and the pivots lead the context menu instead.
+"graph.pivot_open" = "."
+
+[history]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# Row actions of a history table (Proxy HTTP history). Bare letters are safe:
+# [list] binds none of them, and the filter and comment fields (text_input)
+# keep typing keys. Delete opens a confirmation (Cancel is the default; Del
+# again or y deletes). Not bound on purpose: d (reads as Drop next to ctrl+d),
+# backspace for clearing filters (pressed by accident), ctrl+l (redraw).
+"history.highlight_next" = "h"
+"history.highlight_prev" = "shift+h"
+"history.comment" = "c"
+"history.delete" = "delete"
+"history.sort_next_column" = "s"
+"history.toggle_sort_dir" = "shift+s"
+"history.filter.clear" = "x"
+# Lens shell (U4): v opens or closes the peek under the Traffic list (the
+# same chord in the proxy, all and sockets views; docs/ux/keybindings.md
+# §3.9). The brief view's switches (view.brief / view.raw / view.hex) are
+# palette and mouse only.
+"traffic.peek" = "v"  # provisional (keybindings.md §3.11)
+
+[websockets]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# The Proxy WebSockets history table (B5). Bare letters, as in [history]:
+# t cycles the direction (both, to server, to client), m the message type
+# (all, data, control), e keeps edited or dropped messages, b shows the
+# message as bytes (hex; alt+t too, as in Transmuter and Comparer), x clears
+# the filters. / edits the text filter (from [list]). The filter chips do
+# the same by mouse.
+"websockets.direction" = "t"
+"websockets.kind" = "m"
+"websockets.edited" = "e"
+"websockets.hex" = ["b", "alt+t"]
+"websockets.clear" = "x"
+"traffic.peek" = "v"  # provisional (keybindings.md §3.11)
+
+[websocket_message]
+# The WebSockets message viewer (a read-only editor, so no bare letters):
+# ctrl+shift+t switches text / hex, as in Transmuter and Comparer (No-ALT
+# remap; alt+t fallback).
+"websockets.hex" = ["ctrl+shift+t", "alt+t"]
+
+[menu]
+# An open context menu (right click, or shift+f10 / menu / alt+m). Enter
+# runs the row and esc closes (from [global]); left / right close and open
+# a submenu; a letter jumps to the next row starting with it and runs it
+# when it is the only one, so no letters are bound here. The menu key
+# again closes the menu; tab / shift+tab move like down / up.
+"nav.up" = "up"
+"nav.down" = "down"
+"nav.top" = "home"
+"nav.bottom" = "end"
+"nav.page_up" = "pageup"
+"nav.page_down" = "pagedown"
+
+[palette]
+"nav.confirm" = "enter"
+"nav.up" = "up"
+"nav.down" = "down"
+"nav.page_up" = "pageup"
+"nav.page_down" = "pagedown"
+
+[oracle]
+# The Oracle tool. F5 polls now (as Cast request in [recast]: a different
+# tool, no shared chain). ctrl+shift+, / ctrl+shift+. show an HTTP
+# interaction's request / response from anywhere in the tool (No-ALT remap;
+# alt+left / alt+right fallback).
+"oast.poll_now" = "f5"
+"oast.view_prev" = ["ctrl+shift+,", "alt+left"]
+"oast.view_next" = ["ctrl+shift+.", "alt+right"]
+
+[interactions]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# The interactions table. Bare letters are safe: [list] binds none of them.
+# End / G select the newest interaction (and the badge does).
+"oast.show_payloads" = "shift+p"
+"oast.filter.payload" = "p"
+"oast.filter.clear" = "x"
+
+[results]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# The Ritual results table (list > results > ritual). Bare letters are
+# safe: [list] binds none of them. Filter chips are palette actions and
+# mouse targets.
+"ritual.sort_next_column" = "s"
+"ritual.toggle_sort_dir" = "shift+s"
+"ritual.filter.clear" = "x"
+# Oracle payloads (K6): i opens the Oracle tab filtered to the
+# selected row's payload (a click on its Interactions cell does too).
+"ritual.show_interactions" = "i"
+# QC3 (docs/ux/ritual.md section 8.2): m marks the selected result A then B
+# for Scry (again unmarks; moves down), b compares it with the baseline row
+# in one step, o / shift+o step to the next / previous outlier. Bare letters:
+# [list] binds none of them here. provisional (keybindings.md section 3.11).
+"ritual.mark" = "m"  # provisional
+"ritual.compare_baseline" = "b"  # provisional
+"ritual.outlier_next" = "o"  # provisional
+"ritual.outlier_prev" = "shift+o"  # provisional
+
+[payloads]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# The payload list. Enter shows the payload's interactions, Esc goes back;
+# n copies a new payload with custom data, c edits the note. Not bound on
+# purpose: Del (payloads are evidence), / (no text filter yet).
+"oast.filter.payload" = "enter"
+"oast.show_interactions" = "esc"
+"oast.copy_payload_custom" = "n"
+"oast.payload_note" = "c"
+
+[target]
+# The Target tool (docs/ux/target.md). Views: the strip, or the palette
+# (Show site map / Show services / Show scope rules). Import nmap scan…
+# also works from anywhere in Target. Scope import / export, Rebuild site map
+# and the host-wide scope items are palette and menu only.
+
+[sitemap]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# The site map tree. Bare letters are safe: [list] binds none of them, and
+# the filter field (text_input) keeps typing keys. Enter (and a double click)
+# expands or collapses; a click on the arrow does too. right / l expand (or go
+# to the first child), left / h collapse (or go to the parent). a adds the
+# item (and what is below it) to scope, e excludes it, u undoes the last
+# scope change (the first include asks once); Remove from scope is in the
+# menu (it asks first).
+"target.expand" = ["right", "l"]
+"target.collapse" = ["left", "h"]
+"target.expand_all" = "*"
+"target.scope.include" = "a"
+"target.scope.exclude" = "e"
+"target.scope.undo" = "u"
+"target.filter.clear" = "x"
+
+[scope]
+# The scope rule list (Target › Scope). Enter (or a double click) edits the
+# selected rule; Remove asks first (Cancel is the default; Del again or y
+# removes).
+"target.rule.add_include" = "a"
+"target.rule.add_exclude" = "e"
+"target.rule.edit" = "f2"
+"target.rule.toggle" = "space"
+"target.rule.remove" = "delete"
+"target.scope.undo" = "u"
+
+[services]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# Target › Services: hosts and services from nmap imports, and their
+# details. Enter (and a double click) expands or collapses; right / l expand
+# (or go to the first child), left / h collapse (or go to the parent). n scans
+# with nmap (the scope's hosts, four profiles; asks before it runs); i asks
+# for an nmap XML or grepable file to import; s shows the selected HTTP
+# service in the site map; x clears the filters. a adds the selected host
+# (every address, never a PTR name) to scope, e excludes it, u undoes the last
+# scope change (the first include asks once). r opens the Run ▸ menu for the
+# selected service. Copy host, host:port and URL and "Only <name> services"
+# are in the menu.
+"target.run_action" = "r"
+"target.scope.include_host" = "a"
+"target.scope.exclude_host" = "e"
+"target.scope.undo" = "u"
+"target.services.expand" = ["right", "l"]
+"target.services.collapse" = ["left", "h"]
+"target.services.expand_all" = "*"
+"target.services.scan" = "n"
+"target.services.import" = "i"
+"target.services.show_in_site_map" = "s"
+"target.services.filter.clear" = "x"
+# L10: S stops the action running on many services (Run action on matching
+# services…, palette or the menu with nothing selected).
+"target.services.stop_batch" = "shift+s"
+
+[service_urls]
+# The discovered-URL table of a service (L6, Enter on its `URLs` row; Esc or
+# left goes back). Enter and ctrl+r open the URL in Recast (an open group:
+# Enter opens it), ctrl+i in Ritual. / filters (status:200,403 size:!1234
+# words:>10 type:json and text), x clears. g groups rows by status and size
+# (soft-404 clusters fold), s cycles the sort (status, size, path, newest), n
+# and p jump to the next and previous URL new in the last run, space marks
+# rows for "Replay selected…" (menu), r opens the Run menu.
+"target.urls.group" = "g"
+"target.urls.sort" = "s"
+"target.urls.next_new" = "n"
+"target.urls.prev_new" = "p"
+"target.urls.mark" = "space"
+"target.run_action" = "r"
+
+[credentials]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# Target › Credentials (S6): the project's stored credentials (secrets in
+# the OS keychain). a adds one, Enter (or a double click) or F2 edits the
+# selected one, t reads its secret from the keychain to check it unlocks
+# (it may prompt), Del deletes it (asks first; Cancel is the default), r
+# checks the keychain again (after starting or unlocking a keyring).
+"target.creds.add" = "a"
+"target.creds.edit" = "f2"
+"target.creds.test" = "t"
+"target.creds.delete" = "delete"
+"target.creds.recheck" = "r"
+
+[transmuter]
+# The Transmuter tool (docs/ux/transmuter.md; formerly Decoder, and
+# [decoder] / decoder.* are still read as aliases). Panels are editors, so
+# every key is a ctrl+shift chord (No-ALT remap; the old alt chords are the
+# fallbacks): k decode (ctrl+shift+d arrives as ctrl+d = Drop on legacy
+# terminals, so decode borrows the free ctrl+shift+k), e encode, h hash,
+# s smart decode, t text / hex / JWT view. Not ctrl+shift+v (the terminal's
+# paste; alt+v was reserved for Insert raw bytes, editor.md section 8).
+# Each transform is a palette action (Transmuter: Apply Base64 decode, ...);
+# Remove transform and Clear Transmuter are palette and menu only.
+"transmuter.decode_as" = ["ctrl+shift+k", "alt+d"]
+"transmuter.encode_as" = ["ctrl+shift+e", "alt+e"]
+"transmuter.hash" = ["ctrl+shift+h", "alt+h"]
+"transmuter.smart_decode" = ["ctrl+shift+s", "alt+s"]
+"transmuter.view_cycle" = ["ctrl+shift+t", "alt+t"]
+"transmuter.view_text" = []
+"transmuter.view_hex" = []
+"transmuter.view_jwt" = []
+"transmuter.remove_step" = []
+"transmuter.clear" = []
+
+[comparer]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# The Comparer tool (docs/ux/comparer.md). The item lists are lists and the
+# compared items are read-only editors, so every key is a ctrl+shift chord
+# (No-ALT remap; the old alt chords are the fallbacks): w compares words,
+# b bytes; ctrl+shift+. / ctrl+shift+, step through the differences (the
+# tool's main sequence, interaction.md section 3; alt+right / alt+left
+# fallback); t switches text and hex. Enter in an item list compares words too.
+# Swap, Remove, Clear and Show in Traffic are palette and menu only.
+"comparer.words" = ["ctrl+shift+w", "alt+w"]
+"comparer.bytes" = ["ctrl+shift+b", "alt+b"]
+"comparer.next_diff" = ["ctrl+shift+.", "alt+right"]
+"comparer.prev_diff" = ["ctrl+shift+,", "alt+left"]
+"comparer.view_cycle" = ["ctrl+shift+t", "alt+t"]
+# Scry's layouts: side by side or one unified pane (palette and the diff menu).
+"comparer.layout" = []
+"comparer.swap" = []
+"comparer.remove" = []
+"comparer.clear" = []
+"comparer.show_in_traffic" = []
+
+[logger]
+# The Logger tool (docs/ux/logger.md). The log table is a history table, so
+# [history] applies there too (s / S sort, x clears the filters, h / H
+# highlight, c comments). p pauses or resumes logging (typing keys stay in
+# the filter field and the read-only message editors); alt+p does too, from
+# any Logger pane, as it pauses a Ritual attack. Clear the log, Show
+# cleared and paused requests and the source chips are palette, menu and
+# mouse only.
+"logger.pause_toggle" = ["p", "alt+p"]
+"logger.clear" = []
+"logger.show_all" = []
+"logger.filter.proxy" = []
+"logger.filter.recast" = []
+"logger.filter.ritual" = []
+"logger.filter.scanner" = []
+"logger.filter.extension" = []
+
+[findings]
+# The Findings tool (docs/ux/findings.md). ctrl+n starts a blank finding,
+# ctrl+s saves the Markdown text open in the viewer (it also saves when
+# focus leaves it), ctrl+shift+. / ctrl+shift+, switch an exchange between
+# request and response (the tool's main sequence, interaction.md section 3;
+# No-ALT remap, alt+right / alt+left fallback). Statuses, severities, filters
+# and sorts are palette actions; the chips and headers are clickable.
+"findings.new" = "ctrl+n"
+"findings.save" = "ctrl+s"
+"findings.view_next" = ["ctrl+shift+.", "alt+right"]
+"findings.view_prev" = ["ctrl+shift+,", "alt+left"]
+"findings.dismiss_hint" = []
+# Export (Markdown, a Markdown folder or JSON) and import (JSON) open a
+# dialog; palette and the list's menu.
+"findings.export" = []
+"findings.import" = []
+"findings.show_in_traffic" = []
+
+[finding_list]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# The findings list (a list, so bare keys are fine): n new, s status menu,
+# Del deletes (asks; Del again or y deletes), x clears the filters, S
+# reverses the sort. Sort by a column with a header click or the palette.
+"findings.new" = "n"
+"findings.set_status" = "s"
+"findings.delete" = "delete"
+"findings.filter.clear" = "x"
+"findings.toggle_sort_dir" = "shift+s"
+
+[jobs]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# The Tools tab's Jobs panel (docs/ux/jobs.md). Its table is a list and its
+# output pane reads no typing keys, so bare letters are safe: n runs a tool
+# (a form, then the exact command to confirm), Del cancels the selected job
+# (asks while it runs; Del again or y cancels), r runs it again (scope is
+# checked again and the command shown), c copies the command. Enter in the
+# table toggles results and output; the pane's Output | Results tabs are
+# clickable. ctrl+shift+n wraps long output lines (on by default) or cuts them
+# (No-ALT remap; alt+z fallback — same chord as the editor's line wrap).
+"jobs.new" = "n"
+"jobs.cancel" = "delete"
+"jobs.rerun" = "r"
+"jobs.copy_command" = "c"
+"jobs.show_in_services" = "s"
+"jobs.results" = []
+"jobs.output" = []
+"jobs.toggle_wrap" = ["ctrl+shift+n", "alt+z"]
+
+[extensions]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# The Extensions tab (docs/EXTENSIONS.md). Its plugin list is a list and its
+# detail pane reads no typing keys, so bare letters are safe: l loads the
+# samples and any .rhai scripts in the plugins directory, e enables the
+# selected plugin (or reloads a faulted one), d disables it, r reloads it,
+# x unloads it. A double-click toggles a plugin on or off.
+"extensions.load" = "l"
+"extensions.enable" = "e"
+"extensions.disable" = "d"
+"extensions.reload" = "r"
+"extensions.unload" = "x"
+
+[finding_detail]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# A finding's detail rows: Enter edits or opens the row, left / right step
+# a chip row (status, severity, CVSS metric), s opens the status menu, Del
+# removes the selected asset, reference, evidence or CVSS vector (on a
+# possible-duplicate row: dismisses that pair for good), m merges this
+# finding's evidence into the selected possible duplicate (then asks
+# whether to delete this one).
+"findings.set_status" = "s"
+"findings.remove" = "delete"
+"findings.merge_duplicate" = "m"
+"findings.step_next" = "right"
+"findings.step_prev" = "left"
+
+[settings]
+# The Settings tool (docs/ux/settings.md). Every change is written to
+# config.toml at once (comments kept) and reloaded; ctrl+z undoes the last
+# one of this session. ctrl+e copies the config.toml path (opening it in
+# the external editor comes later). Copy setting key: palette and menu.
+"settings.undo" = "ctrl+z"
+"settings.open_file" = "ctrl+e"
+"settings.copy_key" = []
+
+[settings_sections]
+# The Sections list: Enter or right shows the section's settings.
+# Second-level letters (docs/ux/shell.md L19): one letter per section, drawn
+# highlighted inside its name while this list has focus (a key that is not a
+# letter of the name is drawn before it); pressing it opens that section and
+# focuses its settings, as Enter does. So Go to > Settings, then a letter.
+# The list's own keys win: j / k / g / G / . / / are taken in [list], so no
+# section uses them. Q, H, V, X, Z are no letter of their names (23 sections,
+# 19 letters inside the names) and draw as a key cell. PROVISIONAL letters
+# (docs/ux/keybindings.md section 3.11).
+"settings.section.problems" = "q"  # provisional
+"settings.section.proxy" = "p"  # provisional
+"settings.section.browser" = "b"  # provisional
+"settings.section.display" = "d"  # provisional
+"settings.section.mouse" = "m"  # provisional
+"settings.section.clipboard" = "c"  # provisional
+"settings.section.editors" = "e"  # provisional
+"settings.section.render" = "r"  # provisional
+"settings.section.oracle" = "l"  # provisional
+"settings.section.apprentice" = "a"  # provisional
+"settings.section.scanner" = "s"  # provisional
+"settings.section.jobs" = "o"  # provisional
+"settings.section.findings" = "f"  # provisional
+"settings.section.target" = "t"  # provisional
+"settings.section.wordlists" = "w"  # provisional
+"settings.section.startup" = "u"  # provisional
+"settings.section.tutorial" = "h"  # provisional
+"settings.section.logging" = "n"  # provisional
+"settings.section.tools" = "v"  # provisional
+"settings.section.actions" = "x"  # provisional
+"settings.section.project" = "z"  # provisional
+"settings.section.keymap" = "y"  # provisional
+"settings.section.files" = "i"  # provisional
+
+[settings_fields]
+# A section's settings (a list, so bare keys are fine). Enter edits,
+# toggles, opens the value menu or runs a button; space toggles or picks
+# the next value; right / left (l / h) step a number or choice and stop at
+# the ends; shift+right / shift+left step x10; Del resets to the default
+# (removes the key); v shows or hides a secret for 30 s. A value being typed
+# keeps every typing key.
+"settings.edit" = "enter"
+"settings.toggle" = "space"
+"settings.next_value" = ["right", "l"]
+"settings.prev_value" = ["left", "h"]
+"settings.next_value_big" = "shift+right"
+"settings.prev_value_big" = "shift+left"
+"settings.reset" = "delete"
+"settings.reveal" = "v"
+
+[canary]
+# The Canary tool (M7). Go to Canary is ctrl+shift+m in [global] (shadowed by
+# ritual.pause inside Ritual; alt+shift+m / tab bar / status chip reach it
+# there). ctrl+shift+. / ctrl+shift+, show the hit's response / request;
+# alt+right / alt+left are the no-kitty fallbacks.
+"canary.view_next" = ["ctrl+shift+.", "alt+right"]
+"canary.view_prev" = ["ctrl+shift+,", "alt+left"]
+
+[canary_list]
+# The token list (canary > canary_list > list). Bare letters are safe: [list]
+# binds none of them.
+"canary.new" = "n"
+"canary.copy" = "y"
+"canary.toggle_active" = "space"
+"canary.rename" = "f2"
+"canary.delete" = "delete"
+
+[canary_forms]
+# The forms toggle strip. Digits 1-9 toggle a form, 0 toggles all; a wins the
+# "add custom chain" prompt (context wins over any user tab.select digit).
+"canary.form.toggle.1" = "1"
+"canary.form.toggle.2" = "2"
+"canary.form.toggle.3" = "3"
+"canary.form.toggle.4" = "4"
+"canary.form.toggle.5" = "5"
+"canary.form.toggle.6" = "6"
+"canary.form.toggle.7" = "7"
+"canary.form.toggle.8" = "8"
+"canary.form.toggle.9" = "9"
+"canary.form.all" = "0"
+"canary.form.add_chain" = "a"
+
+[canary_hits]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# The hit table (canary > canary_hits > list). The same digit form toggles
+# re-filter the view; t cycles the source filter, x clears it, Enter opens the
+# hit in its surface.
+"canary.form.toggle.1" = "1"
+"canary.form.toggle.2" = "2"
+"canary.form.toggle.3" = "3"
+"canary.form.toggle.4" = "4"
+"canary.form.toggle.5" = "5"
+"canary.form.toggle.6" = "6"
+"canary.form.toggle.7" = "7"
+"canary.form.toggle.8" = "8"
+"canary.form.toggle.9" = "9"
+"canary.form.all" = "0"
+"canary.hits.source" = "t"
+"canary.hit.open" = "enter"
+"canary.filter.clear" = "x"
+
+[scanner]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# The Scanner tool (M6): scan tasks, issues and the issue-detail viewer. Go to
+# Scanner is ctrl+shift+s in [global]. Bare letters are safe (lists). Enter opens
+# the detail, delete cancels the selected running scan, x clears finished scans;
+# ctrl+shift+. / ctrl+shift+, step the detail's request / response views
+# (alt+right / alt+left are the no-kitty fallbacks).
+"scanner.open" = "enter"
+"scanner.cancel" = "delete"
+"scanner.clear_finished" = "x"
+"scanner.view_next" = ["ctrl+shift+.", "alt+right"]
+"scanner.view_prev" = ["ctrl+shift+,", "alt+left"]
+# Scan tasks (Q5): r reruns the selected task as it was, shift+r opens Rerun
+# with changes…, t opens the task's own requests in Traffic. Provisional
+# defaults (docs/ux/keybindings.md §3.11): the user settles the layout later.
+"scanner.rerun" = "r"  # provisional
+"scanner.rerun_edit" = "shift+r"  # provisional
+"scanner.open_traffic" = "t"  # provisional
+# Scry (docs/ux/comparer.md, Scry section): mark the selected scan or issue as
+# A, then B (again unmarks; moves down); then scry.compare opens Scry on the
+# two. Not space (the Space menu here, U6): m, as ritual.mark in [results]
+# and insertion.mark in [insertion]. Context menu, Space menu and palette
+# too. provisional (keybindings.md section 3.11).
+"scanner.mark" = "m"  # provisional
+
+[insertion]
+# Insertion-reveal mode (M6): a MODAL context that swaps the host editor out
+# while a request shows its discovered insertion points. Not text-entry, so bare
+# keys drive it. Toggled by F9 in [global]. tab / backtab (and the arrows) move
+# between points in document order; down / up (and j / k) jump to the nearest
+# point on the next / previous line; enter / space open the checks∩context
+# dropdown; s re-runs the last scan on the hot point; m marks a point for a
+# multi-point scan, x clears the marks; esc leaves (routed to leave-mode
+# first). The dropdown rows (insertion.scan) and the point hit regions
+# (mouse.insertion_point) carry a runtime index and so have no chord.
+"insertion.next" = ["tab", "right", "l"]
+"insertion.prev" = ["backtab", "left", "h"]
+"insertion.line_next" = ["down", "j"]
+"insertion.line_prev" = ["up", "k"]
+"insertion.open" = ["enter", "space"]
+"insertion.quick_scan" = "s"
+"insertion.mark" = "m"
+"insertion.clear_marks" = "x"
+
+[apprentice]
+# The Apprentice window (AP2, docs/ux/apprentice.md section 8): its handoff
+# cards. The window holds focus and never inherits the active tool's context
+# (C11). up / down (and j / k) move between cards; right / left (l / h) move
+# the filled button; enter (nav.confirm) runs the filled button; tab moves
+# focus into the card. i imports a recipe (asks once), c copies its share
+# string, o opens it in Transmuter. a accepts a note, d discards a note (or
+# dismisses a recipe or a refusal), x deletes a finished handoff. y / n approve
+# or deny the focused pending send or check only (Tier 2; never a chord).
+# z opens the lens (alt+z from the prompt, where z is typed text). esc hides
+# the window, which denies every pending send.
+"nav.down" = ["down", "j"]
+"nav.up" = ["up", "k"]
+"nav.page_up" = "pageup"
+"nav.page_down" = "pagedown"
+"apprentice.note_accept" = "a"
+"apprentice.note_discard" = "d"
+"apprentice.note_delete" = "x"
+"apprentice.zoom" = ["z", "alt+z"]
+"apprentice.send_approve" = "y"
+"apprentice.send_deny" = "n"
+"apprentice.recipe_import" = "i"
+"apprentice.recipe_copy" = "c"
+"apprentice.recipe_transmuter" = "o"
+"apprentice.button_next" = ["right", "l"]
+"apprentice.button_prev" = ["left", "h"]
+# AP6 threads: show the next / previous thread (main, tasks) in the window
+# and the lens; the prompt goes to the shown one. provisional
+# (docs/ux/keybindings.md section 3.11; ctrl+pagedown is tab.next).
+"apprentice.thread_next" = "ctrl+shift+pagedown"
+"apprentice.thread_prev" = "ctrl+shift+pageup"
+
+[apprentice_prompt]
+# The Apprentice prompt line (AP6): a text field over the built-in model.
+# This level sits in front of the field (chain apprentice_prompt >
+# text_input > apprentice > global), so these keys win over typing; bare
+# letters are text, so the card keys (i c o y n z) never fire from here.
+# enter sends (does nothing while an answer runs: the text is kept);
+# shift+enter / alt+enter break the line; up / down walk this session's
+# earlier prompts. esc stops a running answer, then hides the window; tab
+# moves to the card and back; alt+z opens the lens. apprentice.stop,
+# apprentice.about_menu and the three apprentice.attach_* rows are palette
+# and mouse ([ Stop ], the about line) actions. PROVISIONAL chords
+# (docs/ux/keybindings.md section 3.11).
+"apprentice.send" = "enter"
+"apprentice.newline" = ["shift+enter", "alt+enter"]
+"apprentice.history_prev" = "up"
+"apprentice.history_next" = "down"
+
+[apprentice_inbox]
+# The Apprentice lens (AP3, docs/ux/apprentice.md sections 7 and 8): the
+# inbox list and the thread / activity / cage views (chain apprentice_inbox >
+# list > apprentice), and the opened detail's card (apprentice_inbox >
+# apprentice). It inherits the card keys of [apprentice] (i c o a d x y n,
+# right / left for the filled button) and the list keys of [list]. enter
+# opens the selected handoff's detail (in the detail it runs the filled
+# button), v peeks it under the list below 100 columns, tab moves inbox <->
+# detail, esc goes back. y / n act only on the pending send shown in the
+# detail. ctrl+shift+. / ctrl+shift+, (alt+right / alt+left) step through
+# inbox, thread, activity, cage. apprentice.show (Go to Apprentice) has no
+# chord: the navigation menu's a, the rail and the palette open it.
+# provisional (docs/ux/keybindings.md section 3.11).
+"apprentice.open" = "enter"
+"apprentice.peek" = "v"
+"apprentice.view_next" = ["ctrl+shift+.", "alt+right"]
+"apprentice.view_prev" = ["ctrl+shift+,", "alt+left"]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+
+[apprentice_run]
+# The Apprentice's Tier-3 run panel (AT9): the autonomous run's state, plan,
+# activity, findings, coverage and approvals. Chain apprentice_run > global;
+# never [apprentice] (its card letters mean other things there). While a
+# line is typed (message> / goal>) the chain is text_input > global, so every
+# printable key is text: enter submits it, esc closes it. tab / shift+tab
+# (and right / left) step the views, up / down the rows. y / n approve or
+# deny the selected parked request (what the row's [y] [n] show); shift+n
+# denies every one. Allow always is a separate, deliberate key (shift+a) and
+# only does anything while a request waits. s starts a run from the queued
+# goals (g adds one), p / r pause and resume, shift+s stops, m messages the
+# run, x cancels the selected work item. z opens the lens (which, like
+# hiding, denies every parked request). enter (nav.confirm) on a parked
+# request opens it in full (method, URL, headers, body, or a check's / tool
+# run's target and argv); up / down scroll it, enter or esc go back to the
+# list. Elsewhere esc hides the panel, which denies every parked request;
+# apprentice.halt (global) stops the run from anywhere.
+# apprentice.tier3_show (open this panel), apprentice.tier3_approve_all,
+# apprentice.tier3_detail (the same as enter on a parked request) and
+# apprentice.tier3_clear_rules (drop allow always: requests ask again) have
+# no chord: palette and mouse only.
+# ALL of these chords are PROVISIONAL placeholders
+# (docs/ux/keybindings.md section 3.11): the default layout is undecided.
+"apprentice.tier3_tab_next" = ["right", "l"]
+"apprentice.tier3_tab_prev" = ["left", "h"]
+"apprentice.tier3_sel_next" = ["down", "j"]
+"apprentice.tier3_sel_prev" = ["up", "k"]
+"apprentice.tier3_approve" = "y"
+"apprentice.tier3_deny" = "n"
+"apprentice.tier3_deny_all" = "shift+n"
+"apprentice.tier3_allow_always" = "shift+a"
+"apprentice.tier3_start" = "s"
+"apprentice.tier3_pause" = "p"
+"apprentice.tier3_resume" = "r"
+"apprentice.tier3_stop" = "shift+s"
+"apprentice.tier3_message" = "m"
+"apprentice.tier3_inject_goal" = "g"
+"apprentice.tier3_clear_goals" = "shift+g"
+"apprentice.tier3_cancel_item" = "x"
+"apprentice.zoom" = ["z", "alt+z"]
+
+[go_menu]
+# The navigation menu (Q1, docs/ux/shell.md L20): one letter per row, drawn
+# highlighted inside the row's name; rebind a letter here and the menu
+# highlights the new one (a key that is not a letter of the name is drawn
+# before it). Letters are row keys, not movement: up / down / home / end and
+# tab / shift+tab move, left / right jump columns, enter runs, esc closes.
+# Lens shell rows: lenses t h m f s j, the Apprentice a, and the bench
+# items 1-9. Classic shell rows: the tools d p g t s f o n l (a letter may be
+# shared between the two sets: they are never drawn together). Both shells:
+# r i u c e x, and the Learn block k b w y (Q7, Q8: no letter of those names is
+# free, so they draw as a key cell before the name). PROVISIONAL letters
+# (docs/ux/keybindings.md section 3.11).
+"nav.up" = "up"
+"nav.down" = "down"
+"nav.top" = "home"
+"nav.bottom" = "end"
+"quick_menu.column_next" = "right"
+"quick_menu.column_prev" = "left"
+"lens.traffic" = "t"
+"lens.held" = "h"
+"lens.map" = "m"
+"findings.show" = "f"
+"lens.signals" = "s"
+"lens.jobs" = "j"
+"apprentice.show" = "a"
+"recast.switch_to" = "r"
+"tab.select.4" = "i"
+"tab.select.7" = "u"
+"tab.select.8" = "c"
+"settings.show" = "e"
+"extensions.show" = "x"
+"tutorial.start" = "k"
+"tutorial.practice" = "b"  # provisional (Q8: no letter of the name is free)
+"example.open" = "w"
+"example.close" = "y"
+"bench.open.1" = "1"
+"bench.open.2" = "2"
+"bench.open.3" = "3"
+"bench.open.4" = "4"
+"bench.open.5" = "5"
+"bench.open.6" = "6"
+"bench.open.7" = "7"
+"bench.open.8" = "8"
+"bench.open.9" = "9"
+"tab.select.1" = "d"
+"tab.select.2" = "p"
+"tab.select.9" = "g"
+"tab.select.5" = "t"
+"scanner.show" = "s"
+"oast.show" = "o"
+"canary.show" = "n"
+"jobs.show" = "l"
+
+[mode_menu]
+# The mode menu (Q1, docs/ux/shell.md L21). The direct keys stay: f9 for
+# insertion points, ctrl+t for intercept. PROVISIONAL letters.
+"nav.up" = "up"
+"nav.down" = "down"
+"nav.top" = "home"
+"nav.bottom" = "end"
+"insertion.toggle" = "i"
+"mode.mark_rows" = "m"
+"mode.resize" = "r"
+"proxy.intercept_toggle" = "t"
+
+[leader]
+# The Space menu (U6, docs/ux/shell.md L11 and L24): one letter per row,
+# drawn highlighted inside the row's name (a key that is not a letter of the
+# name is drawn before it). Go letters follow the navigation menu's
+# (t h m f s j a); Act r i c d x y k; Find / ; . g p; App b l e , ? q.
+# Under the classic shell the Go group lists the tabs instead (Dashboard l,
+# Proxy o, Logger u, Target t, Scanner s, Findings f, Oracle a, Canary n,
+# Tools j; a letter may be shared with a lens-only row: they are never
+# drawn together) and App has no bench or event log rows.
+# up / down / home / end and tab / shift+tab move, left / right jump
+# columns, enter runs, esc or space closes. PROVISIONAL letters
+# (docs/ux/keybindings.md section 3.11).
+"nav.up" = "up"
+"nav.down" = "down"
+"nav.top" = "home"
+"nav.bottom" = "end"
+"quick_menu.column_next" = "right"
+"quick_menu.column_prev" = "left"
+"leader.open" = "space"
+"lens.traffic" = "t"
+"lens.held" = "h"
+"lens.map" = "m"
+"findings.show" = "f"
+"lens.signals" = "s"
+"lens.jobs" = "j"
+"apprentice.show" = "a"
+"recast.send_to" = "r"
+"ritual.send_to" = "i"
+"insertion.toggle" = "c"
+"scan.quick_cast" = "z"  # provisional (keybindings.md section 3.11)
+"comparer.send_to" = "d"
+"transmuter.send_to" = "x"
+"pipe.to_shell" = "v"  # provisional (keybindings.md section 3.11)
+"act.copy_as" = "y"
+"findings.create_from" = "k"
+# U8: the Map's Act rows (map.md section 6), PROVISIONAL letters.
+"target.scope.include" = "n"  # provisional (keybindings.md section 3.11)
+"target.scope.exclude" = "u"  # provisional (keybindings.md section 3.11)
+"target.run_action" = "o"  # provisional (keybindings.md section 3.11)
+"map.show_in_traffic" = "w"  # provisional (keybindings.md section 3.11)
+"nav.search" = "/"
+"find.search_bodies" = ";"
+"graph.pivot_open" = "."
+"find.go_to_id" = "g"
+"app.palette" = "p"
+"shell.bench" = "b"
+"tab.select.1" = "l"
+"extensions.show" = "e"
+"settings.show" = ","
+"app.help" = "?"
+"app.quit" = "q"
+"tab.select.2" = "o"
+"tab.select.9" = "u"
+"tab.select.5" = "t"
+"scanner.show" = "s"
+"oast.show" = "a"
+"canary.show" = "n"
+"jobs.show" = "j"
+
+[mark_rows]
+# Mark rows mode (Q1, docs/ux/shell.md L22): modal and innermost over the
+# list; movement keys fall through to it. space marks the row (and moves
+# down), a marks every row shown, c clears the marks, enter or . opens Act on
+# N marked; esc leaves (the marks go). PROVISIONAL keys.
+"mark.toggle" = "space"
+"mark.all" = "a"
+"mark.clear" = "c"
+"mark.act" = ["enter", "."]
+
+[resize]
+# Resize panes mode (Q1, docs/ux/shell.md L23): arrows (and h j k l) move
+# the active split 2 cells, shift + arrow 8; tab / shift+tab pick the next
+# split; o turns it; 0 resets it; esc leaves and saves [layout.<tool>]. The
+# shift+f11 / ctrl+f11 / ctrl+shift+f11 chords keep working outside the
+# mode. PROVISIONAL keys.
+"resize.left" = ["left", "h"]
+"resize.right" = ["right", "l"]
+"resize.up" = ["up", "k"]
+"resize.down" = ["down", "j"]
+"resize.left_far" = "shift+left"
+"resize.right_far" = "shift+right"
+"resize.up_far" = "shift+up"
+"resize.down_far" = "shift+down"
+"resize.next" = "tab"
+"resize.prev" = "backtab"
+"resize.turn" = "o"
+"resize.reset" = "0"
+
+[recast_group]
+# The [ Group... ] dialog off its text fields (docs/ux/recast.md section B.4):
+# move the selected item up or down, remove it from the working copy (Done
+# applies, Cancel discards). The dialog's footer reads these. Provisional.
+"recast.group_member_up" = "shift+up"
+"recast.group_member_down" = "shift+down"
+"recast.group_member_remove" = "delete"
+
+[cast_settings]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+# The Cast Settings pane (Q4, docs/ux/recast.md section C): list-like, not
+# text entry, so bare letters drive it. up / down (j / k) move the cursor,
+# enter runs the row (select its span, mark a layer, flip an option), left /
+# right (h / l) and 1 2 3 4 switch views, e edits the decoded value, t opens
+# Transmute…, y copies the decoded value, esc goes back to the message pane.
+# In a dialog's field (text_input over this context) enter applies and esc
+# cancels; alt+enter applies too. PROVISIONAL keys (keybindings.md 3.11).
+"cast_settings.row_next" = ["down", "j"]
+"cast_settings.row_prev" = ["up", "k"]
+"cast_settings.activate" = "enter"
+"cast_settings.view_next" = ["right", "l"]
+"cast_settings.view_prev" = ["left", "h"]
+"cast_settings.view_selection" = "1"
+"cast_settings.view_request" = "2"
+"cast_settings.view_response" = "3"
+"cast_settings.view_options" = "4"
+"cast_settings.edit_decoded" = "e"
+"cast_settings.transmute" = "t"
+"cast_settings.copy_decoded" = "y"
+"cast_settings.back" = "esc"
+"cast_settings.apply" = ["ctrl+enter", "alt+enter"]
+"cast_settings.http_version" = []
+"cast_settings.follow_redirects" = []
+
+[rail]
+# The lens rail with focus (U5, docs/ux/shell.md L10): `list > rail`, so the
+# list keys move and open; bare space opens the Space menu (U6).
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+
+[tutorial]
+# The tutorial (Q6, docs/ux/tour.md): innermost only while a Look step, a
+# chapter's closing line or a tutorial card is on screen (keybindings.md
+# C44), so on a Press or Do step the list's and the editor's own keys stay
+# theirs. Esc leaves the tutorial through nav.cancel, once nothing else
+# takes it (C43); tutorial.start, back, skip, show me, take me back and
+# reset have no key: the palette and the callout's buttons reach them.
+# PROVISIONAL keys (keybindings.md 3.11; the user decides the layout).
+"tutorial.next" = "enter"  # provisional
+# Q8: the first-start question and the practice list move with the arrows
+# (on a Look step they move the list under it, as without the tutorial).
+"nav.up" = "up"
+"nav.down" = "down"
+
+[tip]
+# A live tip or a first-visit tour (Q8, docs/ux/tour.md section 13): this
+# table is innermost only while one is on screen, so a key bound here does
+# nothing at any other time. NO DEFAULT KEY is chosen (keybindings.md 3.11,
+# C49: the brief's f3 is editor find); the strip's buttons and the palette
+# reach both. tip.dismiss_forever acts on the tip or tour on screen.
+"tip.ok" = []
+"tip.dismiss_forever" = []
+
+[map_tree]
+# The Map lens's surface tree (U8, docs/ux/map.md section 4): host, service,
+# path. Innermost over [list], [sitemap] and [services], so every Site map
+# and Services key stays (a include, e exclude, u undo, r run, n scan, i
+# import, * expand all, x clear filters, / filter, . pivot). Enter previews the
+# row (it no longer toggles); right / left, the arrow click and a double
+# click expand and collapse. Both keys below are provisional (keybindings.md
+# section 3.11): v peeks the card under 100 columns (focuses it from 100), t
+# shows the selected node's requests in Traffic.
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+"map.peek" = "v"  # provisional (keybindings.md section 3.11)
+"map.show_in_traffic" = "t"  # provisional (keybindings.md section 3.11)
+
+[map_card]
+# The Map lens's card (U8, U9): Enter opens the selected row (drills into a
+# node, opens a request's exchange, runs a Next row through its confirm);
+# Esc goes back one node, then to the tree; v moves focus back as from the
+# tree; t shows the node's requests in Traffic; r opens Run ▸ for the
+# card's service (the tree's own key; provisional). map.back / map.forward
+# have no key (palette).
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+"map.peek" = "v"  # provisional (keybindings.md section 3.11)
+"map.show_in_traffic" = "t"  # provisional (keybindings.md section 3.11)
+"target.run_action" = "r"  # provisional (keybindings.md section 3.11)
+
+[scry]
+# The Scry comparison overlay (docs/ux/comparer.md, Scry section): anchor A
+# against B. It holds focus and is not text entry, so bare keys drive it. n / N
+# (or ] / [, and the Comparer's ctrl+shift+. / ctrl+shift+,) step through the
+# differences; u switches side by side and unified; b words and bytes; d
+# decoded and raw response bodies; tab /
+# backtab request and response; c adds both to the Comparer tab; the arrows,
+# j / k, page keys and home / end scroll; esc closes (anchor A is kept).
+"scry.next_diff" = ["n", "]", "ctrl+shift+.", "alt+right"]
+"scry.prev_diff" = ["shift+n", "[", "ctrl+shift+,", "alt+left"]
+"scry.layout" = "u"
+"scry.mode" = "b"
+"scry.decoded" = "d"  # provisional: decoded or raw response bodies (QA-2420)
+"scry.part" = ["tab", "backtab"]
+"scry.to_comparer" = "c"
+"nav.up" = ["up", "k"]
+"nav.down" = ["down", "j"]
+"nav.page_up" = "pageup"
+"nav.page_down" = "pagedown"
+"nav.top" = ["home", "g"]
+"nav.bottom" = ["end", "shift+g"]

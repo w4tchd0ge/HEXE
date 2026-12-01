@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/s6.rs
+expression: app.screen()
+---
+‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter      ›
+ Site map   Services   Scope   Credentials   Graph          
+┏ ▸ Credentials ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Keychain: Secret Service · the project stores no secrets ┃
+┃ + Add  Edit  Test unlock  Delete                         ┃
+┃                                                          ┃
+┃                                                          ┃
+┃                                                          ┃
+┃                    No credentials yet                    ┃
+┃        a adds one · secrets go to the OS keychain        ┃
+┃    Service actions that log in pick one when they run    ┃
+┃                                                          ┃
+┃                                                          ┃
+┃                                                          ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Target › Credentials │ Intercept off    a add · ^P palette

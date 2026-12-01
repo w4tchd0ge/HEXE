@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l6.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services 3   Scope   Credentials   Graph                            
+┏ ▸ Services › 192.0.2.10:443 › URLs ━━━━━━━━━━━━┓┌ URL ───────────────────────┐
+┃ URLs · 12 of 29 kept · sort path · 15 not on … ┃│ URL         https://       │
+┃ / filter…              2xx 3xx 401/403 5xx new ┃│             www.example/   │
+┃     St       Size    Words  Path▾              ┃│             .git/config    │
+┃ ▸ •403      1 234      176  /.git/config       ┃│ Status      403            │
+┃   •403      1 234      176  /.htaccess         ┃│ Body        1 234 bytes ·  │
+┃   •301        169       24  /admin  → https:/… ┃│             176 words ·    │
+┃   •200        412       58  /api/users.json    ┃│             21 lines       │
+┃   •200  1 048 576  149 796  /backup.zip        ┃│ Type        text/html;     │
+┃   •500         12        1  /boom              ┃│             charset=utf-8  │
+┃   •401         50        7  /login             ┃│ Found       job #7 ·       │
+┃    200      5 120      731  /p2                ┃│             2026-11-01     │
+┃    200      9 001    1 285  /p10               ┃│             10:30 → 2026-… │
+┃   •200         68        9  /robots.txt        ┃│             • new in the   │
+┃   •403      1 234      176  /server-status     ┃│             last run       │
+┃   •200          3        0  /x%E2%80%AEgpj.exe ┃│                            │
+┃                                                ┃│   [ Send to Recast ]       │
+┃                                                ┃│   [ Show in Site map ]     │
+┃                                                ┃│                            │
+┃                                                ┃│                            │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└────────────────────────────┘
+ Target │ Intercept off  ^R Recast · Esc back · / filter · g group · ^P palette

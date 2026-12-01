@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/recast/tests.rs
+expression: "draw(&s, 80, 24)"
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+‹  6 GET /page/5  7 GET /page/6  8 GET /page/7  9 GET /page/8               › + 
+ Target http://127.0.0.1:80                                             ^L edit 
+┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────┐
+┃  1 GET /page/7 HTTP/1.1              ┃│                                      │
+┃  2 Host: a.test                      ┃│                                      │
+┃  3                                   ┃│                                      │
+┃  4                                   ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│            No response yet           │
+┃                                      ┃│  Appears after you send the request  │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┗━ Ln 1, Col 1 · 0/38 B ━━━━━ No body ━┛└──────────────────────────────────────┘
+ Recast › Request │ Intercept off     ^Space cast · M-Sh-. history · ^P palette

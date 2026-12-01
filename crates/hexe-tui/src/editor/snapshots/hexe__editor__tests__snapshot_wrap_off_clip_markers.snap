@@ -1,0 +1,31 @@
+---
+source: crates/hexe-tui/src/editor/tests.rs
+expression: "format!(\"--- start ---\\n{start}--- scrolled ---\\n{scrolled}\")"
+---
+--- start ---
+  1 GET /search?q=aaaaaaaaaabbbbbbbbbbc›
+    · 2-3 text | 4-7 http.method b | 8-9 plain | 9-15 http.path | 15-16 http.delimiter | 16-17 http.query_name | 17-18 http.delimiter | 18-39 http.query_value | 39-40 control
+  2 Host: a
+    · 2-3 muted | 4-8 http.header_name | 8-9 http.header_separator | 10-11 http.header_value
+  3 X: short
+    · 2-3 muted | 4-5 http.header_name | 5-6 http.header_separator | 7-12 http.header_value
+  4
+    · 2-3 muted
+  5
+    · 2-3 muted
+Ln 1, Col 1 · 0/95 B      No body · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-18 muted | 19-20 muted | 26-28 muted | 29-33 muted | 34-35 muted | 36-40 muted
+cursor at (4, 0)
+--- scrolled ---
+  1 ‹arch?q=aaaaaaaaaabbbbbbbbbbcccc日 ›
+    · 2-3 text | 4-5 control | 5-9 http.path | 9-10 http.delimiter | 10-11 http.query_name | 11-12 http.delimiter | 12-37 http.query_value | 39-40 control
+  2 ‹
+    · 2-3 muted | 4-5 control
+  3 ‹t
+    · 2-3 muted | 4-5 control | 5-6 http.header_value
+  4
+    · 2-3 muted
+  5
+    · 2-3 muted
+Ln 1, Col 1 · 0/95 B      No body · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-18 muted | 19-20 muted | 26-28 muted | 29-33 muted | 34-35 muted | 36-40 muted

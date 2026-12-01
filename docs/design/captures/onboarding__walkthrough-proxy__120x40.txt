@@ -1,0 +1,40 @@
+ Traffic  proxy   / filter…                 static scope │
+                                                         │─ Request ────────────────────────────────────────────────────
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                  ┏ First-run walkthrough · 3 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                  ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
+                  ┃                                                                                  ┃
+                  ┃ HTTP proxy  127.0.0.1 · port 8080                                                ┃
+                  ┃ Use it for HTTPS too. hexe changes no proxy settings itself.                     ┃l
+                  ┃                                                                                  ┃
+                  ┃ Firefox: Settings › General › Network Settings › Manual proxy configuration,     ┃
+                  ┃ HTTP Proxy 127.0.0.1 Port 8080, tick "Also use this proxy for HTTPS".            ┃
+                  ┃ Chromium, with a profile of its own for testing:                                 ┃
+                  ┃   $ chromium --proxy-server=127.0.0.1:8080                                       ┃
+                  ┃     --user-data-dir="$HOME/.cache/hexe-chromium"                                 ┃
+          Point yo┃                                                                                  ┃
+  Get the CA certi┃ Then download the CA through the proxy at http://hexe/cert (http://hexe/ says    ┃
+                Ct┃ whether the proxy is reached), or use the file from step 2.                      ┃──────────────────
+      Select a row┃                                                                                  ┃
+                  ┃                                                                                  ┃
+                  ┃                                                                                  ┃
+                  ┃                                                                                  ┃
+                  ┃                                                                                  ┃
+                  ┃                                                                                  ┃
+                  ┃                                                                                  ┃
+                  ┃                                                                                  ┃
+                  ┃                                                                                  ┃
+                  ┃                                                                                  ┃
+                  ┃ [ ◂ Back ]                                    [ Copy proxy address ]  [ Next ▸ ] ┃
+                  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter next · Esc close ┛
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+ Traffic › First-run walkthrough │ Intercept off

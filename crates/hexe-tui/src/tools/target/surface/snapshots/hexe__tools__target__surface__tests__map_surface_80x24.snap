@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests.rs
+assertion_line: 729
+expression: app.screen()
+---
+ Map  surface  scope 3  creds   / filter…     in scope hide:404 hide:static   3 
+   Host, service, path                                        Req Status Sev.   
+ ● ▼ shop.acme.test  192.0.2.10                                23 ▄▄▄▄▄▄       ▀
+       22 ssh  OpenSSH 9.7p1                                                   ▀
+       80 http  nginx · not browsed                                            ▀
+     ▼ 443 https  nginx 1.24.0                                 23 ▄▄▄▄▄▄       ▀
+         /  GET                                                 1 ▄▄▄▄▄▄       ▀
+         /account  GET                                          2 ▄▄▄▄▄▄       ▀
+         /admin  GET                                            1 ▄▄▄▄▄▄       ▀
+       ▼ /api/v1                                               12 ▄▄▄▄▄▄       ▀
+▸          cart  POST                                           4 ▄▄▄▄▄▄ HIGH  ▀
+           debug  unseen · ffuf 403                                            ▀
+           export  GET  ?fmt ?from                              1 ▄▄▄▄▄▄ MED   ▀
+           orders  GET                                          2 ▄▄▄▄▄▄       ▀
+         ▼ users                                                5 ▄▄▄▄▄▄       ▀
+             1  GET                                             1 ▄▄▄▄▄▄       ▀
+           ▶ 42  GET PUT DELETE                                 3 ▄▄▄▄▄▄       ▀
+             9001  GET                                          1 ▄▄▄▄▄▄       ▀
+         /backup  unseen · ffuf 200                                            ▀
+         /favicon.ico  GET                                      1 ▄▄▄▄▄▄       ▀
+         /login  POST                                           1 ▄▄▄▄▄▄       ▀
+         /search  GET  ?page ?q ?sort                           3 ▄▄▄▄▄▄       ▀
+       ▶ /static  2 files                                       2 ▄▄▄▄▄▄       ▀
+ Map │ Intercept off  Enter open · ^R recast · t traffic · . pivot · Space menu

@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
+ Intercept   HTTP history   WebSockets history              
+┌ HTTP history ────────────────────────────────────────────┐
+│                      No traffic yet                      │
+│           Point your browser at 127.0.0.1:8080           │
+│   Get the CA certificate at http://127.0.0.1:8080/cert   │
+│                 Ctrl+T toggles intercept                 │
+━ Apprentice ━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━
+ about  no selection attached                               
+ ▸ Note  qty accepts negative numbers            quarantined
+   about  param qty · host shop.example                     
+   The cart endpoint takes qty=-3 and returns 201, so line  
+   totals can go negative. Seen on #11 and #23.             
+   [ Accept ]   [ Discard ]   [ Delete ]                    
+ > prompts come from your MCP client · 1 connected          
+ Apprentice │ Intercept off           Sh-F9 halt · Esc hide

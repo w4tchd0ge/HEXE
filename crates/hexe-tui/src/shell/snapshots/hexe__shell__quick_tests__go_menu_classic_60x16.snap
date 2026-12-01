@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/shell/quick_tests.rs
+expression: c.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
+ I┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   
+┌ ┃  Tabs                       Tools and pages         ┃──┐
+│ ┃▸ Dashboard                  Recast                  ┃s │
+│ ┃  Proxy               20     Ritual                  ┃s │
+│ ┃  Logger                     Transmuter              ┃  │
+│ ┃  Target               0     Comparer                ┃  │
+│ ┃  Scanner              0     Settings                ┃  │
+└─┃  Findings             –     Extensions              ┃──┘
+┌ ┃  Oracle               0                             ┃──┐
+│ ┃  Canary               0                             ┃  │
+└─┃  Tools                0                             ┃ ─┘
+┌ ┃                                                     ┃ ─┐
+│ ┃  Learn                                              ┃  │
+└─┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ ─┘
+ Go to │ Intercept off     letter go · Enter go · Esc close

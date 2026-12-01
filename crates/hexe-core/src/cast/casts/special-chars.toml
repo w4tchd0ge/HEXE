@@ -1,0 +1,13 @@
+# Single metacharacters, inserted verbatim: does the application choke on,
+# reflect or strip any of them? Single characters only, never attack strings;
+# point a `file` cast at your own list for real payloads.
+[cast]
+id = "special-chars"
+name = "Special characters"
+description = "One request per single metacharacter (quotes, brackets, separators), inserted verbatim."
+insert = "replace"
+encoding = "none"
+
+[cast.payloads]
+kind = "list"
+items = ["'", '"', "<", ">", ";", "&", "|", "`", "\\", "%", "{", "}", "(", ")", "[", "]", "$", "*", "!", "^", "~", ",", "=", "+", "?", "/", ":", "@"]

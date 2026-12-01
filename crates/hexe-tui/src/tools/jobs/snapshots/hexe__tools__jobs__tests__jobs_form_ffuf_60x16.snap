@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+expression: app.screen()
+---
+‹  Comparer  Logger  Findings  Tools  Oracle  Canary       ›
+┌ Jobs ───────────────────────────────────── + Run a tool ─┐
+│┏ Run a tool ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓│
+│┃                                                        ┃│
+│┃  Tool      nmap   ffuf   subfinder                     ┃│
+│┃  Target    https://app.test/FUZZ                       ┃│
+└┃  Wordlist  /usr/share/wordlists/dirb/common.txt        ┃┘
+┌┃                                                        ┃┐
+│┃  URL with FUZZ where words go · needs a wordlist       ┃│
+│┃  Enter shows the command · Esc cancels                 ┃│
+│┃                                                        ┃│
+│┃                [ Review ]   [ Cancel ]                 ┃│
+│┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│
+│                                                          │
+└──────────────────────────────────────────────────────────┘
+ Tools › Run a tool │ Intercept off

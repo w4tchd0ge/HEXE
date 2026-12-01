@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/ui/onboarding/tests.rs
+assertion_line: 57
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Intercept   HTTP history   WebSockets history                                                                                                                                                          
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                            No traffic yet                                                                                            │
+│                                                                                 Point your browser at 127.0.0.1:8080                                                                                 │
+│                                                         ┏ First-run walkthrough · 2 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                         │
+│                                                         ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃ CA file     /home/me/.local/state/hexe/ca/hexe-ca-cert.pem                       ┃                                                         │
+│                                                         ┃ System-wide: every user and tool on this machine trusts it. Remove it after      ┃                                                         │
+│                                                         ┃ testing.                                                                         ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃ [Firefox] [Chrome (Linux)] [Debian/Ubuntu] [Fedora/Arch] [macOS] [Windows]       ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃ The system store serves curl, wget, Python and most command-line tools; Firefox  ┃                                                         │
+│                                                         ┃ and Chrome on Linux do not read it.                                              ┃                                                         │
+│                                                         ┃   $ sudo cp /home/me/.local/state/hexe/ca/hexe-ca-cert.pem                       ┃                                                         │
+│                                                         ┃     /usr/local/share/ca-certificates/hexe-ca.crt                                 ┃                                                         │
+│                                                         ┃   $ sudo update-ca-certificates                                                  ┃                                                         │
+│                                                         ┃ Undo: sudo rm /usr/local/share/ca-certificates/hexe-ca.crt, then sudo            ┃                                                         │
+└─────────────────────────────────────────────────────────┃ update-ca-certificates --fresh                                                   ┃─────────────────────────────────────────────────────────┘
+┌ Request ────────────────────────────────────────────────┃                                                                                  ┃─────────────────────────────────────────────────────────┐
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃                                                                                  ┃                                                         │
+│                                                         ┃ [ ◂ Back ]                                         [ Copy commands ]  [ Next ▸ ] ┃                                                         │
+│                                                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tab platform · c copy · Enter next · Esc close ┛                                                         │
+│                                                                                                  ││                                                                                                  │
+│                                        No request selected                                       ││                                                                                                  │
+│                                    Select one in HTTP history                                    ││                                       No response selected                                       │
+│                                   Ctrl+R Recast · Alt+I Ritual                                   ││                                    Select one in HTTP history                                    │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+│                                                                                                  ││                                                                                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Proxy › First-run walkthrough │ 127.0.0.1:8080 · Intercept off

@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+assertion_line: 1233
+expression: app.screen()
+---
+ Map  surface  scope 3  creds   / filter…    in scope  3 │ POST /api/v1/cart   endpoint · shop.acme.test:443 · in scope 
+   Host, service, path                   Req Status Sev. │                                                              
+ ● ▼ shop.acme.test  192.0.2.10           23 ▄▄▄▄▄▄      │                                                              
+       22 ssh  OpenSSH 9.7p1                             │                                                              
+       80 http  nginx · not browsed                      │                                                              
+     ▼ 443 https  nginx 1.24.0            23 ▄▄▄▄▄▄      │                                                              
+         /  GET                            1 ▄▄▄▄▄▄      │                                                              
+         /account  GET                     2 ▄▄▄▄▄▄      │                                                              
+         /admin  GET                       1 ▄▄▄▄▄▄      │                  This card could not be read                 
+       ▼ /api/v1                          12 ▄▄▄▄▄▄      │                  Enter or click to try again                 
+▸          cart  POST                      4 ▄▄▄▄▄▄ HIGH │ database is locked·[31mxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… 
+           debug  unseen · ffuf 403                      │                                                              
+           export  GET  ?fmt ?from         1 ▄▄▄▄▄▄ MED  │                                                              
+           orders  GET                     2 ▄▄▄▄▄▄      │                                                              
+         ▼ users                           5 ▄▄▄▄▄▄      │                                                              
+             1  GET                        1 ▄▄▄▄▄▄      │                                                              
+           ▶ 42  GET PUT DELETE            3 ▄▄▄▄▄▄      │                                                              
+             9001  GET                     1 ▄▄▄▄▄▄      │                                                              
+         /backup  unseen · ffuf 200                      │                                                              
+         /favicon.ico  GET                 1 ▄▄▄▄▄▄      │─ #23 · recast · 11:07:03 UTC ──── 194 B · 4 ms   brief  raw ─
+         /login  POST                      1 ▄▄▄▄▄▄      │ POST /api/v1/cart HTTP/1.1                                   
+         /search  GET  ?page ?q ?sort      3 ▄▄▄▄▄▄      │ Cookie: sid=c0ffee1234                                       
+       ▶ /static  2 files                  2 ▄▄▄▄▄▄      │ Content-Type: application/json                               
+       8080 http  Jetty 11 · not browsed                 │ +2 Host · Content-Length                                     
+ ● ▼ fs01.corp.acme.test  192.0.2.20                     │ {"sku":"A-1001","qty":-3,"coupon":"WELCOME10"}               
+       445 smb  Windows Server 2016                 HIGH │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ 
+       3389 rdp                                          │ HTTP/1.1 201 Created                                         
+       5985 winrm                                        │ Content-Type: application/json                               
+ × ▶ cdn.acme.test  443 https             12 ▄▄▄▄▄▄      │ +1 Content-Length                                            
+                                                         │ {"ok": true, "items": -3}                                    
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+ cart │ Intercept off                   Enter retry · ^G go to · F8 mode · Esc back · ^Q quit · ^P palette · Space menu

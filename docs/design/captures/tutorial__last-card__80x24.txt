@@ -1,0 +1,24 @@
+ Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
+
+
+
+
+     ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓
+     ┃ No leads found yet: they are still there to find.                  ┃
+     ┃                                                                    ┃
+     ┃  Ctrl+G go anywhere                 v      peek a request or a card┃
+     ┃  Space  every verb                  Enter  open, and Esc goes back ┃
+     ┃  Ctrl+P any action by name          Ctrl+R recast a request        ┃
+     ┃  ?      keys for this place         Ctrl+Space cast                ┃
+     ┃  /      filter the list             F9     insertion points        ┃
+     ┃                                                                    ┃
+     ┃ Left for you: an account you should not be able to read.           ┃
+     ┃                                                                    ┃
+     ┃  [ Keep exploring ]  [ Set up my browser ]  [ Open a project ]     ┃
+     ┃                                                                    ┃
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+
+
+
+ Tutorial │ Practice tasks · palette           Enter keep exploring · Esc close

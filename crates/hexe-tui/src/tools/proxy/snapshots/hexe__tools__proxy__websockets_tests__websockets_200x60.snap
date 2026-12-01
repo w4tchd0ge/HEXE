@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
+assertion_line: 320
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Intercept   HTTP history   WebSockets history                                                                                                                                                          
+┏ ▸ WebSockets history · 12 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ / filter…                                                                                                                                                             both ways all types edited hex ┃
+┃     # Conn Dir      Type    Length UTC      Flags URL                                                                                                                                                ┃
+┃ ▸  #5   #3 → server text      25 B 22:13:25 E     wss://chat.example.com/socket?room=1                                                                                                               ┃
+┃    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/socket?room=1                                                                                                               ┃
+┃    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/socket?room=1                                                                                                               ┃
+┃    #8   #3 ← client text      28 B 22:13:28       wss://chat.example.com/socket?room=1                                                                                                               ┃
+┃    #9   #3 → server text      29 B 22:13:29       wss://chat.example.com/socket?room=1                                                                                                               ┃
+┃   #10   #4 ← client binary    30 B 22:13:30       wss://chat.example.com/socket?room=1                                                                                                               ┃
+┃   #11   #4 → server text      31 B 22:13:31       wss://chat.example.com/socket?room=1                                                                                                               ┃
+┃   #12   #4 ← client text      32 B 22:13:32       wss://chat.example.com/socket?room=1                                                                                                               ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┃                                                                                                                                                                                                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Message #5 → server · text · 25 B · edited ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ {"type":"chat","text":"hi there"}                                                                                                                                                                    │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
+└─ edited · original 8 B ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Proxy › WebSockets history │ 127.0.0.1:8080 · Intercept off                                                           / filter · t direction · m type · ^T intercept · M-M menu · ^Q quit · ^P palette

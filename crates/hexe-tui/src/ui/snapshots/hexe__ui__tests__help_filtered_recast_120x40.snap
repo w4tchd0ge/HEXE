@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/ui/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ 1 New req┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
+ Target no┃› next                                                                                            ┃  ^L edit 
+┌ Request ┃ Here: global > recast > editor                                                                   ┃─────────┐
+│  1      ┃                                                                                                  ┃         │
+│         ┃ Recast                                                                                           ┃         │
+│         ┃   Next request in history ····························· Alt+Shift+.  Alt+→  Ctrl+Shift+. (kitty) ┃         │
+│         ┃   Next Recast tab ························································ Alt+.  Ctrl+. (kitty) ┃         │
+│         ┃                                                                                                  ┃         │
+│         ┃ Global · Navigation                                                                              ┃         │
+│         ┃   Focus next pane ·········································································· Tab ┃         │
+│         ┃   Next tool ·········································································· Ctrl+PgDn ┃         │
+│         ┃   ↳ Alt+. Ctrl+. (in Recast: Next Recast tab)                                                    ┃         │
+│         ┃                                                                                                  ┃         │
+│         ┃ ── Elsewhere · not active in this pane ──                                                        ┃         │
+│         ┃                                                                                                  ┃         │
+│         ┃ Ritual                                                                                           ┃         │
+│         ┃   Next Ritual tab ························································ Alt+.  Ctrl+. (kitty) ┃         │
+│         ┃   Next Ritual view ················································· Alt+→  Ctrl+Shift+. (kitty) ┃         │
+│         ┃                                                                                                  ┃         │
+│         ┃ List                                                                                             ┃         │
+│         ┃   Pivot (next actions) ······································································· . ┃         │
+│         ┃                                                                                                  ┃         │
+│         ┃ History table                                                                                    ┃         │
+│         ┃   Sort history by next column ································································ s ┃         │
+│         ┃   Highlight history item (next colour) ······················································· h ┃         │
+│         ┃                                                                                                  ┃         │
+│         ┃ Ritual results                                                                                   ┃         │
+│         ┃   Sort results by next column ································································ s ┃         │
+│         ┃   Next outlier result ········································································ o ┃         │
+│         ┃                                                                                                  ┃         │
+│         ┃ Discovered URLs                                                                                  ┃         │
+│         ┃   Sort URLs: next order ······································································ s ┃         │
+│         ┃   Next new URL ··············································································· n ┃         │
+│         ┃                                                                                                  ┃         │
+│         ┃ Comparer                                                                                         ┃         │
+│         ┃   Next difference ·················································· Alt+→  Ctrl+Shift+. (kitty) ┃         │
+│         ┗ ↓ 48 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛         │
+└─ Ln 1, Col 1 · 0/0 B ───────── No body · no line ending ─┘└──────────────────────────────────────────────────────────┘
+ Recast › Keyboard shortcuts │ 127.0.0.1:8080 · Intercept off                                    Esc close · ^P palette

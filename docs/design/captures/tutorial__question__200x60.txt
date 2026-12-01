@@ -1,0 +1,60 @@
+ ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▸ Traffic      – │                                                              │
+  Held         0 │                                                              │
+  Map          0 │                                                              │
+  Findings     – │                                                              │
+  Signals      0 │                                                              │
+  Jobs         0 │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Bench          │                                                              │
+  nothing pinned │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │                                                  No request selected
+                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                               ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                 │                                               ┃ How much help do you want? You can change this in Settings.        ┃
+                 │                                               ┃                                                                    ┃
+                 │                        No traffic yet         ┃▸ Full tutorial     10 min   find three flaws in a demo shop        ┃
+                 │             Point your browser at 127.0.0.1:80┃  Live tips only             one line, when it is useful            ┃
+                 │     Get the CA certificate at http://127.0.0.1┃  No tutorial                no tour and no tips                    ┃
+                 │                   Ctrl+T toggles intercept    ┃                                                                    ┃─────────────────────────────────────────────────────────────────
+                 │         Select a row · . pivots to every next ┃ The demo shop runs on this machine. Nothing leaves it.             ┃
+                 │                                               ┃                                                                    ┃
+                 │                                               ┃  [ Start ]                                                         ┃
+                 │                                               ┃                                                                    ┃
+                 │                                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │                                                 No response selected
+                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Apprentice   0 │                                                              │
+  ○ off          │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Proxy          │                                                              │
+  ○ 127.0.0.1    │                                                              │
+    :8080        │                                                              │
+  Intercept off  │                                                              │
+ Welcome │ first start                                                                                                                                                  Enter choose · Esc decide later

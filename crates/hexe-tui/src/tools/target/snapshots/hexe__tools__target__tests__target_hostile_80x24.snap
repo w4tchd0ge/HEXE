@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services   Scope   Credentials   Graph                              
+┏ ▸ Site map · 1 host ━━━━━━━━━┓┌ Contents ────────────────────────────────────┐
+┃ / filter…              scope ┃│ 2xx · html · ?n·                             │
+┃    ▼ https://evil.test     3 ┃│    #▲ Method URL        Status Length MIME   │
+┃      ▼ a·[2J·]52;c;aGk=·   1 ┃│                                              │
+┃          x                 1 ┃│                                              │
+┃        wwwwwwwwwwwwwwwwww… 1 ┃│                   Loading…                   │
+┃ ▸      ·gpj.exe·?          1 ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃└──────────────────────────────────────────────┘
+┃                              ┃┌ Request ─────────────────────────────────────┐
+┃                              ┃│                                              │
+┃                              ┃│              No request selected             │
+┃                              ┃│            Select one in Contents            │
+┃                              ┃│                                              │
+┃                              ┃└──────────────────────────────────────────────┘
+┃                              ┃┌ Response ────────────────────────────────────┐
+┃                              ┃│                                              │
+┃                              ┃│             No response selected             │
+┃                              ┃│            Select one in Contents            │
+┃                              ┃│                                              │
+┗━ No rules · all in scope ━━━━┛└──────────────────────────────────────────────┘
+ Target │ Intercept off           / filter · a include · e exclude · ^P palette

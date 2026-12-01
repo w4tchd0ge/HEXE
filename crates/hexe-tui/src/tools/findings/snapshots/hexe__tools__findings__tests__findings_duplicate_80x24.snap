@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/findings/tests.rs
+expression: screen
+---
+‹  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary      ›
+┌ Findings · 5 ────────────────────────┐┏ ▸ Detail · F-3 · v1 ━━━━━━━━━━━━━━━━━┓
+│ / filter                             │┃ Notice      Duplicate? F-2 (same ho… ┃
+│ crit high med low info none          │┃ Title       SQL injection in login   ┃
+│ draft conf fp fixed retest           │┃ Status      [Draft] Confirmed        ┃
+│   #▼     Sev      Title              │┃ Severity    follows CVSS (Critical)  ┃
+│   F-5    Low      Missing HSTS hea…  │┃ CVSS 4.0    ▸ 9.3 Critical CVSS:4.0/ ┃
+│   F-4    Critical Default credenti…  │┃ Asset       api.shop.test            ┃
+│ ▸ F-3    Critical SQL injection in…  │┃             + add asset              ┃
+│   F-2    Medium   Reflected XSS in…  │┃ Reference   CWE-89                   ┃
+│   F-1    Info     Verbose error pa…  │┃             + add reference          ┃
+│                                      │┃ Tags        none                     ┃
+│                                      │┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 4 more ┛
+│                                      │┌ Description ─────────────────────────┐
+│                                      ││ The `user` parameter is concatenated │
+│                                      ││ into SQL.                            │
+│                                      ││ See the evidence.                    │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└──────────────────────────────────────┘└──────────────────────────────────────┘
+ Findings │ Intercept off       Enter open · m merge · Del dismiss · ^P palette

@@ -1,0 +1,84 @@
+---
+source: crates/hexe-tui/src/ui/onboarding/colours/tests.rs
+expression: app.styled_at(depth)
+---
+ Traffic  proxy   / filter…                 static scope │
+    · 0-1 @surface r | 1-9 accent@surface br | 9-10 @surface | 10-18 text@surface bu | 18-20 key@surface b | 20-44 text_disabled@surface | 44-57 text_muted@surface | 57-58 border
+                                                         │─ Request ────────────────────────────────────────────────────
+    · 57-59 border | 60-67 text | 68-120 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │                      No request selected
+    · 57-58 border | 80-99 text b
+                                                         │                  Select one in HTTP history
+    · 57-58 border | 76-102 text_muted
+                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ual
+    · 20-22 border_focus@surface | 22-35 accent@surface b | 35-100 border_focus@surface | 100-103 text_muted
+                    ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃
+    · 20-22 border_focus@surface | 22-99 text_muted@surface | 99-100 border_focus@surface
+                    ┃ is saved until Use this. Settings › Display changes them later.              ┃
+    · 20-22 border_focus@surface | 22-99 text_muted@surface | 99-100 border_focus@surface
+                    ┃                                                                              ┃
+    · 20-100 border_focus@surface
+                    ┃ Palette                                                                      ┃
+    · 20-22 border_focus@surface | 22-99 text@surface b | 99-100 border_focus@surface
+                    ┃▸ Match my terminal   (detected: dark) follows your terminal's background     ┃
+    · 20-21 border_focus@surface | 21-43 text@surface br | 43-94 text_muted@surface | 94-99 @surface r | 99-100 border_focus@surface
+                    ┃  Graphite            the dark workbench                                      ┃
+    · 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
+          Point your┃  Graphite light      the same on a light background                          ┃
+    · 10-20 text_muted | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
+  Get the CA certifi┃  Nightshade          violet-cast dark                                        ┃
+    · 2-20 text_muted | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
+                Ctrl┃  High contrast       white on black, strongest contrast                      ┃────────────────────
+    · 16-20 key b | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface | 100-120 border
+      Select a row ·┃  High contrast light black on white, strongest contrast                      ┃
+    · 6-20 text_muted | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
+                    ┃                                                                              ┃
+    · 20-100 border_focus@surface
+                    ┃ Accent                                                                       ┃
+    · 20-22 border_focus@surface | 22-99 text@surface b | 99-100 border_focus@surface
+                    ┃ Default  Ember  Plum  Berry  Indigo  Teal  Moss  Custom…                     ┃
+    · 20-22 border_focus@surface | 22-31 text@surface bu | 31-99 text@surface | 99-100 border_focus@surface
+                    ┃ Colour is off ([ui] color) · these apply when colour is on                   ┃
+    · 20-22 border_focus@surface | 22-99 text_muted@surface | 99-100 border_focus@surface
+                    ┃                                                                              ┃
+    · 20-100 border_focus@surface
+                    ┃ [ Use this ]  [ Skip ]                                                       ┃
+    · 20-22 border_focus@surface | 22-34 accent@surface br | 34-36 @surface | 36-99 accent@surface | 99-100 border_focus@surface
+                    ┗ ↑↓ palette · ←→ accent · Tab part · Enter use · Esc skip ━━━━━━━━━━━━━━━━━━━━┛
+    · 20-22 border_focus@surface | 22-79 text_muted@surface | 79-100 border_focus@surface
+                                                         │                     No response selected
+    · 57-58 border | 79-99 text b
+                                                         │                  Select one in HTTP history
+    · 57-58 border | 76-102 text_muted
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+                                                         │
+    · 57-58 border
+ Colours │ first start │ Intercept off                                                             Enter use · Esc skip
+    · 0-1 @surface | 1-9 accent@surface b | 9-109 text_muted@surface | 109-111 border@surface | 111-120 text_muted@surface

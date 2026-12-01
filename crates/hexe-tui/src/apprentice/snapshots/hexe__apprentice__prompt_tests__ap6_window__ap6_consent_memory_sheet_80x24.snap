@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/apprentice/ap6_window_tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+┌ HTTP history ────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                                No traffic yet                                │
+│┏ Remote model endpoint ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓│
+│┃                                                                            ┃│
+│┃  Your prompt and what it reads are sent to api.example.com:443.            ┃│
+│┃  Project memory is uploaded with every prompt: MEMORY.md (0 KiB). It       ┃│
+│┃  holds what the agent wrote, not scrubbed, so tokens or cookie values it   ┃│
+━┃  quoted go too.                                                            ┃━
+ ┃  The model reads this project through the Apprentice's tools. You are      ┃ 
+ ┃  asked again next session and after the endpoint changes.                  ┃ 
+ ┃                          Esc keeps the prompt here                         ┃ 
+ ┃                                                                            ┃ 
+ ┃                           [ Send ]   [ Cancel ]                            ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Anything it hands over shows up here. Nothing is sent to a target.             
+                                                                                
+                                                                                
+                                                                                
+ > hello                                                                        
+ Proxy │ Intercept off                   Enter choose · Tab switch · Esc cancel

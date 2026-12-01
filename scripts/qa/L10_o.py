@@ -1,0 +1,16 @@
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "L10_lib2.py")).read())
+# mouse only: menu row -> pick row -> [ Run all ]; then a second confirm cancelled with the mouse
+P = 41000
+h = boot([P, P+1, P+2], oos_ports=[P+8])
+h.send(b"\x1bm", .8)
+assert h.clickt(r"Run action on matching", dx=3, t=1.0)
+assert h.clickt(r"ffuf: common paths", dx=3, t=1.5)
+assert h.clickt(r"\[ Cancel \]", dx=3, t=1.0)
+print(runs(), h.lines()[rows-1])
+h.send(b"\x1bm", .8)
+assert h.clickt(r"Run action on matching", dx=3, t=1.0)
+assert h.clickt(r"ffuf: common paths", dx=3, t=1.5)
+assert h.clickt(r"\[ Run all \]", dx=3, t=1.0)
+h.pump(4)
+print(len(runs()), h.lines()[rows-1])
+h.quit()

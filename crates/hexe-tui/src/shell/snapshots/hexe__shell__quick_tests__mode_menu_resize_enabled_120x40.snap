@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/shell/quick_tests.rs
+assertion_line: 931
+expression: screen
+---
+ Traffic  proxy   / filter…      static scope   20 flows │ #2 · proxy · 11-14 22:13 UTC                                 
+    # Method Host             Path          Status  Size │─ Request · 103 B ────────────────────────── brief  raw  hex ─
+    1 POST   www.example.com  /login?next=/ac… 302  1037 │  1 GET /api/v1/users/42 HTTP/1.1                             
+▸   2 GET    www.example.com  /api/v1/users/42 404  1074 │  2 Host: www.example.com                                     
+ ●  3 GET    api.example.com  /static/app.js   500  1111 │  3 User-Agent: hexe-test                                     
+ *  4 GET    www.example.com  /search?q=hexe   200  1148 │  4 Cookie: session=abc123                                    
+    5 POST   www.example.com  /                200  1185 │  5                                                           
+    6 GET    api.example.com  /login?next=/ac… 302  1222 │  6                                                           
+    7 GET    www.example.com  /api/v1/users/42 ERR       │                                                              
+    8 GET    www.example.com  /static/app.js   500  1296 │                                                              
+    9 POST   api.example.com  /search?q=hexe   200  1333 │                                                              
+   10 GET    www.example.com  /                200  1370 │                                                              
+   11 GET    www.example.com  /┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                               
+   12 GET    api.example.com  /┃                                                        ┃                               
+   13 POST   www.example.com  /┃▸ Insertion points   show where a payload can go     F9 ┃                               
+   14 GET    www.example.com  /┃  Mark rows          pick several, act on all           ┃                               
+   15 GET    api.example.com  /┃  Resize panes       arrows move the split              ┃                               
+   16 GET    www.example.com  /┃  Intercept          hold requests · now off         ^T ┃                               
+   17 POST   www.example.com  /┃                                                        ┃                               
+   18 GET    api.example.com  /┃  Esc leaves any mode                                   ┃                               
+   19 GET    www.example.com  /┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛──────────── raw  hex  render ─
+   20 GET    www.example.com  /                200  1740 │  1 HTTP/1.1 200 OK                                           
+                                                         │  2 Content-Type: text/html                                   
+                                                         │  3 Content-Length: 38                                        
+                                                         │  4                                                           
+                                                         │  5 <html><title>Hello</title>hi</html>                       
+                                                         │  6                                                           
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+                                                         │                                                              
+ Traffic › Mode │ Intercept off                                                                letter enter · Esc close

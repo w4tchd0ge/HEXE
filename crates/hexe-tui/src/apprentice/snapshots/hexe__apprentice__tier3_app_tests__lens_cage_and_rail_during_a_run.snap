@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/apprentice/tier3_app_tests.rs
+expression: screen
+---
+ ◆               │ inbox  thread  activity  cage  memory                                                                                                                  
+                 │ your pentest data never leaves this box                                                                                                                
+  Traffic      – │ Run      Tier 3 autonomous run · running · 2 waiting for you                                                                                           
+  Held         0 │          its workers: query_history, get_entity, list_insertion_points, send_request, run_check, oast, canary, scan, write_fact, report_finding +1 more
+  Map          0 │ The run sends only inside the scope below; what is out of scope is dropped without asking. Safe requests go out without asking; every state-changing   
+  Findings     – │ request, check and tool run waits for you. Answer what waits in the run panel.                                                                         
+  Signals      0 │                                                                                                                                                        
+  Jobs         0 │ Server   MCP server off · the run above is what acts                                                                                                   
+                 │ Tools    none for an MCP client or the prompt · the server is off                                                                                      
+                 │          when started: query_history, get_entity, list_insertion_points, add_note, cook_recipe, propose_cast                                           
+  Bench          │ The MCP server is off: no client reads this project. The autonomous run above does, and sends.                                                         
+  nothing pinned │                                                                                                                                                        
+                 │ Scope                                                                                                                                                  
+                 │ no include rules · the Apprentice can reach nothing                                                                                                    
+                 │                                                                                                                                                        
+                 │ Dropped 0                                                                                                                                              
+                 │ Nothing dropped yet. The cage drops any request outside your scope before it leaves this box; at Tier 1 nothing is ever sent.                          
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+▸ Apprentice   2 │                                                                                                                                                        
+  ● run · 2 wait │                                                                                                                                                        
+                 │                                                                                                                                                        
+                 │                                                                                                                                                        
+  Proxy          │                                                                                                                                                        
+  ○ 127.0.0.1    │                                                                                                                                                        
+    :8080        │                                                                                                                                                        
+  Intercept off  │                                                                                                                                                        
+ Apprentice › Tier 3 run · running · 2 waiting for you · local │ Intercept off                      M-Right view · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu

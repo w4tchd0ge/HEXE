@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/project_picker.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+┌ HTTP history ────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                                No traffic yet                                │
+│                     Point your browser at 127.0.0.1:8080                     │
+│             Get the CA certificate at http://127.0.0.1:8080/cert             │
+│          ┏ Save project as? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          │
+│          ┃                                                        ┃          │
+│          ┃                 hexe restarts in acme2                 ┃          │
+│          ┃          History, scope and Recast move there          ┃          │
+│          ┃                 Enter saves · Esc stays                ┃          │
+└──────────┃                                                        ┃──────────┘
+┌ Request ─┃                 [ Save ]   [ Cancel ]                  ┃──────────┐
+│          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          │
+│                                      ││                                      │
+│          No request selected         ││         No response selected         │
+│      Select one in HTTP history      ││      Select one in HTTP history      │
+│     Ctrl+R Recast · Alt+I Ritual     ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└──────────────────────────────────────┘└──────────────────────────────────────┘
+ Proxy › Save project as? │ Intercept off │ ◆ temporary

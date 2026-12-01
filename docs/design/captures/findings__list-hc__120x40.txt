@@ -1,0 +1,40 @@
+ Findings                                                                                                    5 findings
+━ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail · F-5 · v1 ───────────────────────────────────────
+ / filter                                                   │ Title       Missing HSTS header
+ crit high med low info none                                │ Status       Draft  Confirmed [False positive] Fixed
+ draft conf fp fixed retest                                 │ Severity     None  Info [Low] Medium  High  Critical
+   #▼     Sev      Status         Title                CVSS │ CVSS 4.0    not set · Enter sets one
+ ▸ F-5    Low      False positive Missing HSTS header       │ Asset       shop.test
+   F-4    Critical Retest         Default credentials…      │             + add asset
+   F-3    Critical Draft          SQL injection in lo…  9.3 │             + add reference
+   F-2    Medium   Confirmed      Reflected XSS in se…      │ Tags        none
+   F-1    Info     Draft          Verbose error page …      │ Description empty · Enter writes it
+                                                            │ Risk        empty · Enter writes it
+                                                            │ Remediation empty · Enter writes it
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │─ Description ─────────────────────────────────────────────
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+ 1/5 │ Intercept off     / filter · ^G go to · F8 mode · . pivot · n new · s status · ^Q quit · ^P palette · Space menu

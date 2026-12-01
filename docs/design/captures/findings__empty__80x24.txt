@@ -1,0 +1,24 @@
+ Findings
+━ ▸ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail ──────────────────────────────
+ / filter                               │
+                                        │
+                                        │
+                                        │
+                                        │           No finding selected
+                                        │         Select one in Findings
+                                        │
+                                        │
+             No findings yet            │
+    Right-click a request in any tool   │
+        › Create finding (Alt+F)        │
+          n starts a blank one          │─ Viewer ──────────────────────────────
+          Select one · . pivots         │
+                                        │
+                                        │
+                                        │              Nothing open
+                                        │    Select text or evidence in Detail
+                                        │
+                                        │
+                                        │
+                                        │
+ Findings │ Intercept off          / filter · . pivot · ^P palette · Space menu

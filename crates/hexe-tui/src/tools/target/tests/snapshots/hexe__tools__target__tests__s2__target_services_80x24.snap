@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/s2.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services 3   Scope   Credentials   Graph                            
+┏ ▸ Services · 3 hosts ━━━━━━━━━━━━━━━━━━━━┓┌ Service · 443/tcp ───────────────┐
+┃ / filter…              scope open closed ┃│ Port        443/tcp on           │
+┃    ▼ 192.0.2.10  www.example · Linux … 3 ┃│             192.0.2.10           │
+┃      ▶ 22/tcp    open     ssh OpenSSH 9… ┃│ State       open · not in the    │
+┃      ▶ 80/tcp    closed   http Apache h… ┃│             last scan            │
+┃ ▸    ▶ 443/tcp   open     ssl/ht… unseen ┃│ Service     ssl/http  ⚑ TLS      │
+┃    ▼ 192.0.2.20  !a\x1b]52;c;aGk=\x07  2 ┃│ Product     nginx                │
+┃      ▶ 25/tcp    open     smtp Postfix … ┃│ Version     1.24.0               │
+┃      ▶ 53/udp    open|flt domain         ┃│ URL         https://www.example/ │
+┃    ▼ internal.example                  1 ┃│             [ Show in Site map ] │
+┃      ▶ 21/tcp    filtered ftp            ┃│               not browsed yet    │
+┃                                          ┃│ Scope       no include rule ·    │
+┃                                          ┃│             tools ask first      │
+┃                                          ┃│ Seen        2026-11-01 10:00 →   │
+┃                                          ┃│             2026-11-01 11:00     │
+┃                                          ┃│                                  │
+┃                                          ┃│ Observations                     │
+┃                                          ┃│   None                           │
+┃                                          ┃│                                  │
+┃                                          ┃│ Imports (2)                      │
+┗━ ! unverified name · ⚑ TLS ━━━━━━━━━━━━━━┛└──────────────────────────────────┘
+ Target │ Intercept off    / filter · . pivot · r run · s site map · ^P palette

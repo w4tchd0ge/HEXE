@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/recast/group_tests.rs
+expression: app.screen()
+---
+ ◆               │ Recast  1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                            
+                 │ [ Cast ]                                                                                            [ Group… ]  [ Cast Settings ]  [ + New ] 
+  Traffic      – │━ ▸ Request · 51 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────────────────────────
+  Held         0 │  1 GET /api/v1/cart HTTP/1.1                                          │                                                                      
+  Map          0 │  2 Host: 127.0.0.1:9000                                               │                                                                      
+  Findings     – │  3                                                                    │                                                                      
+  Signals      0 │  4                                                                    │                                                                      
+  Jobs         0 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Bench          │                                                                       │                                                                      
+  GET /login     │                                                                       │                                                                      
+  GET /account   │                                                                       │                                                                      
+  GET /search    │                                                                       │                                                                      
+▸ GET /api/v1/c… │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                      ┏ Group ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                      
+                 │                                      ┃                                                                ┃                                      
+                 │                                      ┃▸ Add 3 items to   New group… ▾                                 ┃                                      
+                 │                                      ┃  Name        Group 1                                           ┃                                      
+                 │                                      ┃  Mode        sequence, one connection ▾                        ┃                                      
+                 │                                      ┃                                                                ┃esponse yet                           
+                 │                                      ┃  Nothing is sent. [ Add ]  [ Cancel ]                          ┃you send the request                  
+                 │                                      ┃                                                                ┃                                      
+                 │                                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Apprentice   0 │                                                                       │                                                                      
+  ○ off          │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Proxy          │                                                                       │                                                                      
+  ○ 127.0.0.1    │                                                                       │                                                                      
+    :8080        │                                                                       │                                                                      
+  Intercept off  │                                                                       │                                                                      
+ Recast › Group │ Intercept off  Ln 1, Col 1 · 0/51 B   No body · CRLF

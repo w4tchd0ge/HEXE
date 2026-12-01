@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests.rs
+expression: app.screen()
+---
+‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+┌ Extensions (4) ───────────────────────┐┌ Details ──────────────────────────────────────┐
+│▸ ● ENABLED  Demo                      ││Demo                                           │
+│  ○ DISABLED Demo (Rhai)               ││id       hexe.demo                             │
+│  ✖ FAULTED  broken                    ││version  1.0  api      1.0                     │
+│  ◌ LOADING  Demo slow sta┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓e    ENABLED              │
+│                          ┃▸ Load plugins                  l ┃, passive check, context  │
+│                          ┃──────────────────────────────────┃                          │
+│                          ┃  Enable plugin   already enabled ┃                          │
+│                          ┃  Disable plugin                d ┃                          │
+│                          ┃  Reload plugin   re-read scripts ┃                          │
+│                          ┃  Unload plugin                 x ┃                          │
+│                          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                          │
+│                                       ││                                               │
+│                                       ││                                               │
+│                                       ││                                               │
+│                                       ││                                               │
+│                                       ││                                               │
+│                                       ││                                               │
+│                                       ││                                               │
+│                                       ││                                               │
+│                                       ││                                               │
+└───────────────────────────────────────┘└───────────────────────────────────────────────┘
+ Extensions › Menu │ Intercept off                     Enter run · Esc close · ^P palette

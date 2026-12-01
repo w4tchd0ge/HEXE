@@ -1,0 +1,12 @@
+---
+source: crates/hexe-tui/src/ui/tests.rs
+expression: screen
+---
+                                                  
+                                                  
+                                                  
+                                                  
+                Terminal too small                
+         50×12 · hexe needs at least 60×16        
+    Enlarge the window or reduce the font size.   
+                   Ctrl+Q quits

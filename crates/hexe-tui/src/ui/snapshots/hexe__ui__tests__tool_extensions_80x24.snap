@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/ui/tests.rs
+assertion_line: 71
+expression: screen
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+┏ ▸ Extensions ━━━━━━━━━━━━━━━━━━━━┓┌ Details ─────────────────────────────────┐
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃         No plugins loaded        ┃│                                          │
+┃          l loads plugins         ┃│            No plugin selected            │
+┃  scripts live in the plugins dir ┃│          Select one for details          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┃                                  ┃│                                          │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────┘
+ Extensions │ Intercept off           l load · e enable · x unload · ^P palette

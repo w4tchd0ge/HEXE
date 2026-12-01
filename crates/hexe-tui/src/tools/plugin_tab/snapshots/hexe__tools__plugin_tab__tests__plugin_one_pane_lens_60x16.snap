@@ -1,0 +1,21 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 1476
+expression: app.screen()
+---
+ ◇ Host notes    host-notes                               1 
+━ ▸ Two · 1 row · pane 2 of 4 · Tab ━━━━━━━━━━━━━━━━━━━━━━━━
+▸ second pane row                                           
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+ ◇ Host notes │ Intercept off       ^P palette · Space menu

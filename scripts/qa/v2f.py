@@ -1,0 +1,21 @@
+import sys, os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "v2lib.py")).read())
+fresh()
+op, log = vorigin()
+s = mk(40, 120)
+print("kitty:", KITTY, [m for m in re.findall(rb"\x1b\[>\d+u", s.raw)])
+s.send(b"\x1bp"); s.click(3, 2)
+s.send(b"\x14", .4)   # ctrl+t
+sh(s, "intercept on", (1, 8)); print(status(s))
+p = cli_p = subprocess.Popen(["curl","-s","-m","20","-x","http://127.0.0.1:%d"%s.port,"http://127.0.0.1:%d/held?a=1"%op], stdout=subprocess.PIPE); _procs.append(p)
+s.pump(1.5)
+sh(s, "held", (1, 40))
+print("origin saw:", repr(olog(log)))
+first = os.environ.get("CHORD", "cs_f")
+s.send(CS_F, .5); print("after kitty C-S-f: origin", repr(olog(log)), status(s))
+s.send(ALT_F, .8); print("after alt+f: origin", repr(olog(log)), status(s))
+sh(s, "after", (1, 10))
+print("curl alive:", p.poll() is None)
+if os.environ.get("CTRLF"):
+    s.send(b"\x06", .8); print("after 0x06: origin", repr(olog(log)))
+s.kill()

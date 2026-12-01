@@ -1,0 +1,24 @@
+ Settings  / filter…
+━ ▸ Sections ━━━━━━━│─ Proxy · [proxy] · restart ───────────────────────────────
+ ▸ Proxy            │ ▸ Listen address        127.0.0.1:8080            ip:port
+   Browser          │   Intercept on start    [ ] off
+   Display          │   Verify upstream TLS   [x] on                       asks
+   Mouse            │
+   Clipboard        │
+   Render           │
+   Oracle           │
+   Apprentice       │
+   Scanner          │
+   Jobs             │
+   Findings         │
+   Target           │
+   Wordlists        │
+   Startup          │
+   h Tutorial       │
+   Logging          │
+   Keymap           │
+ ── read-only ──    │
+   Editors          │ [proxy] listen ───────────────────────────────────────────
+   v Tools          │ Address the intercepting proxy listens on
+   x Actions        │ Default 127.0.0.1:8080
+ Settings │ Intercept off                        Recording the example session…

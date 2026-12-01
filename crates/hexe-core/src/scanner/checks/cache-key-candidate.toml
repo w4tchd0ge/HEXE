@@ -1,0 +1,29 @@
+# Cache-key candidate: a header value is reflected in a response that carries
+# cache indicators. It only says the two conditions coincide; confirming a
+# poisoned cache entry needs a poison-then-refetch step and a cache-buster.
+[check]
+id = "cache-key-candidate"
+name = "Header reflected in a cacheable response"
+kind = "single"
+severity = "low"
+tags = ["cache", "reflection"]
+contexts = ["header.value"]
+payloads = ["hexeC4cheK3yProbe7"]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "reflect"
+  where = "any"
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  case_insensitive = true
+  patterns = [
+    "(?m)^cache-control:[^\\r\\n]*(public|max-age=[1-9])",
+    "(?m)^(age|x-cache|cf-cache-status):",
+  ]
+
+[check.run]
+calibrate = false
+max_requests = 4

@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/recast/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ 1 POST /api/login ↻  +                                                                                                 
+ Target https://shop.test:443                                                                                   ^L edit 
+┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ─────────────────────── ↻ Sending · Esc cancels ┐
+┃  1 POST /api/login HTTP/1.1                              ┃│                                                          │
+┃  2 Host: shop.test                                       ┃│                                                          │
+┃  3 Content-Type: application/json                        ┃│                                                          │
+┃  4 Content-Length: 27                                    ┃│                                                          │
+┃  5 Cookie: sid=abc123                                    ┃│                                                          │
+┃  6                                                       ┃│                                                          │
+┃  7 {"user":"alice","pass":"x"}                           ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                         Sending…                         │
+┃                                                          ┃│                        Esc cancels                       │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┃                                                          ┃│                                                          │
+┗━ Ln 1, Col 1 · 0/144 B ━━━━━━━━━━━━ JSON · ascii · CRLF ━┛└──────────────────────────────────────────────────────────┘
+ Recast › Request │ 127.0.0.1:8080 · Intercept off          Esc cancel · M-. next tab · M-M menu · ^Q quit · ^P palette

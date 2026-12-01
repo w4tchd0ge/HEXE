@@ -1,0 +1,60 @@
+ ◆               │ oracle  canary                                                                                                                                                            0 canaries
+                 │━ ▸ Canaries ━━━━━━━━━━━━━━━━━│─ Forms ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Traffic      – │                              │
+  Held         0 │                              │                                                        Select a canary to see its match forms
+  Map          0 │                              │
+  Findings     – │                              │─ Hits ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▸ Signals      0 │                              │
+  Jobs         0 │                              │
+                 │                              │
+                 │                              │
+  Bench          │                              │
+  nothing pinned │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │        No canaries yet       │
+                 │          n makes one         │
+                 │   paste its token anywhere   │                                                                      No hits yet
+                 │                              │                                                          Send a token, watch it surface here
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │─ Hit detail ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │                                                                                    No hit selected
+                 │                                                                                 Select a row in Hits
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+                 │
+                 │
+  Proxy          │
+  ○ 127.0.0.1    │
+    :8080        │
+  Intercept off  │
+ Canaries │ Intercept off                                                                                          n new · ^G go to · F8 mode · y copy · Space active · ^Q quit · ^P palette · M-; menu

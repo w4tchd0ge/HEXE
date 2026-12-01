@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/apprentice/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+┌ HTTP history ────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                                No traffic yet                                │
+│                     Point your browser at 127.0.0.1:8080                     │
+│┏ Import recipe ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓│
+│┃                                                                            ┃│
+│┃  Write                                                                     ┃│
+│┃  recipes/abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcd  ┃│
+━┃  .toml to your recipe library?                                             ┃━
+ ┃  the config directory/recipes                                              ┃ 
+ ┃                         Enter imports · Esc cancels                        ┃ 
+ ┃                                                                            ┃p
+ ┃                          [ Import ]   [ Cancel ]                           ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+   hexe:transmutation:v1:H4sIAAAAAAAC/53Muw0AEBAA0P6m…                 122 chars
+   [ Import ]   [ Copy ]   [ Open in Transmuter ]                               
+                                                                                
+                                                                                
+                                                                                
+ > prompts come from your MCP client · 1 connected                              
+ Proxy › Import recipe │ Intercept off

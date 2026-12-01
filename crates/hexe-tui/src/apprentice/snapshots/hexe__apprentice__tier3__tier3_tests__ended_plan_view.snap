@@ -1,0 +1,24 @@
+---
+source: crates/hexe-tui/src/apprentice/tier3_tests.rs
+expression: text
+---
+┏ Apprentice · Tier 3 run ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Tier 3 · last run ended · no further intents · worked 1m 05s     ┃
+┃ local · stays on this box · 127.0.0.1:11434                      ┃
+┃ Run  Plan  Activity  Facts  Coverage  Approvals                  ┃
+┃ last run · ended · its plan as it stood                          ┃
+┃ [observed] probe /api/cart?id= with a sibling id · 200, other u… ┃
+┃ [stopped] replay the order with a swapped token                  ┃
+┃ [not run] fuzz the search box for reflection                     ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃                                                                  ┃
+┃ [ Start ]  [ Goal ]                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

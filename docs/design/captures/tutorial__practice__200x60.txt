@@ -1,0 +1,60 @@
+ ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▸ Traffic      – │                                                              │
+  Held         0 │                                                              │
+  Map          0 │                                                              │
+  Findings     – │                                                              │
+  Signals      0 │                                                              │
+  Jobs         0 │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Bench          │                                                              │
+  nothing pinned │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │                                                  No request selected
+                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                               ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 8 done ━┓
+                 │                                               ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
+                 │                                               ┃                                                                    ┃
+                 │                                               ┃▸ [ ] Find the request that redirects                     [ Hint ]  ┃
+                 │                                               ┃  [ ] Read an account you should not                      [ Hint ]  ┃
+                 │                        No traffic yet         ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃
+                 │             Point your browser at 127.0.0.1:80┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃
+                 │     Get the CA certificate at http://127.0.0.1┃  [ ] Decode a value and edit it                          [ Hint ]  ┃
+                 │                   Ctrl+T toggles intercept    ┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃─────────────────────────────────────────────────────────────────
+                 │         Select a row · . pivots to every next ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃
+                 │                                               ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
+                 │                                               ┃                                                                    ┃
+                 │                                               ┃  [ Close ]                                                         ┃
+                 │                                               ┃                                                                    ┃
+                 │                                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │                                                 No response selected
+                 │                                                              │                                              Select one in HTTP history
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Apprentice   0 │                                                              │
+  ○ off          │                                                              │
+                 │                                                              │
+                 │                                                              │
+  Proxy          │                                                              │
+  ○ 127.0.0.1    │                                                              │
+    :8080        │                                                              │
+  Intercept off  │                                                              │
+ Practice │ example project                                                                                                                                                      Enter hint · Esc close

@@ -1,0 +1,106 @@
+{
+  "generated_by": "roadmap-risk-reviewer",
+  "survey_note": "Grounded against THIS worktree (branch roadmap-gen, pinned at an earlier Tier-3 commit) and the two upstream roadmap files. The codebase is very mature (zero todo!()/unimplemented!() in product code; one TODO cluster, F3-related). The real risk surface is concentrated in the partial frontier work: Apprentice Tier 3 (Phase AT), the two-track panel-layout migration (Phase PL), the lens-shell primitives (Phase BK), and the greenfield Coven phase. Several large subsystems are 'built, awaiting review', so the dominant near-term risk is the review/QA gate, not missing code.",
+  "risks": [
+    {
+      "title": "Tier-3 confined roles gate tools that do not yet exist",
+      "severity": "medium",
+      "kind": "debt",
+      "detail": "Role::Planner/Worker and the tier3_roles_are_confined invariant are built, but the planning, write-back and confined-shell tool names they gate are inert placeholders — not defined as ToolDefs until AT4/AT11, so an undefined name is simply never listed. The confinement is real but half the toolset it confines is non-functional; the driver-run half (AT3) depends on those tools landing before Tier 3 can actually plan or act.",
+      "evidence": ["crates/hexe-core/src/apprentice/tools.rs:1049", "crates/hexe-core/src/apprentice/tools.rs:1066", "crates/hexe-core/src/apprentice/role.rs:1", "PROJECT_CHECKLIST.md:719"]
+    },
+    {
+      "title": "Tier-3 exploration store is in-memory + JSONL only (no engagement-DB persistence)",
+      "severity": "medium",
+      "kind": "debt",
+      "detail": "The AT2 ExplorationStore (goals/intents/facts/coverage/activity) is a Mutex-guarded in-memory value with a JSONL round-trip; DB-backed persistence in the engagement file (D-T3.5, F5 pattern) is an explicit follow-up behind the same API. Until then an autonomous run's state is not durable in the converged store and does not benefit from F5 convergence, graph derivation or FTS over goals/facts.",
+      "evidence": ["crates/hexe-core/src/apprentice/tier3/store.rs:12", "crates/hexe-core/src/apprentice/tier3/store.rs:280"]
+    },
+    {
+      "title": "Rewrite addressing (PointLabel) is a String stub — non-header rewrites silently no-op",
+      "severity": "medium",
+      "kind": "debt",
+      "detail": "send/step.rs's Rewrite target is a PointLabel(String) newtype standing in for the F3 hierarchical context taxonomy; today only header.value:Name resolves and every other addressed point (body.form.*, param.value, body.json.*) is skipped, not faked. Any scanner sequence or Recast bound-tab chain that rewrites a captured value into a non-header insertion point silently does nothing — a correctness trap once checks/recipes use body/param addressing.",
+      "evidence": ["crates/hexe-core/src/send/step.rs:71", "crates/hexe-core/src/recast/group_cast.rs:10"]
+    },
+    {
+      "title": "Two parallel panel-layout systems coexist (tree vs SplitPct)",
+      "severity": "medium",
+      "kind": "debt",
+      "detail": "The shared layout tree (resize half, PL1) is built and Scanner/Canary are migrated, but Proxy/Logger/Findings/Comparer/Recast and most views still run hand-rolled SplitPct hooks, and ~15 #[allow(dead_code)] fields are reserved for the unbuilt move half (PL3). A decision intends one tree for every view (PL4); until the ~30-view migration lands, layout logic is duplicated and the dead_code fields are an unverified contract.",
+      "evidence": ["crates/hexe-tui/src/tools/layout/mod.rs:131", "crates/hexe-tui/src/tools/mod.rs:237", "PROJECT_CHECKLIST.md:384"]
+    },
+    {
+      "title": "Large subsystems 'built, awaiting review' not yet gated through DoD",
+      "severity": "medium",
+      "kind": "other",
+      "detail": "The hexe-oracle server (K3/K8), the scanner↔OAST hook (H4) and the passive/active check→Issue path (H1/H2) are implemented but unticked — they still owe the CLAUDE.md definition-of-done (qa-engineer + qa-tester + fmt/clippy/test gate). This is the dominant near-term risk: regressions or spec-conformance gaps may surface at review, and dependent roadmap work (Tier-3 run_check, callback matcher correlation) rides on code that has not passed the gate.",
+      "evidence": ["CLAUDE.md", "crates/hexe-oracle/src/main.rs:18", "PROJECT_CHECKLIST.md:111", "PROJECT_CHECKLIST.md:122"]
+    },
+    {
+      "title": "Tier-3 autonomy must not bypass the deterministic scope cage",
+      "severity": "high",
+      "kind": "architectural",
+      "detail": "The spec's non-negotiable is that every agent send is scope-caged deterministically in code (prompt-independent, drops out-of-scope before it leaves the box). Tier-3 adds a worker role that sends and runs a confined external-tool shell; every one of its paths must route through ScopeCage/ScopeMode::AgentCage and the scope-attached ScanRunner, never a parallel send path, or autonomy reopens the exact hole Tier 2 closed.",
+      "evidence": ["crates/hexe-core/src/apprentice/cage.rs:92", "crates/hexe-core/src/apprentice/tier.rs:1", "docs/hexe-spec.md:370", "CLAUDE.md"]
+    },
+    {
+      "title": "Coven is a greenfield multi-crate phase with E2E-encryption scope",
+      "severity": "medium",
+      "kind": "debt",
+      "detail": "Coven exists only as CovenCredentialRef placeholders and project.toml [coven] read/write; CO1–CO9 (proto crate, axum+rustls+rusqlite server, client sync/merge/offline, bulk sync, redaction, backup, deletion, UI, end-to-end encryption) are unbuilt. It is the single largest remaining effort and the only one introducing new crates and a crypto surface — high integration and security review cost, and V6 Findings-in-Coven is blocked on it.",
+      "evidence": ["crates/hexe-core/src/creds/mod.rs:1", "PROJECT_CHECKLIST.md:309", "docs/hexe-spec.md:394"]
+    },
+    {
+      "title": "MSRV 1.88 pins gate render and scoring dependencies",
+      "severity": "low",
+      "kind": "dependency-pin",
+      "detail": "MSRV 1.88 forces specific pins that any render roadmap work must respect: hayro =0.4.0 (0.5+ needs 1.89–1.92), ratatui-image behind an off-by-default feature (needs 1.90), and pdf.mupdf is AGPL and must never be in default features/release binaries. Bumping a render engine silently raises MSRV or licence exposure.",
+      "evidence": ["CLAUDE.md", "crates/hexe-core/src/render/pdf_stub.rs:83"]
+    }
+  ],
+  "dependencies": [
+    {
+      "needs": "AT1 verbatim role prompts + AT4 goal decomposition (planning tools defined as ToolDefs)",
+      "before": "AT3 driver-run half of the confined Planner/Worker roles",
+      "why": "The planner/worker planning, write-back and shell tool names are inert placeholders until AT4/AT11; the roles cannot plan or act until those tools exist.",
+      "evidence": ["crates/hexe-core/src/apprentice/tools.rs:1049", "PROJECT_CHECKLIST.md:719"]
+    },
+    {
+      "needs": "D-T3.5 engagement-DB persistence for the exploration store (F5 pattern)",
+      "before": "Durable Tier-3 autonomous runs",
+      "why": "The AT2 store is in-memory + JSONL; without DB persistence an autonomous run's goals/intents/facts are not durable in the converged store.",
+      "evidence": ["crates/hexe-core/src/apprentice/tier3/store.rs:12"]
+    },
+    {
+      "needs": "F3 hierarchical context-taxonomy addressing (replace PointLabel)",
+      "before": "Scanner sequence / Recast chain rewrites to non-header insertion points",
+      "why": "step.rs resolves only header.value:Name today; body/param/json rewrite targets are skipped until the taxonomy addressing lands.",
+      "evidence": ["crates/hexe-core/src/send/step.rs:71"]
+    },
+    {
+      "needs": "CO1 hexe-coven-proto + CO2 server + CO3 hexe_core::coven client",
+      "before": "V6 Findings-in-Coven (push/pull findings)",
+      "why": "V6 is blocked on CO3; the Findings tab's Coven transfer has no proto/server/client to sync against.",
+      "evidence": ["PROJECT_CHECKLIST.md:309", "crates/hexe-tui/src/tools/findings/transfer.rs:1"]
+    },
+    {
+      "needs": "BK P0.2 variable+substitution engine, P0.3 pre-send/post-receive hooks, P0.5 Rhai scripting host, P0.6 shared table",
+      "before": "Lens-shell consumers 1.1 Replay-as, 1.2 capture rules, 1.3 re-auth macros, 2.1 pipe-everywhere, 2.2 copy-as/paste-as",
+      "why": "Phase BK is explicitly 'shared primitives first'; the 1.x/2.x features consume primitives that are only partly built (P0.1/P0.4/P0.6 on feat/selection-actions, P0.2/P0.3/P0.5 unbuilt).",
+      "evidence": ["PROJECT_CHECKLIST.md:428", "crates/hexe-tui/src/verbs.rs:1"]
+    },
+    {
+      "needs": "Scanner H-phase (H1/H2/H4) + Oracle K-phase review/QA gate",
+      "before": "Apprentice Tier-3 run_check and callback-matcher correlation in autonomous runs",
+      "why": "run_check drives the scope-attached ScanRunner and the callback matcher consumes correlated OAST signals; both ride code that is built-awaiting-review and must pass the DoD gate before autonomy depends on it.",
+      "evidence": ["crates/hexe-core/src/matcher/builtins/callback.rs:1", "PROJECT_CHECKLIST.md:111", "PROJECT_CHECKLIST.md:122"]
+    },
+    {
+      "needs": "Resizable split panes PL4 (migrate remaining views onto the layout tree) + PL3 move half",
+      "before": "PL5 shell-chrome / standing-window adoption and PL6 docs+tutorial+QA",
+      "why": "Proxy/Logger/Findings/Comparer/Recast and ~30 views still on SplitPct cannot move/re-dock until they are on the tree; the shell and tutorial can only adopt a layout system that is uniform.",
+      "evidence": ["crates/hexe-tui/src/tools/layout/mod.rs:131", "PROJECT_CHECKLIST.md:384"]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+# Host-header-injection probe. Scoped to the `header:Host` context only, so it
+# surfaces in the insertion dropdown *only* when the Host header is the hovered
+# point — the dropdown join (`contexts ∩ point.context`) in action. Ships a
+# detection marker (a unique canary host) and flags it when reflected unencoded
+# in the response (password-reset poisoning, cache poisoning candidates).
+[check]
+id = "host-injection"
+name = "Host header injection (reflected)"
+kind = "single"
+severity = "medium"
+tags = ["host-header", "cache-poisoning", "ssrf-candidate"]
+contexts = ["header:Host"]
+payloads = ["hexeH0stInj3ct0r.example"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "reflect"
+  where = "any"
+  decoded = true
+  weight = 1.0
+
+[check.run]
+calibrate = true
+control_samples = 1
+max_requests = 20

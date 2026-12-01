@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/findings/tests.rs
+expression: screen
+---
+‹  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary      ›
+┏ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━┓┌ Detail · F-5 · v1 ───────────────────┐
+┃ / filter                             ┃│ Title       Missing HSTS header      │
+┃ crit high med low info none          ┃│ Status       Draft  Confirmed        │
+┃ draft conf fp fixed retest           ┃│ Severity     None  Info [Low]        │
+┃   #▼     Sev      Title              ┃│ CVSS 4.0    not set · Enter sets one │
+┃ ▸ F-5    Low      Missing HSTS hea…  ┃│ Asset       shop.test                │
+┃   F-4    Critical Default credenti…  ┃│             + add asset              │
+┃   ┏ Import findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   │
+┃   ┃                                                                      ┃   │
+┃   ┃  Path       ~/hexe-findings.json                                     ┃t  │
+┃   ┃                                                                      ┃t  │
+┃   ┃  Not imported · F-1 is already in this project · nothing changed     ┃re ┘
+┃   ┃  Enter imports · Esc cancels                                         ┃───┐
+┃   ┃                       [ Import ]   [ Cancel ]                        ┃   │
+┃   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
+ Findings › Import findings │ Intercept off

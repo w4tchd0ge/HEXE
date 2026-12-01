@@ -1,0 +1,17 @@
+---
+source: crates/hexe-tui/src/shell/context_ui_tests.rs
+assertion_line: 105
+expression: at_every_size(&mut a)
+---
+80x24:
+ Recast  1 POST /api/login  to https://shop.test:443             attempts 1 200 
+ Recast › Request │ Intercept off  1:1      ^Space cast · ^P palette · M-; menu 
+120x40:
+ Recast  1 POST /api/login  to https://shop.test:443                                                     attempts 1 200 
+ Recast │ Intercept off  1:1   ^Space cast · ^G go to · F8 mode · M-Sh-. history · M-. next tab · ^P palette · M-; menu 
+200x60:
+ ◆               │ Recast  1 POST /api/login  to https://shop.test:443                                                                                                                   attempts 1 200 
+ Recast › Request │ Intercept off  Ln 1, Col 1 · 0/144 B   JSON · ascii · CRLF          ^Space cast · ^G go to · F8 mode · M-Sh-. history · M-. next tab · ^N new tab · ^Q quit · ^P palette · M-; menu 
+60x16:
+ Recast  1 POST …  to https://shop.test:443  attempts 1 200 
+ Recast │ Intercept off              ^Space cast · M-; menu

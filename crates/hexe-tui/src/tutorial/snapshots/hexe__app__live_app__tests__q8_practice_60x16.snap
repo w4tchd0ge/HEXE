@@ -1,0 +1,21 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 670
+expression: app.screen()
+---
+ Transmuter                                                 
+─ ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 8 done ━┓──
+ T┃ Tasks for you in the demo shop. Each ticks itself    ┃  
+  ┃ off.                                                 ┃  
+  ┃                                                      ┃  
+  ┃▸ [ ] Find the request that redirects       [ Hint ]  ┃  
+  ┃  [ ] Read an account you should not        [ Hint ]  ┃  
+  ┃  [ ] Cast two requests as a group          [ Hint ]  ┃  
+  ┃  [ ] Run the scan again with a recipe      [ Hint ]  ┃  
+  ┃  [ ] Decode a value and edit it            [ Hint ]  ┃  
+  ┃  [ ] Find a path nobody has requested yet  [ Hint ]  ┃  
+  ┃  [ ] Make a withheld variable fill         [ Hint ]  ┃  
+  ┃  [ Close ]                                           ┃  
+  ┃                                                      ┃  
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
+ Practice │ example project          Enter hint · Esc close

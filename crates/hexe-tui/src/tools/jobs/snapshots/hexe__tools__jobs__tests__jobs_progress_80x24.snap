@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+expression: app.screen()
+---
+‹  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions   ›
+┏ ▸ Jobs · 1 running · 1 queued ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━┓
+┃   Status        #   Action          Target          UTC      Duration Exit   ┃
+┃ ▸ ● 412/4614    #7  ffuf: common p… http://127.0.0… 22:20:22 2m 58s   —      ┃
+┃   ◷ queued      #6  nmap            192.0.2.7       —        —        —      ┃
+┃   ! interrupted #5  nmap            scanme.example  22:18:22 1m 03s   —      ┃
+┃   ■ cancelled   #4  nmap            10.0.0.0/24     22:17:22 1m 03s   —      ┃
+┃   ✗ failed      #3  subfinder       example.com     22:16:22 1m 03s   1      ┃
+┃   ✗ timed out   #2  ffuf            https://app.te… 22:15:22 1m 03s   sig 15 ┃
+┃   ✓ done        #1  nmap            10.0.0.1        22:14:22 1m 03s   0      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Output ──────────────────────────────────────────────────────────────────────┐
+│  Output   Results   #7 ffuf: common paths · running · 412/4614 · 3 lines     │
+│ $ ffuf -u http://127.0.0.1:8080/FUZZ -w /usr/share/seclists/common.txt -noni │
+│   nteractive -of json -o /tmp/job/out.json                                   │
+│         /'___\  /'___\           /'___\                                      │
+│  :: Method           : GET                                                   │
+│  :: URL              : http://127.0.0.1:8080/FUZZ                            │
+│ :: Progress: [412/4614] :: Job [1/1] :: 38 req/sec :: Duration: [0:00:12] :… │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Tools › Jobs │ Intercept off   Del cancel · n run · Enter results · ^P palette

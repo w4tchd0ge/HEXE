@@ -1,0 +1,40 @@
+ Traffic  all  proxy  sockets   / filter…                                                both ways all types edited hex
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                No WebSocket messages yet
+                                 Open a page that uses WebSockets through 127.0.0.1:8080
+                                      Shift+F10 menu · intercept WebSocket messages
+                                                Alt+Shift+H HTTP history
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ WebSockets history │ Intercept off       Enter open · ^G go to · F8 mode · v peek · / filter · ^P palette · Space menu

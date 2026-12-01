@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/ui/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services   Scope   Credentials   Graph                              
+┏ ▸ Site map ━━━━━━━━━━━━━━━━━━┓┌ Contents ────────────────────────────────────┐
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                 No hosts yet                 │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃                              ┃│                                              │
+┃         No hosts yet         ┃└──────────────────────────────────────────────┘
+┃        Browse through        ┃┌ Request ─────────────────────────────────────┐
+┃        127.0.0.1:8080        ┃│                                              │
+┃  Hosts and paths appear here ┃│              No request selected             │
+┃                              ┃│            Select one in Contents            │
+┃                              ┃│                                              │
+┃                              ┃└──────────────────────────────────────────────┘
+┃                              ┃┌ Response ────────────────────────────────────┐
+┃                              ┃│                                              │
+┃                              ┃│             No response selected             │
+┃                              ┃│            Select one in Contents            │
+┃                              ┃│                                              │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────┘
+ Target │ Intercept off           / filter · a include · e exclude · ^P palette

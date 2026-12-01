@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/l10.rs
+assertion_line: 968
+expression: app.screen()
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
+ Site map   Services 4   Scope 1   Credentials   Graph                                                                                                                                                  
+┌ Services · 4 hosts ────────────────────────────────────────────────────────────────────────────────────────┐┌ Details ───────────────────────────────────────────────────────────────────────────────┐
+│ / filter…                                                                       scope open closed filtered ││ Hosts       4                                                                          │
+│  ● ▼ 192.0.2.10                                                                                          3 ││ Services    8 · 8 open                                                                 │
+│      ▶ 80/tcp    open          http                                                                        ││                                                                                        │
+│      ▶ 443/tcp   open          ssl/http ⚑                                                                  ││ Select a host or service                                                               │
+│      ▶ 22/tcp    open          ssh                                                                         ││                                                                                        │
+│  ● ▼ 192.0.2.20                                                                                          1 ││ Imports                                                                                │
+│      ▶ 8080/tcp  open          http                                                                        ││   None yet                                                                             │
+│  ● ▼ 192.0.2.30                                                                                          2 ││                                                                                        │
+│      ▶ 80/tcp    open          http                                                                        ││                                                                                        │
+│      ▶ 8000/tcp  open          http                                                                        ││                                                                                        │
+│    ▼ 198.51.100.7                                                                                        2 ││                                                                                        │
+│      ▶ 80/tcp    open          http                                                                        ││                                                                                        │
+│      ▶ 8443/tcp  open          ssl/http ⚑                                                                  ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                       ┏ Run on 7 shown · filter name:http ━━━━━━━━━━━━━━━━━━━┓                                                                       │
+│                                                                       ┃▸ ffuf: common paths · 7 services                     ┃                                                                       │
+│                                                                       ┃  ffuf: raft-small direct… · 7 services   no wordlist ┃                                                                       │
+│                                                                       ┃  sslscan: protocols, ciphers, certific… · 2 services ┃                                                                       │
+│                                                                       ┃  login check · 7 services         needs a credential ┃                                                                       │
+│                                                                       ┃──────────────────────────────────────────────────────┃                                                                       │
+│                                                                       ┃  spray logins · 7 services                 intrusive ┃                                                                       │
+│                                                                       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                                       │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+│                                                                                                            ││                                                                                        │
+└─ ● in scope · ⚑ TLS ───────────────────────────────────────────────────────────────────────────────────────┘└────────────────────────────────────────────────────────────────────────────────────────┘
+ Target › Menu │ 127.0.0.1:8080 · Intercept off                                                                                                                      Enter run · Esc close · ^P palette

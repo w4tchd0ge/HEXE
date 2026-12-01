@@ -1,0 +1,85 @@
+---
+source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 730
+expression: "app.styled_at(crate::theme::Depth::None)"
+---
+ Recast  1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000
+    · 0-1 @surface r | 1-8 border@surface br | 8-9 @surface | 9-39 border@surface | 39-54 border@surface bu | 54-120 border@surface
+ [ Cast ]  [ Cast group ]  group login flow · 3 of 3 ▾                         [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 border br | 11-119 border
+─ Request · 72 B ───────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
+    · 0-48 border | 50-53 border bu | 55-120 border
+  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1          │
+    · 2-3 border | 4-7 border b | 8-61 border
+  2 Host: 127.0.0.1:9000                                    │
+    · 2-61 border
+  3                                                         │
+    · 2-61 border
+  4                                                         │
+    · 2-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                               ┏ Cast group? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 31-33 border_focus@surface | 33-45 accent@surface b | 45-89 border_focus@surface
+                               ┃                                                        ┃
+    · 31-89 border_focus@surface
+                               ┃             3 of 3 items are out of scope:             ┃
+    · 31-45 border_focus@surface | 45-88 text@surface | 88-89 border_focus@surface
+                               ┃                http://127.0.0.1:9000/login             ┃
+    · 31-48 border_focus@surface | 48-88 text@surface | 88-89 border_focus@surface
+                               ┃               http://127.0.0.1:9000/account            ┃
+    · 31-47 border_focus@surface | 47-88 text@surface | 88-89 border_focus@surface
+                               ┃               http://127.0.0.1:9000/search             ┃ponse yet
+    · 31-47 border_focus@surface | 47-88 text@surface | 88-89 border_focus@surface | 89-98 border b
+                               ┃       Shift+F5 or Y casts it · Esc sends nothing       ┃u send the request
+    · 31-39 border_focus@surface | 39-88 text_muted@surface | 88-89 border_focus@surface | 89-107 border
+                               ┃                                                        ┃
+    · 31-89 border_focus@surface
+                               ┃              [ Cast anyway ]   [ Cancel ]              ┃
+    · 31-46 border_focus@surface | 46-64 danger@surface | 64-74 accent@surface br | 74-88 @surface | 88-89 border_focus@surface
+                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 31-89 border_focus@surface
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+ Recast › Cast group? │ Intercept off
+    · 0-1 @surface | 1-8 border@surface b | 8-120 border@surface

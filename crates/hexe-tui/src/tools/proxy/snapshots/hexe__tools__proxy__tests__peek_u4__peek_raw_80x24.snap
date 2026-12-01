@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/proxy/peek_tests.rs
+assertion_line: 450
+expression: screen
+---
+ Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20 
+    # Method Path                                Status  Size      Type  Time   
+    6 GET    /search?q=hexe&sort=name&page=1        200  2844 ███  html  0 ms  ▀
+    7 GET    /api/v1/users/42                       200   266 ▎    json  0 ms  ▀
+    8 GET    /api/v1/users/1                        403   219 ▎    json  0 ms  ▀
+    9 GET    /api/v1/users/9001                     404   196 ▎    json  0 ms  ▀
+   10 GET    /api/v1/orders                         200  2299 ██▍  json  0 ms  ▀
+▸  11 POST   /api/v1/cart                           201   193 ▎    json  0 ms  ▀
+   12 GET    /api/v1/export?fmt=csv&from=2026-01-01 500   264 ▎    text  0 ms  ▀
+   13 GET    /admin                                 401   216 ▎    html  0 ms  ▀
+   14 GET    /search?q=%3Cscript%3E&sort=price      200  2852 ███  html  0 ms  ▀
+   15 PUT    /api/v1/users/42                       200   266 ▎    json  0 ms  ▀
+─ #11 · proxy · 13:46:10 UTC ─────────────────────── 193 B · 0 ms   brief  raw ─
+ POST /api/v1/cart HTTP/1.1                                                     
+ Host: 127.0.0.1:9000                                                           
+ User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0                      
+ Accept: */*                                                                    
+ Proxy-Connection: Keep-Alive                                                   
+ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ 
+ HTTP/1.1 201 Created                                                           
+ Server: BaseHTTP/0.6 Python/3.13.18                                            
+ Date: Wed, 18 Nov 2026 13:46:10 GMT                                            
+ Content-Type: application/json                                                 
+ 11/20 │ Intercept off      Enter open · v close peek · ^P palette · Space menu

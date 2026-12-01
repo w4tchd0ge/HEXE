@@ -1,0 +1,40 @@
+ Recast  1 POST /api/v1/cart  to http://127.0.0.1:9000
+ [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
+━ ▸ Request · 245 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
+  1 POST /api/v1/cart HTTP/1.1                              │
+  2 Host: 127.0.0.1:9000                                    │
+  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.│
+    0                                                       │
+  4 Accept: */*                                             │
+  5 Cookie: sid=c0ffee1234                                  │
+  6 Content-Type: application/json                          │
+  7 Content-Length: 45                                      │
+  8                                                         │
+  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}           │
+                                                            │
+                                                            │
+                           ┏ Group ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                           ┃                                                                ┃
+                           ┃▸ Add POST /api/v1/cart to   New group… ▾                       ┃
+                           ┃  Name        Group 1                                           ┃
+                           ┃  Mode        sequence, one connection ▾                        ┃
+                           ┃                                                                ┃e yet
+                           ┃  Nothing is sent. [ Add ]  [ Cancel ]                          ┃nd the request
+                           ┃                                                                ┃
+                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+                                                            │
+ Recast › Group │ Intercept off  Ln 1, Col 1 · 0/245 B   JSON · ascii · CRLF

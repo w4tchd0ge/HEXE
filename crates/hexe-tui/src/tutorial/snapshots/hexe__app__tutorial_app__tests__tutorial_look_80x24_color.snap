@@ -1,0 +1,52 @@
+---
+source: crates/hexe-tui/src/tutorial/app_tests.rs
+expression: styled
+---
+ Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+    · 0-1 @accent | 1-9 border@accent | 9-10 @selection | 10-16 border@selection | 16-80 border@surface
+    # Method Path                                  Status  Size      Type  Time
+    · 4-79 border
+    1 GET    /                                        200   914 █▊   html  0 ms
+    · 4-5 text_muted | 6-9 text b | 13-14 text | 54-57 ok b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+    2 GET    /static/app.js                           200  2031 ████ js    0 ms
+    · 4-5 text_muted | 6-9 text b | 13-27 text | 54-57 ok b | 59-63 text | 64-68 text_disabled | 69-79 text_muted
+    3 GET    /static/site.css                         200  1551 ███  css   0 ms
+    · 4-5 text_muted | 6-9 text b | 13-29 text | 54-57 ok b | 59-63 text | 64-67 text_disabled | 69-79 text_muted
+    4 POST   /login                                   302   462 ▉    -     0 ms
+    · 4-5 text_muted | 6-10 text b | 13-19 text | 54-57 info b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+    5 GET    /account                                 200   815 █▋   html  0 ms
+    · 4-5 text_muted | 6-9 text b | 13-21 text | 54-57 ok b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+    6 GET    /search?q=hexe&sort=name&page=1          200   890 █▊   html  0 ms
+    · 4-5 text_muted | 6-9 text b | 13-20 text | 20-44 text_muted | 54-57 ok b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+    7 GET    /api/v1/users/42                         200   418 ▉    json  0 ms
+    · 4-5 text_muted | 6-9 text b | 13-29 text | 54-57 ok b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+    8 GET    /api/v1/users/1                          403   339 ▋    json  0 ms
+    · 4-5 text_muted | 6-9 text b | 13-28 text | 54-57 warn b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+    9 GET    /api/v1/users/9001                       404   342 ▋    json  0 ms
+    · 4-5 text_muted | 6-9 text b | 13-31 text | 54-57 warn b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+   10 GET    /api/v1/orders                           200   936 █▉   json  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-27 text | 54-57 ok b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+   11 POST   /api/v1/cart                             201   329 ▋    json  0 ms
+    · 3-5 text_muted | 6-10 text b | 13-25 text | 54-57 ok b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+   12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   641 █▎   text  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-27 text | 27-51 text_muted | 54-57 danger b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+   13 GET    /admin                                   401   743 █▌   html  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-19 text | 54-57 warn b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+   14 GET    /search?q=%3Cscript%3E&sort=price        200   788 █▌   html  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-20 text | 20-46 text_muted | 54-57 ok b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+   15 PUT    /api/v1/users/42                         200   418 ▉    json  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-29 text | 54-57 ok b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+   16 DELETE /api/v1/users/42                         200   363 ▊    json  0 ms
+    · 3-5 text_muted | 6-12 text b | 13-29 text | 54-57 ok b | 60-63 text | 64-65 text_disabled | 69-79 text_muted
+   17 GET    /favicon.ico                             404   678 █▍   html  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-25 text | 54-57 warn b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+   18 GET    /api/v1/orders                           200   936 █▉   json  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-27 text | 54-57 ok b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+   19 GET    /account                                 200   815 █▋   html  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-21 text | 54-57 ok b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+   20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
+    · 3-5 text_muted | 6-9 text b | 13-20 text | 20-45 text_muted | 54-57 ok b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+ Someone browsed the Acme demo shop… [ Show me ]   [ Next ]  [ Back ]  [ Skip ]
+    · 0-1 @surface | 1-37 text@surface | 37-80 accent@surface
+ Tutorial │ Recording the example session…                            Esc leave
+    · 0-1 @surface | 1-10 accent@surface b | 10-70 text@surface b | 70-74 key@surface b | 74-80 text@surface

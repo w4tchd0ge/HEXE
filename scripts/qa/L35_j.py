@@ -1,0 +1,22 @@
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "L35lib.py")).read())
+h = boot()
+run_menu(h); h.send(ENTER, .8)
+h.send(b"\r", 1.0); scr(h, "after use (enter)", 20, rows)
+run_menu(h); scr(h, "submenu after use", 3, 10)
+h.send(ENTER, 1.0); scr(h, "confirm", 1, rows)
+h.send(b"\x1b", .4)
+# raft row still needs a wordlist: mouse path -> Choose file
+run_menu(h, 1); h.send(ENTER, .8); scr(h, "raft dialog", 3, rows)
+h.clickt(r"\[ Choose file", dx=3); h.pump(.6); scr(h, "choose by mouse", 3, rows)
+h.send(b"\x1b", .4); scr(h, "esc from prompt", 3, rows)
+# resize while the confirm is open
+h.send(b"\x1b", .4)
+run_menu(h); h.send(ENTER, 1.0)
+h.size(16, 60); h.pump(.8); scr(h, "resized 60x16", 1, 16)
+h.size(8, 20); h.pump(.8); scr(h, "resized 20x8", 1, 8)
+h.size(60, 200); h.pump(.8); scr(h, "resized 200x60", 1, 60)
+h.size(24, 80); h.pump(.8); scr(h, "back 80x24", 1, 24)
+h.send(b"\x1b", .4)
+print("alive:", h.alive())
+h.quit()

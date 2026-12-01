@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/recast/tests.rs
+expression: "draw(&s, w, h)"
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ 1 GET /account  +                                                              
+ Target https://192.0.2.10:443                                          ^L edit 
+ Template: #1234 GET /account · Cookie, Authorization carried        M-T change 
+┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────┐
+┃  1 GET /account?tab=1 HTTP/1.1       ┃│                                      │
+┃  2 Host: app.example                 ┃│                                      │
+┃  3 User-Agent: Mozilla/5.0           ┃│                                      │
+┃  4 Cookie: sid=abc123                ┃│                                      │
+┃  5 Authorization: Bearer t0k         ┃│                                      │
+┃  6                                   ┃│                                      │
+┃  7                                   ┃│                                      │
+┃                                      ┃│            No response yet           │
+┃                                      ┃│  Appears after you send the request  │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┗━ Ln 1, Col 1 · 0/122 B ━━━━ No body ━┛└──────────────────────────────────────┘
+ Recast › Request │ Intercept off     ^Space cast · M-Sh-. history · ^P palette

@@ -1,0 +1,25 @@
+import sys, os, sqlite3
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "v2lib.py")).read())
+s = boot(40, 120, nfind=1)
+time.sleep(2)
+s.send(b"\t", .3)
+db = sqlite3.connect(QA + "/data/projects/default/findings.sqlite", timeout=5)
+cols = [r[1] for r in db.execute("pragma table_info(findings)")]
+print(cols)
+db.execute("update findings set version = version + 1, title = 'CHANGED-BY-OTHER' where seq = 1"); db.commit()
+# edit severity in the app (based on old version)
+s.send(b"\x1b[B\x1b[B", .2); s.send(b"\x1b[C", 1.0)
+sh(s, "after edit on stale", (1, 10)); print(status(s))
+time.sleep(3)
+sh(s, "later", (1, 10)); print(status(s))
+# unsaved markdown vs conflict
+dy = [y+1 for y,l in enumerate(s.sc.lines()) if "Description" in l[62:] and "empty" in l][0]
+s.click(70, dy, t=.4); s.send(b"\r", .5); s.send(b"markdown text typed", .3)
+sh(s, "md typed", (20, 40)); print(status(s))
+db.execute("update findings set version = version + 1 where seq = 1"); db.commit()
+s.send(b"\x13", 1.0)
+sh(s, "md ^S after external change", (2, 40)); print(status(s))
+s.send(b"\x1b", .8); sh(s, "after esc", (2, 40)); print(status(s))
+time.sleep(1)
+db.close()
+s.kill()

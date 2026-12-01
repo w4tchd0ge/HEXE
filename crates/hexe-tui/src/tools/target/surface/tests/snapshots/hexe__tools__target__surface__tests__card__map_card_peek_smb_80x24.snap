@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+assertion_line: 520
+expression: app.screen()
+---
+ Map  surface  scope 3  creds   / filter…     in scope hide:404 hide:static   3 
+   Host, service, path                                        Req Status Sev.   
+           ▶ 42  GET PUT DELETE                                 3 ▄▄▄▄▄▄       ▀
+             9001  GET                                          1 ▄▄▄▄▄▄       ▀
+         /backup  unseen · ffuf 200                                            ▀
+         /favicon.ico  GET                                      1 ▄▄▄▄▄▄       ▀
+         /login  POST                                           1 ▄▄▄▄▄▄       ▀
+         /search  GET  ?page ?q ?sort                           3 ▄▄▄▄▄▄       ▀
+       ▶ /static  2 files                                       2 ▄▄▄▄▄▄       ▀
+       8080 http  Jetty 11 · not browsed                                       ▀
+ ● ▼ fs01.corp.acme.test  192.0.2.20                                           ▀
+▸      445 smb  Windows Server 2016                                      HIGH  ▀
+─ 445 smb on fs01.corp.acme.test ────────────────────────── service · in scope ─
+  Product   Windows Server 2016                                                 
+  SMB       signing not required · SMBv1 on                                     
+  Seen      Nov 18 11:06 to Nov 18 11:07 UTC                                    
+  Findings  HIGH  SMB signing not required  F-3                                 
+  Creds     lab admin  password · CORP\admin  on host                           
+  Jobs      #9 nxc: smb enumeration  Nov 18 11:36 · done                        
+  Next      nxc: list shares · on 445 · nxc: spray ! intrusive · on 445         
+                                                                                
+                                                                                
+                                                                                
+ 445 smb │ Intercept off         v close peek · r run · ^P palette · Space menu

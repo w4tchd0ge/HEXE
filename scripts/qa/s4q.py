@@ -1,0 +1,31 @@
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "s4lib.py")).read())
+fresh('[[include]]\nhost = "10.0.0.0/8"\n')
+fake("nmap", r'''echo "nmap $@" >> $QA_DIR/argv.log; echo hi; exit 1''')
+fake("ffuf", r'''echo "ffuf $@" >> $QA_DIR/argv.log; pwd >> $QA_DIR/ffufcwd.log; ls $(pwd) >> $QA_DIR/ffufcwd.log; sleep 7786''')
+open(QA + "/home/wl.txt", "w").write("a\n")
+s = mk(30, 100)
+try:
+    tools(s)
+    run_job(s, "nmap", "10.0.0.1"); confirm(s, 1.5)
+    sh(s, "failed", (28, 30))
+    s.pump(.5); print("last line:", s.sc.lines()[-1])
+    s.send(DEL, .5); print("Del on ended:", s.sc.lines()[-1])
+    # blind at 20x8
+    s.size(8, 20); s.pump(.5)
+    s.send(b"n", .3); s.send(b"10.0.0.7", .2); s.send(ENTER, .5); sh(s, "tiny, after n/target/Enter")
+    s.send(ENTER, 1.0); sh(s, "tiny, after Enter")
+    s.size(30, 100); s.pump(.8); sh(s, "back to 100x30", (1, 14))
+    print("argv:", open(argvlog()).read())
+    # ffuf job output_file temp dir
+    run_job(s, "ffuf", "https://10.0.0.5/FUZZ", wordlist=QA + "/home/wl.txt"); confirm(s, 2.0)
+    os.system("ls -la %s/tmp" % QA)
+    sh(s, "ffuf running", (1, 12))
+    s.send(DEL, .4); s.send(b"y", 2.5)
+    os.system("echo after cancel; ls -la %s/tmp; cat %s/ffufcwd.log" % (QA, QA))
+    run_job(s, "ffuf", "https://10.0.0.6/FUZZ", wordlist=QA + "/home/wl.txt"); confirm(s, 2.0)
+    os.system("echo running2; ls %s/tmp" % QA)
+finally:
+    quit_(s); s.pump(1.5); kill(s); time.sleep(.5)
+    os.system("echo after quit; ls -la %s/tmp" % QA)
+    print("sleeps:", pg("sleep 778"))

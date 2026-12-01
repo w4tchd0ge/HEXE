@@ -1,0 +1,99 @@
+# Live tips (`docs/ux/tour.md` §12, Q8): one line in a strip above the
+# bottom line when its `moment` comes (a closed set the app detects from
+# state changes at the action and notice level, never in render). A tip
+# shows at most `max_showings` times (3) in total and never after `Don't
+# show again`; one at a time; never over a dialog, during the tutorial or in
+# mode `off`. `text` fits one line at 80 columns, `short` under 70; every
+# key is an `{action.id}` placeholder (an unbound one reads as its palette
+# route).
+
+[[tip]]
+id = "selection"
+moment = "request-selection"
+text = "Select bytes and Cast Settings decodes them. Press {graph.pivot_open} to pivot on them."
+short = "Select bytes: Cast Settings decodes them."
+
+[[tip]]
+id = "scan-done"
+moment = "scan-done-elsewhere"
+text = "The scan is done. The navigation menu, then the bench: {shell.go_menu}."
+short = "Scan done · {shell.go_menu}, then the bench."
+
+[[tip]]
+id = "out-of-scope"
+moment = "out-of-scope"
+text = "HEXE asks before it sends anything out of scope."
+short = "HEXE asks before an out-of-scope send."
+
+[[tip]]
+id = "rail-hidden"
+moment = "rail-hidden"
+text = "The rail hides when it is narrow. {shell.go_menu} still goes anywhere."
+short = "The rail is hidden. {shell.go_menu} goes anywhere."
+
+[[tip]]
+id = "wrap"
+moment = "line-wraps"
+text = "brief folds headers. {editor.toggle_wrap} toggles wrapping."
+short = "{editor.toggle_wrap} toggles wrapping."
+
+[[tip]]
+id = "held"
+moment = "intercept-on"
+text = "Requests now wait in Held until you forward them."
+short = "Requests wait in Held until you forward them."
+
+[[tip]]
+id = "curl"
+moment = "curl-pasted"
+text = "Paste a curl command into Recast to get the request."
+short = "Paste a curl command into Recast."
+
+[[tip]]
+id = "dead-keys"
+moment = "dead-keys"
+text = "{app.help} lists the keys for this place."
+short = "{app.help} lists the keys here."
+
+[[tip]]
+id = "apprentice-threads-memory"
+moment = "apprentice-threads-or-memory"
+text = "Apprentice tasks are in its thread view, what it keeps in its memory view."
+short = "Tasks: thread view · memory: memory view."
+
+[[tip]]
+id = "intrusive"
+moment = "intrusive-next"
+text = "! marks a tool that actively probes. HEXE shows the command and asks first."
+short = "! probes the target · HEXE asks first."
+
+[[tip]]
+id = "hook-flag"
+moment = "hook-flag"
+text = "A flag is a lead, not a finding · Extensions: {extensions.show}"
+short = "Flags are leads · Extensions: {extensions.show}"
+
+[[tip]]
+id = "vars-withheld"
+moment = "vars-withheld"
+text = "Variables fill only in-scope hosts. Add a scope rule or use a [target] table."
+short = "Variables fill in-scope hosts only, or a [target] table."
+
+[[tip]]
+id = "plugin-error"
+moment = "plugin-error"
+text = "{plugin_view.reload} reloads it · why: {extensions.show}"
+short = "{plugin_view.reload} reloads the plugin"
+
+[[tip]]
+id = "plugin-key-lost"
+moment = "plugin-key-lost"
+text = "A key suggested by a plugin is taken · {extensions.show} lists it"
+short = "Plugin key taken · {extensions.show} lists it"
+
+# EG5b (`entity-graph.md` tutorial checklist): a busy host with no tags.
+[[tip]]
+id = "untagged-host"
+moment = "untagged-host"
+text = "Tags stay with this project. Click Tags, or {graph.tag_add}, to tag it."
+short = "Click Tags, or {graph.tag_add}, to tag it."

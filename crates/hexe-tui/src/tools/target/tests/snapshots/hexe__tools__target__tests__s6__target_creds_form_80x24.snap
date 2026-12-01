@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/s6.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services   Scope   Credentials 3   Graph                            
+┌ Credentials · 3 ─────────────────────────────────────────────────────────────┐
+│ Keychain: Secret Service · the project stores no secrets                     │
+│ + Add  Edit  Test unlock  Delete                                             │
+│   Label                 Kind      User                Secret Hosts           │
+│ ▸ lab ┏ Edit credential ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓0, …   │
+│   api ┃ Label      lab admin                                         ┃       │
+│   depl┃ Kind       ‹ Password ›                                      ┃       │
+│       ┃ User       admin                                             ┃       │
+│       ┃ Domain     CORP                                              ┃       │
+│       ┃ Hosts      192.0.2.10, 192.0.2.11                            ┃       │
+│       ┃ Password   ••••••••••••••                                    ┃       │
+│       ┃ Empty keeps the stored one · goes to the OS keychain only    ┃       │
+│       ┃ Enter saves · Tab next field · Esc cancels                   ┃       │
+│       ┃                                                              ┃       │
+│       ┃                    [ Save ]   [ Cancel ]                     ┃       │
+│       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛       │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Target › Credentials │ Intercept off

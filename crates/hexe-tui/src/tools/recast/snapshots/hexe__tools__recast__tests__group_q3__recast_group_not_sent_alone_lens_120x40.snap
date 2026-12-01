@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/recast/group_tests.rs
+expression: screen
+---
+ Recast  1 POST /api/login  to https://shop.test:443                                                     attempts 1 200 
+ [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
+━ ▸ Request · 144 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
+  1 POST /api/login HTTP/1.1                                │                                                           
+  2 Host: shop.test                                         │                                                           
+  3 Content-Type: application/json                          │                                                           
+  4 Content-Length: 27                                      │                                                           
+  5 Cookie: sid=abc123                                      │                                                           
+  6                                                         │                                                           
+  7 {"user":"alice","pass":"x"}                             │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                         Not sent                          
+                                                            │  not sent · {{tok}} not found in POST /xlogin's response  
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ Recast │ Intercept off  1:1   ^Space cast · ^G go to · F8 mode · M-Sh-. history · M-. next tab · ^P palette · M-; menu

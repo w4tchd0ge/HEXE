@@ -1,0 +1,24 @@
+ Signals  oracle  canary
+━ ▸ Oracle ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+
+
+ Oracle is off
+
+ Payloads that report DNS, HTTP and SMTP callbacks from targets
+ Turn it on in Settings › Oracle, or in the config directory/config.toml, then
+ restart hexe:
+
+   [oracle]
+   backend = "interactsh"
+   server_url = "https://your-server.example"
+
+ Public interactsh servers (oast.fun, oast.pro) are run by a third party
+ who sees every hit. Self-host interactsh-server for sensitive work.
+ Details: docs/CONFIG.md, section [oracle]
+
+
+
+
+ Signals │ Intercept off   ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu

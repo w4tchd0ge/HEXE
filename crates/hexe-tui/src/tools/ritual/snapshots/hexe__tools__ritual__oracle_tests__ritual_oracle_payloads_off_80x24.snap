@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/ritual/oracle_tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ 1 GET /?q=abc  +                                                               
+ Positions  Payloads  Options  Results                   5 requests  ▶ Start F4 
+┏ ▸ Payloads · 5 requests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Payload set                                                                  ┃
+┃  Set           ‹ 1 of 1 ›                                                    ┃
+┃  Type          ‹ Oracle payloads ›                                           ┃
+┃  Count         5                                                             ┃
+┃  Custom data   ‹ request number ›                                            ┃
+┃                A fresh payload for every request                             ┃
+┃                ✗ Oracle is off · not configured or not agreed to             ┃
+┃                Alt+Shift+C shows how to turn it on                           ┃
+┃ Processing, in order                                                         ┃
+┃                + ‹ Add prefix ›                                              ┃
+┃ Requests                                                                     ┃
+┃                5 requests                                                    ┃
+┃                Set 1: Oracle is off · not configured or not agreed to        ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Ritual │ Intercept off       F4 start · M-Right view · ^N new tab · ^P palette

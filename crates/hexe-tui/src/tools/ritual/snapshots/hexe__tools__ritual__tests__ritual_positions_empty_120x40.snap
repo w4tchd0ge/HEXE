@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/ritual/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ 1 POST /login?q=abc  +                                                                                                 
+ Positions  Payloads  Options  Results                                                         no positions  ▶ Start F4 
+ Target https://a.test:443                                                                                      ^L edit 
+┏ ▸ Template ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Positions · Sniper ──────────────────────────┐
+┃  1 POST /login?q=abc HTTP/1.1                                        ┃│  Attack ‹ Sniper ›                           │
+┃  2 Host: a.test                                                      ┃│  [Add §] [Clear §] [Auto §]                  │
+┃  3 Cookie: s=1                                                       ┃│                                              │
+┃  4 Content-Type: application/x-www-form-urlencoded                   ┃│                                              │
+┃  5 Content-Length: 15                                                ┃│                                              │
+┃  6                                                                   ┃│                                              │
+┃  7 user=al&pass=pw                                                   ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│               No positions yet               │
+┃                                                                      ┃│          Select text in the template         │
+┃                                                                      ┃│                and press Alt+A               │
+┃                                                                      ┃│        or Alt+U marks every parameter        │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┗━ Ln 1, Col 1 · 0/141 B ━━━━━━━━━━━━━━━━━━━━━━━━ Form · ascii · CRLF ━┛└──────────────────────────────────────────────┘
+ Ritual › Template │ 127.0.0.1:8080 · Intercept off       M-A add § · F4 start · M-Right view · ^N new tab · ^P palette

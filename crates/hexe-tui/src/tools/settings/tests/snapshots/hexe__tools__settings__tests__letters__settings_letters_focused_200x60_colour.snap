@@ -1,0 +1,124 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/letters.rs
+expression: "wide.styled_at(Depth::TrueColor)"
+---
+ Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice
+    · 0-1 @surface | 1-126 text_muted@surface | 126-127 @accent | 127-136 accent_fg@accent b | 136-137 @surface | 137-200 text_muted@surface
+┏ ▸ Sections ━━━━━━━━━━━━┓┌ Proxy · [proxy] · restart ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+    · 0-1 border_focus | 2-12 accent b | 13-26 border_focus | 26-27 border | 28-53 text | 54-200 border
+┃ ▸ Proxy                ┃│ ▸ Listen address        127.0.0.1:8080                            ip:port   Address the intercepting proxy listens on                                                      │
+    · 0-1 border_focus | 1-2 @selection | 2-4 accent@selection b | 4-5 accent@selection bu | 5-25 text@selection | 25-26 border_focus | 26-27 border | 28-29 accent b | 30-44 text | 52-145 text_muted | 199-200 border
+┃   Browser              ┃│   Intercept on start    [ ] off                                             Start with interception turned on                                                              │
+    · 0-1 border_focus | 4-5 accent bu | 5-11 text | 25-26 border_focus | 26-27 border | 30-48 text | 52-137 text_muted | 199-200 border
+┃   Display              ┃│   Verify upstream TLS   [x] on                                       asks   Verify the certificates of the servers you test                                                │
+    · 0-1 border_focus | 4-5 accent bu | 5-11 text | 25-26 border_focus | 26-27 border | 30-49 text | 52-151 text_muted | 199-200 border
+┃   Mouse                ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 accent bu | 5-9 text | 25-26 border_focus | 26-200 border
+┃   Clipboard            ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 accent bu | 5-13 text | 25-26 border_focus | 26-200 border
+┃   Render               ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 accent bu | 5-10 text | 25-26 border_focus | 26-200 border
+┃   Oracle               ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-8 text | 8-9 accent bu | 9-10 text | 25-26 border_focus | 26-200 border
+┃   Apprentice           ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 accent bu | 5-14 text | 25-26 border_focus | 26-200 border
+┃   Scanner              ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 accent bu | 5-11 text | 25-26 border_focus | 26-200 border
+┃   Jobs                 ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 text | 5-6 accent bu | 6-8 text | 25-26 border_focus | 26-200 border
+┃   Findings             ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 accent bu | 5-12 text | 25-26 border_focus | 26-200 border
+┃   Target               ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 accent bu | 5-10 text | 25-26 border_focus | 26-200 border
+┃   Wordlists            ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 accent bu | 5-13 text | 25-26 border_focus | 26-200 border
+┃   Startup              ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-9 text | 9-10 accent bu | 10-11 text | 25-26 border_focus | 26-200 border
+┃   h Tutorial           ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 accent bu | 6-14 text | 25-26 border_focus | 26-200 border
+┃   Logging              ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-9 text | 9-10 accent bu | 10-11 text | 25-26 border_focus | 26-200 border
+┃   Keymap               ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-6 text | 6-7 accent bu | 7-10 text | 25-26 border_focus | 26-200 border
+┃ ── read-only ──        ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 2-17 border | 25-26 border_focus | 26-200 border
+┃   Editors              ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 accent bu | 5-11 text | 25-26 border_focus | 26-200 border
+┃   v Tools              ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 accent bu | 6-11 text | 25-26 border_focus | 26-200 border
+┃   x Actions            ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 accent bu | 6-13 text | 25-26 border_focus | 26-200 border
+┃   z Project            ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 accent bu | 6-13 text | 25-26 border_focus | 26-200 border
+┃   Files                ┃│                                                                                                                                                                            │
+    · 0-1 border_focus | 4-5 text | 5-6 accent bu | 6-9 text | 25-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│                                                                                                                                                                            │
+    · 0-26 border_focus | 26-200 border
+┃                        ┃│ [proxy] listen ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────│
+    · 0-26 border_focus | 26-27 border | 28-42 text_muted | 43-200 border
+┃                        ┃│ Address the intercepting proxy listens on                                                                                                                                  │
+    · 0-26 border_focus | 26-27 border | 28-69 text | 199-200 border
+┃                        ┃│ Default 127.0.0.1:8080 · No config.toml yet · your first change creates it · restart                                                                                       │
+    · 0-26 border_focus | 26-27 border | 28-112 text_muted | 199-200 border
+┗━━━━━━━━━━━━━━━━━━━━━━━━┛└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+    · 0-26 border_focus | 26-200 border
+ Settings › Sections │ 127.0.0.1:8080 · Intercept off                                                                                                                 Enter open · ^Q quit · ^P palette
+    · 0-1 @surface | 1-10 accent@surface b | 10-166 text_muted@surface | 166-172 key@surface b | 172-177 text@surface | 177-179 border@surface | 179-182 key@surface b | 182-187 text@surface | 187-189 border@surface | 189-192 key@surface b | 192-200 text@surface

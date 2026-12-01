@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
+expression: wide.screen()
+---
+ Jobs  tools  scans · 4 tasks                                                                                 1 running 
+━ ▸ Scan tasks · 1 running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues ──────────────────────────────────────────────────
+  #     Check           Point             Requests  Issues  │                                                           
+▸   1 ✓ Reflected input param.value q     14/40     1 MED   │                                                           
+    2 ✓ Time-based bli… body.json.value … 22/30     0       │                                                           
+    3 ↻ Host header in… header:Host       9/20      0       │                                                           
+    4 ✗ Reflected i… ↻1 param.value q     0/5       0       │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │             1 issue · its rows are in Traffic             
+                             ┏ Rerun scan ━━━━━━━━━━━━━━ was 14 of 40 requests · 1 issue ━┓(unbound)                    
+                             ┃                                                            ┃ept after a restart          
+                             ┃▸ Check            Reflected input ▾                        ┃                             
+                             ┃  Point            param.value q = <script> ▾               ┃                             
+                             ┃  Recipe           none ▾                                   ┃                             
+                             ┃  Max requests     60 · check says 40  ▎ was 40             ┃                             
+                             ┃  Calibrate        off  ▎ was on  2 control samples         ┃                             
+                             ┃  Shared cookies   on                                       ┃                             
+                             ┃  Target           http://127.0.0.1:9000  in scope          ┃                             
+                             ┃  diff and anomaly need calibration · they will not fire    ┃                             
+                             ┃  Changed fields are marked. The first run stays listed.    ┃                             
+                             ┃                                                            ┃                             
+─ Ran · #1 ──────────────────┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃─────────────────────────────
+Result         done · 14/40 r┃                                                            ┃                             
+Request        #14 GET /searc┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                             
+Point          param.value q = <script>                                                                                 
+Check          Reflected input · info                                                                                   
+Recipe         none                                                                                                     
+Max requests   40                                                                                                       
+Calibrate      on  2 control samples                                                                                    
+Shared cookies on                                                                                                       
+Target         http://127.0.0.1:9000                                                                                    
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+ Rerun scan │ Intercept off                                                     Tab next field · Enter run · Esc cancel

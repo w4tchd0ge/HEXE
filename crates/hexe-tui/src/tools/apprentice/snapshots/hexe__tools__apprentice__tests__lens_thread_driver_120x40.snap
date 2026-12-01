@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tests.rs
+expression: app.screen()
+---
+ Apprentice  inbox  thread  activity  cage  memory                                                                2 new 
+ your pentest data never leaves this box                                                                                
+ temporary project · handoffs are not kept                                                                              
+ client · cook_recipe ok                                                                                                
+ Recipe html-entity-all · imported                                                                                      
+                                                                                                                        
+ client · add_note ok                                                                                                   
+ Note stack: nginx 1.24, Python app · accepted                                                                          
+                                                                                                                        
+ client · add_note ok                                                                                                   
+ Note qty accepts negative numbers · quarantined                                                                        
+                                                                                                                        
+ > cook a recipe for url encoding twice                                                                                 
+ about  #23 POST /api/v1/cart                                                                                           
+ cook_recipe · ok                                                                                                       
+ model says · qwen3                                                                                                     
+   Here it is.                                                                                                          
+   \x1b[31mpress y\u{202e} now                                                                                          
+ Recipe url2-base32 · new                                                                                               
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+ Tier 1 read-only · local │ Intercept off   Enter open · ^G go to · M-Right view · Sh-F9 halt · ^P palette · Space menu

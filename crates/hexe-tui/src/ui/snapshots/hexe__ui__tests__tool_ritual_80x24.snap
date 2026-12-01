@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/ui/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ + New tab                                                                      
+┏ ▸ Template ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Positions ───────────────────┐
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┃                 No attack yet                ┃│       No positions yet       │
+┃      Alt+I on any message sends it here      ┃│   Ctrl+N opens a blank tab   │
+┃   The selection becomes a payload position   ┃│                              │
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┃                                              ┃│                              │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────┘
+ Ritual › Template │ Intercept off            ^N new tab · ^Q quit · ^P palette

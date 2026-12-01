@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+expression: app.screen()
+---
+ Map  surface  scope 3  creds   / filter…       in scope  3 
+   Host, service, path                    Req Status Sev.   
+         /account  GET                      2 ▄▄▄▄▄▄       ▀
+         /admin  GET                        1 ▄▄▄▄▄▄       ▀
+       ▼ /api/v1                           12 ▄▄▄▄▄▄       ▀
+▸          cart  POST                       4 ▄▄▄▄▄▄ HIGH  ▀
+─ POST /api/v1/cart ────────────────── endpoint · in scope ─
+  Next      insertion points on #23 · in Recast · recast #2…
+  Findings  HIGH  Order quantity accepts negative values  F…
+  Requests  #11  201    193 B  proxy  +3                    
+  Params    body.json.value  sku     A-1001  +2             
+  Cookies   sid  ••• (10)  in 17 requests on this host      
+                                                            
+                                                            
+                                                            
+ cart │ Intercept off             v close peek · Space menu

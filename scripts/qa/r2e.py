@@ -1,0 +1,17 @@
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "r2lib.py")).read())
+paths = ("/lie","/json")
+s = boot(rows=24, cols=80, paths=paths)
+sel(s, 1); s.send(b"\x12", .8); s.send(b"\x1bR", .8); sh(s, "recast")
+s.send(ALT_R, .6); sh(s, "alt+r in recast no response", (1,24))
+s.send(b"\x00", 1.5); sh(s, "ctrl+space")
+s.send(ALT_R, .8); sh(s, "alt+r w/ response")
+s.send(ALT_N, .5); sh(s, "alt+n")
+x,y = s.find(r"Raw")[-1]; s.click(x+1,y); sh(s,"click raw")
+x,y = s.find(r"Render")[-1]; s.click(x+1,y,t=.8); sh(s,"click render")
+s.size(16,60); s.pump(.8); sh(s, "60x16")
+s.size(8,20); s.pump(.8); sh(s, "20x8")
+s.size(60,200); s.pump(.8); sh(s, "200x60")
+s.size(24,80); s.pump(.8)
+# go to tool without render: transmuter
+s.send(b"\x1bd" , .5); s.send(ALT_R, .5); sh(s, "transmuter alt+r", (1,3)); print(status(s) if 0 else s.sc.lines()[-1])

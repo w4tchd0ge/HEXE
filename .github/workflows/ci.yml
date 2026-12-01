@@ -1,0 +1,119 @@
+name: CI
+
+# Manual only (user decision 2026-12-01): no run on push or pull request,
+# to save GitHub Actions minutes. Start it from the Actions tab when needed;
+# the local gate (`/gate`, .claude/skills/gate/gate.sh) is the real check.
+on:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  # Incremental artefacts only bloat the cache in CI.
+  CARGO_INCREMENTAL: 0
+  RUSTFLAGS: -D warnings
+
+jobs:
+  check:
+    name: fmt, clippy, test (stable, debug)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # No shipped file may name another proxy product (tutorial brief §14).
+      - name: shipped names
+        run: sh scripts/check-names.sh
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: debug
+      - name: fmt
+        run: cargo fmt --all -- --check
+      - name: clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: test
+        run: cargo test --workspace --locked
+
+  # Release builds differ (overflow checks off, thin LTO, debug_assertions
+  # off); lint and test them too (QA A3 re-review #1).
+  release:
+    name: clippy, test (stable, release)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release
+      - name: clippy (release)
+        run: cargo clippy --workspace --release --all-targets --locked -- -D warnings
+      - name: test (release)
+        run: cargo test --workspace --release --locked
+
+  # The declared rust-version (workspace Cargo.toml) must keep building
+  # with the committed Cargo.lock (QA A2 #7). Dependencies whose newer
+  # releases need a newer compiler are held back in the lockfile.
+  msrv:
+    name: MSRV (1.88)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: msrv
+      # rust-toolchain.toml pins `stable`; override it for this job.
+      - name: check (all targets)
+        run: cargo +1.88 check --workspace --all-targets --locked
+      - name: test
+        run: cargo +1.88 test --workspace --locked
+
+  # Supply-chain gate: advisories (RustSec), licences, bans and sources.
+  # `deny.toml` carries the one documented advisory ignore
+  # (RUSTSEC-2023-0071, rsa 0.9 Marvin) and the real licence allow-list.
+  supply-chain:
+    name: cargo-deny + cargo-audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny,cargo-audit
+      - name: cargo deny check
+        run: cargo deny --all-features check
+      - name: cargo audit
+        # cargo-audit reads the ignore list from deny.toml's companion so the
+        # one accepted advisory does not fail the build; keep them in sync.
+        run: cargo audit --ignore RUSTSEC-2023-0071
+
+  # Report only; a gate comes once the baseline is known.
+  coverage:
+    name: coverage (report only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: coverage
+      - name: coverage
+        run: |
+          cargo llvm-cov --workspace --locked --lcov --output-path lcov.info
+          cargo llvm-cov report --summary-only | tee coverage-summary.txt
+      - name: job summary
+        run: |
+          {
+            echo '### Coverage (report only, no gate)'
+            echo '```'
+            cat coverage-summary.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: lcov.info

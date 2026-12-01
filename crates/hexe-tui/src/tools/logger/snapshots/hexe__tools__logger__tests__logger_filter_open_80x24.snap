@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/logger/tests.rs
+expression: screen
+---
+‹  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle      ›
+┏ ▸ Log · 24 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ pause  clear… ━┓
+┃ Filter: text, host: method: status: source:    proxy recast ritual ffuf  2xx ┃
+┃    #▲ UTC      Tool     Method Host         URL                Status Length ┃
+┃     1 22:13:21 Recast   GET    api.shop.te… /login             302       501 ┃
+┃ ▸   2 22:13:22 Ritual   GET    shop.test    /api/users/42      404       502 ┃
+┃     3 22:13:23 Proxy    GET    api.shop.te… /search?q=x        500       503 ┃
+┃     4 22:13:24 Recast   GET    shop.test    /                  200       504 ┃
+┃  ●  5 22:13:25 Ritual   POST   api.shop.te… /login             302       505 ┃
+┃     6 22:13:26 Proxy    GET    shop.test    /api/users/42      404       506 ┃
+┃     7 22:13:27 Recast   GET    api.shop.te… /search?q=x        500       507 ┃
+┃     8 22:13:28 Ritual   GET    shop.test    /                  ERR           ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Request · Ritual · 70 B ─────────────┐┌ Response · 404 · 65 B · 32ms ────────┐
+│ GET /api/users/42 HTTP/1.1           ││ HTTP/1.1 200 OK                      │
+│ Host: shop.test                      ││ Content-Type: text/html              │
+│ User-Agent: hexe-test                ││ Content-Length: 2                    │
+│                                      ││                                      │
+│                                      ││ hi                                   │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└─ 1:1 · 0/70 B ─ read-only · No body ─┘└─ 1:1 · 0/65 B ──── read-only · HTML ─┘
+ Logger › Log │ Intercept off   Enter apply · Esc cancel · ^Q quit · ^P palette

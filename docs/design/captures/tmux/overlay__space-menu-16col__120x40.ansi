@@ -1,0 +1,40 @@
+[1;7m[90m Traffic [0;1;4m[90m proxy [0m[90m· 127.0.0.1:9000  [1m/[0m[90m filter…   static  [1m20[0m[90m │ [1m#10[0m[90m · proxy · 22:56:17 UTC
+[1m    # Method Path                           Status  Size [0m[90m│─ Request · 210 B ────────────────────────── brief [1;4m raw [0m[90m hex ─
+    1 [1mGET   [0m[90m /                                 [1m200[0m[90m   914 │  1 [1mGET[0m[90m /api/v1/orders HTTP/1.1
+    2 [1mGET   [0m[90m /static/app.js                    [1m200[0m[90m  2031 │  2 Host: 127.0.0.1:9000
+    3 [1mGET   [0m[90m /static/site.css                  [1m200[0m[90m  1551 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+    4 [1mPOST  [0m[90m /login                            [1m302[0m[90m   462 │  4 Accept: */*
+    5 [1mGET   [0m[90m /account                          [1m200[0m[90m   815 │  5 Proxy-Connection: Keep-Alive
+    6 [1mGET   [0m[90m /search?q=hexe&sort=name&page=1   [1m200[0m[90m   890 │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=
+    7 [1mGET   [0m[90m /api/v1/users/42                  [1m200[0m[90m   418 │  7
+    8 [1mGET   [0m[90m /api/v1/users/1                   [1m403[0m[90m   339 │  8
+    9 [1mGET   [0m[90m /api/v1/users/9001                [1m404[0m[90m   342 │
+▸  10 [1mGET   [0m[90m /api/v1/orders                    [1m200[0m[90m   936 │
+   11 [1mPOST  [0m[90m /api/v1/cart                      [1m201[0m[90m   329 │
+   12 [1mGET   [0m[90m /api/v1/export?fmt=csv&from=2026… [1m500[0m[90m   641 │
+   13 [1mGET   [0m[90m /admin                            [1m401[0m[90m   743 │
+   14 [1mGET   [0m[90m /search?q=%3Cscript%3E&sort=price [1m200[0m[90m   788 │
+   15 [1mPUT   [0m[90m /api/v1/users/42                  [1m200[0m[90m   418 │
+   16 [1mDELETE[0m[90m /api/v1/users/42                  [1m200[0m[90m   363 │
+   17 [1mGET   [0m[90m /favicon.ico                      [1m404[0m[90m   678 │
+   18 [1mGET   [0m[90m /api/v1/orders                    [1m200[0m[90m   936 │
+   19 [1mGET   [0m[90m /account                          [1m200[0m[90m   815 │─ Response · 936 B · 0 ms ─────────────────[1;4m raw [0m[90m hex  render ─
+   20 [1mGET   [0m[90m /search?q=shoes&sort=name&page=2  [1m200[0m[90m   891 │  1 HTTP/1.1 [1m200[0m[90m OK
+                                                         │  2 Server: shopd/2.4
+                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                                                         │  4 Content-Type: application/json
+                                                         │  5 Content-Length: 635
+                                                         │  6 X-Content-Type-Options: nosniff
+                                                         │  7 Content-Security-Policy: default-src 'none'; style-src 'se
+[93m━[1m Space [0m[93m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[90mform-action 'self';
+[39m  [90mGo[39m                       [90mAct on #10[39m               [90mFind[39m                     [90mApp[39m                    [90m
+[39m  [1;4m[93mT[0mraffic            [90m20[39m  [1;7m▸ [4mr[0;1;7mecast                 [0m  [1;4m[93m/[0m filter                 [1;4m[93mb[0mench               [90m0[39m  [90m
+[39m  [1;4m[93mH[0meld                [90m0[39m    r[1;4m[93mi[0mtual                   [1;4m[93m;[0m search bodies          event [1;4m[93ml[0mog              [90m"date":"2026-09-02",
+[39m  [1;4m[93mM[0map                 [90m1[39m    pi[1;4m[93mc[0mk scan points…        [1;4m[93m.[0m pivot                  [1;4m[93me[0mxtensions             [90m"currency":"EUR"},{"
+[39m  [1;4m[93mF[0mindings            [90m0[39m  [90m  [4mz[0m[90m cast a check…[39m          [1;4m[93mg[0mo to id…                [1;4m[93m,[0m settings             [90m09-19","status":"del
+[39m  [1;4m[93mS[0mignals             [90m0[39m    [1;4m[93md[0m compare with…          [1;4m[93mp[0malette                  variables…             [90mR"},{"id":"ORD-7003"
+[39m  [1;4m[93mJ[0mobs                [90m0[39m    [1;4m[93mx[0m transmute…                                      hooks…                 [90m":"returned","total"
+[39m  [1;4m[93mA[0mpprentice          [90m0[39m  [90m  [4mv[0m[90m pipe to shell…[39m                                  [1;4m[93m?[0m keys                 [90m7004","user":42,"dat
+[39m                           cop[1;4m[93my[0m as…                                          [1;4m[93mq[0muit                   [90mtotal":"35.00","curr
+[39m                           ma[1;4m[93mk[0me a finding                                                           [90m2,"date":"2026-11-03
+[1m[93m Space [0m[90m│ Intercept off[39m                                                                   [1mRecording the example session…[0m

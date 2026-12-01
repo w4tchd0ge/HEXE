@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/tests/s5.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Site map   Services 3   Scope   Credentials   Graph                            
+┌ Ser┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓vice · 443/tcp ───────────────┐
+│ / f┃  Run                           checking… ┃t        443/tcp on           │
+│    ┃──────────────────────────────────────────┃         192.0.2.10           │
+│    ┃▸ Send example request to Recast   Ctrl+R ┃te       open · not in the    │
+│    ┃  Stop replaying ffuf hits                ┃         last scan            │
+│ ▸  ┃  Create finding from TLS result    Alt+F ┃vice     ssl/http  ⚑ TLS      │
+│    ┃──────────────────────────────────────────┃duct     nginx                │
+│    ┃  Add host to scope                     a ┃sion     1.24.0               │
+│    ┃  Exclude host from scope               e ┃         https://www.example/ │
+│    ┃  Undo scope change       nothing to undo ┃         [ Show in Site map ] │
+│    ┃──────────────────────────────────────────┃           not browsed yet    │
+│    ┃  Show in Site map                      s ┃pe       no include rule ·    │
+│    ┃  Only ssl/http services                  ┃         tools ask first      │
+│    ┃──────────────────────────────────────────┃n        2026-11-01 10:00 →   │
+│    ┃  Copy address                            ┃         2026-11-01 11:00     │
+│    ┃  Copy address:port                       ┃s        2 found by ffuf ·    │
+│    ┃  Copy name · www.example                 ┃         in the URLs row      │
+│    ┃  Copy URL                                ┃                              │
+│    ┃──────────────────────────────────────────┃ scan                         │
+│    ┃  Import scan…                          i ┃t run    job #7 · 2026-11-01  │
+└─ ! ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛──────────────────────────────┘
+ Target › Menu │ Intercept off               Enter run · Esc close · ^P palette

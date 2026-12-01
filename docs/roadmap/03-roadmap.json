@@ -1,0 +1,161 @@
+{
+  "generated_by": "roadmap-synthesizer",
+  "as_of": {
+    "commit": "5a5d2f82",
+    "branch": "roadmap-gen",
+    "note": "Apprentice Tier-3 no-model foundations (AT1 prompts, AT2 DB-persistence, AT4 goal-decomposition, AT6 envelope) were integrated post-snapshot on feat/at-foundations @ f8fd7de6; Tier-3 items those cover are flagged 'foundations landed post-snapshot'."
+  },
+  "phases": [
+    {
+      "name": "Now",
+      "items": [
+        {
+          "id": "N1",
+          "title": "Clear the DoD gate on 'built, awaiting review' subsystems (Oracle K3/K8, scanner H1/H2/H4)",
+          "summary": "Drive the hexe-oracle server, the scanner-OAST hook, and the passive/active check->Issue path through the CLAUDE.md definition-of-done gate. Dominant near-term risk: Tier-3 run_check and callback-matcher correlation ride on this un-gated code.",
+          "gap": "Oracle — self-hosted OAST (DNS+HTTP+SMTP), correlation, callback matcher (§9)",
+          "after": [],
+          "evidence": ["crates/hexe-oracle/src/main.rs:18", "crates/hexe-core/src/matcher/builtins/callback.rs:1", "PROJECT_CHECKLIST.md:111", "PROJECT_CHECKLIST.md:122"]
+        },
+        {
+          "id": "N2",
+          "title": "Replace the PointLabel rewrite stub with F3 taxonomy addressing",
+          "summary": "send/step.rs resolves only header.value:Name; body.form.*, param.value and body.json.* rewrite targets silently no-op. Swap the PointLabel(String) newtype for full insertion::Context addressing so non-header rewrites work.",
+          "gap": "Send plans — shared step/send primitive (§2 Decision 2, §6, §8)",
+          "after": [],
+          "evidence": ["crates/hexe-core/src/send/step.rs:71", "crates/hexe-core/src/recast/group_cast.rs:10"]
+        },
+        {
+          "id": "N3",
+          "title": "Move the Tier-3 exploration store to engagement-DB persistence (D-T3.5)",
+          "summary": "The AT2 ExplorationStore is in-memory + JSONL; back it with the converged engagement DB (F5 pattern) behind the same API so autonomous-run state is durable. Foundations landed post-snapshot (feat/at-foundations).",
+          "gap": "Apprentice Tier 3 — autonomous goal-driven exploration (beyond spec §11; Phase AT)",
+          "after": [],
+          "evidence": ["crates/hexe-core/src/apprentice/tier3/store.rs:12", "crates/hexe-core/src/apprentice/tier3/store.rs:281"]
+        },
+        {
+          "id": "N4",
+          "title": "Define Tier-3 planning tools: verbatim role prompts (AT1) + goal decomposition (AT4)",
+          "summary": "Planner/Worker roles gate planning/write-back/shell tool names that are inert placeholders. Define them (AT1 verbatim prompts, AT4 goal->intents) so the roles can plan; unblocks the AT3 driver-run half. Foundations landed post-snapshot (feat/at-foundations).",
+          "gap": "Apprentice Tier 3 — autonomous goal-driven exploration (beyond spec §11; Phase AT)",
+          "after": [],
+          "evidence": ["crates/hexe-core/src/apprentice/tools.rs:1049", "crates/hexe-core/src/apprentice/role.rs:1", "PROJECT_CHECKLIST.md:719"]
+        },
+        {
+          "id": "N5",
+          "title": "Finish QA/review on the already-built lens-shell primitives (P0.1/P0.4/P0.6)",
+          "summary": "The selection-verb framework, pipe-to-shell, and shared diff/Scry are built on feat/selection-actions but owe QA + a real-app test. Gate them so the Phase BK consumers build on a reviewed foundation.",
+          "gap": "Lens-shell shared primitives (Phase BK — selection verbs, pipe, variables, hooks, scripting)",
+          "after": [],
+          "evidence": ["crates/hexe-tui/src/verbs.rs:1", "PROJECT_CHECKLIST.md:428"]
+        }
+      ]
+    },
+    {
+      "name": "Next",
+      "items": [
+        {
+          "id": "X1",
+          "title": "Wire the AT3 driver-run half of the confined Planner/Worker roles",
+          "summary": "With the planning tools defined (N4), connect the confined roles into the driver run loop so Tier 3 can plan and act.",
+          "gap": "Apprentice Tier 3 — autonomous goal-driven exploration (beyond spec §11; Phase AT)",
+          "after": ["N4"],
+          "evidence": ["crates/hexe-core/src/apprentice/role.rs:1", "crates/hexe-core/src/apprentice/tier3/gates.rs:184", "PROJECT_CHECKLIST.md:719"]
+        },
+        {
+          "id": "X2",
+          "title": "Prove Tier-3 autonomy never bypasses the deterministic scope cage (highest-severity risk)",
+          "summary": "Every Tier-3 send and confined-shell/run_check path must route through ScopeCage/ScopeMode::AgentCage and the scope-attached ScanRunner, never a parallel path. Add the behavioral tests that pin this or autonomy reopens the hole Tier 2 closed.",
+          "gap": "Apprentice Tier 3 — autonomous goal-driven exploration (beyond spec §11; Phase AT)",
+          "after": ["N1", "X1"],
+          "evidence": ["crates/hexe-core/src/apprentice/cage.rs:92", "crates/hexe-core/src/apprentice/tier.rs:1", "docs/hexe-spec.md:370"]
+        },
+        {
+          "id": "X3",
+          "title": "Build the Tier-3 orchestrator, envelope, policy and UI surface (AT5–AT11)",
+          "summary": "The orchestrator stepping goals through intents, the AT6 envelope, the policy/surface, and the operator UI for autonomous runs. AT6 envelope foundations landed post-snapshot.",
+          "gap": "Apprentice Tier 3 — autonomous goal-driven exploration (beyond spec §11; Phase AT)",
+          "after": ["X1", "X2"],
+          "evidence": ["crates/hexe-core/src/apprentice/tier3/mod.rs:1", "PROJECT_CHECKLIST.md:719"]
+        },
+        {
+          "id": "X4",
+          "title": "Build the Cauldron recipe-workbench tool (N3) + selection overlay (N4) + find&replace dialog (N5)",
+          "summary": "The ops+recipe engine is complete but UI-less. Build ToolId::Cauldron (operation search/add, reorderable recipe rows with inline args/undo, live off-thread Input->Output, Text/Hex, save/import/export), the N4 transform-selection overlay, and the N5 find&replace-in-selection dialog.",
+          "gap": "Transmutations UI — live recipe workbench / Cauldron tool (§7, Phase N3-N5)",
+          "after": [],
+          "evidence": ["crates/hexe-core/src/ops/mod.rs:1", "crates/hexe-core/src/recipe/mod.rs:1", "PROJECT_CHECKLIST.md:299"]
+        },
+        {
+          "id": "X5",
+          "title": "Build the remaining lens-shell primitives (P0.2 variables, P0.3 hooks, P0.5 Rhai host, P0.6 shared table)",
+          "summary": "Phase BK is shared-primitives-first: the variable+substitution engine, ordered pre-send/post-receive hooks, the Rhai scripting host over the I1 bridge, and the shared table component. These gate the 1.x/2.x consumers.",
+          "gap": "Lens-shell shared primitives (Phase BK — selection verbs, pipe, variables, hooks, scripting)",
+          "after": ["N5"],
+          "evidence": ["PROJECT_CHECKLIST.md:432", "PROJECT_CHECKLIST.md:434", "crates/hexe-tui/src/verbs.rs:1"]
+        },
+        {
+          "id": "X6",
+          "title": "Panel layout: build the move half (PL3) + migrate remaining views onto the tree (PL4)",
+          "summary": "Two layout systems coexist (shared tree vs hand-rolled SplitPct). Build PL3 (swap/reorder/re-dock by mouse + keyboard, decks) and migrate Proxy/Logger/Findings/Comparer/Recast and ~30 views onto the tree so each resizes, moves and restores, retiring the reserved dead_code fields.",
+          "gap": "Panel layout — resize and move every panel (Phase PL)",
+          "after": [],
+          "evidence": ["crates/hexe-tui/src/tools/layout/mod.rs:131", "crates/hexe-tui/src/tools/mod.rs:1091", "PROJECT_CHECKLIST.md:384"]
+        }
+      ]
+    },
+    {
+      "name": "Later",
+      "items": [
+        {
+          "id": "L1",
+          "title": "Coven foundations: proto crate (CO1) + server (CO2) + client (CO3)",
+          "summary": "Build hexe-coven-proto (wire types), hexe-coven-server (axum+rustls+rusqlite, auth/roles/audit), and hexe_core::coven (link/push/pull/merge/offline). Largest remaining effort; introduces new crates + a crypto surface.",
+          "gap": "Coven — collaboration server + client (§12 lexicon; Phase CO)",
+          "after": [],
+          "evidence": ["crates/hexe-core/src/creds/mod.rs:1", "PROJECT_CHECKLIST.md:309", "docs/hexe-spec.md:394"]
+        },
+        {
+          "id": "L2",
+          "title": "Coven feature build-out: bulk sync, redaction, backup, deletion, UI, E2E encryption (CO4–CO9)",
+          "summary": "Bulk sync (CO4), redaction + send request/finding (CO5), backup/restore (CO6), deletion + docs (CO7), the Coven tab/settings UI (CO8), and end-to-end encryption (CO9).",
+          "gap": "Coven — collaboration server + client (§12 lexicon; Phase CO)",
+          "after": ["L1"],
+          "evidence": ["PROJECT_CHECKLIST.md:309", "docs/hexe-spec.md:394"]
+        },
+        {
+          "id": "L3",
+          "title": "V6 — Findings-in-Coven (push/pull findings)",
+          "summary": "The Findings tab's Coven transfer path has nothing to sync against until proto/server/client exist; V6 is blocked on CO3.",
+          "gap": "Coven — collaboration server + client (§12 lexicon; Phase CO)",
+          "after": ["L1"],
+          "evidence": ["crates/hexe-tui/src/tools/findings/transfer.rs:1", "PROJECT_CHECKLIST.md:309"]
+        },
+        {
+          "id": "L4",
+          "title": "Lens-shell consumers (1.1 Replay-as, 1.2 capture rules, 1.3 re-auth macros, 2.1 pipe-everywhere, 2.2 copy-as/paste-as)",
+          "summary": "The 1.x/2.x features consume the BK primitives built in X5.",
+          "gap": "Lens-shell shared primitives (Phase BK — selection verbs, pipe, variables, hooks, scripting)",
+          "after": ["X5"],
+          "evidence": ["PROJECT_CHECKLIST.md:428", "crates/hexe-tui/src/verbs.rs:1"]
+        },
+        {
+          "id": "L5",
+          "title": "Panel layout: shell-chrome adoption (PL5) + docs/tutorial/QA (PL6)",
+          "summary": "The rail, lens levels, Apprentice window and overlays adopt the uniform layout tree (PL5); then docs, tutorial and the full qa-tester pass (PL6). The shell and tutorial can only adopt a layout system that is already uniform.",
+          "gap": "Panel layout — resize and move every panel (Phase PL)",
+          "after": ["X6"],
+          "evidence": ["crates/hexe-tui/src/tools/layout/mod.rs:131", "PROJECT_CHECKLIST.md:384"]
+        },
+        {
+          "id": "L6",
+          "title": "Reconcile transmutation op-id spelling (§7)",
+          "summary": "Spec §7 uses underscore op ids (url_encode, html_entity) but the registry uses hyphens (url-encode). A naming reconciliation only, no behaviour change. Low priority.",
+          "gap": "Transmutations engine + recipes (TOML [[steps]], share string) (§7)",
+          "after": [],
+          "evidence": ["crates/hexe-core/src/recipe/mod.rs:13", "crates/hexe-core/src/ops/url_encode.rs:50"]
+        }
+      ]
+    }
+  ]
+}

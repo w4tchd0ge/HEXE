@@ -1,0 +1,24 @@
+ Jobs  tools  scans · 2 tasks                                         1 running
+━ ▸ Scan tasks · 1 running ━━━━━━━│─ Issues (1) · Path traversal (Unix) ────────
+  #     Check           Requests  │  sev  conf     # payload
+▸     ✓ Path traversal… 7         │  high  90%  #204 –
+      ↻ Reflected input 0         │
+                                  │
+                                  │
+                                  │
+                                  │
+                                  │
+                                  │
+                                  │
+                                  │
+                                  │
+─ Issue detail ─────────────────────────────────────────────────────────────────
+
+
+
+                                No issue selected
+                             Select a row in Issues
+
+
+
+ 1/2 │ Intercept off  Del cancel · ^G go to · x clear · ^P palette · Space menu

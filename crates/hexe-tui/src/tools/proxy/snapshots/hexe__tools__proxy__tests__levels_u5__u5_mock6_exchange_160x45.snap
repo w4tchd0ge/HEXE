@@ -1,0 +1,50 @@
+---
+source: crates/hexe-tui/src/tools/proxy/levels_tests.rs
+assertion_line: 215
+expression: screen
+---
+ ◆ temporary     │ #11 · proxy · 13:46:10 UTC                                                                                                                   
+                 │━ ▸ Request · 275 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 193 B · 0 ms ───────────────────────── raw  hex  render ─
+▸ Traffic     20 │  1 POST /api/v1/cart HTTP/1.1                                         │  1 HTTP/1.1 201 Created                                              
+  Held         0 │  2 Host: 127.0.0.1:9000                                               │  2 Server: BaseHTTP/0.6 Python/3.13.18                               
+  Map          0 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                               
+  Findings     – │  4 Accept: */*                                                        │  4 Content-Type: application/json                                    
+  Signals      0 │  5 Proxy-Connection: Keep-Alive                                       │  5 Content-Length: 24                                                
+  Jobs         0 │  6 Cookie: sid=c0ffee1234                                             │  6 Server: shopd/2.4                                                 
+                 │  7 Content-Type: application/json                                     │  7                                                                   
+                 │  8 Content-Length: 45                                                 │  8 {"ok": true, "items": 3}                                          
+  Bench          │  9                                                                    │                                                                      
+  nothing pinned │ 10 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                      │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Apprentice   0 │                                                                       │                                                                      
+  ○ off          │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Proxy          │                                                                       │                                                                      
+  ● 127.0.0.1    │                                                                       │                                                                      
+    :8080        │                                                                       │                                                                      
+  Intercept off  │                                                                       │                                                                      
+ Traffic › 11/20 │ Intercept off  1:1 · 0/275 B    read-only · JSON  ^R recast · ^G go to · F8 mode · M-I ritual · F9 points · Esc back · ^P palette · M-; menu

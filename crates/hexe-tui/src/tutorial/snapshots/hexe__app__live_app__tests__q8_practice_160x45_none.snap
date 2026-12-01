@@ -1,0 +1,94 @@
+---
+source: crates/hexe-tui/src/tutorial/live_tests.rs
+expression: app.styled_at(depth)
+---
+ ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │
+    · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @surface | 19-27 border@surface bu | 27-29 border@surface b | 29-80 border@surface | 80-81 border
+                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
+    · 17-160 border
+▸ Traffic      – │                                                              │
+    · 0-16 border b | 17-81 border
+  Held         0 │                                                              │
+    · 2-81 border
+  Map          0 │                                                              │
+    · 2-81 border
+  Findings     – │                                                              │
+    · 2-81 border
+  Signals      0 │                                                              │
+    · 2-81 border
+  Jobs         0 │                                                              │
+    · 2-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+  Bench          │                                                              │                              No request selected
+    · 2-81 border | 111-130 border b
+  nothing pinned │                                                              │                          Select one in HTTP history
+    · 2-133 border
+                 │                                                              │                         Ctrl+R Recast · Alt+I Ritual
+    · 17-81 border | 106-112 border b | 113-121 border | 122-127 border b | 128-134 border
+                 │                                                              │
+    · 17-81 border
+                 │                           ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 8 done ━┓
+    · 17-18 border | 45-47 border_focus@surface | 47-56 accent@surface b | 56-101 border_focus@surface | 101-113 text_muted@surface | 113-115 border_focus@surface
+                 │                           ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
+    · 17-18 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface
+                 │                           ┃                                                                    ┃
+    · 17-18 border | 45-115 border_focus@surface
+                 │                           ┃  [x] Find the request that redirects                     [ Hint ]  ┃
+    · 17-18 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                 │                           ┃> [ ] Read an account you should not                      [ Hint ]  ┃
+    · 17-18 border | 45-46 border_focus@surface | 46-104 text@surface r | 104-114 accent@surface | 114-115 border_focus@surface
+                 │                           ┃      Hint: Try other numbers in /api/v1/users/.                    ┃
+    · 17-18 border | 45-52 border_focus@surface | 52-114 text_muted@surface | 114-115 border_focus@surface
+                 │                        No ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃
+    · 17-18 border | 42-44 border b | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                 │             Point your bro┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃
+    · 17-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                 │     Get the CA certificate┃  [ ] Decode a value and edit it                          [ Hint ]  ┃─────────────────────────────────────────────
+    · 17-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface | 115-160 border
+                 │                   Ctrl+T t┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃
+    · 17-18 border | 37-43 border b | 44-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                 │         Select a row · . p┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃
+    · 17-41 border | 42-43 border b | 44-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                 │                           ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
+    · 17-18 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                 │                           ┃                                                                    ┃
+    · 17-18 border | 45-115 border_focus@surface
+                 │                           ┃  [ Close ]                                                         ┃
+    · 17-18 border | 45-48 border_focus@surface | 48-57 accent@surface br | 57-114 @surface | 114-115 border_focus@surface
+                 │                           ┃                                                                    ┃
+    · 17-18 border | 45-115 border_focus@surface
+                 │                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 17-18 border | 45-115 border_focus@surface
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │                             No response selected
+    · 17-81 border | 110-130 border b
+                 │                                                              │                          Select one in HTTP history
+    · 17-133 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+  Apprentice   0 │                                                              │
+    · 2-81 border
+  ○ off          │                                                              │
+    · 2-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+  Proxy          │                                                              │
+    · 2-81 border
+  ○ 127.0.0.1    │                                                              │
+    · 2-81 border
+    :8080        │                                                              │
+    · 4-81 border
+  Intercept off  │                                                              │
+    · 2-81 border
+ Practice │ example project                                                                                                              Enter hint · Esc close
+    · 0-1 @surface | 1-10 accent@surface b | 10-160 text@surface

@@ -1,0 +1,35 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 2316
+expression: app.screen()
+---
+ ◇ Host notes    host-notes · 5 hosts, 2 flagged                            [ Refresh ] [ Add note ] [ Export ] [ ⋯ ] 5 
+─ Hosts · 5 rows ───────────────────────────────│─ Notes ───────────────────────────────────────────────────────────────
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                 │ host    api.shop.test                                                 
+┃  ◇ host-notes               ┃                 │ scope   in scope                                                      
+┃  Refresh                  r ┃                 │ notes   3                                                             
+┃  Add note                   ┃                 │ owner   –                                                             
+┃  Export   nothing to export ┃                 │ first   token in the URL of /v1/export, seen twice on Monday and once 
+┃─────────────────────────────┃                 │         more later                                                    
+┃  Copy row text       Ctrl+C ┃                 │                                                                       
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                 │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+                                                │                                                                       
+ ◇ host-notes: Host notes › Menu │ Intercept off                                     Enter run · Esc close · ^P palette

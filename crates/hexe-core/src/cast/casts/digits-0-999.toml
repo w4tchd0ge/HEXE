@@ -1,0 +1,12 @@
+# The numbers 0–999 in decimal: ids, page numbers, quantities.
+[cast]
+id = "digits-0-999"
+name = "Numbers 0–999"
+description = "One request per decimal number 0 to 999."
+insert = "replace"
+encoding = "context"
+
+[cast.payloads]
+kind = "numbers"
+from = 0
+to = 999

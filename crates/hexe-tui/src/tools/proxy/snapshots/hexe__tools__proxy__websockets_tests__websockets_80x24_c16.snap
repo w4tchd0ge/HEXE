@@ -1,0 +1,53 @@
+---
+source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
+assertion_line: 322
+expression: "app.styled_at(crate::theme::Depth::C16)"
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+    · 0-3 @surface | 3-13 text_muted@surface | 13-14 @surface r | 14-20 accent@surface br | 20-21 @surface | 21-79 text_muted@surface | 79-80 accent@surface b
+ Intercept   HTTP history   WebSockets history
+    · 1-25 text_muted | 28-46 text bu
+┏ ▸ WebSockets history · 12 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 0-1 border_focus | 2-27 accent b | 28-80 border_focus
+┃ / filter…                                     both ways all types edited hex ┃
+    · 0-1 border_focus | 2-3 key b | 4-78 text_muted | 79-80 border_focus
+┃     # Conn Dir      Type    Length UTC      Flags URL                        ┃
+    · 0-1 border_focus | 6-55 text_muted b | 79-80 border_focus
+┃ ▸  #5   #3 → server text      25 B 22:13:25 E     wss://chat.example.com/so… ┃
+    · 0-1 border_focus | 2-5 text br | 5-78 text r | 79-80 border_focus
+┃    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/so… ┃
+    · 0-1 border_focus | 5-7 text | 10-21 text_muted | 22-36 text | 37-45 text_muted | 46-47 warn | 52-78 text | 79-80 border_focus
+┃    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/so… ┃
+    · 0-1 border_focus | 5-7 text | 10-26 text_muted | 32-36 text | 37-45 text_muted | 46-47 warn b | 52-78 text | 79-80 border_focus
+┃    #8   #3 ← client text      28 B 22:13:28       wss://chat.example.com/so… ┃
+    · 0-1 border_focus | 5-7 text | 10-21 text_muted | 22-36 text | 37-45 text_muted | 52-78 text | 79-80 border_focus
+┃    #9   #3 → server text      29 B 22:13:29       wss://chat.example.com/so… ┃
+    · 0-1 border_focus | 5-7 text | 10-21 text_muted | 22-36 text | 37-45 text_muted | 52-78 text | 79-80 border_focus
+┃   #10   #4 ← client binary    30 B 22:13:30       wss://chat.example.com/so… ┃
+    · 0-1 border_focus | 4-7 text | 10-21 text_muted | 22-36 text | 37-45 text_muted | 52-78 text | 79-80 border_focus
+┃   #11   #4 → server text      31 B 22:13:31       wss://chat.example.com/so… ┃
+    · 0-1 border_focus | 4-7 text | 10-21 text_muted | 22-36 text | 37-45 text_muted | 52-78 text | 79-80 border_focus
+┃   #12   #4 ← client text      32 B 22:13:32       wss://chat.example.com/so… ┃
+    · 0-1 border_focus | 4-7 text | 10-21 text_muted | 22-36 text | 37-45 text_muted | 52-78 text | 79-80 border_focus
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 0-80 border_focus
+┌ Message #5 → server · text · 25 B · edited ──────────────────────────────────┐
+    · 0-1 border | 2-44 text | 45-80 border
+│ {"type":"chat","text":"hi there"}                                            │
+    · 0-1 border | 2-35 plain | 79-80 border
+│                                                                              │
+    · 0-80 border
+│                                                                              │
+    · 0-80 border
+│                                                                              │
+    · 0-80 border
+│                                                                              │
+    · 0-80 border
+│                                                                              │
+    · 0-80 border
+│                                                                              │
+    · 0-80 border
+└─ edited · original 8 B ──────────────────────────────────────────────────────┘
+    · 0-2 border | 3-24 warn | 25-80 border
+ Proxy │ Intercept off             / filter · t direction · m type · ^P palette
+    · 0-1 @surface | 1-7 accent@surface b | 7-35 text_muted@surface | 35-37 key@surface b | 37-44 text@surface | 44-46 border@surface | 46-48 key@surface b | 48-58 text@surface | 58-60 border@surface | 60-62 key@surface b | 62-67 text@surface | 67-69 border@surface | 69-72 key@surface b | 72-80 text@surface

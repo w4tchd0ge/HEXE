@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/recast/tests.rs
+expression: app.styled()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings       ›
+    · 0-3 @surface | 3-20 text_muted@surface | 20-21 @accent | 21-28 accent_fg@accent b | 28-29 @surface | 29-99 text_muted@surface | 99-100 accent@surface b
+ 1 POST /api/login  +
+    · 0-1 @selection | 1-19 selection_fg@selection b | 20-21 accent b
+ Target https://shop.test:443                                                               ^L edit
+    · 1-7 text_muted | 8-29 text b | 92-99 text_muted
+┏ ▸ Request · 1/1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ─ Raw ─ Render ─── 200 · 97 B · 87 ms ┐
+    · 0-1 border_focus | 2-17 accent b | 18-50 border_focus | 50-51 border | 52-60 text | 61-62 border | 62-63 @selection | 63-67 selection_fg@selection b | 67-68 border | 69-75 text_muted | 76-79 border | 80-83 ok b | 84-98 text_muted | 99-100 border
+┃  1 POST /api/login HTTP/1.1                    ┃│  1 HTTP/1.1 200 OK                             │
+    · 0-1 border_focus | 3-4 text | 5-9 http.method b | 10-11 plain | 11-14 http.path | 14-15 plain | 15-20 http.path | 21-29 http.version | 49-50 border_focus | 50-51 border | 53-54 text_muted | 55-63 http.version | 64-67 http.status_2xx b | 68-70 http.reason | 99-100 border
+┃  2 Host: shop.test                             ┃│  2 Content-Type: application/json              │
+    · 0-1 border_focus | 3-4 text_muted | 5-9 http.header_name | 9-10 http.header_separator | 11-20 http.header_value | 49-50 border_focus | 50-51 border | 53-54 text_muted | 55-67 http.header_name | 67-68 http.header_separator | 69-85 http.header_value | 99-100 border
+┃  3 Content-Type: application/json              ┃│  3 Content-Length: 27                          │
+    · 0-1 border_focus | 3-4 text_muted | 5-17 http.header_name | 17-18 http.header_separator | 19-35 http.header_value | 49-50 border_focus | 50-51 border | 53-54 text_muted | 55-69 http.header_name | 69-70 http.header_separator | 71-73 http.header_value | 99-100 border
+┃  4 Content-Length: 27                          ┃│  4                                             │
+    · 0-1 border_focus | 3-4 text_muted | 5-19 http.header_name | 19-20 http.header_separator | 21-23 http.header_value | 49-50 border_focus | 50-51 border | 53-54 text_muted | 99-100 border
+┃  5 Cookie: sid=abc123                          ┃│  5 {"ok":true,"user":"alice"}                  │
+    · 0-1 border_focus | 3-4 text_muted | 5-11 http.header_name | 11-12 http.header_separator | 13-16 http.cookie_name | 16-17 http.header_value | 17-23 http.cookie_value | 49-50 border_focus | 50-51 border | 53-54 text_muted | 55-56 json.punctuation | 56-60 json.key | 60-61 json.punctuation | 61-65 json.literal b | 65-66 json.punctuation | 66-72 json.key | 72-73 json.punctuation | 73-80 json.string | 80-81 json.punctuation | 99-100 border
+┃  6                                             ┃│                                                │
+    · 0-1 border_focus | 3-4 text_muted | 49-50 border_focus | 50-100 border
+┃  7 {"user":"alice","pass":"x"}                 ┃│                                                │
+    · 0-1 border_focus | 3-4 text_muted | 5-6 json.punctuation | 6-12 json.key | 12-13 json.punctuation | 13-20 json.string | 20-21 json.punctuation | 21-27 json.key | 27-28 json.punctuation | 28-31 json.string | 31-32 json.punctuation | 49-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┃                                                ┃│                                                │
+    · 0-50 border_focus | 50-100 border
+┗━ Ln 1, Col 1 · 0/144 B ━━ JSON · ascii · CRLF ━┛└─ 1:1 · 0/97 B ────── read-only · JSON · ascii ─┘
+    · 0-2 border_focus | 3-24 text_muted | 25-27 border_focus | 28-47 text_muted | 48-50 border_focus | 50-52 border | 53-65 text_muted | 66-72 border | 73-97 text_muted | 98-100 border
+ Recast │ Intercept off       ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · ^P palette
+    · 0-1 @surface | 1-8 accent@surface b | 8-30 text_muted@surface | 30-37 key@surface b | 37-42 text@surface | 42-44 border@surface | 44-51 key@surface b | 51-59 text@surface | 59-61 border@surface | 61-65 key@surface b | 65-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-92 key@surface b | 92-100 text@surface

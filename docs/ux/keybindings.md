@@ -1,0 +1,682 @@
+# Keymap audit and proposal (Phase 3 audit, UX)
+
+Owner: ux-engineer. Status: **proposal, 2026-11-14**. Read-only on code.
+Source of truth for "shipped": `crates/hexe-tui/assets/keymap.default.toml`
+(617 lines) and `docs/ux/keymap-no-alt.md`. Chord syntax follows the file
+(`ctrl+shift+r`, punctuation as the produced character). `(k)` = needs the
+kitty keyboard protocol (hexe requests only `DISAMBIGUATE_ESCAPE_CODES |
+REPORT_ALTERNATE_KEYS`, `terminal.rs:121-124`).
+
+Conventions held (no change):
+
+- No leader key, no sequences (user decision 2026-11-08). Every binding is one chord.
+  **Superseded for the Space menu only** by the lens-shell brief (user,
+  2026-11-18, default decision 2) **[U0]**: one visible modal overlay in a
+  `[leader]` context, see §3.9. Still banned: invisible multi-key sequences,
+  prefix chords with no UI, any second leader.
+- **Ctrl+Shift primary (k) + Alt fallback** for actions that had only an Alt chord.
+- `Ctrl+Shift+P` palette and `Ctrl+Shift+R` Go to Recast are reserved everywhere
+  (a regression test enforces the palette one, `keymap-no-alt.md` section "Decided").
+- A kitty-only chord must not **collapse** (legacy terminals deliver
+  `Ctrl+Shift+x` as `Ctrl+x`) onto Forward, Drop, Forward all, Cast request,
+  Start attack or a delete (guard `no_default_chord_collapses_into_a_consequential_action`).
+- Text-entry contexts (`editor`, `text_input`, `palette`) keep unmodified typing
+  keys; chords still fall through to outer contexts (`keymap/mod.rs:261-266`).
+- Every action is an `Action` and appears in the palette with its live binding.
+
+---
+
+## 1. Shipped keymap, by context (for reference; ids are the real ones)
+
+### 1.1 `[global]` (applies everywhere; innermost context wins)
+
+| id | primary | fallback / alt | note |
+|---|---|---|---|
+| `app.quit` | `ctrl+q` | | confirms |
+| `app.palette` | `ctrl+shift+p` (k) | `ctrl+p` | reserved |
+| `app.help` | `?` | `f1` | not in text entry |
+| `app.redraw` | `ctrl+shift+l` (k) | none (user decision 2026-11-30) | clears the terminal and repaints everything (CQ-9). The one default without a legacy-safe key: a legacy terminal sends `ctrl+l` (Edit target in Recast/Ritual, nothing elsewhere), so there it is the palette's `Redraw the screen` |
+| `focus.next` / `focus.prev` | `tab` / `backtab` | | |
+| `tab.next` / `tab.prev` | `ctrl+.` / `ctrl+,` (k) | `alt+.` / `alt+,`, `ctrl+pagedown/up` | |
+| `tab.select.1..9` | unbound | | decided 2026-11-08 |
+| `nav.confirm` / `nav.cancel` | `enter` / `esc` | | |
+| `nav.context_menu` | `shift+f10`, `menu` | `alt+m` | |
+| `recast.send_to` | `ctrl+r` | | |
+| `recast.switch_to` | `ctrl+shift+r` (k) | `alt+shift+r` | reserved |
+| `ritual.send_to` | `ctrl+i` (= Tab legacy) | `alt+i` | |
+| `proxy.show_intercept` | `ctrl+shift+i` (k) | `alt+shift+i` | |
+| `proxy.show_history` | `ctrl+shift+h` (k) | `alt+shift+h` | |
+| `proxy.show_websockets` | `ctrl+shift+w` (k) | `alt+shift+w` | |
+| `proxy.intercept_toggle` | `ctrl+t` | | |
+| `proxy.forward` / `proxy.drop` | `ctrl+f` / `ctrl+d` | | act only in Proxy > Intercept |
+| `transmuter.send_to` | `ctrl+shift+t` (k) | `alt+shift+d` | |
+| `comparer.send_to`, `comparer.send_response_to` | unbound | | menu/palette |
+| `scan.quick_cast` Quick Cast… (QC1 + P0.1 verb) | none | | Space menu `z`, editor menu, palette (§3.11); menu rows `cast.run` / `cast.scan` not bindable; `cast.from_file` / `cast.new` / `cast.ask_apprentice` (QC4) palette and menu; `cast.ask_cancel` (QC4) palette only, no chord (Esc in the Apprentice window also stops the ask's task) |
+| `editor.external` / `editor.copy` | `ctrl+e` / `ctrl+c` | | copy, never quit |
+| `oast.copy_payload` | `ctrl+shift+y` (k) | `alt+c` | |
+| `oast.show` | `ctrl+shift+o` (k) | `alt+shift+c` | |
+| `findings.create_from` | `ctrl+shift+b` (k) | `alt+f` | |
+| `findings.show` | ~~`ctrl+shift+g` (k)~~ **none [Q1]** (the navigation menu's letter `f`) | `alt+shift+f` until U7, then none | `ctrl+shift+g` / `ctrl+g` are `shell.go_menu` (§3.10) |
+| `jobs.show` | `ctrl+shift+j` (k) | `alt+shift+j` | |
+| `render.toggle` | `ctrl+shift+e` (k) | `alt+r` | |
+| `render.cycle` | `f6` | `alt+n` | |
+| `settings.show`, `settings.show_for_tool` | unbound | | |
+
+### 1.2 Tool and pane contexts
+
+| context | ids (primary / fallback) |
+|---|---|
+| `[proxy]` | `editor.fix_content_length` `ctrl+shift+k` / `alt+k` |
+| `[recast]` | `recast.cast` `ctrl+space` / `f5`; `recast.history_next/prev` `ctrl+shift+.` `,` / `alt+shift+.`, `alt+right` etc.; `recast.tab_next/prev` `ctrl+.` `,` / `alt+.` `,`; `recast.tab_new` `ctrl+n`; `recast.tab_close` `ctrl+w` / `alt+w`; `recast.tab_reopen` `ctrl+shift+t` / `alt+shift+t`; `recast.tab_rename` `f2`; `recast.edit_target` `ctrl+l`; `recast.template_change` `alt+t` (**only Alt-only default left**); `editor.fix_content_length` `ctrl+shift+k` / `alt+k` |
+| `[ritual]` | `ritual.start` `ctrl+enter` / `f4`; `ritual.pause` `ctrl+shift+m` / `alt+p`; `ritual.cancel` `ctrl+shift+k` / `alt+k`; `ritual.add_point` `ctrl+shift+a` / `alt+a`; `ritual.clear_points` `ctrl+shift+x` / `alt+x`; `ritual.auto_points` `ctrl+shift+u` / `alt+u`; tabs as Recast; `ritual.view_next/prev` `ctrl+shift+.` `,` / `alt+right` `left` |
+| `[editor]` | `editor.cut/paste/undo` `ctrl+x/v/z`; `editor.redo` `ctrl+y`, `ctrl+shift+z` (k); `editor.expand/shrink_selection` `ctrl+shift+up/down` / `alt+up/down`; `editor.select_all` `ctrl+a`; `editor.toggle_wrap` `ctrl+shift+n` / `alt+z`; `editor.toggle_line_numbers` `alt+l` (`ctrl+shift+l` is `app.redraw` since 2026-11-30); `oast.insert_payload` `ctrl+shift+y` / `alt+c` |
+| `[text_input]` | `editor.paste` `ctrl+v` |
+| `[list]` | `nav.up/down` `up`,`k` / `down`,`j`; `nav.top` `home`,`g`; `nav.bottom` `end`,`shift+g`; page `pageup/down`; `nav.search` `/` |
+| `[history]` (Proxy, Logger) | `history.highlight_next/prev` `h` / `shift+h`; `history.comment` `c`; `history.delete` `delete`; sort `s` / `shift+s`; `history.filter.clear` `x` |
+| `[websockets]` | `t` direction, `m` kind, `e` edited, `b`/`alt+t` hex, `x` clear |
+| `[websocket_message]` | `websockets.hex` `ctrl+shift+t` / `alt+t` |
+| `[menu]`, `[palette]` | `up/down/home/end/pageup/pagedown`; palette `enter` |
+| `[oracle]` | `oast.poll_now` `f5`; `oast.view_prev/next` `ctrl+shift+,` `.` / `alt+left` `right` |
+| `[interactions]` / `[payloads]` | `oast.show_payloads` `shift+p`, `oast.filter.payload` `p`/`enter`, `x`, `n`, `c`, `esc` |
+| `[results]` (Ritual) | `s`, `shift+s`, `x`, `ritual.show_interactions` `i` |
+| `[sitemap]` | `target.expand/collapse` `right`,`l` / `left`,`h`; `*`; `a` include, `e` exclude, `u` undo, `x` |
+| `[scope]` | `a` `e` `f2` `space` `delete` `u` |
+| `[services]` | `r` run menu, `a` `e` `u`, `n` scan, `i` import, `s` show in site map, `*`, `x`, `shift+s` stop batch |
+| `[service_urls]` | `g` group, `s` sort, `n`/`p` next/prev new, `space` mark, `r` |
+| `[credentials]` | `a` `f2` `t` `delete` `r` |
+| `[transmuter]` | `decode_as` `ctrl+shift+k` / `alt+d`; `encode_as` `ctrl+shift+e` / `alt+e`; `hash` `ctrl+shift+h` / `alt+h`; `smart_decode` `ctrl+shift+s` / `alt+s`; `view_cycle` `ctrl+shift+t` / `alt+t` |
+| `[comparer]` | `words` `ctrl+shift+w` / `alt+w`; `bytes` `ctrl+shift+b` / `alt+b`; `next/prev_diff` `ctrl+shift+.` `,` / `alt+right` `left`; `view_cycle` `ctrl+shift+t` / `alt+t` |
+| `[logger]` | `logger.pause_toggle` `p`, `alt+p`; source chips unbound (`logger.filter.proxy/recast/ritual/scanner/extension`) |
+| `[findings]` / `[finding_list]` / `[finding_detail]` | `findings.new` `ctrl+n`/`n`; `save` `ctrl+s`; `view_next/prev` `ctrl+shift+.` `,` / `alt+right` `left`; `set_status` `s`; `delete`; `x`; `shift+s`; `m` merge; `left/right` step |
+| `[jobs]` | `n` `delete` `r` `c` `s`; `jobs.toggle_wrap` `ctrl+shift+n` / `alt+z` |
+| `[extensions]` | `l` `e` `d` `r` `x` |
+| `[settings]`, `[settings_sections]`, `[settings_fields]` | `ctrl+z` undo, `ctrl+e`; `enter` `space` `right/left` `l/h` `shift+right/left` `delete` `v` |
+
+---
+
+## 2. Ledger: `Ctrl+Shift+<letter>` is exhausted
+
+Every letter is already a primary (global or contextual) or is banned. Any new
+`Ctrl+Shift+letter` **must shadow** something. This table is the decision input.
+
+| letter | shipped use | status for new globals |
+|---|---|---|
+| a | `ritual.add_point` (Ritual) | free globally; shadowed in Ritual -> **Apprentice toggle** |
+| b | `findings.create_from` (global), `comparer.bytes` | taken |
+| c | terminal's own Copy | **unusable** (decision in `keymap.default.toml:55-60`) |
+| d | would collapse to `ctrl+d` Drop | **banned** |
+| e | `render.toggle` (global), `transmuter.encode_as` | taken |
+| f | would collapse to `ctrl+f` Forward | **banned** |
+| g | `findings.show` (global) | taken |
+| h | `proxy.show_history` (global), `transmuter.hash` | taken |
+| i | `proxy.show_intercept` (global) | taken |
+| j | `jobs.show` (global) | taken |
+| k | `fix_content_length` (Proxy/Recast), `ritual.cancel`, `transmuter.decode_as` | taken, three contexts |
+| l | `app.redraw` (global; 2026-11-30, was `editor.toggle_line_numbers`) | taken everywhere |
+| m | `ritual.pause` (Ritual) | free globally; shadowed in Ritual -> **Canary** |
+| n | `editor.toggle_wrap`, `jobs.toggle_wrap` | taken in editors |
+| o | `oast.show` (global) | taken |
+| p | `app.palette` | **reserved** |
+| q | collapses to `ctrl+q` Quit | **banned** |
+| r | `recast.switch_to` (global) | **reserved** |
+| s | `transmuter.smart_decode` (Transmuter) | free globally; shadowed in Transmuter -> **Scanner** |
+| t | `transmuter.send_to` (global), 4 contextual | taken |
+| u | `ritual.auto_points` | free globally; shadowed in Ritual |
+| v | terminal's own Paste | **unusable** |
+| w | `proxy.show_websockets` (global), `comparer.words` | taken |
+| x | `ritual.clear_points` (Ritual; destructive) | free globally; **do not** use (shadowing a destructive Ritual action) |
+| y | `oast.copy_payload` (global), `oast.insert_payload` | taken |
+| z | `editor.redo` (k) in editors | free outside editors only |
+
+Resolution: new global go-to chords take the letters whose only other use is a
+**single non-destructive contextual action with an Alt fallback that still
+works** (s Transmuter smart-decode, m Ritual pause, a Ritual add-point). Same
+pattern as `transmuter.send_to` shadowing today (`keymap.default.toml:98-104`).
+Every shadowed case below names the way out.
+
+---
+
+## 3. Proposed additions
+
+> **BUILT (M6, 2026-11-14):** `scanner.show` (`ctrl+shift+s`/`alt+shift+s`), `insertion.toggle`
+> (`f9`/`alt+g`), the `[insertion]` modal context (`next`/`prev`/`line_next`/`line_prev`/`open`/
+> `quick_scan`/`mark`/`clear_marks` + runtime `insertion.scan`/`mouse.insertion_point`) and the
+> `[scanner]` context (`open`/`cancel` (asks first)/`clear_finished`/`view_next`/`view_prev`).
+> `line_next`/`line_prev` added in the M6 UX+QA fix round. `apprentice.*`, `canary.insert`,
+> `graph`, Recast binding, `mark_class`/`canary` and the mark→scan-all / `scan_all` rows are
+> **not** built (later milestones); `m`/`x` mark/clear but the multi-point scan runner is deferred.
+
+### 3.1 Global (work from every tool; chords pass the text-entry stop)
+
+| id | primary | fallback | shadowed by (inner wins) | way out when shadowed |
+|---|---|---|---|---|
+| `scanner.show` Go to Scanner | `ctrl+shift+s` (k) | `alt+shift+s` | `transmuter.smart_decode` in Transmuter | `alt+shift+s` works there (smart decode's fallback is `alt+s`, a different chord); tab bar; status chip. `keymap.default.toml:137` already says "alt+shift+s is kept for Scanner" but **nothing binds it**: this closes that stale reservation. |
+| `canary.show` Go to Canary | `ctrl+shift+m` (k) | `alt+shift+m` | `ritual.pause` in Ritual | `alt+shift+m`, tab bar, status chip. Mnemonic: *m*arker. Legacy `ctrl+shift+m` arrives as Enter (already true for `ritual.pause`), unreachable without kitty, so the Alt fallback is the legacy path. |
+| `apprentice.toggle` Open/hide the Apprentice window (built in AP2) | `ctrl+shift+a` (k) | `alt+shift+a` | `ritual.add_point` in Ritual | `alt+shift+a`, status chip, rail block. Legacy collapse = `ctrl+a` (select all in editors): harmless. |
+| `apprentice.halt` Halt Apprentice | `shift+f9` | `f21` (**AP2 adds it**; the keymap binds only `shift+f9` today) | none | **Always reachable**: a regression test must resolve `apprentice.halt` through **every** context chain (incl. palette, menu, dialogs). Some terminals (rxvt, Linux console) report Shift+F9 as F21, so both are bound. Mouse: Halt button, status chip. Halt is idempotent and never asks. |
+| `insertion.toggle` Reveal / leave insertion points | `f9` | `alt+g` | none | Legacy-safe (F-keys arrive everywhere). Mouse: hold Ctrl over a request pane, `Points` chip. See section 4 for why not a Ctrl chord. |
+
+Palette-only (no default chord, like `oast.new_client`, `comparer.swap`):
+`target.show_graph` Show graph, `scanner.new` is `n` in-pane, `canary.insert`
+Insert Canary (see gap in 5.2), `apprentice.zoom`, `apprentice.tier` (never
+chorded: widening privileges must not be a keystroke away; Settings only).
+
+### 3.2 `[insertion]` (new context; **modal**, active only while insertion mode is on)
+
+Chain while active: `insertion > <tool> > global` (`Editor` is swapped out).
+**Not** a text-entry context, so `?`, `esc`, bare letters fall through
+normally; typing does nothing (buffer read-only meanwhile).
+
+| id | key(s) | note |
+|---|---|---|
+| `insertion.next` / `insertion.prev` | `tab`, `right`, `l` / `backtab`, `left`, `h` | document order |
+| `insertion.line_next` / `line_prev` | `down`,`j` / `up`,`k` | nearest point on the next/previous line |
+| `insertion.open` | `enter`, `space` | opens the dropdown at the point (menu rules) |
+| `insertion.quick_scan` | `s` | repeat the last scan row on the hot point (or all marked) |
+| `insertion.scan_all` | `shift+s` | every point, default checks; confirm dialog, scope-checked |
+| `insertion.mark` | `m` | toggle mark; `shift+click` by mouse |
+| `insertion.mark_class` | `a` | mark all points sharing the hot point's context label |
+| `insertion.clear_marks` | `x` | |
+| `insertion.canary` | `c` | replace hot value with the armed Canary (editable hosts only; one undo step) |
+| `pivot.open` | `.` | pivot popup on the hot point |
+| leave | `esc` (`nav.cancel`) and `f9` | `esc` is global Cancel routed to leave-mode first |
+| dropdown rows | `1`-`9` pick, letter jumps (menu behaviour) | menu context |
+
+### 3.3 `[scanner]` (Scanner tab; lists, so bare keys are safe like `[history]`)
+
+| id | key | note |
+|---|---|---|
+| `scanner.open` | `enter` | issue/task detail |
+| `scanner.new` | `n` | scan the selected/pasted request (form, confirm, scope check) |
+| `scanner.pause_toggle` | `p` | same key as `logger.pause_toggle` |
+| `scanner.cancel` | `delete` | asks (Cancel default; Del again or `y`) |
+| `scanner.rerun` | `r` | scope re-checked |
+| `scanner.false_positive` | `f` | toggles status; not a destructive key |
+| `scanner.view_next` / `view_prev` | `ctrl+shift+.` / `ctrl+shift+,` (k) | fallback `alt+right` / `alt+left`; steps Request / Response / Evidence / Calibration (the tool's main sequence, `interaction.md` section 3) |
+| `scanner.filter.clear`, sort | `x`, `s` / `shift+s` | as `[history]` |
+| existing globals apply | `findings.create_from`, `recast.send_to`, `ritual.send_to`, `pivot.open` (`.`) | |
+
+### 3.4 `[canary]` (Canary tab)
+
+`[canary]` = tool; `[canary_list]` (tokens) and `[canary_hits]` (hit table)
+inherit `list`; `[canary_forms]` = the toggle strip.
+
+| id | context | key | note |
+|---|---|---|---|
+| `canary.new` | list | `n` | creates, copies token, arms it |
+| `canary.copy` | list | `y` | yank token (bare `y` is safe in lists; global yank is `ctrl+shift+y` for Oracle) |
+| `canary.toggle_active` | list | `space` | |
+| `canary.rename` | list | `f2` | as tab/rule rename |
+| `canary.delete` | list | `delete` | asks |
+| `canary.form.toggle.1`..`.9`, `canary.form.all` | forms, hits | `1`-`9`, `0` | live re-filter of the hit table |
+| `canary.form.add_chain` | forms | `a` | chain picker; kicks the retroactive sweep |
+| `canary.hits.source` | hits | `t` | cycle source filter (all, proxy, recast, ritual, scanner, apprentice), same letter as `websockets.direction` |
+| `canary.hit.open` | hits | `enter` | show the hit in the detail pane, on its side, scrolled to the token (UA2) |
+| `canary.hit.show_in_traffic` | hits, detail | — (menu row) | show the hit's exchange in Traffic › all, selected, on the hit's side with the token marked (UA2, CANARY-03) |
+| `canary.view_next` / `prev` | tool | `ctrl+shift+.` / `,` | request / response of the hit; fallback `alt+right` / `left` |
+| `canary.filter.clear` | hits | `x` | |
+| `pivot.open` | all | `.` | |
+
+Not bound on purpose: `g` (it is `nav.top` in `[list]`), `d` (reads as Drop).
+
+### 3.5 `[apprentice]` (window and lens; AP0, 2026-11-18)
+
+> Replaces the drawer table (the proposal below was only partly built: M10/M11
+> shipped `note_accept/discard/delete`, `zoom`, `send_approve/deny`, `toggle`,
+> `halt`, `start`, `start_tier2`). Full behaviour: `docs/ux/apprentice.md` section 8.
+
+**The window must not inherit the active tool's context** (unchanged, C11): its
+chain is `text_input > apprentice_prompt > apprentice > global` (prompt focus) or
+`apprentice > global` (card focus). A drawer that inherited `[ritual]` would let
+`ctrl+enter` start an attack from the prompt. Every existing chord stays; the new
+ones are additions. Contexts: `[apprentice]` (window card + lens detail; holds
+every existing bare key), `[apprentice_prompt]` (the text field), `[apprentice_inbox]`
+(lens list, inherits `[list]`).
+
+| id | context | key | note |
+|---|---|---|---|
+| `apprentice.send` | prompt | `enter` | newline `shift+enter` / `alt+enter`; AP6 |
+| `apprentice.stop` | window | `esc` while an answer runs | otherwise `esc` hides; AP6 |
+| `apprentice.zoom` ("Open the Apprentice lens") | `[apprentice]` | `z`; **`alt+z`** | `z` is text in the prompt, so `alt+z` is the prompt's way in; hint `M-z open` |
+| `apprentice.recipe_import` | `[apprentice]` | `i` | opens the Import confirm |
+| `apprentice.recipe_copy` | `[apprentice]` | `c` | the whole share string (mock C's `y copy` reads `c copy`: `y` stays approve) |
+| `apprentice.recipe_transmuter` | `[apprentice]` | `o` | |
+| `apprentice.note_accept` / `note_discard` / `note_delete` | `[apprentice]` | `a` / `d` / `x` | `d` / `x` now act on any finished handoff; `enter` runs the filled button (Accept on a note) |
+| `apprentice.send_approve` / `send_deny` | `[apprentice]` | `y` / `n` | only on the **focused** pending card; never a chord, never on the prompt |
+| `apprentice.button_next` / `prev` | `[apprentice]` | `right`,`l` / `left`,`h` | |
+| `apprentice.open` | `[apprentice_inbox]` | `enter` | shell ladder |
+| `apprentice.peek` | `[apprentice_inbox]` | `v` | under 100 cells |
+| `apprentice.view_next` / `prev` | lens | `ctrl+shift+.` `,` ; `alt+right` `left` | the tool's one sequence |
+| `apprentice.show` | none | palette, `Space a`, rail | Go to the lens |
+| `apprentice.clear_finished` | none | palette | asks first |
+| `nav.cancel` | window | `esc` | stops an answer, else hides (hide denies pending sends); **does not halt** |
+| `apprentice.halt` | global | `shift+f9`, `f21` | see 3.1 |
+
+Dropped from the old proposal: `apprentice.focus_prompt` (`i`: now Import; `Tab`
+moves focus), `apprentice.approve/reject/inspect` (shipped as `send_approve/deny`),
+`apprentice.pause_toggle` (no pause exists). `Tab`/`Shift+Tab` are `focus.next/prev`.
+
+### 3.6 `[graph]` (Target > Graph)
+
+| id | key | note |
+|---|---|---|
+| `target.graph.stand` | `enter` | re-centre on the selected node |
+| `target.graph.back` / `forward` | `ctrl+shift+,` / `ctrl+shift+.` (k); fallback `alt+left` / `alt+right` | breadcrumb trail |
+| `target.graph.open` | `o` | open the object in its own tab |
+| `target.graph.filter.clear`, `nav.search` | `x`, `/` | |
+| `pivot.open` | `.` | |
+
+Facet focus uses `tab`/`backtab` (focus chain), no new chord.
+
+### 3.7 `[recast]` additions (binding and send modes; gated on the send-plan primitive)
+
+| id | key | note |
+|---|---|---|
+| `recast.cast_group` | `shift+f5` (also `f18`) | casts the bound group in its send mode; `ctrl+space`/`f5` stay **single cast**. Not `ctrl+shift+space`: it collapses to `ctrl+space` = Cast request, a banned collapse. |
+| `recast.bind_toggle`, `recast.send_mode` | none | **[Q0] superseded** by the group chip and `[ Group… ]` dialog (`recast.md` §B); not built under these ids |
+| race confirmation | n/a | **[Q0] superseded:** no extra confirm (the button reads `Cast group · at once · N`); the scope confirm of a group cast applies to every mode (`recast.md` §B.6) |
+
+### 3.8 Pivot
+
+`pivot.open` = **`.`** in list and read-only contexts (`list`, `history`,
+`sitemap`, `services`, `finding_list`, `canary_*`, `scanner`, `graph`,
+`insertion`) and the first section of `nav.context_menu` everywhere. Not bound
+in `editor`/`text_input` (where `.` is text); there the context-menu key
+(`shift+f10` / `menu` / `alt+m`) or insertion mode is the path.
+
+### 3.9 Lens shell: Space menu, peek (U0, 2026-11-18)
+
+> **[Q0, 2026-11-18] Read every `F8` below as `Alt+;`.** The Phase Q brief
+> puts the mode menu on `f8` (acceptance 4), `Ctrl+G` now opens the
+> navigation menu from every context (§3.10), and `Alt+;` stays the Space
+> menu's way in from text entry. The pinned hint in an editor, a text field
+> and where a local `Space` wins reads `M-; menu`, not `F8 menu`. This
+> contradicts the U0 decision the user confirmed; see the Q0 report.
+
+**What the Space menu is, and is not.** The 2026-11-08 "no leader, no
+sequences" rule stays for everything else. The Space menu is a *visible modal
+overlay*, not a key sequence: pressing its chord opens a menu drawn above the
+status line (`shell.md` L11) that lists every letter; one letter runs one
+visible row; `Esc` closes it. It lives in a new `[leader]` context (an overlay
+`Overlay::Space`, chain `[leader]` plus `[global]`: it follows the
+`Context::Insertion` idea of swapping the chain in `AppState::chain()`, but
+like `[menu]` it drops the tool contexts altogether, so an unmapped key is
+ignored and never reaches the pane underneath). Letters are rebindable,
+every row is an `Action` and appears in the palette and help as `Space t`.
+There is no timeout and no hidden state: a chord that opens nothing visible is
+not allowed.
+
+| id | default | context | note |
+|---|---|---|---|
+| `leader.open` (Open Space menu) | `space` | `[list]` (so every list-like context) | opens it; bare `space` is blocked by the text-entry stop in `editor`, `text_input`, `palette` |
+| `leader.open` | `alt+;` (**`f8` moved to `shell.mode_menu`, §3.10**) | `[global]` | **works in every context, text entry included** |
+| `leader.<row>` | letters of mock 7 | `[leader]` | Go `t h m f o j`, Act `r i s d x y`, Find `/ ; . g`, App `b , ? q` (defaults) |
+| `shell.rail_toggle` | none | palette, Space ▸ App | show / hide the rail |
+| `traffic.peek` (Peek / close peek) | `v` | `[history]`, `[websockets]`, Logger's context | same chord in `proxy`, `all`, `sockets` |
+
+**Chord for text-entry contexts: ~~`F8`, fallback `Alt+;`~~ [U0]; `Alt+;` alone since Q0 (`F8` is the mode menu, §3.10).** Constraints
+and how they resolve: every `Ctrl+Shift+letter` is spent (§2); a kitty-only
+chord cannot be the only way (legacy terminals collapse it); an `Alt` chord
+alone is fragile (Caps Lock pairs, macOS Option, window managers). `F8`
+arrives on every terminal, collapses onto nothing, and is free in the shipped
+map (`f1` help, `f2` rename, `f3` find reserved, `f4` Ritual start, `f5` cast,
+`f6` render cycle, `f9` insertion points, `shift+f9` halt, modified `f11`
+pane resize, `shift+f10` context menu; `f10`/`f12` are terminal-owned, C18).
+`Alt+;` is the fallback for keyboards where F-keys need `Fn` or are media
+keys, as the Alt fallbacks elsewhere (no kitty needed, unused today). `Space`
+is the same action in non-text contexts. Not chosen: `Ctrl+Space` (Cast
+request in Recast, and taken by input methods), `Ctrl+Shift+Space` (collapses
+to Cast request, C15), `Alt+Space` (window-manager menu), `F7` (also
+proposed by `cauldron.md`, see C23).
+
+**Where bare `Space` does *not* open the menu (a local binding wins; `F8`
+works there).** Innermost context wins, so: `[scope]` (`target.rule.toggle`),
+`[service_urls]` (`target.urls.mark`), `[settings_fields]`
+(`settings.toggle`), `[canary_list]` (`canary.toggle_active`), `[insertion]`
+(`insertion.open`; the modal mode also refuses `F8`: one modal at a time), the
+dialog checkbox (a dialog is an overlay: no Space menu while any overlay is
+open), and every text-entry context (a focused editor, read-only ones
+included, text fields, the palette, help). Contexts that do not inherit
+`[list]` (Dashboard panes, the Apprentice drawer) do not bind bare `Space`.
+**The pinned hint** is `<first deliverable, unshadowed chord> menu`: `Space
+menu` in a plain list, `F8 menu` in all the contexts above (hint rule 2 of
+`shell.md` §4: the first chord of the chain that is deliverable and not
+shadowed). Help shows the shadowed `Space` as a `↳` aside. Tests: the chord
+resolves to `leader.open` in every chain listed; `F8` is not bound elsewhere;
+`[leader]` letters do not collide with each other.
+
+**Peek key: `v`, not `p` [U0].** The mocks say `p peek`, but `p` is
+`logger.pause_toggle` (and `alt+p`) in Logger, which is the Traffic lens's
+`all` view, plus `oast.filter.payload` and `target.urls.prev_new`. All stay.
+`v` is free in `[history]`, `[websockets]`, `[logger]` and `[list]` and means
+"view", so one chord opens the peek in all three Traffic views; the status
+hint reads `v peek` / `v close peek` and the mocks' `p peek` reads `v peek`.
+It is bound once per Traffic context (or inherited from a shared parent) and a
+test asserts it resolves to `traffic.peek` in `proxy`, `all` and `sockets`.
+The user confirmed `v` on 2026-11-18; `logger.pause_toggle` keeps `p`
+(`shell.md` L17).
+
+### 3.10 Phase Q: quick menus, modes, Recast, scanner (Q0, 2026-11-18)
+
+Brief: `docs/design/lens-shell-additions.md`. Specs: `shell.md` L18–L25,
+`recast.md` §A–§D, `menu-layout.md` §5.1, `tour.md`, `onboarding.md` §6.
+
+**3.10.1 The remap.**
+
+| id | default | context | note |
+|---|---|---|---|
+| `shell.go_menu` (Open navigation menu) | **`ctrl+g`**, `ctrl+shift+g` | `[global]` | opens in every context, text entry included. `ctrl+g` first so the hint reads `^G go to` everywhere. Without kitty `ctrl+shift+g` arrives as `ctrl+g`: the **same action** (C3 holds, C34) |
+| `findings.show` | ~~`ctrl+shift+g`~~ **none**, `alt+shift+f` until U7 | `[global]` | Findings is the letter `f` in the menu; the palette keeps `Go to Findings` |
+| `shell.mode_menu` (Open mode menu) | `f8` | `[global]` | `f8` then `i` = insertion points; `f9` still direct (C35) |
+| `leader.open` | `space` (`[list]`), `alt+;` (`[global]`) | | `f8` removed from it (§3.9 note) |
+
+**3.10.2 What U7 frees.** The brief's default 2: the other go-to chords keep
+working until U7 flips the default shell, then are unbound by default and stay
+as palette actions and menu rows. In the order of the brief's table (primary /
+fallback):
+
+| action | primary | fallback | what unbinding it also settles |
+|---|---|---|---|
+| `recast.switch_to` | `ctrl+shift+r` | `alt+shift+r` | **recommended to keep** (Needs the user's decision): reserved 2026-11-08, and the menu's `r` is "Recast, **new** item" |
+| `proxy.show_intercept` | `ctrl+shift+i` | `alt+shift+i` | legacy collapse onto `Tab` (C4) stops being a trap |
+| `proxy.show_history` | `ctrl+shift+h` | `alt+shift+h` | `transmuter.hash` keeps its own `ctrl+shift+h` unshadowed |
+| `proxy.show_websockets` | `ctrl+shift+w` | `alt+shift+w` | `comparer.words` unshadowed |
+| `oast.show` | `ctrl+shift+o` | `alt+shift+c` | `alt+shift+c` was a Caps-Lock pair of `oast.copy_payload`'s `alt+c` |
+| `canary.show` | `ctrl+shift+m` | `alt+shift+m` | retires C6 and the `ritual.pause` shadow; C8's `alt+m` pair |
+| `scanner.show` | `ctrl+shift+s` | `alt+shift+s` | retires C5 and the `smart_decode` shadow; C8's `alt+s` pair |
+| `jobs.show` | `ctrl+shift+j` | `alt+shift+j` | none |
+| (`findings.show`) | (`ctrl+shift+g` at Q1) | `alt+shift+f` | the ninth; leaves with the eight at U7 |
+
+That is eight chords freed at U7 (seven if `ctrl+shift+r` stays), plus
+`ctrl+shift+g`'s old meaning at Q1. **Nothing new is bound to the freed
+chords in Q**; they stay reserved (a regression test lists them) so a user's
+own `keymap.toml` can take them and nothing collides. Until U7 the actions
+keep working and the menu rows carry the same actions.
+
+**[U7, 2026-11-20] Not unbound yet, waiting for the user.** U7 flipped the
+default shell but left these nine chords bound: this section does not say
+whether the classic shell keeps them, the keymap has no per-shell layer, and
+unbinding them globally would change the classic shell (its toasts and empty
+states name them live, e.g. `Alt+Shift+C shows it`, `Alt+Shift+H HTTP
+history`), which must render as before. Options for the user: (a) unbind
+them in both shells (classic re-records those texts), (b) a classic-only
+layer that keeps them there, (c) keep them. `recast.switch_to` stays in
+every option. See `shell.md` L26.
+
+**3.10.3 New contexts** (each one a `Context` variant; `Context::ALL`
+grows by ten, `name()`, the TOML parser and the help generator follow the
+C21 pattern; `legacy.rs` needs no row): `[go_menu]`, `[mode_menu]`
+(quick menus: the row action ids bound to letters), `[mark_rows]`,
+`[resize]` (modes: not text entry, innermost, `AppState::chain()` swaps text
+entry out as for `[insertion]`), `[rail]` (U5/U6 merge, built: `list > rail` while the rail has focus; it binds only `leader.open` = `space`; lens only, so the classic help leaves it out), `[cast_settings]` (Q4, built; list-like, not text entry; its two dialogs
+use `[text_input]` over it instead of the planned `[inspector_edit]` and
+`[transmute_picker]`),
+`[group_dialog]`, `[rerun_form]` (forms: Tab order, text fields inside),
+`[tutorial]` and `[tip]` (bound only while a tutorial Look step, a card, a tip or a first-visit tour is on screen). `[leader]` exists
+(U6).
+
+**3.10.4 New keys.**
+
+| id | default | context | note |
+|---|---|---|---|
+| `lens.traffic` `t` · `lens.held` `h` · `lens.map` `m` · `findings.show` `f` · `lens.signals` `s` · `lens.jobs` `j` · `apprentice.show` `a` · `recast.switch_to` `r` · Ritual (`tab.select.4`) `i` · Transmuter `u` · Comparer `c` · `settings.show` `e` · Extensions `x` · `bench.open.1`…`.9` `1`…`9` | letters | `[go_menu]` | the same ids as the palette; letters rebindable; help section `Go to menu`. Classic letters (tools): Dashboard `d`, Proxy `p`, Logger `g`, Target `t`, Scanner `s`, Findings `f`, Oracle `o`, Canary `n`, Tools `l` |
+| `insertion.toggle` `i` · `mode.mark_rows` `m` · `mode.resize` `r` · `proxy.intercept_toggle` `t` | letters | `[mode_menu]` | `insertion.toggle` still `f9`, `alt+g` in `[global]`; `ctrl+t` for intercept |
+| `mark.toggle` `space` · `mark.all` `a` · `mark.clear` `c` · `mark.act` `enter`, `.` · leave `esc` | | `[mark_rows]` | modal; movement falls through to the list |
+| `resize.left/right/up/down` `left/right/up/down`, `h/l/k/j` (`shift+`: 8 cells) · `resize.next` `tab`, `backtab` · `resize.turn` `o` · `resize.reset` `0` · leave `esc` | | `[resize]` | the F11 family stays (C41) |
+| `recast.cast_group` | `shift+f5`, `f18` | `[recast]` | reserved in §3.7; unchanged |
+| `recast.group_dialog` | `ctrl+f5` | `[recast]` | `[ Group… ]`; terminals send it everywhere; palette |
+| `recast.group_mode_menu` | none | palette, the chip | |
+| `recast.history_select.N` | none | runtime, the attempts strip | palette-exempt like `RecastSelectTab` |
+| `cast_settings.toggle` | `shift+f7`, `f19` | `[global]` | works from the editor (modified F-keys are ignored by it); `f19` is what rxvt-style terminals send for `shift+f7` (C14 pattern) |
+| `cast_settings.edit_decoded` `e` · `cast_settings.transmute` `t` · `cast_settings.copy_decoded` `y` · `cast_settings.row_next/row_prev` `down/up`, `j/k` · `cast_settings.activate` `enter` · `cast_settings.view_next/view_prev` `right/left`, `l/h` · `cast_settings.view_selection/request/response/options` `1` `2` `3` `4` · `cast_settings.back` `esc` · `cast_settings.apply` `ctrl+enter`, `alt+enter` · `cast_settings.http_version`, `cast_settings.follow_redirects`, `recast.follow_redirect` none | | `[cast_settings]` (built Q4) | bare letters are safe: the pane is not text entry; **the editor has no chord for these** (palette, buttons, right-click menu, or focus Cast Settings with `Tab`) |
+| `scanner.rerun` | `r` | `[scanner]` | scope re-checked; reserved in §3.3 |
+| `scanner.rerun_edit` (Rerun with changes…) | `shift+r` | `[scanner]` | the form; `r` / `R` pair as `s` / `S` sort |
+| `scanner.open_traffic` | `t` | `[scanner]` | the task's requests in Traffic (`scan:<id>` filter) |
+| `scanner.cancel` · `scanner.clear_finished` · `scanner.open` · `pivot.open` | `delete` · `x` · `enter` · `.` | `[scanner]` | unchanged (§3.3) |
+| `tutorial.start` (renamed from `tour.start`, 2026-11-18) | none | palette, help, Settings, menus | `tour.md`; chords: §3.11 |
+| `tutorial.next` / `back` / `skip` / `show_me` / `take_back` / `map` / `practice` / `reset`, `project.example`, `tip.ok`, `tip.dismiss_forever`, `terminal.choose` | **not chosen** | `[tutorial]`, `[tip]`, palette, menus | provisional, §3.11 |
+
+**3.10.5 Hints.** `^G go to` and `F8 mode` follow the pane's two highest tool
+hints and are dropped only before `^P palette` and `Space menu` (which stay
+pinned) and ahead of `^Q quit`. `F9 points` appears where it applies. Mock 3's
+line (`^Space cast · ^G go to · F8 mode · F9 points · Esc back · Space menu`)
+is the Recast request pane when focus is a non-text pane; in the editor the
+last item reads `M-; menu`.
+
+
+### 3.11 Provisional defaults awaiting the user's keymap layout decision (2026-11-18)
+
+**Rule (user decision 2026-11-18):** "just use placeholders for the actions and
+let me decide later on default keymap layout." No spec invents a chord any more:
+every doc names the **action** (`{action.id}` in user-facing text); the user
+settles the whole default layout in **one pass**. This table is that pass's
+worklist: every new action id from Phases U, AP, Q and the tutorial, the chord
+the brief or an earlier spec *suggested* (if any), the known conflicts, and the
+default, which for every row is **to be decided by the user**. Chords already in
+`keymap.default.toml` (shipped) are not listed; they keep working until the user
+changes them. Nothing here is built under a final key.
+
+| Action id(s) | Suggested chord (source) | Known conflicts and notes | Default |
+|---|---|---|---|
+| `leader.open` (Space menu) | `space` (`[list]`), `alt+;` (`[global]`) (U0/Q0) | bare `space` already local in `[scope]`, `[service_urls]`, `[settings_fields]`, `[canary_list]`, `[insertion]` (C24); Option-as-Meta caveat for `alt+;` (C36) | to be decided by the user |
+| `leader.<row>` letters (Go `t h m f o j`, Act `r i s d x y`, Find `/ ; . g`, App `b , ? q`) | mock 7 (U0) | differ from the navigation menu's letters on purpose (`shell.md` L24) | to be decided by the user |
+| `traffic.peek` | **`v`** (user-confirmed 2026-11-18, `shell.md` L17) | the brief's `p` is `logger.pause_toggle`, `oast.filter.payload`, `target.urls.prev_new`; `v` is free in `[history]`, `[websockets]`, `[logger]`, `[list]`. **Built [U4]:** bound in `[history]` (Proxy history and the Logger both inherit it) and `[websockets]`, marked `# provisional` in `keymap.default.toml` | `v` (user-confirmed; still listed so the layout pass sees it) |
+| `view.brief`, `view.raw`, `view.hex` (view switches, U4) | none (palette `View: brief` …, the rule's switch items by mouse) | the focused message pane: a request's `brief  raw  hex`, a response's `raw  hex` (UA2; its `render` is the existing `render.show`) | to be decided by the user |
+| `shell.rail_toggle`, `shell.rail_focus` (U5: Tab reaches the rail too), `lens.traffic/held/map/signals/jobs`, `apprentice.show`, `recast.go_new`, `ritual.go_new` | none, or menu letters `t h m f s j a u c e x` (Q0); `r`/`i` now go to Recast/Ritual without a new item, `*.go_new` are palette-only (user decision 2026-11-27) | menu letters are in `[go_menu]`; `findings.show` gave up `ctrl+shift+g` | to be decided by the user |
+| `shell.go_menu` (navigation menu) | `ctrl+g`, `ctrl+shift+g` (Q brief) | `ctrl+g` is the legacy collapse of `ctrl+shift+g` (same action, C34); Zellij's lock key; the old `[keymap] leader = "ctrl+g"` option | to be decided by the user |
+| `shell.mode_menu` | `f8` (Q brief, acceptance 4) | **double-booked**: U0 gave `f8` to the Space menu in text entry (now `alt+;`); `cauldron.md` proposes `f8` for `cauldron.view_cycle` (C23, C35) | to be decided by the user |
+| `insertion.toggle` and the `[insertion]` keys | `f9`, `alt+g` (M6) | `ctrl+g` was never free (C34 history) | `f9`, `alt+g` as shipped |
+| `mode.mark_rows`, `mode.resize`, `mark.*` (`space`, `a`, `c`, `enter`), `resize.*` | menu letters `m`/`r`; `space` marks (Q0) | `space` vs `target.rule.toggle`, `canary.toggle_active`, `leader.open` (C37) | to be decided by the user |
+| `layout.pane_grow/pane_shrink/split_toggle` | `shift+f11` / `ctrl+f11` / `ctrl+shift+f11` (shipped) | `f11` is terminal full-screen on some (C18) | as shipped |
+| `mode.layout` (the Resize panes mode grown; `mode.resize` kept as a palette alias), `layout.focus_next/focus_prev`, `layout.size`, `layout.move`, `layout.step_left/right/up/down`, `layout.even`, `layout.reset_split`, `layout.undo`, `layout.columns` (PL0, `panels.md` section 5) | none; the shipped `[resize]` keys (arrows/`hjkl`, `Tab`, `o`, `0`, `Esc`) carry over to Size; Mode menu letter open | `[layout_mode]` context in front of `[resize]`; `0`/`o`/`Tab` already `[resize]`'s | to be decided by the user |
+| `layout.swap_next/swap_prev`, `layout.deck_join`, `layout.deck_leave`, `layout.deck_next/deck_prev`, `layout.reset_pane`, `layout.reset_view`, `layout.reset_all` (PL0, `panels.md` section 5) | none (palette, rule/gutter context menus, Settings rows) | `deck_next/prev` name the existing deck switch; `reset_view`/`reset_all` ask first, Cancel default | to be decided by the user |
+| `settings.section.<id>` (23: Settings › Sections letters, 2026-11-20) | `q p b d m c e r l a s o f t w u h n v x z y i` in section order (Problems … Files; `q h v x z` are no letter of their names and draw before them) | `j k g G / .` are `[list]`'s and win; `h`/`l`/`v` are values/reveal only in `[settings_fields]` (a different pane); `# provisional` in `keymap.default.toml` | to be decided by the user |
+| `bench.open.1`…`.9` | `1`…`9` in `[go_menu]` (Q0) | a user's `tab.select.N` (C19, C46) | to be decided by the user |
+| `recast.cast_group`, `recast.group_dialog`, `recast.group_mode_menu`, `recast.group_rename`, `recast.group_delete`, `recast.group_marked`, `recast.history_select.N` | `shift+f5`/`f17`, `ctrl+f5`, none ×4, none (Q0; **shipped by Q3 as these provisional defaults**, `# provisional` in `keymap.default.toml`; Q0's `f18` was a slip: legacy terminals send `f17` for `shift+f5`) | `ctrl+shift+space` collapses to Cast (C15, C39) | to be decided by the user |
+| `cast_settings.toggle`, `cast_settings.edit_decoded`, `.transmute`, `.copy_decoded`, `.row_*`, `.view_*`, `.activate`, `.back`, `.apply`; `.http_version`, `.follow_redirects`, `recast.follow_redirect` | `shift+f7`/`f19`; `e` `t` `y`, arrows/`hjkl`, `1`–`4`, `enter`, `esc`, `ctrl+enter`/`alt+enter` in `[cast_settings]`; the last three unbound (Q4, built) | `cauldron.md` proposed `shift+f7` for selection (C38); plain `f7` proposed there for `cauldron.show` | to be decided by the user |
+| `scanner.rerun`, `scanner.rerun_edit`, `scanner.open_traffic` | `r`, `shift+r`, `t` in `[scanner]` (Q0; **shipped by Q5 as these provisional defaults**, marked `# provisional` in `keymap.default.toml`) | `t` vs `canary.hits.source` (other context only); `scanner.go_parent` has no key (palette, menu) | to be decided by the user |
+| `scan.quick_cast` (Quick Cast: the one fuzz menu for the selected span, or the caret, of a request: saved Casts, then the checks for its context, then New Cast from file… / New Cast…; P0.1 selection verb, merged with QC1/QC2 — QC1's provisional `ctrl+f9` / `alt+q` for the never-shipped `cast.quick` were dropped) | none; Space menu letter `z` in `[leader]` (**shipped by P0.1 as this provisional default**, `# provisional` in `keymap.default.toml`) | no letter of the Space row `cast a check…` (was `quick cast…`) is free in the Space menu, so `z` draws before the name (`w` is `map.show_in_traffic`); also in every request editor's menu except Intercept's (24-row fit, as Send to Comparer) and the palette; the menu's rows `cast.run` (a saved Cast) / `cast.scan` (a check) / `cast.form` (form clicks) are runtime, never bound; `cast.from_file` / `cast.new` have no chord (palette, the menu's last rows) | to be decided by the user |
+| `scry.anchor`, `scry.compare`, `scry.clear_anchor`, `scanner.mark` (Scry, SCRY1/SCRY2; §3.9) | `shift+f12`, `ctrl+f12`, none, `m` | the F12 pair is free in every chain on the lens line (keymap tests); `scanner.mark` lost QC's provisional `space` because `space` is the Space menu in `[scanner]` (U6); **QC3 gives it `m`** in `[scanner]` (as `ritual.mark` in `[results]` and `insertion.mark` in `[insertion]`; `# provisional`), plus the row menu and palette; the Recast response menu and the status chip reach anchor / compare by mouse | to be decided by the user |
+| `ritual.mark`, `ritual.compare_baseline`, `ritual.outlier_next`, `ritual.outlier_prev` (QC3 results view, `ritual.md` §8.2) | `m`, `b`, `o`, `shift+o` in `[results]` (**shipped by QC3 as these provisional defaults**, `# provisional`) | bare letters are safe in `[results]` (`[list]` binds `j k g G / .`, `[results]` `s S x i space`); not `space` (the Space menu); `b` is `scry.mode` only inside the Scry overlay (`[scry]`, another context); the sort / filter additions (`ritual.sort.words` / `.lines` / `.diff` / `.signal`, `ritual.filter.differs` / `.reflected` / `.outliers`) have no chord (palette, header, chips, `Filter ▸`) | to be decided by the user |
+| `pipe.to_shell` (Pipe to shell command…: the selection, else the whole message, to a command's stdin; P0.4 selection verb) | none; Space menu letter `v` in `[leader]` (**shipped by P0.4 as this provisional default**, `# provisional` in `keymap.default.toml`) | `p` is `graph.pivot_open` in the Space menu, so `v` draws before the name; the prompt reads `enter` (run) and `esc` (cancel, also while the command runs); the result dialog's buttons are `t` To Transmuter, `c` Copy, `r` Replace (the selection) | to be decided by the user |
+| `vars.set_from_selection` (Set variable from selection…: the selected text becomes a project variable; P0.2 selection verb), `vars.show` (Variables…: the variables that apply to the focused request, by scope; `r` reloads the files) | none (**shipped by P0.2 unbound**: the palette; `Set variable…` is also in every editor menu's `Selection ▸` submenu, beside `Pipe to shell…`; `vars.show` is the Space menu App group's `variables…` row since the P0.2 fix round, **with no letter**: all 26 letters are taken in `[leader]` in both shells, so it runs by click or arrows + `enter` until the user assigns one) | every Space-menu letter is taken; the name prompt reads `enter` (set) and `esc` (cancel); the Variables view's `[ Close ]` is the default (`enter`), `r` reloads and re-opens it | to be decided by the user |
+| `hooks.show` (Hooks…: the loaded pre-send and post-receive hooks in run order, each a toggle row; P0.3), `hooks.reload` (Reload hooks: re-reads both `hooks.toml` files; also the menu's last row) | none (**shipped by P0.3 unbound**: the palette; `hooks.show` is the Space menu App group's `hooks…` row, **with no letter**, like `variables…`) | every Space-menu letter is taken; in the menu `enter` or a click toggles the highlighted hook and the menu re-opens on that row, `esc` closes; `hooks.toggle` is the menu's row action (a runtime payload, never bound, not in the palette). **P0.5 script hooks add no action:** a script hook is a row of the same menu, and `hooks.reload` recompiles scripts | to be decided by the user |
+| `apprentice.toggle`, `apprentice.halt` | `ctrl+shift+a` / `alt+shift+a`; `shift+f9` / `f21` (AP) | halt must resolve in every chain (guard test) | as shipped |
+| `apprentice.*` window and lens keys (`send_approve` `y`, `send_deny` `n`, `note_accept/discard/delete` `a` `d` `x`, `open` `enter`, `peek` `v`, `view_next/prev`, `recipe_transmuter` `o`, `clear_finished`, `start_tier2`) | §3.5 (AP0) | C31–C33. **Built [AP3]** under these suggestions, marked `# provisional`: `[apprentice_inbox]` (`apprentice_inbox > list > apprentice`; the detail's card `apprentice_inbox > apprentice`) binds `apprentice.open` `enter` (shadows `nav.confirm` there, intended; in the detail it runs the filled button), `apprentice.peek` `v`, `apprentice.view_next/prev` `ctrl+shift+.`/`,` + `alt+right`/`left`; the card keys come from `[apprentice]`; `apprentice.show` (Go to Apprentice) and `apprentice.view.inbox/thread/activity/cage` have no chord (navigation menu `a`, rail, palette, context line) | to be decided by the user |
+| `apprentice.thread_next` / `thread_prev`, `new_task`, `task_close`, `thread_delete`, `new_main_thread`, `view.memory`, `memory_revert`, `memory_delete`, `memory_wipe` (AP6 threads and memory) | `docs/ux/apprentice.md` §7.2 | **Built [AP6]**, marked `# provisional`: `[apprentice]` binds `thread_next`/`thread_prev` `ctrl+shift+pagedown`/`ctrl+shift+pageup` (`ctrl+pagedown` is `tab.next`); the rest palette only; in the lens `memory` view up/down pick a file, `apprentice.button_next/prev` (right/left) a version, `apprentice.note_delete` (`x`) deletes and `enter` reverts a kept version (both ask first); the status line names them from the live keymap (`older` / `newer` / `revert` / `delete`, AP6 fix round); on a shown memory proposal (the card's `[ View whole ]`, `mouse.apprentice_memory_proposal`) `enter` opens its card and `esc` goes back to the files; no new chord | to be decided by the user |
+| `apprentice.observe_toggle` (pause / resume the observer, or ask the remote observation consent), `recast.title_restore` (undo an Apprentice tab title) (AP6 §15, §17) | none | **Built [AP6]**, marked `# provisional`: palette rows; the observer's badge on the lens context line runs `apprentice.observe_toggle` by click, the Recast tab menu has `Restore automatic title`; no chord | to be decided by the user |
+| `apprentice.send`, `apprentice.newline`, `apprentice.history_prev` / `history_next` (the prompt line, AP6) | `enter`, `shift+enter` / `alt+enter`, `up` / `down` in `[apprentice_prompt]` (**shipped by AP6 as these provisional defaults**; the context now sits in front of `text_input`: `apprentice_prompt > text_input > apprentice > global`) | `shift+enter` is plain `enter` on terminals without the kitty protocol (`alt+enter` is the fallback); `up`/`down` walk the session's prompts, not the rows of a wrapped prompt | to be decided by the user |
+| `apprentice.stop`, `apprentice.about_menu`, `apprentice.attach_selection` / `attach_request` / `attach_nothing` (AP6) | none: `esc` stops a running answer (then hides), `[ Stop ]` and the `about` line by mouse, the palette | `esc` stays `nav.cancel`; the window decides stop-or-hide | to be decided by the user |
+| The Tier-3 run panel, context `[apprentice_run]` (AT9 fix round, 2026-11-26; chain `apprentice_run > global`, never `[apprentice]`; a typed `message>` / `goal>` line is `text_input > global`): `apprentice.tier3_approve` / `tier3_deny`, `tier3_deny_all`, `tier3_allow_always`, `tier3_start`, `tier3_pause` / `tier3_resume`, `tier3_stop`, `tier3_message`, `tier3_inject_goal`, `tier3_clear_goals`, `tier3_cancel_item`, `tier3_sel_next` / `tier3_sel_prev`, `tier3_tab_next` / `tier3_tab_prev`, `apprentice.zoom` | **shipped as placeholders so every control has a keyboard path:** `y` / `n` (what the rows' `[y]` `[n]` show), `shift+n`, `shift+a`, `s`, `p` / `r`, `shift+s`, `m`, `g`, `shift+g`, `x`, `down`,`j` / `up`,`k`, `right`,`l` / `left`,`h` (and `tab` / `shift+tab` through `focus.next` / `focus.prev`), `z`,`alt+z` | one-letter keys are safe only because the panel is modal and has its own context; `s` starts a run in one key (Start still refuses without a queued goal, a configured endpoint, `allow_remote` for a remote one and this session's consent); `shift+a` is deliberately apart from `y`; `shift+<letter>` needs no kitty protocol. `apprentice.tier3_show` (open the panel), `tier3_approve_all`, `tier3_detail` (read the selected parked request in full; `enter` reaches it through `nav.confirm`, added 2026-11-27), `tier3_clear_rules` (drop allow always, added 2026-11-27), `tier3_submit`, `tier3_compose_cancel` and the six `apprentice.tier3.<view>` rows have **no chord** (palette, mouse; `enter` / `esc` in the typed line are `nav.confirm` / `nav.cancel`) | to be decided by the user |
+| `tutorial.start`, `tutorial.map`, `tutorial.practice`, `tutorial.reset`, `example.open` / `example.close` (the spec's `project.example`; built by Q7 as `example.*`, the approved note's names) | none (palette, menus); **Q7 ships provisional `[go_menu]` letters** `k` (Start the tutorial) and `w` (Open example project) and `y` (Close example project), drawn as a key cell before the name since no letter of either name is free in both shells' menu rows | the nav menu's `Learn` rows need letters | to be decided by the user |
+| `tutorial.next`, `tutorial.back`, `tutorial.skip`, `tutorial.show_me`, `tutorial.take_back` | the brief gives `Enter` for Look steps | `[tutorial]` is on the chain only during a step; C44 | to be decided by the user |
+| `tip.ok`, `tip.dismiss_forever` | the brief suggests **`f3`** for the latter | **`f3`/`shift+f3` are reserved for editor find** (C17, `CLAUDE.md` resize bullet); bound only in `[tip]` while a tip is up; `shift+f7`/`f19` are `cast_settings.toggle` | to be decided by the user |
+| `browser.launch`, `browser.close`, `browser.reset_profile`, `browser.show` (HEXE's browser, Q10) | none (palette, help; the navigation menu and the tutorial's last card should offer `browser.launch`) | category Proxy; the Tools strip's `[ Close ]` is mouse-reachable | to be decided by the user |
+| `terminal.choose` (Your terminal, Q9) | none | reopened from Settings, the palette and help | to be decided by the user |
+| `theme.choose` (Your colours, `onboarding.md` §7, 2026-11-28) | none | reopened from Settings › Display, the palette and help's Getting started row | to be decided by the user |
+| `findings.create_from` (tutorial ch. 4 uses it) | none (`ctrl+b` is the collapse of `ctrl+shift+b`, deliberately unbound) | the tutorial lights the palette route until a key exists | to be decided by the user |
+| `recast.switch_to` and the seven other go-to chords at U7 | `ctrl+shift+r`… (§3.10.2) | recommended to keep `ctrl+shift+r` | to be decided by the user |
+| `map.peek` (peek the card of the selected Map row; under 100 cells a peek, at 100+ moves focus tree ⇄ card) | **`v`** (user-confirmed peek key, 2026-11-18; `docs/ux/map.md` §4) | the brief's `p` is `logger.pause_toggle`, `oast.filter.payload`, `target.urls.prev_new`; `v` is free in `[sitemap]`, `[services]`. **Built [U8]:** `v` in `[map_tree]` and `[map_card]`, `# provisional` | `v` (confirmed; listed so the layout pass sees it) |
+| `map.show_in_traffic` (these requests in Traffic, for a host, service or endpoint) | `t` (brief mock 9) | `t` is `target.creds.test` in `[credentials]` and `scanner.open_traffic` in `[scanner]` (other contexts only); `t` is Space-menu Go Traffic (`[leader]`, another context). **Built [U8]:** `t` in `[map_tree]` and `[map_card]`, `# provisional` | to be decided by the user |
+| `map.back`, `map.forward`, `map.focus_card` (card drill-in trail, focus the card; `Esc` and `Enter` do the first and last today) | none (palette; `nav.cancel` / `nav.confirm` in `[map_card]`) | the Graph view's back/forward had no chord. **Built [U8]:** `map.focus_card` (palette only). **Built [U9]:** `map.back`, `map.forward` (palette only; `Esc` in `[map_card]` goes back one node), the crumbs are hit targets (`mouse.map_crumb`) | to be decided by the user |
+| `graph.tag_add`, `graph.tag_remove`, `graph.note_edit` (P5b, `entity-graph.md` §5; **built [EG5b]**, unbound) | none (menu `Edit` group rows, palette, click on the `Tags`/`Note` rows; EG5) | not in the Space menu's Act group (full, L11); the dialogs' own keys (`Esc` cancels, the button letters) are in the dialog context, not global; as built the dialogs read `[text_input]` (letters type) and move with `Tab`/`Shift+Tab`, `↑`/`↓`, `Enter`, `Delete`; `graph.updates_apply` (§5's second row) was not built: question 4 is `live` | to be decided by the user |
+| `map.reveal_value` (U9 fix round, QA-2253: show the selected card row's masked values for the session, or mask them again) | none (palette; a click on the row's `click reveals` note does it, `mouse.map_reveal`) | the status line's `reveal` hint and the row's note show the chord once one is bound (`<chord> reveal`); the error state's click is `mouse.map_card_retry` (`nav.confirm` by key) | to be decided by the user |
+| `target.run_action` in `[map_card]` (Run ▸ from the card; the Next rule's `run ▸` hint) | `r` (the tree's own chord, copied from the live keymap) | none in `[map_card]`/`[list]`. **Built [U9]:** `r` in `[map_card]`, `# provisional` | to be decided by the user |
+| Space-menu Act rows for a Map selection (Include, Exclude, Run ▸, Requests in Traffic, Pivot) | none: letters are for the `[leader]` layout | the Act group's `r i c d x y k` are taken by the request verbs; Find `.` is already `graph.pivot_open`. **Built [U8]** with free letters, `# provisional` in `[leader]`: `target.scope.include` `n`, `target.scope.exclude` `u`, `target.run_action` `o`, `map.show_in_traffic` `w` (Pivot stays Find `.`) | to be decided by the user |
+| the contexts `[map_tree]`, `[map_card]` (Map under the lens; inherit `[sitemap]`, `[services]`, `[list]`) | n/a | `Enter` is `nav.confirm` (open) there, not the expand toggle it is in classic `[sitemap]`/`[services]`; `docs/ux/map.md` open question 1 (decided 2026-11-20: open). **Built [U8]:** `[map_tree]` binds `leader.open` `space`, `map.peek`, `map.show_in_traffic`; `[map_card]` the same three | `Enter` open (decided) |
+
+Specs that previously fixed a default (shell, recast, tour) keep their
+suggestions as the sources named above; none of them is final.
+
+**Built in Q1 under the suggested chords** (marked `# provisional` in
+`keymap.default.toml`, nothing else bound to them): `shell.go_menu`
+`ctrl+g`/`ctrl+shift+g`, `shell.mode_menu` `f8`, the `[go_menu]` and
+`[mode_menu]` letters, `[mark_rows]` (`space`, `a`, `c`, `enter`/`.`) and
+`[resize]` (arrows and `h j k l`, `shift`+arrow as `resize.*_far`, `tab`/`backtab`,
+`o`, `0`); `findings.show` keeps only `alt+shift+f`. Palette-only (no chord):
+`recast.go_new`, `ritual.go_new`, `extensions.show`, `bench.open.1`…`9` outside
+the menu, `mode.mark_rows`, `mode.resize`, `quick_menu.column_next/prev`
+(`←`/`→` inside the navigation menu only).
+
+**Built in U6 under provisional chords** (marked `# provisional`):
+`leader.open` `alt+;` in `[global]` and bare `space` in the list-like
+contexts without a local space (`[history]`, `[websockets]`, `[sitemap]`,
+`[services]`, `[credentials]`, `[interactions]`, `[payloads]`, `[results]`,
+`[finding_list]`, `[finding_detail]`, `[jobs]`, `[extensions]`,
+`[canary_hits]`, `[scanner]`, `[comparer]`, `[cast_settings]`; not
+`[list]`, which is innermost in the scope / settings-fields / canary chains
+and would shadow their space); `[leader]` letters Go `t h m f s j a` (the
+navigation menu's), Act `r i c d x y k` (`c` scan points, `k` make a
+finding), Find `/ ; . g p`, App `b l e , ? q`; new ids `find.go_to_id`,
+`find.search_bodies`, `act.copy_as`, `shell.bench` (palette and `[leader]`
+only). `shell.md` L25 "As built (U6)".
+
+---
+
+### 3.9 Scry (SCRY1/SCRY2, **provisional** — the user decides the final defaults)
+
+| Context | Action id | Chord(s) | Note |
+|---|---|---|---|
+| `[global]` | `scry.anchor` | `shift+f12` | Mark the shown response as anchor A (again: clear). Modified F12: free in every chain; plain f7–f12 stay free for the user. |
+| `[global]` | `scry.compare` | `ctrl+f12` | Open the Scry overlay, A vs the shown response. |
+| `[global]` | `scry.clear_anchor` | — | Palette only. |
+| `[scry]` | `scry.next_diff` / `scry.prev_diff` | `n`, `]`, `ctrl+shift+.`, `alt+right` / `shift+n`, `[`, `ctrl+shift+,`, `alt+left` | The Comparer's chords plus bare keys (the overlay is not text entry). |
+| `[scry]` | `scry.layout` | `u` | Side by side ⇄ unified. |
+| `[scry]` | `scry.mode` | `b` | Words ⇄ bytes. |
+| `[scry]` | `scry.decoded` | `d` (provisional) | Decoded ⇄ raw response bodies (QA-2420); a no-op toast when neither body has a coding. |
+| `[scry]` | `scry.part` | `tab`, `backtab` | Request ⇄ response; **shadows** `focus.next` / `focus.prev` (the overlay has one pane). |
+| `[scry]` | `scry.to_comparer` | `c` | Both messages to the Comparer tab. |
+| `[scry]` | `nav.up/down/page_up/page_down/top/bottom` | arrows, `j`/`k`, pageup/pagedown, home/end, `g`/`shift+g` | Scroll. `esc` (`nav.cancel`) closes. |
+| `[comparer]` | `comparer.layout` | — | Palette and diff menu. |
+| `[scanner]` | `scanner.mark` | `m` | SCRY2: mark the selected scan or issue as A, then B (again: unmark), and move down; `scry.compare` then opens Scry on the two. Not `space` (the Space menu in `[scanner]`, U6); `m` since QC3 (provisional, §3.11), and the row menu and the palette. |
+| `[results]` | `ritual.mark` / `ritual.compare_baseline` / `ritual.outlier_next` / `ritual.outlier_prev` | `m` / `b` / `o` / `shift+o` | QC3: mark a Ritual result A / B for Scry; compare it with the baseline row in one step; step through outliers (provisional, §3.11). |
+
+## 4. Why the new chords are what they are (decisions)
+
+1. **Insertion = `F9`, not `Ctrl+G`.** *(Q0: `ctrl+g` is now claimed, for the navigation menu: it is the collapse of `ctrl+shift+g`, the **same action**, so the trap below does not apply to it; C34. Every other free `Ctrl+letter` argument stands.)* Every free `Ctrl+letter` is the legacy
+   collapse of a shipped `Ctrl+Shift+letter` primary: `ctrl+g` <- `findings.show`,
+   `ctrl+b` <- `findings.create_from` (deliberately left unbound, `keymap.default.toml:126-133`),
+   `ctrl+o` <- `oast.show`, `ctrl+u` <- `ritual.auto_points`, `ctrl+k` <-
+   `fix_content_length`/`decode_as`. Claiming one makes a legacy terminal run
+   the wrong action when the user presses the kitty chord. Also `ctrl+b` is the
+   default tmux prefix (QA runs in tmux), `ctrl+g` is Zellij's lock.
+   F-keys arrive in every terminal and collapse onto nothing.
+2. **No bare-Ctrl press.** The literal "press Ctrl" gesture is not deliverable
+   (`terminal.rs:118-124`, modifier-only keys need `REPORT_ALL_KEYS`, left off on
+   purpose). We take **Ctrl-held pointer motion** (`MouseAt.mods`, `action.rs:39`)
+   plus the key; documented as best effort (xterm eats Ctrl+click for its menu).
+3. **Halt is `Shift+F9`, not a Ctrl chord**, so it cannot be hit by the
+   `Ctrl+Shift+A`->`Ctrl+A` collapse, never shadows, and is not next to a
+   destructive action. `F9`/`Shift+F9` form a visible pair in the help overlay.
+4. **Approve is a bare `y` on a focused list**, never a global, so a stray
+   chord, a paste or a collapsed legacy key can never approve a request.
+
+---
+
+## 5. Collision register (found or at risk) and resolutions
+
+| # | Collision / risk | Evidence | Resolution |
+|---|---|---|---|
+| C1 | **`f6`**: shipped `render.cycle` (global) vs `cauldron.selection` proposed on `f6` | `keymap.default.toml:152`; `docs/ux/cauldron.md:476-479,535` ("F6 / F7 ... Unbound" is now stale) | Keep shipped `render.cycle`. Cauldron selection should be `ctrl+k` only + palette/menu (ctrl+k is unbound globally; `cauldron.md:534`), or `shift+f7`. Update `cauldron.md` before N-items build. |
+| C2 | **`f7`/`f8`** proposed (`cauldron.show`/`view_cycle`, `cauldron.md:480,492`) | proposal only | Still free; do not use them for Scanner/Canary/Apprentice/insertion (we use `f9`). |
+| C3 | **`ctrl+g` and every free `ctrl+letter`** vs legacy collapse of a `ctrl+shift` primary | section 4.1 | Do not claim. Added to the guard test list: a new default `ctrl+letter` must not equal the collapse of any shipped `ctrl+shift+letter`. **[Q0] One deliberate exception: `ctrl+g` (C34).** |
+| C4 | **`ctrl+i` == `Tab`** in legacy terminals; in insertion mode `Tab` is "next point" but `ritual.send_to` is `ctrl+i` | `keymap.default.toml:97`, `:34` | On legacy terminals `Ctrl+I` *is* `Tab`, so inside insertion mode it moves to the next point. Send to Ritual from insertion mode uses `alt+i`, the dropdown row, or the pivot. With kitty, `ctrl+i` works (adds the hot point as a position; the rule-9 exception). Status hint names the right one for the live terminal. |
+| C5 | **`ctrl+shift+s`** Go to Scanner vs `transmuter.smart_decode`; legacy collapse -> `ctrl+s` = `findings.save` | `keymap.default.toml:479,529` | Shadowed only in Transmuter (inner wins); `alt+shift+s` reaches Scanner there. Collapse lands on a save, not a consequential action; add to the guard's allow list explicitly. |
+| C6 | **`ctrl+shift+m`** Go to Canary vs `ritual.pause`; legacy -> Enter | `keymap.default.toml:224` | Shadowed only in Ritual; `alt+shift+m` / tab bar / chip there. |
+| C7 | **`ctrl+shift+a`** Apprentice vs `ritual.add_point`; legacy -> `ctrl+a` select all | `keymap.default.toml:226,268` | Shadowed only in Ritual; `alt+shift+a` / chip there. |
+| C8 | **Caps Lock pairs**: `alt+s`/`alt+shift+s` (smart decode vs Scanner), `alt+m`/`alt+shift+m` (menu vs Canary), `alt+a`/`alt+shift+a` (add point vs Apprentice) | `keymap-no-alt.md:26-28` (Caps Lock turns `alt+R` into `alt+shift+R`) | Same accepted risk class as shipped `alt+r`/`alt+shift+r`. All three effects are non-destructive (navigation/drawer). Document in help. |
+| C9 | **`alt+left/right`**: "main sequence" pair; editors must leave them unbound; Scanner/Canary/Graph take them as fallbacks | `interaction.md` section 3 | Each tool has one sequence (Scanner: issue views; Canary: hit view; Graph: trail). No tool binds two sequences. |
+| C10 | **`.` bare** vs `ctrl+.`/`alt+.` tab chords and text entry | `keymap.default.toml:68` | Different chords; `.` is only bound in non-text contexts and stops at `text_input`/`editor`. |
+| C11 | **Drawer inherits tool context** (`ctrl+enter` Start attack, `f5` Cast from the agent prompt) | chains built from tool focus path, `keymap/mod.rs:269+` | Drawer gets its own root path; test: `lookup([TextInput, Apprentice], "ctrl+enter")` is not `RitualStart`. |
+| C12 | **`ctrl+t`/`ctrl+f`/`ctrl+d` globals reach the prompt** (chords pass text-entry stop) | `keymap.default.toml:121-123` | Already guarded to act only in Proxy > Intercept; verify the guard also holds when focus is in the drawer. |
+| C13 | **`tab` / `enter` / `esc`** meanings in insertion mode | `focus.next`, `nav.confirm`, `nav.cancel` globals | `insertion` is innermost so its `tab`/`enter` win; `esc` falls through to Cancel which leaves the mode first. Focus can still leave by mouse or `ctrl+.`. |
+| C14 | **`shift+f9`** reported as `F21` (rxvt, Linux console) / as `f18` for `shift+f5` | terminfo | Bind both spellings (`f21`, `f18`). |
+| C15 | **`ctrl+shift+space`** would be the natural "group cast" but collapses to Cast request | guard test | Use `shift+f5`. |
+| C16 | **`ctrl+o` / `ctrl+g` / `ctrl+b` / `ctrl+k` "worth more to later tools"** (`projects.md:50`) | `docs/ux/projects.md:50-51` | We spend none of them; this register is the evidence. |
+| C17 | **`f3`** is editor find-next | `editor.md:295`, `interaction.md:142` | Not used. `alt+/` find stays. |
+| C18 | **`f10`/`f11`/`f12`** terminal-owned (menu, fullscreen, Guake/Yakuake) | terminal behaviour | Not used. |
+| C19 | **Digits in Canary forms** vs a user's own `tab.select.N = "3"` | `keymap.default.toml:70-81` | Context wins inside `canary_forms`; user bindings are alt chords by convention. |
+| C20 | **Stale comment**: `keymap.default.toml:137` reserves `alt+shift+s` for Scanner but no `scanner.*` action exists | file | Resolved by `scanner.show`. |
+| C21 | **No `Context::Scanner/Insertion/Canary/Apprentice/Graph`**; `Context::ALL` is `[Context; 33]` | `keymap/mod.rs:43-140` | Add contexts; `Insertion` and `Apprentice` must set text-entry behaviour deliberately (Insertion: false; drawer prompt: via `TextInput`). `legacy.rs` needs no row (new names). |
+| C22 | **`y` approve vs `y` in dialogs** ("Del again or y") | `keymap.default.toml:553,586` | Dialogs are modal and own focus; the proposals list is not reachable while one is open. |
+| C23 | **`f8`** Space menu vs `cauldron.view_cycle` / `cauldron.show` (`f7`/`f8`) proposed in `cauldron.md` | `cauldron.md` §keys (proposal; no `cauldron.*` in `keymap.default.toml`) | **[Q0] `f8` is now the mode menu (C35)**; it was the Space menu in text-entry contexts. `cauldron.md` must move its `F8` proposal (to `shift+f8`) (Cauldron selection already uses `ctrl+k`, see C1) before the N-items build; `f7` stays proposed. Keymap tests that use `f8` as a free user key must use another (`f12`). |
+| C24 | **Bare `space`** already bound in `[scope]`, `[service_urls]`, `[settings_fields]`, `[canary_list]`, `[insertion]`, dialog checkbox | `keymap.default.toml` lines 448, 490, 650, 671, 734 | Local binding wins; `F8`/`Alt+;` open the menu there; the hint shows `F8 menu` (§3.9). |
+| C25 | **`p`** is `logger.pause_toggle`, `oast.filter.payload`, `target.urls.prev_new`; the mocks use it for peek | `keymap.default.toml` lines 396, 489, 551 | Peek is `v`; nothing moves (§3.9). |
+| C26 | **`alt+;`** fallback | not bound today | New; Option-as-Meta caveat as other Alt chords. |
+| C27 | **`z` typed in the window's prompt** (`apprentice.zoom` is bare `z`) | text-entry stop, `keymap/mod.rs:748` | The prompt is a `TextInput`; bare `z` types. Prompt focus gets `alt+z`; card and list focus keep `z`. Hints name the live one (`M-z open` / `z open`). |
+| C28 | **`alt+z`** is `editor.toggle_wrap` / `jobs.toggle_wrap` (fallback) | `keymap.default.toml:304,603` | Different chain: the window's chain drops tool and editor contexts (C11), so nothing is shadowed; with the window hidden `alt+z` is unchanged. |
+| C29 | **Mock C `y copy` / `i import` / `d discard`** vs `y` = `apprentice.send_approve`, `d` = `note_discard` | `keymap.default.toml:747-752` | `y` stays approve. Copy is `c`; import `i`; `d` keeps discard and now also dismisses a recipe. Mock hint reads `c copy`. |
+| C30 | **`i`** import vs `ritual.show_interactions` `i`, the dropped `apprentice.focus_prompt` | `keymap.default.toml:408` | Separate contexts. |
+| C31 | **`esc`** hides the window vs stops a running answer vs the lens ladder | brief section 2, `shell.md` L4 | Window: stop first, then hide. Lens: back / un-peek, never hide. |
+| C32 | **`enter`** `note_accept` vs `apprentice.open` (inbox) vs the filled button | `keymap.default.toml:746` | `[apprentice_inbox]` is innermost and opens; `[apprentice]` `enter` runs the filled button (Accept on a note, so notes behave as before). |
+| C33 | **`v`** peek in `[apprentice_inbox]` | §3.9 | Same chord as `traffic.peek`; different context. |
+| C34 | **`ctrl+g`** is the legacy collapse of `ctrl+shift+g` (C3, C16, §4.1 said never claim it); the user now asks for it (Phase Q, 2026-11-18). Also Zellij's lock key; also the old `[keymap] leader = "ctrl+g"` option | `config/keymap.rs:482` asserts `ctrl+g` is unbound; `keymap/mod.rs` guard 3 | **Allowed, because the collapse lands on the same action** (`shell.go_menu`). Guard 3 gains the exception "a `ctrl+letter` equal to the collapse of a `ctrl+shift+letter` bound to the **same action**"; the `config/keymap.rs` test moves to `ctrl+k`. The old leader option is still parsed and ignored. Under Zellij use `ctrl+shift+g`, the palette or rebind. `alt+g` stays `insertion.toggle`'s fallback. |
+| C35 | **`f8`** mode menu vs the Space menu (U0 `F8`/`Alt+;`), `cauldron.view_cycle` (`f8`) | C23, `shell.md` L25 item 1 | `f8` = `shell.mode_menu` in `[global]`; the Space menu keeps `space` and `alt+;`; `cauldron.md` moves its `view_cycle` to `shift+f8` (and `[transform_preview]` likewise) before N-items. Keymap tests keep using `f12` as the free user key. |
+| C36 | **`alt+;`** is now the only text-entry route to the Space menu | C26 | Option-as-Meta caveat as other Alt chords; the status hint is clickable and shows `M-; menu`; mouse and `ctrl+g` cover navigation. |
+| C37 | **`space`** marks in `[mark_rows]` vs `target.rule.toggle`, `target.urls.mark`, `settings.toggle`, `canary.toggle_active`, `leader.open` | `shell.md` L22 | The mode only exists on lists that take marks (Traffic, Recast bench, scan tasks); none binds `space` locally; the Space menu inside the mode is `alt+;`. `[mark_rows]` is innermost. |
+| C38 | **`shift+f7`** `cast_settings.toggle` vs C1's suggestion of `shift+f7` for `cauldron.selection` | C1 | Cast Settings takes `shift+f7`/`f19` (its own toggle); Cauldron selection stays `ctrl+k` only (C1's first option). Cast Settings' `[ Transmute… ]` is the same selection transform (Q4 builds it once; N4 reuses it). |
+| C39 | **`ctrl+f5`** `recast.group_dialog`, **`shift+f5`** `recast.cast_group` | §3.7, C15 | The F5 family is "casting"; a modified F-key is deliverable everywhere and the editor ignores it. `f18` is `shift+f5` on rxvt-style terminals (C14); `ctrl+f5` has no alias (the palette and the button cover it). |
+| C40 | **Bare letters** `e` `t` `y` in `[cast_settings]`; `r` `shift+r` `t` in `[scanner]`; `a` `c` `space` in `[mark_rows]`; `o` `0` `h j k l` in `[resize]` | | Each context is innermost and not text entry; `y` (approve) exists only in `[apprentice]`; `[scanner]`'s `t` is not `canary.hits.source`'s (other context). |
+| C41 | **Resize mode vs `shift+f11` / `ctrl+f11` / `ctrl+shift+f11`** | design audit open decision | Both stay; the mode and the chords call the same hooks. |
+| C42 | **Letters in quick menus vs vim movement** (`h`, `j`, `k`, `l` are Held, Jobs…) | `shell.md` L19 | Quick menus move with arrows, Tab, Home/End only; letters are row keys. |
+| C43 | **`esc`** with a mode, a menu above it, a Cast Settings dialog or the tutorial | `shell.md` L21, `tour.md` | Order: the innermost overlay or dialog; then the mode; then (Recast/Cast Settings) back to the pane; the tutorial leaves only when nothing else would take it. `Esc` never quits. |
+| C44 | **the key of `tutorial.next`** on a Look step or a card vs the list/editor under it | `tour.md` | `[tutorial]` binds it only while a Look step or card is shown (the gate already stops every other action then); a Press/Do step leaves the list's own key alone. |
+| C49 | **`tip.dismiss_forever`**: the brief suggests plain `f3` | `CLAUDE.md` (resize bullet), C17 | `f3`/`shift+f3` are editor find; **no default chosen**; bound only in `[tip]` while a tip is up. See §3.11. |
+| C45 | **`ctrl+g`** typed inside the Apprentice prompt or a text field | `[text_input]` has no `ctrl+g` | Chords pass the text-entry stop (as `ctrl+t`); the menu opens; nothing is typed. |
+| C46 | **`1`–`9`** bench digits in `[go_menu]` vs `canary.form.toggle.N` and a user's `tab.select.N` | C19 | `[go_menu]` is innermost while the menu is open. |
+| C47 | **`f19` / `f18`** terminfo aliases | C14 | Bound beside `shift+f7` / `shift+f5`. |
+| C48 | **`ctrl+shift+r`** at U7 | §3.10.2, 2026-11-08 reserved | Recommendation: stays bound; the user decides. A guard test names the chords U7 unbinds so none is lost by accident. |
+
+---
+
+## 6. Modal vs global summary
+
+| Binding class | Scope | Examples |
+|---|---|---|
+| Global chord (any tool, passes text entry) | `[global]` | `scanner.show`, `canary.show`, `apprentice.toggle`, `apprentice.halt`, `insertion.toggle` |
+| Pane-bare keys (list/read-only only) | contexts inheriting `list` | `.` pivot, `n` `p` `r` `x` in Scanner/Canary/Graph |
+| Modal mode (swaps `Editor` for itself) | `[insertion]` | `tab`, `enter`, `s`, `m`, `a`, `c`, `x`, `.` |
+| Modal overlay (owns focus) | `menu`, `palette`, dialogs, drawer-as-overlay at 80 cols, **`leader` (Space menu)** | confirm dialogs for scan-all, approve, race |
+| Mouse-only affordance (has key equivalent) | hit regions | `Points` chip, Halt button, breadcrumb, bind icon |
+
+As built (QA-2407, third playtest): an inline field a list opens (Canary's
+new label, rename and form chain) swaps the pane's chain for
+`[text_input]`, so pane-bare keys (`y` copy, `k` up) are text there;
+`mymark` no longer arrives as `mmar`.
+
+---
+
+## 7. Code-shape problems that the keymap work will hit
+
+| Problem | Cite | Impact |
+|---|---|---|
+| Hard-coded `Context` enum and fixed `ALL: [Context; 33]`; text-entry is a `matches!` on three variants. | `keymap/mod.rs:43-140,261-266` | New contexts touch the enum, `ALL`, `name()`, the `[context]` TOML parser, the help generator and the docs header (`keymap.default.toml:3-8`). |
+| `Action` is a closed enum with ids/titles/categories hard-coded per variant (`("mouse.pointer_moved", "Pointer moved", C::Mouse)`). | `action.rs:695-830` | Each new action = enum variant + id/title/category arm + `Category::{Insertion,Scanner,Canary,Apprentice,Graph}`; palette and help stay generated. |
+| Per-tool `*Cmd` payload pattern; no generic "node" payload for pivot. | `action.rs:18-29` | `pivot.open` needs a node handle `(kind, store, id)` (four DBs, `storage.md`) rather than a row index. |
+| Keyboard flags lack `REPORT_ALL_KEYS`, so no modifier-only events and no key-release; Ctrl-reveal cannot be a real hold. | `terminal.rs:118-124` | Latching reveal (UX decision 4.3 of `menu-layout.md`). |
+| Hit-testing has no byte-level region; `hoverable()` is control-only. | `hit.rs:119` | Needs `HitTarget::Point`; until then insertion hover cannot exist even though `MouseAt.mods` is there. |
+| `EngineHandle` replies through one bounded, coalescing `EngineNotice` channel; no `Command` enum (CLAUDE.md rule 1). | `engine/mod.rs:463-476`, `engine/notice.rs:150` | `apprentice.halt` must act **outside** that queue (an atomic flag on the cage), or a coalesced/blocked channel could delay the panic key. |
+| `ToolId::ALL` is `[ToolId; 14]`. | `tools/mod.rs:110` | Adding Canary: array length, `title()`, every `match ToolId`, and the tab-position logic (`:168`). |
+
+### Guard tests to add with the implementation
+
+1. `Ctrl+Shift+P` -> palette in every chain, including `Insertion`, `Apprentice`
+   and the drawer prompt (extends the existing regression).
+2. `apprentice.halt` resolves in every chain (incl. `Palette`, `Menu`, dialogs).
+3. No default `Ctrl+<letter>` equals the legacy collapse of a shipped
+   `Ctrl+Shift+<letter>` primary (would have caught the `ctrl+g` trap).
+   **[Q0]** Exception: when the collapse and the shipped chord are bound to the
+   same action (`ctrl+g` / `ctrl+shift+g` = `shell.go_menu`).
+4. `no_default_chord_collapses_into_a_consequential_action` covers the new
+   chords (`ctrl+shift+s`->`ctrl+s` allowed explicitly; `shift+f5` not a collapse).
+5. `apprentice.approve` is bound only in the proposals context and to a bare key.
+6. `[Insertion, Recast]` swallows typing keys but passes `?`, `esc`, chords.
+7. No two actions share a chord in the same context chain level (a lint over the
+   merged default keymap; today only convention enforces it).
+8. **[Q0]** Quick-menu letters are unique inside each of `[go_menu]`,
+   `[mode_menu]`, `[leader]`; every menu row's action id resolves; every letter
+   in a default menu is a letter of its row's name or is drawn as a leading key
+   cell (L19); `f8` resolves to `shell.mode_menu` in every chain incl.
+   `[Insertion, Recast]` and the Apprentice prompt; `alt+;` resolves to
+   `leader.open` in text entry; the freed U7 chords are listed in one place
+   and none is bound to anything else by default.

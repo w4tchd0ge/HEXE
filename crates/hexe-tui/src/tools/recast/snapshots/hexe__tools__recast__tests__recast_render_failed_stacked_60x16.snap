@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/recast/tests.rs
+expression: screen
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
+ 1 POST /api/login  +                                       
+ Target https://shop.test:443                       ^L edit 
+┏ ▸ Request · 1/1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃  1 POST /api/login HTTP/1.1                              ┃
+┃  2 Host: shop.test                                       ┃
+┃  3 Content-Type: application/json                        ┃
+┃  4 Content-Length: 27                                    ┃
+┗━ Ln 1, Col 1 · 0/144 B ━━━━━━━━━━━━ JSON · ascii · CRLF ━┛
+┌ Response ─ Raw ─ Render ────────── 200 OK · 97 B · 87 ms ┐
+│ HTML                                                     │
+│               ✗ render timed out after 10 s              │
+│               Alt+R shows the raw response               │
+│                                                          │
+└──────────────────────────────────────────────────────────┘
+ Recast › Request │ Intercept off  ^Space cast · ^P palette

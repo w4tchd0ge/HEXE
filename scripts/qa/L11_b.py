@@ -1,0 +1,40 @@
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "L11_lib.py")).read())
+import glob
+PORT = freeport(); srv = serve(PORT)
+h = s5boot(rows, cols); install_fake()
+nmap_xml(J + "/scan.xml", [(PORT, "http", False)])
+seed(h, PORT)
+open_confirm(h, PORT)
+h.send(b"S", 1.0); h.send(ENTER, 2.5)
+log = open(LOG).read()
+pid = int(re.findall(r"=== RUN pid=(\d+)", log)[-1]); print("ffuf pid", pid)
+bad = forms(); print("forms checked", len(bad))
+def scan(label, data):
+    hits = [f for f in bad if f.encode() in data]
+    print("%-28s %s" % (label, "LEAK " + str(hits) if hits else "clean"))
+scan("ffuf /proc cmdline", open("/proc/%d/cmdline" % pid, "rb").read())
+scan("ffuf /proc environ", open("/proc/%d/environ" % pid, "rb").read())
+scan("hexe /proc cmdline", open("/proc/%d/cmdline" % h.pid, "rb").read())
+scan("hexe /proc environ", open("/proc/%d/environ" % h.pid, "rb").read())
+rf = glob.glob(J + "/tmp/hexe-job-*/session-request.http"); print("reqfile", rf, oct(os.stat(rf[0]).st_mode & 0o777) if rf else "")
+seg = log.split("=== RUN")[-1]
+scan("logged argv/env part", seg.split("--- reqfile")[0].encode())
+h.send(b"\x1bJ", 1.2); show(h, 1, rows, "jobs panel")
+h.send(ENTER, 1.2); show(h, 1, rows, "job detail")
+scan("screen text", h.text().encode())
+fd = os.open(rf[0], os.O_RDONLY); before = os.read(fd, 9999); print("held fd before", len(before))
+os.kill(h.pid, signal.SIGKILL); os.waitpid(h.pid, 0); time.sleep(.5)   # reap: a zombie still answers kill(0)
+print("file after kill -9:", os.path.exists(rf[0]))
+os.kill(pid, signal.SIGKILL); os.system("pkill -9 -f 'sleep 0.1' ; true")
+h2 = H(rows, cols, extra=("--project", "default")); h2.pump(3)
+os.lseek(fd, 0, 0); after = os.read(fd, 9999)
+print("held fd after restart:", len(after), "all zero" if after and set(after) == {0} else ("UNCHANGED/NONZERO" if after else "empty"))
+print("file/dir after restart:", os.path.exists(rf[0]), glob.glob(J + "/tmp/hexe-job-*"))
+show(h2, 1, rows, "restarted")
+open(GO, "w").write("1")
+h2.quit()
+# grep project data for canaries
+import subprocess
+for pat in forms():
+    r = subprocess.run(["grep", "-rlaF", "--", pat, J + "/data", J + "/cfg", J + "/log", J + "/state", J + "/datax", J + "/cfgx", J + "/home"], capture_output=True, text=True)
+    print("grep", pat[:24], r.stdout.split() or "none")

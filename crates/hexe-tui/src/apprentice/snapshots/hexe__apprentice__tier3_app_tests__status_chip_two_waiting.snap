@@ -1,0 +1,5 @@
+---
+source: crates/hexe-tui/src/apprentice/tier3_app_tests.rs
+expression: row
+---
+ Proxy  Run ● 2 waiting for you │ 127.0.0.1:8080 · Intercept off       / filter · . pivot · ^R Recast · ^T intercept · ^P palette

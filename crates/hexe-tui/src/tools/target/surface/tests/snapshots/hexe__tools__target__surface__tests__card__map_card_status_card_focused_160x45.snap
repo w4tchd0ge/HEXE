@@ -1,0 +1,5 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+expression: status_line(&a)
+---
+ Map › shop.acme.test │ Intercept off                      Enter open · ^G go to · F8 mode · Esc back · t traffic · . pivot · ^Q quit · ^P palette · Space menu

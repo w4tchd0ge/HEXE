@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests.rs
+assertion_line: 362
+expression: app.screen()
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+┌ Sections ────────┐┏ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│   Proxy          │┃   Double-click      400 ms                       50–2000 ┃
+│   Browser        │┃ ▸ Scroll lines    • [0▏                         ]  1–100 ┃
+│   Display        │┃                  0 is out of range 1..=100               ┃
+│ ▸ Mouse       •1 │┃   Hover highlight   [x] on                               ┃
+│   Clipboard      │┃                                                          ┃
+│   Render         │┃                                                          ┃
+│   Oracle         │┃                                                          ┃
+│   Apprentice     │┃                                                          ┃
+│   Scanner        │┃                                                          ┃
+│   Jobs           │┃                                                          ┃
+│   Findings       │┃                                                          ┃
+│   Target         │┃                                                          ┃
+│   Wordlists      │┃                                                          ┃
+│   Startup        │┃                                                          ┃
+│     Tutorial     │┃                                                          ┃
+│   Logging        │┃                                                          ┃
+│   Keymap         │┃                                                          ┃
+│ ── read-only ──  │┃ [mouse] scroll_lines ────────────────────────────────────┃
+│   Editors        │┃ Lines scrolled per mouse-wheel notch                     ┃
+│     Tools        │┃ Default 3 · set in config.toml:2 · [ Reset to 3 ]        ┃
+└ ↓ 3 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings › Mouse │ Intercept off          Enter save · Esc cancel · ^P palette

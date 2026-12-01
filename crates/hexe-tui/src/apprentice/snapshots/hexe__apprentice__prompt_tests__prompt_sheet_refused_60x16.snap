@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/apprentice/prompt_tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
+ Intercept   HTTP history   WebSockets history              
+┌ HTTP history ────────────────────────────────────────────┐
+│                      No traffic yet                      │
+│           Point your browser at 127.0.0.1:8080           │
+│   Get the CA certificate at http://127.0.0.1:8080/cert   │
+│                 Ctrl+T toggles intercept                 │
+━ Apprentice ━ T1 · remote · api.examp…om:443 · not in use ━
+ about  no selection attached                               
+ Not ready · qwen on api.example.com:443 · remote           
+ model endpoint refused · api.example.com:443 is not        
+ loopback · Settings › Apprentice › Allow remote            
+ Anything it hands over shows up here. Nothing is sent to a 
+ target.                                                    
+ > model endpoint refused · api.example.com:443 is not loop…
+ Apprentice │ Intercept off  z open · Sh-F9 halt · Esc hide

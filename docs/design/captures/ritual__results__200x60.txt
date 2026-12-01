@@ -1,0 +1,60 @@
+ ◆               │ Ritual  1 POST /login?q=abc ↻  +                                                                                                                                           3 results
+                 │ Positions  Payloads  Options  Results 3                                                                                                               3/6  ⏸ Pause M-P  ■ Cancel M-K
+  Traffic      – │━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Held         0 │ █████░░░░░ 3/6 · running · 1 err                                                                                                    differs refl outliers 2xx 3xx 4xx 5xx error match
+  Map          0 │   #▲ Payload                                                                                         Status   Length      W     L Δ  ◆    Time Welcome Error
+  Findings     – │ ▸  1 admin! · 1                                                                                      200         100                      10ms ✓
+  Signals      0 │    2 root! · 1                                                                                       302         101                      11ms
+  Jobs         0 │    3 admin!                                                                                          —           102                      12ms ✓       connection refused
+                 │
+                 │
+  Bench          │
+▸ 1 POST /log… ↻ │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │─ Request ─────────────────────────────────────────────────────────────────────────────────│─ Response ───────────────────────────────────────────────────────────────────────────────
+                 │  1 POST /login?q=abc HTTP/1.1                                                             │  1 HTTP/1.1 200 OK
+                 │  2 Host: a.test                                                                           │  2 Content-Type: text/plain
+                 │  3 Cookie: s=1                                                                            │  3
+                 │  4 Content-Type: application/x-www-form-urlencoded                                        │  4 Welcome admin
+                 │  5 Content-Length: 15                                                                     │
+                 │  6                                                                                        │
+                 │  7 user=al&pass=pw                                                                        │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+  Apprentice   0 │                                                                                           │
+  ○ off          │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+  Proxy          │                                                                                           │
+  ○ 127.0.0.1    │                                                                                           │
+    :8080        │                                                                                           │
+  Intercept off  │                                                                                           │
+ Ritual › Results │ Intercept off                                                                            s sort · ^G go to · F8 mode · ^R recast · M-Right view · ^Q quit · ^P palette · Space menu

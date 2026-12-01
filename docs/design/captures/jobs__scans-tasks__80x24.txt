@@ -1,0 +1,24 @@
+ Jobs  tools  scans · 4 tasks                                         1 running
+━ ▸ Scan tasks · 1 running ━━━━━━━│─ Issues ────────────────────────────────────
+  #     Check           Requests  │
+▸   1 ✓ Reflected input 14/40     │
+    2 ✓ Time-based bli… 22/30     │
+    3 ↻ Host header in… 9/20      │
+    4 ✗ Reflected i… ↻1 0/5       │      1 issue · its rows are in Traffic
+                                  │                Open them: t
+                                  │   Issue rows are not kept after a restart
+                                  │
+                                  │
+                                  │
+                                  │
+                                  │
+─ Ran · #1 ─────────────────────────────────────────────────────────────────────
+Result         done · 14/40 requests
+Request        #14 GET /search?q=<script>
+Point          param.value q = <script>
+Check          Reflected input · info
+Recipe         none
+Max requests   40
+Calibrate      on  2 control samples
+Shared cookies on
+ 1/4 │ Intercept off  Del cancel · ^G go to · x clear · ^P palette · Space menu

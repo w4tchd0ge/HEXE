@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 729
+expression: screen
+---
+ Recast  1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                      
+ [ Cast ]  [ Cast group ]  group login flow · 3 of 3 ▾                         [ Group… ]  [ Cast Settings ]  [ + New ] 
+─ Request · 72 B ───────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
+  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1          │                                                           
+  2 Host: 127.0.0.1:9000                                    │                                                           
+  3                                                         │                                                           
+  4                                                         │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                               ┏ Cast group? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                               
+                               ┃                                                        ┃                               
+                               ┃             3 of 3 items are out of scope:             ┃                               
+                               ┃                http://127.0.0.1:9000/login             ┃                               
+                               ┃               http://127.0.0.1:9000/account            ┃                               
+                               ┃               http://127.0.0.1:9000/search             ┃ponse yet                      
+                               ┃       Shift+F5 or Y casts it · Esc sends nothing       ┃u send the request             
+                               ┃                                                        ┃                               
+                               ┃              [ Cast anyway ]   [ Cancel ]              ┃                               
+                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                               
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+                                                            │                                                           
+ Recast › Cast group? │ Intercept off

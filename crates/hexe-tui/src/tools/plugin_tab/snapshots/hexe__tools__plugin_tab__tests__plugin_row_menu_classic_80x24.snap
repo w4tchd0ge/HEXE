@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 2019
+expression: app.screen()
+---
+‹  Tools  Oracle  Canary  Extensions  Settings  Apprentice  ◇ Host notes        
+ ◇ host-notes · 5 hosts, 2 flagged    [ Refresh ] [ Add note ] [ Export ] [ ⋯ ] 
+┌ Hosts · 5 rows ──────────────┐┌ Notes ───────────────────────────────────────┐
+│  api.shop.test  3            ││ host    api.shop.test                        │
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓││ scope   in scope                             │
+┃  ◇ host-notes               ┃││ notes   3                                    │
+┃  Refresh                    ┃││ owner   –                                    │
+┃  Add note                   ┃││ first   token in the URL of /v1/export, seen │
+┃  Export   nothing to export ┃││         twice on Monday and once more later  │
+┃─────────────────────────────┃││                                              │
+┃  Copy row text       Ctrl+C ┃││                                              │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛││                                              │
+│                              ││                                              │
+│                              ││                                              │
+│                              ││                                              │
+│                              ││                                              │
+│                              ││                                              │
+│                              ││                                              │
+│                              ││                                              │
+│                              ││                                              │
+│                              ││                                              │
+│                              ││                                              │
+└──────────────────────────────┘└──────────────────────────────────────────────┘
+ ◇ Host notes › Menu │ Intercept off         Enter run · Esc close · ^P palette

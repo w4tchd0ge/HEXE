@@ -1,0 +1,85 @@
+---
+source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 590
+expression: plain
+---
+ Recast  1 POST /api/login •  to https://shop.test:443
+    · 0-1 @surface r | 1-8 accent@surface br | 8-9 @surface | 9-27 text@surface bu | 27-30 warn@surface bu | 30-33 text_muted@surface | 33-120 text@surface
+ [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
+    · 1-9 accent br | 79-119 accent
+━ ▸ Request · 145 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
+    · 0-1 border_focus | 2-11 accent b | 12-19 text_muted | 20-42 border_focus | 43-48 text_muted | 50-53 text bu | 55-58 text_muted | 59-60 border_focus | 60-62 border | 63-71 text | 72-120 border
+  1 POST /api/login HTTP/1.1                                │
+    · 2-3 text_muted | 4-8 http.method b | 9-10 plain | 10-13 http.path | 13-14 plain | 14-19 http.path | 20-28 http.version | 60-61 border
+  2▎Host: shop.testx                                        │
+    · 2-3 text | 3-4 warn | 4-8 http.header_name | 8-9 http.header_separator | 10-20 http.header_value | 60-61 border
+  3 Content-Type: application/json                          │
+    · 2-3 text_muted | 4-16 http.header_name | 16-17 http.header_separator | 18-34 http.header_value | 60-61 border
+  4 Content-Length: 27                                      │
+    · 2-3 text_muted | 4-18 http.header_name | 18-19 http.header_separator | 20-22 http.header_value | 60-61 border
+  5 Cookie: sid=abc123                                      │
+    · 2-3 text_muted | 4-10 http.header_name | 10-11 http.header_separator | 12-15 http.cookie_name | 15-16 http.header_value | 16-22 http.cookie_value | 60-61 border
+  6                                                         │
+    · 2-3 text_muted | 60-61 border
+  7 {"user":"alice","pass":"x"}                             │
+    · 2-3 text_muted | 4-5 json.punctuation | 5-11 json.key | 11-12 json.punctuation | 12-19 json.string | 19-20 json.punctuation | 20-26 json.key | 26-27 json.punctuation | 27-30 json.string | 30-31 json.punctuation | 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │                      No response yet
+    · 60-61 border | 83-98 text b
+                                                            │            Appears after you send the request
+    · 60-61 border | 73-107 text_muted
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+ Recast │ Intercept off  2:17  ^Space cast · ^G go to · F8 mode · M-Sh-. history · M-. next tab · ^P palette · M-; menu
+    · 0-1 @surface | 1-8 accent@surface b | 8-25 text_muted@surface | 25-31 text@surface | 31-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-64 text@surface | 64-66 border@surface | 66-73 key@surface b | 73-81 text@surface | 81-83 border@surface | 83-87 key@surface b | 87-96 text@surface | 96-98 border@surface | 98-101 key@surface b | 101-109 text@surface | 109-111 border@surface | 111-115 key@surface b | 115-120 text@surface

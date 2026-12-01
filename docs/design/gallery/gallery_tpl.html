@@ -1,0 +1,173 @@
+<title>HEXE Redesign Gallery</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* Layout: one reading column; terminal frames scroll sideways inside their own box. Single dark look by choice (terminal subject). */
+:root {
+  color-scheme: dark;
+  --bg: #111317;
+  --panel: #191c22;
+  --line: #2c313b;
+  --fg: #dfe3ea;
+  --muted: #9aa1ad;
+  --ember: #ff8c42;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--sans); }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 40px; }
+h1, h2, h3 { font-family: var(--mono); font-weight: 700; text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 1.7rem; }
+h1 span { color: var(--ember); }
+h2 { font-size: 1.2rem; display: flex; gap: .6rem; align-items: baseline; }
+h2 small { font: 500 .78rem var(--sans); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+h3 { font-size: 1rem; }
+p { margin: 0; max-width: 72ch; }
+.muted { color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 16px; }
+.intro { display: flex; flex-direction: column; gap: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .86rem; color: var(--muted); }
+.legend b { color: var(--fg); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip, .tab { font: 500 .82rem var(--sans); color: var(--fg); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 4px; padding: 5px 10px; cursor: pointer; }
+.chip[aria-pressed="true"], .tab[aria-selected="true"] { border-color: var(--ember); color: var(--ember); }
+.chip:focus-visible, .tab:focus-visible, a:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+.frame { overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; background: #0b0c0e; min-width: 0; }
+.term { margin: 0; padding: 10px 12px; font: 400 clamp(9px, 1.02vw, 13.5px)/1.18 var(--mono);
+  white-space: pre; letter-spacing: 0; width: max-content; min-width: 100%; box-sizing: border-box; }
+.caption { font-size: .85rem; color: var(--muted); }
+.changes { display: flex; flex-direction: column; gap: 36px; }
+.change { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.change header { display: flex; flex-direction: column; gap: 4px; }
+.ids { font: 400 .78rem var(--mono); color: var(--muted); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .86rem; }
+nav.toc a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted var(--line); }
+nav.toc a:hover { color: var(--ember); }
+ul.plain { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 6px; max-width: 80ch; }
+ul.plain code, p code { font-family: var(--mono); font-size: .86em; color: var(--fg); background: var(--panel); padding: 0 4px; border-radius: 3px; }
+.tag { font: 600 .72rem var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; border: 1px solid var(--line); }
+.tag.real { color: #5fb86c; border-color: #2f5b37; }
+.tag.mock { color: var(--ember); border-color: #6b3d1f; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>HEXE <span>redesign</span> gallery</h1>
+    <p>Two kinds of pictures are on this page. <span class="tag real">real</span> frames are rendered by HEXE itself through the capture harness (120×40, fake demo-shop data) and converted from the terminal's colour codes. <span class="tag mock">mockup</span> frames are the after-state drawn in the spec (<code>docs/design/REDESIGN.md</code>); they are not built yet, and their colours are an approximation of the graphite palette.</p>
+    <div class="legend"><span><b>Built:</b> the five palettes, 16-colour and no-colour mappings (WP-01)</span><span><b>Spec only:</b> everything in “Proposed changes”</span></div>
+  </header>
+
+  <section id="palettes">
+    <h2>Palettes <small>real · built in WP-01</small></h2>
+    <p class="muted">Pick a screen and a palette. The 16-colour and no-colour frames show what a basic terminal draws: the terminal's own colours, here an ordinary dark or light set. In “No colour” every meaning is carried by shape, weight and words.</p>
+    <div class="chips" id="views" aria-label="Screen">{{VIEWS}}</div>
+    <div class="chips" id="looks" aria-label="Palette">{{LOOKS}}</div>
+    <div class="frame" id="palframe">
+{{PALETTES}}
+    </div>
+    <p class="caption" id="palcap"></p>
+  </section>
+
+  <section id="accents">
+    <h2>Light accent <small>real render · plum built, others recoloured</small></h2>
+    <p class="muted">Graphite light now ships with the plum accent (focus rule, focused title, selected-row marker, active chips, menu letters). The other chips recolour only that accent so you can compare: the old orange, and two of the presets you can pick on first start. To keep plum unique, state-changing methods (POST, PUT, DELETE) moved to berry and Critical to oxblood.</p>
+    <div class="chips" id="accviews" aria-label="Screen">{{ACCVIEWS}}</div>
+    <div class="chips" id="accs" aria-label="Accent">{{ACCENTS}}</div>
+    <div class="frame" id="accframe">
+{{ACCSHOTS}}
+    </div>
+    <p class="caption" id="acccap"></p>
+  </section>
+
+  <section id="changes">
+    <h2>Proposed changes <small>before real · after mockup</small></h2>
+    <nav class="toc">{{NAV}}</nav>
+    <div class="changes">
+{{CHANGES}}
+    </div>
+  </section>
+
+  <section id="muscle">
+    <h2>Changes that break muscle memory</h2>
+    <ul class="plain">
+      <li>The Space menu loses its Go column; its letters become verbs (<code>r</code> Recast, <code>i</code> Ritual, <code>c</code> compare, <code>u</code> transmute); <code>q</code> quit leaves it.</li>
+      <li>Go-menu letters are unified: Settings is <code>,</code>, the new Event log is <code>l</code>, the Dashboard is gone.</li>
+      <li><code>x</code> no longer clears finished scans or unloads plugins; both become undoable actions.</li>
+      <li><code>Delete</code> no longer cancels jobs and scans or resets settings.</li>
+      <li><code>Ctrl+Shift+T/W/M</code> and <code>Shift+Enter</code> stop being primary keys, because on terminals without the kitty protocol they arrive as intercept toggle, close tab and Enter.</li>
+      <li>Apprentice approve/deny move off <code>y</code>/<code>n</code>; Tier-3 “allow always” asks first.</li>
+      <li><code>Ctrl+F</code> / <code>Ctrl+D</code> forward and drop work only in Held.</li>
+      <li>Recast stacks request above response below 100 columns.</li>
+      <li><code>s</code> in Findings sorts; setting the status moves to the menu.</li>
+    </ul>
+    <p class="muted">Every new or moved chord is provisional and waits for your keymap pass.</p>
+  </section>
+
+  <section id="decide">
+    <h2>Waiting for your decision</h2>
+    <ul class="plain">
+      <li><b>Default palette:</b> keep Graphite, or switch to Nightshade (Q-01).</li>
+      <li><b>UA3–UA6:</b> the work packages replace them, so nobody should start those in parallel (Q-05).</li>
+      <li><b>Dashboard:</b> retire it in favour of the Event log (Q-11).</li>
+      <li><b>Outbound confirm threshold:</b> ask for in-scope sends above 100 requests (Q-10).</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(function () {
+  var view = 'traffic', look = 'graphite';
+  var names = {};
+  document.querySelectorAll('#looks .chip').forEach(function (b) { names[b.dataset.look] = b.textContent; });
+  var vnames = {};
+  document.querySelectorAll('#views .chip').forEach(function (b) { vnames[b.dataset.view] = b.textContent; });
+  function show() {
+    document.querySelectorAll('#palframe .shot').forEach(function (s) {
+      s.hidden = !(s.dataset.view === view && s.dataset.look === look);
+    });
+    document.querySelectorAll('#views .chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.view === view)); });
+    document.querySelectorAll('#looks .chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.look === look)); });
+    document.getElementById('palcap').textContent = vnames[view] + ' · ' + names[look] + ' · 120×40';
+  }
+  document.getElementById('views').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (b) { view = b.dataset.view; show(); }
+  });
+  document.getElementById('looks').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (b) { look = b.dataset.look; show(); }
+  });
+  show();
+  var aview = 'traffic', acc = 'plum', anames = {};
+  document.querySelectorAll('#accs .chip').forEach(function (b) { anames[b.dataset.acc] = b.textContent; });
+  function showAcc() {
+    document.querySelectorAll('#accframe .shot').forEach(function (s) {
+      s.hidden = !(s.dataset.view === aview && s.dataset.acc === acc);
+    });
+    document.querySelectorAll('#accviews .chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.view === aview)); });
+    document.querySelectorAll('#accs .chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.acc === acc)); });
+    document.getElementById('acccap').textContent = vnames[aview] + ' · Graphite light · ' + anames[acc];
+  }
+  document.getElementById('accviews').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (b) { aview = b.dataset.view; showAcc(); }
+  });
+  document.getElementById('accs').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (b) { acc = b.dataset.acc; showAcc(); }
+  });
+  showAcc();
+  document.querySelectorAll('.change').forEach(function (card) {
+    var tabs = card.querySelectorAll('.tab'), panes = card.querySelectorAll('.pane');
+    function pick(id) {
+      tabs.forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.pane === id)); });
+      panes.forEach(function (p) { p.hidden = p.dataset.pane !== id; });
+    }
+    tabs.forEach(function (t) { t.addEventListener('click', function () { pick(t.dataset.pane); }); });
+    var first = card.querySelector('.tab[data-pane="a0"]') || tabs[0];
+    if (first) pick(first.dataset.pane);
+  });
+})();
+</script>

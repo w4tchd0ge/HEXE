@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/ritual/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ 1 POST /login?q=abc ↻  +                                                       
+ Positions  Payloads  Options  Results 3         3/6  ⏸ Pause M-P  ■ Cancel M-K 
+┏ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ █████░░░░░ 3/6 · running · 1 err       differs refl outliers 2xx 3xx 4xx 5xx ┃
+┃   #▲ Payload               Status   Length      W     L Δ  ◆    Time Welcome ┃
+┃ ▸  1 admin! · 1            200         100                      10ms ✓       ┃
+┃    2 root! · 1             302         101                      11ms         ┃
+┃    3 admin!                —           102                      12ms ✓       ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│     Not recorded (history is off)    ││     Not recorded (history is off)    │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└──────────────────────────────────────┘└──────────────────────────────────────┘
+ Ritual │ Intercept off          s sort · ^R Recast · M-Right view · ^P palette

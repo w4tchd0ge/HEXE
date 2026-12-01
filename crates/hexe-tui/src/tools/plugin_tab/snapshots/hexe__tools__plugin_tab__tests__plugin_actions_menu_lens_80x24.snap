@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 2340
+expression: app.screen()
+---
+ ◇ Host notes    host-notes         [ Refresh ] [ Add note ] [ Export ] [ ⋯ ] 5 
+─ Hosts · 5 rows ────────────────────────────────┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+▸ api.shop.test  3                               ┃  ◇ host-notes               ┃
+  www.shop.test  1                               ┃▸ Refresh                  r ┃
+  cdn.shop.test  0                               ┃  Add note                   ┃
+  admin.shop.test  2                             ┃  Export   nothing to export ┃
+  mail.shop.test  0                              ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                                                                                
+                                                                                
+                                                                                
+─ Notes ────────────────────────────────────────────────────────────────────────
+ host    api.shop.test                                                          
+ scope   in scope                                                               
+ notes   3                                                                      
+ owner   –                                                                      
+ first   token in the URL of /v1/export, seen twice on Monday and once more     
+         later                                                                  
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ ◇ Host notes › Menu │ Intercept off         Enter run · Esc close · ^P palette

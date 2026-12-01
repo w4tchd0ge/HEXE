@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
+expression: app.screen()
+---
+ Map  surface  scope  creds   / filter…  in scope hide:404 hide:static   1 host 
+   Host, service, path                                          Req Status Sev. 
+▸  ▼ big.test                                                    40 ▄▄▄▄▄▄      
+     ▼ 443 https                                                 40 ▄▄▄▄▄▄      
+         /p0  GET                                                 1 ▄▄▄▄▄▄      
+         /p1  GET                                                 1 ▄▄▄▄▄▄      
+         /p2  GET                                                 1 ▄▄▄▄▄▄      
+         /p3  GET                                                 1 ▄▄▄▄▄▄      
+         /p4  GET                                                 1 ▄▄▄▄▄▄      
+         /p5  GET                                                 1 ▄▄▄▄▄▄      
+         /p6  GET                                                 1 ▄▄▄▄▄▄      
+         /p7  GET                                                 1 ▄▄▄▄▄▄      
+         /p8  GET                                                 1 ▄▄▄▄▄▄      
+         /p9  GET                                                 1 ▄▄▄▄▄▄      
+         /p10  GET                                                1 ▄▄▄▄▄▄      
+   Map full · showing the first 200 000 items                                   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ big.test │ Intercept off         Enter open · v peek · ^P palette · Space menu

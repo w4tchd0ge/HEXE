@@ -1,0 +1,30 @@
+# "Tamper and nothing changed" for Origin / Referer on a state-changing
+# request: a foreign origin is accepted like the site's own.
+[check]
+id = "origin-not-validated"
+name = "Origin / Referer is not validated"
+kind = "single"
+severity = "info"
+tags = ["access-control", "csrf"]
+contexts = ["header.Origin", "header.Referer"]
+payloads = ["https://hexe-origin-probe.example"]
+description = "A state-changing request was accepted with a foreign Origin / Referer."
+verify = "This matters only if nothing else stops a cross-site request: check for an anti-CSRF token and the session cookie's SameSite attribute."
+remediation = "Reject state-changing requests whose Origin (or Referer) is not an expected origin, in addition to an anti-CSRF token."
+references = ["CWE-352", "CWE-346"]
+
+[check.when]
+method = ["POST", "PUT", "PATCH", "DELETE"]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "diff"
+  negate = true              # the response did NOT diverge from the original
+  dimensions = ["status", "body_similarity"]
+
+[check.run]
+calibrate = true
+control = "repeat"           # controls re-send the original: a canary here would be a tampered request
+control_samples = 2
+max_requests = 6

@@ -1,0 +1,110 @@
+# Hosts the managed browser's listener refuses as browser self-traffic
+# (Q10, design note §8): update, variations, Safe Browsing, hints,
+# autofill, push, connectivity-check, sign-in and download services of the
+# browser vendors. One host per line; an entry matches the host itself and
+# every name under it (suffix rule); `host/path` limits an entry to paths
+# starting with `/path`. Lines starting with `#` are comments.
+#
+# This list wins over the scope (2026-11-20, zero telemetry): the browser's
+# own requests to these hosts cannot be told from a user's, so a listed host
+# is refused even when it is in scope. A tester whose target is one of them
+# sends it from Recast (or browses it with another browser on the main
+# proxy).
+#
+# Seen by the positive-control test on Chromium 156 (Linux, 2026-11-18) with
+# a stock profile and no silencing flags, and/or with the full flag set and
+# seeded profile (the listener refuses them; nothing was dialled):
+accounts.google.com
+update.googleapis.com
+# Where HEXE's own flags point the browser's sign-in origin and component
+# updater (QA-1970: `--gaia-url`, `--component-updater=url-source`): a
+# reserved name that never resolves (RFC 6761), refused here like the
+# vendor hosts it replaces, so whatever Chromium still tries is a counted
+# refusal that never names a vendor host and is never dialled.
+hexe.invalid
+clients2.google.com
+redirector.gvt1.com
+#
+# Search suggestions and URL-bar (omnibox) services of the default search
+# engines (QA-1771): the second layer behind the seeded preferences that
+# switch suggestions off and point the default engine at HEXE's own
+# `http://hexe/search`. An entry `host/path` matches only requests whose
+# path starts with `/path`, so the engine's own pages stay reachable as
+# ordinary sites; a bare host is a whole service host. Derived from the
+# suggestion URLs of Chromium's prepopulated engine list (the engines a
+# fresh profile offers in any region) plus the hosts the stock-profile
+# positive control of `b_typing_in_the_omnibox_sends_nothing` hit while
+# typing (Chromium 156, Linux, 2026-11-19).
+www.google.com/complete/
+google.com/complete/
+www.google.com/async/
+suggestqueries.google.com
+www.bing.com/osjson.aspx
+www.bing.com/AS/Suggestions
+www.bing.com/qsonhs.aspx
+api.bing.com
+duckduckgo.com/ac/
+ac.duckduckgo.com
+search.yahoo.com/sugg/
+ff.search.yahoo.com/gossip
+sugg.search.yahoo.net
+ac.ecosia.org
+search.brave.com/api/suggest
+suggest.yandex.ru
+suggest.yandex.com
+yandex.ru/suggest/
+yandex.com/suggest/
+suggestion.baidu.com
+www.baidu.com/sugrec
+ac.search.naver.com
+suggest.seznam.cz
+api.qwant.com/v3/suggest
+www.startpage.com/suggestions
+www.so.com/suggest
+sug.so.360.cn
+#
+# Not yet seen by a test (UNVERIFIED): the rest of the vendors' service
+# hosts, listed so a renamed setting becomes a counted refusal, not a leak.
+clients1.google.com
+clients3.google.com
+clients4.google.com
+clients5.google.com
+clients6.google.com
+clientservices.googleapis.com
+safebrowsing.googleapis.com
+safebrowsing.google.com
+sb-ssl.google.com
+optimizationguide-pa.googleapis.com
+content-autofill.googleapis.com
+translate.googleapis.com
+translate-pa.googleapis.com
+chromesyncpasswords-pa.googleapis.com
+chromekanonymityquery-pa.googleapis.com
+passwordsleakcheck-pa.googleapis.com
+android.clients.google.com
+mtalk.google.com
+fcm.googleapis.com
+fcmregistrations.googleapis.com
+firebaseinstallations.googleapis.com
+android.googleapis.com
+connectivitycheck.gstatic.com
+dl.google.com
+tools.google.com
+gvt1.com
+gvt2.com
+gvt3.com
+edge.microsoft.com
+msedge.net
+smartscreen.microsoft.com
+smartscreen-prod.microsoft.com
+config.edge.skype.com
+laptop-updates.brave.com
+go-updater.brave.com
+variations.brave.com
+componentupdater.brave.com
+crlsets.brave.com
+p3a.brave.com
+p3a-json.brave.com
+static1.brave.com
+safebrowsing.brave.com
+bsg.brave.com

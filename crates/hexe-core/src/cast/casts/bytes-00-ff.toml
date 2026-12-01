@@ -1,0 +1,17 @@
+# Every byte %00–%FF, percent-encoded: one request per byte value. The raw
+# byte is percent-encoded by Transmuter's `url-encode-all` (0x00 → %00,
+# 0x41 → %41, 0xff → %FF) and inserted verbatim, so the server sees exactly
+# one escaped byte at the selection.
+[cast]
+id = "bytes-00-ff"
+name = "Byte range %00–%ff"
+description = "One request per byte value 0x00–0xff, each percent-encoded (%00 … %FF)."
+insert = "replace"
+encoding = "none"
+encode = ["url-encode-all"]
+
+[cast.payloads]
+kind = "bytes"
+from = 0
+to = 255
+step = 1

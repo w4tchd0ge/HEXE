@@ -1,0 +1,24 @@
+ Recast  1 POST /api/login  to https://shop.test:443             attempts 1 200
+ [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]
+━ ▸ Request · 144 B ━━ brief  raw  hex ━│─ Response · 97 B ─────── raw  render ─
+  1 POST /api/login HTTP/1.1            │  1 HTTP/1.1 200 OK
+  2 Host: shop.test                     │  2 Content-Type: application/json
+  3 Content-Type: application/json      │  3 Content-Length: 27
+  4 Content-Length: 27                  │  4
+  5 Cookie: sid=abc123                  │  5 {"ok":true,"user":"alice"}
+  6                                     │
+  7 {"user":"alice","pass":"x"}         │
+                                        │
+                                        │
+                                        │
+                                        │─ Cast Settings  sel  req  resp  opts ─
+                                        │   HTTP version     HTTP/1.1  HTTP/2
+                                        │                    as the request
+                                        │                    line says
+                                        │
+                                        │   Follow redirects on  off
+                                        │                    a 3xx offers [
+                                        │                    Follow redirect ]
+                                        │                    · one hop per clic…
+                                        │
+ Recast › Request │ Intercept off  1:1      ^Space cast · ^P palette · M-; menu

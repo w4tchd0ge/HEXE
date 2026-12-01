@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tests.rs
+expression: app.screen()
+---
+ Apprentice  inbox  thread  activity  cage  memory    2 new 
+ tool results went to your MCP client                       
+ temporary project · handoffs are not kept                  
+ client · cook_recipe ok                                    
+ Recipe html-entity-all · imported                          
+                                                            
+ client · add_note ok                                       
+ Note stack: nginx 1.24, Python app · accepted              
+                                                            
+ client · add_note ok                                       
+ Note qty accepts negative numbers · quarantined            
+                                                            
+ client · cook_recipe ok                                    
+ Recipe url2-base32 · new                                   
+                                                            
+ T1 │ Intercept off    Enter open · Sh-F9 halt · Space menu

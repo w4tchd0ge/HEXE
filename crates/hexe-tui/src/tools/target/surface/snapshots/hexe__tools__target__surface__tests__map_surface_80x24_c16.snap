@@ -1,0 +1,53 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests.rs
+assertion_line: 742
+expression: "a.styled_at(Depth::C16)"
+---
+ Map  surface  scope 3  creds   / filter…     in scope hide:404 hide:static   3
+    · 0-1 @surface r | 1-5 accent@surface br | 5-6 @surface | 6-15 text@surface bu | 15-32 text_muted@surface | 32-34 key@surface b | 34-46 text_disabled@surface | 46-78 text_muted@surface | 78-80 text@surface b
+   Host, service, path                                        Req Status Sev.
+    · 3-77 text_muted
+ ● ▼ shop.acme.test  192.0.2.10                                23 ▄▄▄▄▄▄       ▀
+    · 1-4 text_muted | 5-19 text b | 21-31 text_muted | 63-65 text | 66-69 border | 69-70 info | 70-71 warn | 71-72 danger | 79-80 text@text
+       22 ssh  OpenSSH 9.7p1                                                   ▀
+    · 7-13 text | 15-28 text_muted | 79-80 text@text
+       80 http  nginx · not browsed                                            ▀
+    · 7-14 text | 16-35 text_muted | 79-80 text@text
+     ▼ 443 https  nginx 1.24.0                                 23 ▄▄▄▄▄▄       ▀
+    · 5-6 text_muted | 7-16 text | 18-30 text_muted | 63-65 text | 66-69 border | 69-70 info | 70-71 warn | 71-72 danger | 79-80 text@text
+         /  GET                                                 1 ▄▄▄▄▄▄       ▀
+    · 9-10 text | 12-15 text_muted | 64-65 text | 66-72 border | 79-80 text@text
+         /account  GET                                          2 ▄▄▄▄▄▄       ▀
+    · 9-17 text | 19-22 text_muted | 64-65 text | 66-72 border | 79-80 text@text
+         /admin  GET                                            1 ▄▄▄▄▄▄       ▀
+    · 9-15 text | 17-20 text_muted | 64-65 text | 66-72 warn | 79-80 text@danger
+       ▼ /api/v1                                               12 ▄▄▄▄▄▄       ▀
+    · 7-8 text_muted | 9-65 text | 66-69 border | 69-71 warn | 71-72 danger | 79-80 text@text
+▸          cart  POST                                           4 ▄▄▄▄▄▄ HIGH  ▀
+    · 0-11 text br | 11-73 text r | 73-79 severity.high br | 79-80 warn@warn r
+           debug  unseen · ffuf 403                                            ▀
+    · 11-35 text_disabled | 79-80 text@text
+           export  GET  ?fmt ?from                              1 ▄▄▄▄▄▄ MED   ▀
+    · 11-17 text | 19-34 text_muted | 64-65 text | 66-72 danger | 73-76 severity.medium b | 79-80 text@text
+           orders  GET                                          2 ▄▄▄▄▄▄       ▀
+    · 11-17 text | 19-22 text_muted | 64-65 text | 66-72 border | 79-80 text@text
+         ▼ users                                                5 ▄▄▄▄▄▄       ▀
+    · 9-10 text_muted | 11-65 text | 66-70 border | 70-72 warn | 79-80 text@text
+             1  GET                                             1 ▄▄▄▄▄▄       ▀
+    · 13-14 text | 16-19 text_muted | 64-65 text | 66-72 warn | 79-80 text@text
+           ▶ 42  GET PUT DELETE                                 3 ▄▄▄▄▄▄       ▀
+    · 11-12 text_muted | 13-15 text | 17-31 text_muted | 64-65 text | 66-72 border | 79-80 text@text
+             9001  GET                                          1 ▄▄▄▄▄▄       ▀
+    · 13-17 text | 19-22 text_muted | 64-65 text | 66-72 warn | 79-80 text@text
+         /backup  unseen · ffuf 200                                            ▀
+    · 9-35 text_disabled | 79-80 text@border
+         /favicon.ico  GET                                      1 ▄▄▄▄▄▄       ▀
+    · 9-21 text | 23-26 text_muted | 64-65 text | 66-72 warn | 79-80 border@border
+         /login  POST                                           1 ▄▄▄▄▄▄       ▀
+    · 9-15 text | 17-21 text_muted | 64-65 text | 66-72 info | 79-80 danger@danger
+         /search  GET  ?page ?q ?sort                           3 ▄▄▄▄▄▄       ▀
+    · 9-16 text | 18-37 text_muted | 64-65 text | 66-72 border | 79-80 border@border
+       ▶ /static  2 files                                       2 ▄▄▄▄▄▄       ▀
+    · 7-8 text_muted | 9-16 text | 18-25 text_muted | 64-65 text | 66-72 border | 79-80 border@border
+ Map │ Intercept off  Enter open · ^R recast · t traffic · . pivot · Space menu
+    · 0-1 @surface | 1-5 accent@surface b | 5-22 text_muted@surface | 22-28 key@surface b | 28-33 text@surface | 33-35 border@surface | 35-38 key@surface b | 38-45 text@surface | 45-47 border@surface | 47-49 key@surface b | 49-57 text@surface | 57-59 border@surface | 59-61 key@surface b | 61-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

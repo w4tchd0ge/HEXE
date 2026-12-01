@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/keymap.rs
+expression: app.screen()
+---
+‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
+┌ Sections ────────┐┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│   Proxy          │┃   Context               ‹ Global ›   [global] · 44 boun… ┃
+│   Browser        │┃   Search                "app.help" · 2 matches · Esc cl… ┃
+│   Display        │┃   keymap.toml · 1 override · 0 warnings                  ┃
+│   Mouse          │┃                                                          ┃
+│   Clipboard      │┃   Bound here ────────────────────────────────────────    ┃
+│   Render         │┃ ▸ Show keyboard shor…   [?] F1  + add                    ┃
+│   Oracle         │┃                                                          ┃
+│   Apprentice     │┃   In other contexts ──────────────────────────────────── ┃
+│   Scanner        │┃   Show keyboard shor…    ?  + add          in Space menu ┃
+│   Jobs           │┃                                                          ┃
+│   Findings       │┃   [ Show keyboard shortcuts ]                            ┃
+│   Target         │┃                                                          ┃
+│   Wordlists      │┃                                                          ┃
+│   Startup        │┃ Show keyboard shortcuts · [global] · change ? ───────────┃
+│     Tutorial     │┃ Got Ctrl+Q · the terminal sent 'q' + Ctrl                ┃
+│   Logging        │┃ ✗ Ctrl+Q is Quit hexe here: only one can have it         ┃
+│ ▸ Keymap      •1 │┃ ! Without the kitty protocol Ctrl+Shift+Q arrives as     ┃
+│ ── read-only ──  │┃   Ctrl+Q too                                             ┃
+│   Editors        │┃ ✗ needs any key · Quit hexe                              ┃
+│     Tools        │┃ [ Bind, unbind it ]  [ Other key ]  [ Cancel ]           ┃
+└ ↓ 3 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Settings │ Intercept off   Enter choose · Right next · Esc cancel · ^P palette

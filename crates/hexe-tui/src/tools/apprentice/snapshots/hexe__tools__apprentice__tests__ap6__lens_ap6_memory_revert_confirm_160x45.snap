@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
+expression: app.screen()
+---
+ ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  1 new 
+                 │ your pentest data never leaves this box                                                                                                      
+  Traffic      – │ temporary project · handoffs are not kept                                                                                                    
+  Held         0 │ memory review · every write waits for your Accept  · Settings ›                                                                              
+  Map          0 │ Files are not scrubbed: they hold what the agent wrote, target data and tokens included.                                                     
+  Findings     – │ Your prompts are kept as typed in threads/ and handoffs.jsonl: a token you paste into one is on disk there.                                  
+  Signals      0 │                                                                                                                                              
+  Jobs         0 │ 1 proposal waiting for you                                                                                                                   
+                 │ MEMORY.md                write · 2 changed line(s)                                                                                           
+                 │                                                                                                                                              
+  Bench          │ Temporary project · its memory is deleted with it.                                                                                           
+  nothing pinned │ 2 file(s) · 343 B                                                                                                                            
+                 │▸MEMORY.md                     33 B  current (abc123def456)  3 m  2 kept                                                                      
+                 │ auth.md                      310 B  current (77aa88bb99cc)  3 m  0 kept                                                                      
+                 │                                                                                                                                              
+                 │ Versions of MEMORY.md                                                                                                                        
+                 │ current (abc123def456)                                                                                                                       
+                 │▸version 2 (0011223344aa)          20 B  5 m                                                                                                  
+                 │ version 1 (ffeeddccbbaa)        ┏ Revert the memory file ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                   
+                 │                                 ┃                                                        ┃                                                   
+                 │ [ Revert to version 2 (001122334┃    Puts version 2 (0011223344aa) of MEMORY.md back.    ┃                                                   
+                 │ [ Delete ]                      ┃         The current text is kept as a version.         ┃                                                   
+                 │                                 ┃                Y does it · Esc keeps it                ┃                                                   
+                 │ ─ MEMORY.md · version 2 (0011223┃                                                        ┃                                                   
+                 │ written by the Apprentice · note┃                [ Revert ]   [ Cancel ]                 ┃                                                   
+                 │ # Engagement                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                   
+                 │ scope: shop.example                                                                                                                          
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+▸ Apprentice   1 │                                                                                                                                              
+  ● T1 · local   │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+  Proxy          │                                                                                                                                              
+  ○ 127.0.0.1    │                                                                                                                                              
+    :8080        │                                                                                                                                              
+  Intercept off  │                                                                                                                                              
+ Apprentice › Revert the memory file │ Intercept off

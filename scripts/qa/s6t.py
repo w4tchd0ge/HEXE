@@ -1,0 +1,27 @@
+exec(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "s6lib.py")).read())
+h = s6boot(30, 110, kc="memory")
+nmap_xml(J + "/scan.xml", [(445, "microsoft-ds", False), (8080, "http", False)])
+to_services(h); import_file(h, J + "/scan.xml")
+setup_creds(h)
+# 1. tok info dialog (credential unusable) via file action: tok is 3rd row
+to_services(h); sel(h, 445)
+h.send(b"\x1bm", .8); h.send(ENTER, .6)
+for _ in range(3): h.send(DOWN, .12)
+h.send(ENTER, .6)
+for _ in range(2): h.send(DOWN, .12)
+h.send(ENTER, .8); show(h, 8, 26, "tok unusable info")
+for x, y in h.find(r"\[ Edit credential"): print("edit btn", x, y); h.click(x + 3, y, t=.8); break
+show(h, 3, 30, "after Edit credential... click")
+h.send(b"\x1b", .4)
+# 2. edit user for tok then run file action as tok
+# 3. test unlock, edit, delete in creds
+to_creds(h)
+h.send(b"t", .3); show(h, 30, 30, "test unlock pending"); h.pump(1.0); show(h, 30, 30, "test unlock result")
+h.send(b"\x1b[B", .3); h.send(b"\x1bOQ", .6); show(h, 3, 30, "F2 edit second row")
+h.send(b"\x15", .2)
+h.send(b"\x1b", .4)
+h.send(b"\x1b[3~", .5); show(h, 8, 24, "delete confirm")
+h.send(b"\x1b", .4); print("rows kept:", h.has("other-pw"))
+h.send(b"\x1b[3~", .5); h.send(b"\r", .6); print("Enter on default (Cancel) deleted?", not h.has("other-pw"))
+h.send(b"\x1b[3~", .5); h.send(b"y", .8); show(h, 3, 12, "after y delete"); show(h,30,30)
+h.quit()
