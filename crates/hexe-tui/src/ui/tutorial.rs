@@ -867,6 +867,19 @@ fn touches(a: Rect, rect: Rect) -> bool {
     cols && (rect.bottom() == a.y || rect.y == a.bottom())
 }
 
+/// The one line a compact callout shows: what went wrong (QA-2303, `Not
+/// that one, …`) says the most, then the `Not yet ·` nudge, then the
+/// step's words.
+fn compact_line(c: &Copy, theme: &crate::theme::Theme) -> (Style, String) {
+    let warn = Some(theme.warn);
+    c.extra
+        .iter()
+        .find(|(st, t)| st.fg == warn && !t.starts_with("Not yet"))
+        .or_else(|| c.extra.iter().rev().find(|(_, t)| t.starts_with("Not yet")))
+        .map(|(st, t)| (*st, t.clone()))
+        .unwrap_or_else(|| (Style::default().fg(theme.text), c.words.join(" ")))
+}
+
 /// Narrowest box worth drawing beside an overlay (frame included).
 const BESIDE_MIN: u16 = 30;
 
@@ -892,13 +905,7 @@ fn draw_line(state: &AppState, c: &Copy, row: Rect, frame: &mut Frame, hits: &mu
         .saturating_sub(title_w)
         .saturating_sub(buttons_w)
         .saturating_sub(1);
-    let line = c
-        .extra
-        .iter()
-        .rev()
-        .find(|(_, t)| t.starts_with("Not yet"))
-        .map(|(st, t)| (*st, t.clone()))
-        .unwrap_or_else(|| (Style::default().fg(theme.text), c.words.join(" ")));
+    let line = compact_line(c, theme);
     let text = ellipsize(&line.1, room);
     // Only as wide as it needs (QA-2300): the rest of the row stays what it
     // was (the backdrop of an open overlay stays clickable).
@@ -1055,13 +1062,7 @@ fn draw_strip(state: &AppState, c: &Copy, area: Rect, frame: &mut Frame, hits: &
         theme.muted(),
     );
     // Row 2: the `Not yet ·` line for a moment, else the words.
-    let line = c
-        .extra
-        .iter()
-        .rev()
-        .find(|(_, t)| t.starts_with("Not yet"))
-        .map(|(st, t)| (*st, t.clone()))
-        .unwrap_or_else(|| (Style::default().fg(theme.text), c.words.join(" ")));
+    let line = compact_line(c, theme);
     buf.set_stringn(
         rect.x + 1,
         rect.y + 1,

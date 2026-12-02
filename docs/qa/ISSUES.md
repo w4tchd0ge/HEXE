@@ -4985,3 +4985,49 @@ Item: TX-T17   Build: 5c30d948   Env: tmux 120x40 and 200x40 lens
 Steps: save a recipe with a `magic` step; Ritual › Payloads › Processing › `‹ Saved recipe ›` › Enter on it.
 Expected: the whole reason, `step 1: Magic only suggests, in the recipe view`.
 Actual: picker row `not for payloads · step 1: Magic only suggests, in the reci…`; the toast `not for payloads · step 1: Magic only suggests,…` at 120 and at 200 columns (the toast width is fixed). The step is named, which is the important part.
+
+### QA-2596: scanner matchers read the content-encoded body; a gzip response hides every reflection and error text   [fixed 4ab57077, re-verified SC1 Phase 4]  severity: major
+Item: SC1   Build: c8e2e2d3   Env: `cargo test -p hexe-core --test scanner_gt adv_var_gzip`
+Steps: fixture answers with `Content-Encoding: gzip` (real compression) and echoes the marker / prints a stack trace.
+Expected: `reflected-input` firm, `reflection-context` fires, `error-dialect-stacktrace` fires (templates from the proxy carry the browser's `Accept-Encoding`).
+Actual: reflection-context and stacktrace not matched; reflected-input only a 0.30 diff lead. `reflect`/`signature` search `HttpMessage::body()` (wire bytes). Detail: `docs/design/scanner-checks-sc1-qa.md` F1.
+
+### QA-2597: a marker split across a chunk boundary is not found   [fixed 4ab57077, re-verified SC1 Phase 4]  severity: minor
+Item: SC1   Build: c8e2e2d3   Env: `adv_var_chunked_split` (reflected-input, reflection-context)
+Expected: the echo found and the span on the marker's raw bytes. Actual: reflection-context not matched, reflected-input a 0.32 diff-only lead. Same root as QA-2596 (search the de-chunked body).
+
+### QA-2598: path-traversal reports high/certain on a page that always quotes passwd and echoes the input   [fixed c8933bff, re-verified SC1 Phase 4]  severity: major
+Item: SC1   Build: c8e2e2d3   Env: `path_traversal_tests::adv_trap_quoted_file_echo`
+Expected: quiet (plan §4: the file signature is `new_only`). Actual: high, 0.95 — no `new_only` in the TOML, the echo makes `diff` fire, `corroborate` raises it.
+
+### QA-2599: open-redirect matches the marker host as a subdomain, as userinfo and as a relative path (all certain), misses it after userinfo   [fixed c5e50f2d, re-verified SC1 Phase 4]  severity: major
+Item: SC1   Build: c8e2e2d3   Env: `open_redirect_tests::adv_*`
+Actual: `Location: https://<marker>.shop.test/`, `https://<marker>@shop.test/`, `<marker>/home` → medium, 1.00; `https://shop.test@<marker>/` → not matched. The pattern `(https?:)?/{0,2}hexe-redirect-probe\.example` needs a parsed authority (host after an optional userinfo, ended by `[:/?#]` or end).
+
+### QA-2600: boundary-input fires on one value-independent 500; json-type-confusion on two in a row   [fixed fbbf115a, re-verified SC1 Phase 4]  severity: minor
+Item: SC1   Build: c8e2e2d3   Env: `adv_trap_two_500s_in_a_row` (boundary-input, json-type-confusion)
+Expected: quiet. Actual: both fire. boundary-input has no repeat at all (its `random-500` trap passes by seed); the json-type-confusion repeat is back to back with the probe. Interleave a control or repeat after one.
+
+### QA-2601: reflection leads the baseline guard and response type do not catch   [fixed ed48ccb9, re-verified SC1 Phase 4]  severity: minor
+Item: SC1   Build: c8e2e2d3
+1. `reflected_input_tests::adv_trap_marker_sometimes`: the marker on every other response whatever the input fires 0.85 — the "already shown" guard reads the baseline only, not the controls. 2. Demo shop: `reflection-context` reports low/0.85 at `PUT /api/v1/users/42 name`, reflected inside a JSON string of an `application/json` response.
+
+### QA-2602: cache-key-candidate ignores s-maxage and fires on no-cache   [fixed 74f6a9bd, re-verified SC1 Phase 4]  severity: minor
+Item: SC1   Build: c8e2e2d3   Env: `cache_key_candidate_tests::adv_*`
+`Cache-Control: s-maxage=300` and `max-age=0, s-maxage=600` → not matched (shared-cache directives); `public, no-cache, max-age=60` → fires (judgement call: must revalidate on every use).
+
+### QA-2603: session-not-enforced reports non-session cookies   [fixed 52c85823, re-verified SC1 Phase 4]  severity: major
+Item: SC1   Build: c8e2e2d3   Env: `demo_shop::sc1_checks_against_the_demo_shop`
+Actual: info/0.50 leads at the demo shop's `prefs` cookie on 7 of 20 requests. Offered at every `cookie.value`; needs a session-name filter or a precondition that the cookie matters.
+
+### QA-2604: identifier-enumeration fires when the template is a successful login   [fixed 87e46f39, re-verified SC1 Phase 4]  severity: minor
+Item: SC1   Build: c8e2e2d3   Env: demo shop `POST /login user=ada&pass=demo`
+Actual: info/0.50 — the reference is the 302 success, the probe the failure page. Expected: not applicable unless the template response is itself a failed attempt.
+
+### QA-2605: time-blind `tp` failed once in 11 full scanner_gt runs (unreproduced)   [fixed (test scale 0.04 -> 0.1), 10x + 1x under a parallel build green]  severity: minor
+Item: SC1 review round   Build: a57db238   Env: dev box under parallel-agent load, `cargo test -p hexe-core --test scanner_gt`
+Actual: `checks::timing::time_blind_tests::tp --- FAILED` once (quiet run, message not captured); 30 runs of `timing::` alone and 6 further full runs green. Suspected: the new noise tolerance is 0.1x the threshold = 20 ms at the 0.04 test scale, so load jitter on the baseline adds a noise term and caps the TP at tentative (it expects Firm). Expected: a scaled TP's grade does not depend on box load (raise the scale for grade-checked time fixtures, or floor the tolerance at a few tens of ms).
+
+### QA-2606: runner.rs doc comment for TRUNCATED_REASON moved onto BUDGET_REASON   [open]  severity: trivial
+Item: SC1 review round   Build: 85340d72
+Actual: `/// Why a cut-off response is not judged (SC1, T9).` now sits above `BUDGET_REASON`'s own doc, and `TRUNCATED_REASON` has none (crates/hexe-core/src/scanner/runner.rs ~L61).

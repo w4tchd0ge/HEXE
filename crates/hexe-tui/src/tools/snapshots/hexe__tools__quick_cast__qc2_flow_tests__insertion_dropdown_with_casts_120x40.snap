@@ -7,7 +7,7 @@ expression: app.screen()
  Target https://a.test:443                                                                                      ^L edit 
 ┌ Request ─────────────────────────────────────────────────┐┌ Response ────────────────────────────────────────────────┐
 │  1 GET /?q=abc HTTP/1.1                                  ││                                                          │
-│  2 Host: a.┏ param.value · 11 checks match ━━━━━━━━━━━━━━━━┓                                                         │
+│  2 Host: a.┏ param.value · 12 checks match ━━━━━━━━━━━━━━━━┓                                                         │
 │  3         ┃  Saved Casts                                  ┃                                                         │
 │  4         ┃▸ Byte range %00–%ff · 256 requests            ┃                                                         │
 │            ┃  Byte range 0x00–0xff (raw) · 256 requests    ┃                                                         │
@@ -19,7 +19,7 @@ expression: app.screen()
 │            ┃  New Cast…                                    ┃                                                         │
 │            ┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃                                                         │
 │            ┃───────────────────────────────────────────────┃                                                         │
-│            ┃  Checks for param.value · 11                ▸ ┃                                                         │
+│            ┃  Checks for param.value · 12                ▸ ┃                                                         │
 │            ┃───────────────────────────────────────────────┃                                                         │
 │            ┃  Checks with recipe                   none  ▸ ┃                                                         │
 │            ┗ Enter starts at once · scope checked ━━━━━━━━━┛                     No response yet                     │

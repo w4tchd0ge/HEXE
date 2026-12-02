@@ -17,25 +17,27 @@
 //! interactions correlated to its own payload id. Without an Oracle the run
 //! is `inconclusive` before anything is sent.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tokio_util::sync::CancellationToken;
 
 use crate::history::{EntryTimings, HistoryOutcome, HistoryStore, NewEntry, ToolSource};
 use crate::http::HttpMessage;
 use crate::insertion::{build_request, BuildOptions, Context, InsertionPoint};
-use crate::matcher::{MatchCtx, OastSignal, Observation, PayloadView, TransactionId};
+use crate::matcher::builtins::time::TOO_NOISY;
+use crate::matcher::{MatchCtx, MatcherExpr, OastSignal, Observation, PayloadView, TransactionId};
 use crate::net::{Exchange, Target};
 use crate::oast::{Interaction, Payload, PayloadId};
 use crate::scope::SharedScope;
 use crate::send::{SendEngine, SendError, SendParams, SendPlan, Step, StepError, StepSource};
 
-use super::check::{Check, ControlKind};
+use super::check::{Check, ControlKind, CORROBORATED_CONFIDENCE};
 use super::error::ScanError;
 use super::oast::{self, OastEvidence, OastProbe, MAX_ISSUE_INTERACTIONS};
 use super::outcome::{Issue, RunReport, Verdict};
+use super::view::Judged;
 
 /// Largest request (raw bytes) an active scan will probe with (QA-1156).
 ///
@@ -49,6 +51,23 @@ use super::outcome::{Issue, RunReport, Verdict};
 /// are unaffected. Matches HEXE's other 8 MiB body bounds (R1 zstd window,
 /// image hard cap).
 const MAX_SCAN_REQUEST: usize = 8 << 20;
+
+/// How much earlier than the probe an out-of-band interaction may be
+/// timestamped and still count (clock skew between this machine and the
+/// Oracle server). Anything older was triggered before the probe was sent —
+/// a replayed or stale label — and never confirms it (SC1).
+const OAST_CLOCK_SKEW: Duration = Duration::from_secs(30);
+
+/// Why a run that ran out of `max_requests` with work left is inconclusive
+/// (SC1 review R2): the payloads not sent were never tested.
+const BUDGET_REASON: &str = "budget exhausted";
+
+/// The built-in `signature` matcher's id (corroboration reads its markers).
+const SIGNATURE_ID: &str = "builtin.signature";
+
+/// Why a cut-off response is not judged (SC1, T9).
+const TRUNCATED_REASON: &str =
+    "a response was cut at the size limit · a partial body is not judged";
 
 /// What the payload lands in: a request template plus either an insertion point
 /// (where the payload is spliced, context-encoded) or nothing (template mode,
@@ -119,6 +138,10 @@ pub struct ScanRunner {
     /// Mints Oracle payloads and collects their interactions (M8); `None`
     /// makes every out-of-band check inconclusive.
     oast: Option<Arc<dyn OastProbe>>,
+    /// Factor applied to the `threshold_ms` of `time` matchers (tests run
+    /// time checks with scaled thresholds and scaled fixture delays; plan
+    /// SC1, Q2). `1.0` by default.
+    time_scale: f64,
 }
 
 impl std::fmt::Debug for ScanRunner {
@@ -146,7 +169,33 @@ impl ScanRunner {
             listener_port: None,
             tag_session: false,
             oast: None,
+            time_scale: 1.0,
         }
+    }
+
+    /// Scales the `threshold_ms` of every `time` matcher by `factor` (a
+    /// test-visible seam, plan SC1 / Q2: fixtures scale their delays the same
+    /// way so time checks run in milliseconds). A factor that is not finite
+    /// and above zero is ignored (the scale stays `1.0`).
+    #[must_use]
+    pub fn with_time_scale(mut self, factor: f64) -> Self {
+        if factor.is_finite() && factor > 0.0 {
+            self.time_scale = factor;
+        }
+        self
+    }
+
+    /// The detect expression of `check` under this runner's time scale.
+    fn detect_expr(&self, check: &Check) -> Option<MatcherExpr> {
+        if (self.time_scale - 1.0).abs() < f64::EPSILON {
+            return None;
+        }
+        check.detect().time_scaled(self.time_scale)
+    }
+
+    /// The factor set by [`Self::with_time_scale`] (`1.0` by default).
+    pub fn time_scale(&self) -> f64 {
+        self.time_scale
     }
 
     /// Mints Oracle payloads for checks that plant `{{oast.*}}` and collects
@@ -259,6 +308,8 @@ impl ScanRunner {
             None => None,
         };
         let insertion = filled.as_ref().unwrap_or(insertion);
+        let scaled = self.detect_expr(check);
+        let detect = scaled.as_ref().unwrap_or_else(|| check.detect());
 
         // --- Preconditions on the request (nothing is sent) ---
         if let Some(reason) = check
@@ -321,7 +372,7 @@ impl ScanRunner {
             baseline_probes = base.detect_probes;
             if let Some(reason) = check
                 .when()
-                .and_then(|w| w.response_mismatch(&baseline_probes[0].response))
+                .and_then(|w| w.response_mismatch(&baseline_probes[0].judged.view))
             {
                 return Ok(self.not_applicable(check, requests, txns_all, reason));
             }
@@ -333,16 +384,10 @@ impl ScanRunner {
                 if requests >= max || cancel.is_cancelled() {
                     break;
                 }
-                let typed;
-                let variant = match (cfg.control, &insertion.point) {
-                    // The original request again: the noise of an untouched
-                    // request, for checks where replacing the value is the test.
-                    (ControlKind::Repeat, _) => Variant::Baseline,
-                    (ControlKind::Typed, Some(point)) => {
-                        typed = typed_control(&point.base_value, i).unwrap_or(canary);
-                        Variant::Control(&typed)
-                    }
-                    _ => Variant::Control(&canary),
+                let value = control_value(cfg.control, insertion, i, canary);
+                let variant = match &value {
+                    Some(v) => Variant::Control(v),
+                    None => Variant::Baseline,
                 };
                 let ctl = self
                     .run_variant(
@@ -371,8 +416,23 @@ impl ScanRunner {
         let mut issues: Vec<Issue> = Vec::new();
         // Out-of-band payloads are judged after the wait, all together.
         let mut pending: Vec<Pending> = Vec::new();
+        // The signature markers the current / the first matching payload
+        // showed (`corroborate`).
+        let mut found: BTreeSet<Vec<u8>> = BTreeSet::new();
+        let mut first_markers: BTreeSet<Vec<u8>> = BTreeSet::new();
         for (index, line) in check.payloads().iter().enumerate() {
-            if requests >= max || cancel.is_cancelled() {
+            found.clear();
+            if cancel.is_cancelled() {
+                break;
+            }
+            if requests >= max {
+                // Payloads left and no budget: they were never tested.
+                inconclusive.get_or_insert_with(|| {
+                    format!(
+                        "{BUDGET_REASON} · {index} of {} payloads sent within max_requests",
+                        check.payloads().len()
+                    )
+                });
                 break;
             }
             let minted = match &probe {
@@ -419,6 +479,8 @@ impl ScanRunner {
                 transformed: &transformed,
                 oast: minted.as_ref(),
             };
+            let sent_at = SystemTime::now();
+            let before = requests;
             let test = self
                 .run_variant(
                     check,
@@ -446,6 +508,7 @@ impl ScanRunner {
                 transformed,
                 probes: test.detect_probes,
                 payload: minted,
+                sent_at,
             };
             if item.payload.is_some() {
                 pending.push(item);
@@ -453,13 +516,64 @@ impl ScanRunner {
             }
             if let Some(issue) = self.judge(
                 check,
+                detect,
                 insertion,
                 scan_id,
                 &baseline_probes,
                 &control_probes,
                 &item,
                 &[],
+                &mut inconclusive,
+                Some(&mut found),
             ) {
+                let mut issue = issue;
+                if cfg.recheck {
+                    let cost = (requests - before) + check.steps().len();
+                    let again = self
+                        .recheck(
+                            check,
+                            detect,
+                            insertion,
+                            scan_id,
+                            &baseline_probes,
+                            &mut control_probes,
+                            &item,
+                            cost,
+                            &mut requests,
+                            &mut synthetic,
+                            &mut txns_all,
+                            cancel,
+                        )
+                        .await?;
+                    match again {
+                        Recheck::Held(txns) => {
+                            for t in txns {
+                                issue.hit.touch_txn(t);
+                            }
+                        }
+                        Recheck::Lost => continue,
+                        Recheck::Unsure(reason) => {
+                            inconclusive.get_or_insert(reason);
+                            continue;
+                        }
+                    }
+                }
+                if cfg.stop_on_first && cfg.corroborate {
+                    // A second matching payload corroborates the first issue
+                    // only with a marker the first did not show (two shapes
+                    // reading two files): raise it and stop. The same file
+                    // read twice is one finding seen twice.
+                    if let Some(first) = issues.first_mut() {
+                        if !found.is_subset(&first_markers) {
+                            corroborate(first, &issue);
+                            break;
+                        }
+                        continue;
+                    }
+                    first_markers = std::mem::take(&mut found);
+                    issues.push(issue);
+                    continue;
+                }
                 issues.push(issue);
                 if cfg.stop_on_first {
                     break;
@@ -482,20 +596,29 @@ impl ScanRunner {
                 if cfg.stop_on_first && !issues.is_empty() {
                     break;
                 }
+                // An interaction from before the probe was sent (a replayed
+                // or stale label) says nothing about this probe.
+                let not_before = item
+                    .sent_at
+                    .checked_sub(OAST_CLOCK_SKEW)
+                    .unwrap_or(UNIX_EPOCH);
                 let hits: Vec<&Interaction> = item
                     .payload
                     .as_ref()
                     .and_then(|p| by_id.get(p.id()))
-                    .cloned()
+                    .map(|v| v.iter().copied().filter(|i| i.at >= not_before).collect())
                     .unwrap_or_default();
                 if let Some(issue) = self.judge(
                     check,
+                    detect,
                     insertion,
                     scan_id,
                     &baseline_probes,
                     &control_probes,
                     item,
                     &hits,
+                    &mut inconclusive,
+                    None,
                 ) {
                     issues.push(issue);
                 }
@@ -542,12 +665,15 @@ impl ScanRunner {
     fn judge(
         &self,
         check: &Check,
+        detect: &MatcherExpr,
         insertion: &InsertionTarget,
         scan_id: &str,
         baseline_probes: &[Probe],
         control_probes: &[Probe],
         item: &Pending,
         hits: &[&Interaction],
+        unsure: &mut Option<String>,
+        markers: Option<&mut BTreeSet<Vec<u8>>>,
     ) -> Option<Issue> {
         let baseline_probe = baseline_probes.first().or_else(|| item.probes.first())?;
         let controls: Vec<Observation<'_>> =
@@ -578,20 +704,85 @@ impl ScanRunner {
             callback_token,
             oast: signals,
         };
-        let outcome = check.detect().evaluate(&ctx);
+        let outcome = detect.evaluate(&ctx);
         if !outcome.matched {
+            // A `time` member that could not judge (its baseline was as wide
+            // as the threshold) makes this miss unsure, not "no delay".
+            let noisy = outcome.ranked.iter().find_map(|(_, v)| {
+                v.evidence
+                    .set_summary
+                    .as_ref()
+                    .and_then(|s| s.note.as_deref())
+                    .filter(|n| n.starts_with(TOO_NOISY))
+            });
+            if let Some(note) = noisy {
+                unsure.get_or_insert_with(|| {
+                    format!("{note} · the delay cannot be told from the noise")
+                });
+            }
             return None;
+        }
+        // Grade raises: floors for the severity and the confidence.
+        let mut severity = check.severity();
+        let mut confidence = outcome.confidence;
+        for raise in check.raises() {
+            if raise.applies_to(&item.raw) && raise.when.evaluate(&ctx).matched {
+                if let Some(s) = raise.severity {
+                    severity = severity.max(s);
+                }
+                if let Some(c) = raise.confidence {
+                    confidence = confidence.max(c);
+                }
+            }
+        }
+        // The text each matching signature member found (the file or error
+        // marker), from the judged views: `corroborate` needs a new one.
+        if let Some(markers) = markers {
+            let views: HashMap<TransactionId, &HttpMessage> = item
+                .probes
+                .iter()
+                .map(|p| (p.txn, &p.judged.view))
+                .collect();
+            for (_, v) in &outcome.ranked {
+                if !v.matched || v.matcher.as_str() != SIGNATURE_ID {
+                    continue;
+                }
+                for span in &v.evidence.spans {
+                    let text = views.get(&span.txn).and_then(|m| {
+                        m.as_bytes()
+                            .get(span.byte_range.start as usize..span.byte_range.end as usize)
+                    });
+                    if let Some(t) = text {
+                        markers.insert(t.to_vec());
+                    }
+                }
+            }
+        }
+        let mut hit = outcome.evidence;
+        hit.confidence = confidence;
+        // Matchers saw the judged (decoded) views: name the stored raw bytes.
+        let all = baseline_probes
+            .iter()
+            .chain(control_probes)
+            .chain(&item.probes);
+        let maps: HashMap<TransactionId, &Judged> = all.map(|p| (p.txn, &p.judged)).collect();
+        for span in &mut hit.spans {
+            if span.which == crate::findings::Side::Response {
+                if let Some(j) = maps.get(&span.txn) {
+                    span.byte_range = j.to_raw(span.byte_range.clone());
+                }
+            }
         }
         let detect_step = &check.steps()[check.detect_on_index()];
         Some(Issue {
             check_id: check.id().to_owned(),
             name: check.name().to_owned(),
-            severity: check.severity(),
+            severity,
             tags: check.tags().to_vec(),
-            confidence: outcome.confidence,
+            confidence,
             insertion: insertion.context.clone(),
             payload: PayloadView::transformed(item.raw.clone(), item.transformed.clone()),
-            hit: outcome.evidence,
+            hit,
             origin_ref: format!(
                 "scan:{scan_id}/check:{}/step:{}",
                 check.id(),
@@ -641,6 +832,108 @@ impl ScanRunner {
             calibrated,
             more_issues: Vec::new(),
         }
+    }
+
+    /// `[check.run] recheck`: after an in-band match, sends one more control
+    /// and then the matching payload again, and judges the repeat alone
+    /// (with the new control in the noise model). A value-independent
+    /// failure that landed on the probe (and its repeats) is gone by then.
+    #[allow(clippy::too_many_arguments)]
+    async fn recheck(
+        &self,
+        check: &Check,
+        detect: &MatcherExpr,
+        insertion: &InsertionTarget,
+        scan_id: &str,
+        baseline_probes: &[Probe],
+        control_probes: &mut Vec<Probe>,
+        item: &Pending,
+        cost: usize,
+        requests: &mut usize,
+        synthetic: &mut SyntheticIds,
+        txns_all: &mut Vec<TransactionId>,
+        cancel: &CancellationToken,
+    ) -> Result<Recheck, ScanError> {
+        let max = check.run_config().max_requests;
+        if max.saturating_sub(*requests) < cost {
+            return Ok(Recheck::Unsure(format!(
+                "{BUDGET_REASON} · a match could not be re-checked within max_requests"
+            )));
+        }
+        if cancel.is_cancelled() {
+            return Ok(Recheck::Unsure(
+                "cancelled before the match was re-checked".into(),
+            ));
+        }
+        let cfg = check.run_config();
+        let index = cfg.control_samples;
+        let canary = make_canaries(index + 1).pop().unwrap_or_default();
+        let value = control_value(cfg.control, insertion, index, canary);
+        let variant = match &value {
+            Some(v) => Variant::Control(v),
+            None => Variant::Baseline,
+        };
+        let ctl = self
+            .run_variant(
+                check, insertion, scan_id, variant, requests, max, synthetic, cancel,
+            )
+            .await?;
+        txns_all.extend(&ctl.txns);
+        if let Some(reason) = ctl.inconclusive {
+            return Ok(Recheck::Unsure(reason));
+        }
+        control_probes.extend(ctl.detect_probes);
+        let again = self
+            .run_variant(
+                check,
+                insertion,
+                scan_id,
+                Variant::Test {
+                    raw: &item.raw,
+                    transformed: &item.transformed,
+                    oast: None,
+                },
+                requests,
+                max,
+                synthetic,
+                cancel,
+            )
+            .await?;
+        txns_all.extend(&again.txns);
+        if let Some(reason) = again.inconclusive {
+            return Ok(Recheck::Unsure(reason));
+        }
+        if again.detect_probes.is_empty() {
+            return Ok(Recheck::Unsure(
+                "the re-check produced no response".to_owned(),
+            ));
+        }
+        let txns = again.txns.clone();
+        let repeat = Pending {
+            raw: item.raw.clone(),
+            transformed: item.transformed.clone(),
+            probes: again.detect_probes,
+            payload: None,
+            sent_at: SystemTime::now(),
+        };
+        let mut unsure = None;
+        let held = self.judge(
+            check,
+            detect,
+            insertion,
+            scan_id,
+            baseline_probes,
+            control_probes,
+            &repeat,
+            &[],
+            &mut unsure,
+            None,
+        );
+        Ok(match (held, unsure) {
+            (Some(_), _) => Recheck::Held(txns),
+            (None, Some(reason)) => Recheck::Unsure(reason),
+            (None, None) => Recheck::Lost,
+        })
     }
 
     /// Runs one variant (one pass of the whole step list) and collects the
@@ -744,12 +1037,24 @@ impl ScanRunner {
                             .persist(&insertion.target, exchange, &origin_ref, session, synthetic)
                             .await;
                         run.txns.push(txn);
-                        if sr.index == detect_on {
-                            run.detect_probes.push(Probe {
-                                txn,
-                                response: exchange.response.clone(),
-                                timing: exchange.timings,
-                            });
+                        if sr.index == detect_on && exchange.response_truncated {
+                            // Judging a partial body against a whole one
+                            // reads the cut as "changed" (or as nothing).
+                            run.inconclusive
+                                .get_or_insert_with(|| TRUNCATED_REASON.to_owned());
+                        } else if sr.index == detect_on {
+                            // Matchers judge the decoded body (QA-2596/2597).
+                            let judged = Judged::of(&exchange.response);
+                            if judged.truncated {
+                                run.inconclusive
+                                    .get_or_insert_with(|| TRUNCATED_REASON.to_owned());
+                            } else {
+                                run.detect_probes.push(Probe {
+                                    txn,
+                                    judged,
+                                    timing: exchange.timings,
+                                });
+                            }
                         }
                     }
                     // A required capture produced nothing: inconclusive (no
@@ -958,6 +1263,19 @@ fn fill_base(
     Ok(Some(filled))
 }
 
+/// Raises `first` to certain with `second`'s evidence folded in
+/// (`[check.run] corroborate`: a second payload matched too).
+fn corroborate(first: &mut Issue, second: &Issue) {
+    first.confidence = first.confidence.max(CORROBORATED_CONFIDENCE);
+    first.hit.confidence = first.confidence;
+    for txn in &second.hit.txns {
+        first.hit.touch_txn(*txn);
+    }
+    for span in &second.hit.spans {
+        first.hit.add_span(span.clone());
+    }
+}
+
 /// Splices `payload` (context-encoded by the point) into `template` at `point`,
 /// fixing `Content-Length`.
 fn splice(
@@ -990,25 +1308,57 @@ enum Variant<'a> {
     },
 }
 
+/// What re-checking a match (`[check.run] recheck`) found.
+enum Recheck {
+    /// The payload matched again: these exchanges join the evidence.
+    Held(Vec<TransactionId>),
+    /// It did not: the first match was not caused by the payload.
+    Lost,
+    /// The re-check could not be made (budget, cancel, no response).
+    Unsure(String),
+}
+
+/// The value of calibration control `index`: `None` re-sends the original
+/// request (`control = "repeat"`), else a canary or a typed look-alike.
+fn control_value(
+    kind: ControlKind,
+    insertion: &InsertionTarget,
+    index: usize,
+    canary: Vec<u8>,
+) -> Option<Vec<u8>> {
+    match (kind, &insertion.point) {
+        // The original request again: the noise of an untouched request,
+        // for checks where replacing the value is the test.
+        (ControlKind::Repeat, _) => None,
+        (ControlKind::Typed, Some(point)) => {
+            Some(typed_control(&point.base_value, index).unwrap_or(canary))
+        }
+        _ => Some(canary),
+    }
+}
+
 /// One payload's run, kept for judging (now, or after the out-of-band wait).
 struct Pending {
     raw: Vec<u8>,
     transformed: Vec<u8>,
     probes: Vec<Probe>,
     payload: Option<Payload>,
+    /// When the payload's probe went out (stale interactions are older).
+    sent_at: SystemTime,
 }
 
 /// One detect-step response kept alive so a borrowing [`Observation`] can be
 /// built for evaluation.
 struct Probe {
     txn: TransactionId,
-    response: HttpMessage,
+    /// The response as matchers judge it (decoded body, raw head).
+    judged: Judged,
     timing: crate::net::Timings,
 }
 
 impl Probe {
     fn observation(&self) -> Observation<'_> {
-        Observation::new(&self.response, self.timing, self.txn)
+        Observation::new(&self.judged.view, self.timing, self.txn)
     }
 }
 

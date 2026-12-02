@@ -24,7 +24,11 @@ mode = "all"
   type = "signature"
   body_only = false
   case_insensitive = true
-  patterns = ["(?m)^location:[ \\t]*(https?:)?/{0,2}hexe-redirect-probe\\.example"]
+  # The marker must be Location's host: after `scheme:`, `//` or `scheme://`,
+  # past an optional userinfo (`own@`), and ended by a port, `/ ? # \` or the
+  # line end. A marker in userinfo, as a label of the own domain or in a
+  # relative path is not a redirect to it.
+  patterns = ['(?m)^location:[ \t]*(?:https?:[/\\]{0,2}|[/\\]{2})(?:[^/\\?#@\s]*@)?hexe-redirect-probe\.example(?::[0-9]*)?(?:[/\\?#]|\s|$)']
 
 [check.run]
 calibrate = false

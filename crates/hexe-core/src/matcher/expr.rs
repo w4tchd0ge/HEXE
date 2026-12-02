@@ -36,6 +36,9 @@ pub struct WeightedMatcher {
     /// responses of the test set matched (a race quorum). `None` keeps the
     /// matcher's own decision (one matching response suffices).
     pub min_matched: Option<usize>,
+    /// The most confidence the member contributes (a lead-only signal caps
+    /// itself below firm). Applied last, after the negation.
+    pub max_confidence: Option<f64>,
 }
 
 /// The most a negated member contributes: the absence of a signal is a lead
@@ -50,7 +53,15 @@ impl WeightedMatcher {
             weight: clamp01(weight),
             negate: false,
             min_matched: None,
+            max_confidence: None,
         }
+    }
+
+    /// Caps the member's confidence (see [`max_confidence`](Self::max_confidence)).
+    #[must_use]
+    pub fn with_max_confidence(mut self, cap: Option<f64>) -> Self {
+        self.max_confidence = cap.map(clamp01);
+        self
     }
 
     /// Inverts the member (see [`negate`](Self::negate)).
@@ -67,8 +78,9 @@ impl WeightedMatcher {
         self
     }
 
-    /// Evaluates the matcher, then applies the quantifier and the negation.
-    fn evaluate(&self, ctx: &MatchCtx<'_>) -> Verdict {
+    /// Evaluates the matcher, then applies the quantifier, the negation and
+    /// the cap.
+    pub fn evaluate(&self, ctx: &MatchCtx<'_>) -> Verdict {
         let mut verdict = self.matcher.evaluate(ctx);
         if let Some(min) = self.min_matched {
             // Matchers summarise a response set only when it has more than
@@ -96,6 +108,10 @@ impl WeightedMatcher {
             // because it saw nothing, so they are not evidence for it.
             verdict.evidence.spans.clear();
         }
+        if let Some(cap) = self.max_confidence {
+            verdict.confidence = verdict.confidence.min(cap);
+            verdict.evidence.confidence = verdict.evidence.confidence.min(cap);
+        }
         verdict
     }
 }
@@ -107,6 +123,7 @@ impl std::fmt::Debug for WeightedMatcher {
             .field("weight", &self.weight)
             .field("negate", &self.negate)
             .field("min_matched", &self.min_matched)
+            .field("max_confidence", &self.max_confidence)
             .finish()
     }
 }
@@ -124,6 +141,28 @@ impl MatcherExpr {
     /// An expression.
     pub fn new(mode: Mode, of: Vec<WeightedMatcher>) -> Self {
         Self { mode, of }
+    }
+
+    /// This expression with every `time` member's threshold scaled by
+    /// `factor` ([`Matcher::time_scaled`]); `None` when no member measures
+    /// time (nothing to scale).
+    pub fn time_scaled(&self, factor: f64) -> Option<Self> {
+        let mut changed = false;
+        let of = self
+            .of
+            .iter()
+            .map(|wm| match wm.matcher.time_scaled(factor) {
+                Some(matcher) => {
+                    changed = true;
+                    WeightedMatcher {
+                        matcher,
+                        ..wm.clone()
+                    }
+                }
+                None => wm.clone(),
+            })
+            .collect();
+        changed.then(|| Self::new(self.mode, of))
     }
 
     /// Evaluates every member over `ctx` and blends the results.

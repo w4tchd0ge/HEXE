@@ -6,7 +6,8 @@
 
 use super::{validate, Context, Encoding, HeaderClass, InsertionPoint};
 use crate::http::{
-    BodyKind, BodyParamFormat, BodyTokenKind, HttpMessage, Param, SkipReason, Span, TokenizeStatus,
+    BodyKind, BodyParamFormat, BodyToken, BodyTokenKind, HttpMessage, Param, SkipReason, Span,
+    TokenizeStatus,
 };
 
 /// Headers whose values are never points: changing them breaks framing or
@@ -187,7 +188,31 @@ fn body_points(
         _ => {}
     }
     match tokens.detection.kind {
-        BodyKind::Json => json_points(msg, push),
+        BodyKind::Json => json_points(msg, &tokens.tokens, push),
+        // JSON sent as `text/plain` (or another `text/*`): the declared type
+        // wins for display, but the body is JSON to the server that parses it,
+        // so walk it as JSON when it sniffs and tokenizes as JSON. A real text
+        // body never sniffs as JSON, so it keeps no points.
+        BodyKind::PlainText
+            if tokens.detection.declared == Some(BodyKind::PlainText)
+                && tokens.detection.sniffed == Some(BodyKind::Json) =>
+        {
+            let mut detection = tokens.detection.clone();
+            detection.kind = BodyKind::Json;
+            let json = crate::http::body::tokenize(
+                msg.as_bytes(),
+                msg.parsed(),
+                detection,
+                &msg.body_limits(),
+            );
+            match json.status {
+                TokenizeStatus::Tokenized => json_points(msg, &json.tokens, push),
+                TokenizeStatus::Skipped(SkipReason::TooLarge { .. }) => {
+                    return Some(BodySkip::TooLarge)
+                }
+                _ => {}
+            }
+        }
         BodyKind::FormUrlEncoded => {
             // Sniffed form body: names and values from the lexical tokens.
             let mut name = None;
@@ -261,8 +286,11 @@ enum JsonFrame {
 /// before them, if any; each carries its full json-path
 /// ([`Context::BodyJsonValue`]) built from the container stack (e.g.
 /// `user.roles[0]`).
-fn json_points(msg: &HttpMessage, push: &mut impl FnMut(Span, Context, String, Encoding)) {
-    let toks = &msg.body_tokens().tokens;
+fn json_points(
+    msg: &HttpMessage,
+    toks: &[BodyToken],
+    push: &mut impl FnMut(Span, Context, String, Encoding),
+) {
     let mut key: Option<Span> = None;
     let mut index = 0usize;
     let mut stack: Vec<JsonFrame> = Vec::new();

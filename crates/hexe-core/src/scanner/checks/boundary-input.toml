@@ -22,11 +22,15 @@ mode = "all"
   type = "signature"
   body_only = false
   patterns = ["^HTTP/[0-9.]+ 5[0-9][0-9]"]
+  max_confidence = 0.5       # an unhandled input is a lead, not a flaw
   [[check.detect.of]]
   type = "diff"
   dimensions = ["status"]
+  max_confidence = 0.5
 
 [check.run]
 calibrate = true
 control_samples = 2
+recheck = true               # one more control, then the payload again: a 500 that
+                             # was not caused by the value does not come back
 max_requests = 12

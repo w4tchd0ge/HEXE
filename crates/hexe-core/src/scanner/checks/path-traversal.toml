@@ -15,6 +15,8 @@ payloads = ["hexeTRAVERSAL_SHAPE_UNIX", "hexeTRAVERSAL_SHAPE_WINDOWS"]
 mode = "all"
   [[check.detect.of]]
   type = "signature"
+  new_only = true            # text the original page already shows is not news
+  max_confidence = 0.8       # one shape: firm; a second shape corroborates
   patterns = [
     "root:[^:\\r\\n]*:0:0:",
     "daemon:[^:\\r\\n]*:1:1:",
@@ -28,4 +30,5 @@ mode = "all"
 [check.run]
 calibrate = true
 control_samples = 2
+corroborate = true           # a second shape that also reads a file: certain
 max_requests = 30

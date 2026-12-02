@@ -21,6 +21,8 @@ payloads = [
 mode = "all"
   [[check.detect.of]]
   type = "signature"
+  new_only = true            # text the original page already shows is not news
+  max_confidence = 0.8       # family error text: firm (a generic pattern stays tentative)
   case_insensitive = true
   patterns = [
     "You have an error in your SQL syntax",
@@ -36,7 +38,7 @@ mode = "all"
     "SQLSTATE\\[",
     "sqlite3?\\.(OperationalError|Exception)",
     "SQLite error",
-    { pattern = "syntax error (at or )?near", weight = 0.5 },
+    { pattern = "syntax error (at or )?near", weight = 0.3 },
   ]
   [[check.detect.of]]
   type = "diff"

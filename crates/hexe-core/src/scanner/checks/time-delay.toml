@@ -1,0 +1,38 @@
+# Time delay (Tier A): the input makes the response measurably slower. The
+# built-in payload is one benign marker *shape* (no working delay string);
+# for live testing point `payloads` at your own list of delay shapes for the
+# backend you suspect (payloads = "@delay/sql.txt" in a checks/ folder).
+# Each payload is sent three times and the fastest of the three must beat the
+# slowest baseline/control sample by the threshold, so jitter or one stalled
+# response never reads as a delay. Time-based: no built-in profile runs it;
+# start it from the insertion dropdown.
+[check]
+id = "time-delay"
+name = "Input delays the response (time-based)"
+kind = "sequence"
+severity = "high"
+tags = ["injection", "blind", "time"]
+contexts = ["param.value", "body.form.value", "body.json.value", "header.value:custom"]
+payloads = ["hexeTIMING_DELAY_MARKER"]
+description = "A payload at this input made every one of its responses slower than the baseline by more than the threshold: the value may reach code that waits (a query, a template, a command)."
+verify = "Send the payload again with a longer and a shorter delay: the response time should follow the delay you ask for. A slow endpoint, a rate limit or a cold cache can mimic one delay; they do not scale with it."
+remediation = "Do not build queries, templates or commands from input; use parameterised APIs, and validate the value against what the field expects."
+references = ["CWE-89", "CWE-74"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "time"
+  threshold_ms = 5000
+  samples = 3
+  max_confidence = 0.85      # one delay shape: firm (a second, longer shape would confirm)
+
+[check.run]
+calibrate = true
+control_samples = 2
+max_requests = 30
+
+[[check.step]]
+id = "probe"
+source = "insertion"
+repeat = 3

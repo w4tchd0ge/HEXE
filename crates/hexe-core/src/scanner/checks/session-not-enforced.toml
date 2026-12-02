@@ -7,7 +7,37 @@ name = "Response does not depend on the session cookie"
 kind = "single"
 severity = "info"
 tags = ["access-control", "session"]
-contexts = ["cookie.value"]
+# Offered only at session-like cookies (by name): replacing a preference or
+# tracking cookie changes nothing by design (QA-2603). Add a name in a copy
+# under checks/ when an app calls its session cookie something else.
+contexts = [
+  "cookie.session",
+  "cookie.sessionid",
+  "cookie.session_id",
+  "cookie._session",
+  "cookie._session_id",
+  "cookie.sess",
+  "cookie.sessid",
+  "cookie.sid",
+  "cookie.phpsessid",
+  "cookie.jsessionid",
+  "cookie.aspsessionid",
+  "cookie.cfid",
+  "cookie.cftoken",
+  "cookie.laravel_session",
+  "cookie.ci_session",
+  "cookie.__host-session",
+  "cookie.__secure-session",
+  "cookie.auth",
+  "cookie.auth_token",
+  "cookie.authtoken",
+  "cookie.access_token",
+  "cookie.id_token",
+  "cookie.token",
+  "cookie.jwt",
+  "cookie.remember_token",
+  "cookie.remember_me",
+]
 payloads = ["hexeINVALIDSESSION0"]
 description = "Replacing this cookie's value with an invalid marker did not change the response."
 verify = "Is this page meant to be reachable without this cookie? If it shows data that belongs to a signed-in user, the session is not enforced here."

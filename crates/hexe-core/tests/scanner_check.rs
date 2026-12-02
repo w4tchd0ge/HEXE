@@ -496,7 +496,99 @@ async fn max_requests_caps_the_run() {
         .unwrap();
     assert_eq!(report.requests_sent, 3, "budget capped at 3");
     assert_eq!(served.load(Ordering::SeqCst), 3, "only 3 requests went out");
+    // SC1 review R2: seven payloads were never sent, so "not matched" would
+    // claim more than the run tested.
+    match &report.verdict {
+        Verdict::Inconclusive { reason } => assert!(
+            reason.contains("budget exhausted"),
+            "the reason names the budget: {reason}"
+        ),
+        other => panic!("a run cut short by max_requests is inconclusive, got {other:?}"),
+    }
+}
+
+/// SC1 review R2, the other side: a run whose every payload fits the budget
+/// exactly is an ordinary "not matched".
+#[tokio::test]
+async fn a_run_that_fits_its_budget_is_not_inconclusive() {
+    let handler: Handler = Arc::new(|_req: &[u8]| Reply::ok(b"ok".to_vec()));
+    let (addr, served) = start_server(handler).await;
+    let runner = ScanRunner::new(engine());
+    let check = load(
+        r#"
+        [check]
+        id = "fits"
+        kind = "single"
+        payloads = ["a", "b", "c"]
+        [check.detect]
+        mode = "any"
+          [[check.detect.of]]
+          type = "signature"
+          patterns = ["never-matches-this"]
+        [check.run]
+        calibrate = false
+        max_requests = 3
+        "#,
+    );
+    let it = InsertionTarget::template(
+        target(addr),
+        request("GET /?q={{payload.transformed}} HTTP/1.1\r\nHost: h\r\n\r\n"),
+    );
+    let report = runner
+        .run(&check, &it, "fits", &CancellationToken::new())
+        .await
+        .unwrap();
+    assert_eq!(served.load(Ordering::SeqCst), 3);
     assert_eq!(report.verdict, Verdict::NotMatched);
+}
+
+/// SC1 review R2: a match whose `recheck` round no longer fits the budget
+/// is not reported as an issue on one look, and the run says the budget ran
+/// out. (`[check.run] recheck` is the renamed `confirm`.)
+#[tokio::test]
+async fn a_recheck_cut_by_the_budget_is_inconclusive_budget_exhausted() {
+    let handler: Handler = Arc::new(|req: &[u8]| {
+        if find(req, b"hexeHIT").is_some() {
+            Reply::ok(b"SQL syntax error near hexeHIT".to_vec())
+        } else {
+            Reply::ok(b"ok".to_vec())
+        }
+    });
+    let (addr, served) = start_server(handler).await;
+    let runner = ScanRunner::new(engine());
+    let check = load(
+        r#"
+        [check]
+        id = "recheck-cut"
+        kind = "single"
+        payloads = ["hexeHIT"]
+        [check.detect]
+        mode = "any"
+          [[check.detect.of]]
+          type = "signature"
+          patterns = ["SQL syntax"]
+        [check.run]
+        calibrate = false
+        recheck = true
+        max_requests = 1
+        "#,
+    );
+    let it = InsertionTarget::template(
+        target(addr),
+        request("GET /?q={{payload.transformed}} HTTP/1.1\r\nHost: h\r\n\r\n"),
+    );
+    let report = runner
+        .run(&check, &it, "recheck", &CancellationToken::new())
+        .await
+        .unwrap();
+    assert_eq!(served.load(Ordering::SeqCst), 1, "the budget is a hard cap");
+    match &report.verdict {
+        Verdict::Inconclusive { reason } => assert!(
+            reason.contains("budget exhausted"),
+            "the reason names the budget: {reason}"
+        ),
+        other => panic!("an unrechecked match is inconclusive, got {other:?}"),
+    }
 }
 
 /// QA-1156: an oversized request body short-circuits to an inconclusive
@@ -1244,4 +1336,91 @@ async fn the_insertion_point_follows_a_variable_filled_before_it() {
             .any(|r| r.starts_with(b"GET /SECRET/x?q=") && contains(r, b"VULNMARK")),
         "{seen:?}"
     );
+}
+
+/// SC1 review nit (raise per class): a `[[check.raise]] payloads` filter
+/// limits the raise to those payloads even when its condition holds for
+/// every probe (mutation M7: the runner ignoring the filter survived the
+/// reflection-context fixtures, whose patterns are payload-specific too).
+#[tokio::test]
+async fn a_raise_applies_only_to_its_listed_payloads() {
+    let handler: Handler = Arc::new(|req: &[u8]| {
+        let line = String::from_utf8_lossy(req.split(|b| *b == b'\r').next().unwrap_or_default())
+            .into_owned();
+        Reply::ok(format!("<p>always-here {line}</p>").into_bytes())
+    });
+    let (addr, _) = start_server(handler).await;
+    let runner = ScanRunner::new(engine());
+    let check = load(
+        r#"
+        [check]
+        id = "raise-filter"
+        kind = "single"
+        severity = "low"
+        payloads = ["hexeRaiseA", "hexeRaiseB"]
+        [check.detect]
+        mode = "any"
+          [[check.detect.of]]
+          type = "reflect"
+          where = "body"
+        [[check.raise]]
+        severity = "high"
+        payloads = ["hexeRaiseA"]
+          [check.raise.if]
+          type = "signature"
+          patterns = ["always-here"]
+        [check.run]
+        calibrate = false
+        stop_on_first = false
+        max_requests = 2
+        "#,
+    );
+    let it = InsertionTarget::template(
+        target(addr),
+        request("GET /?q={{payload.transformed}} HTTP/1.1\r\nHost: h\r\n\r\n"),
+    );
+    let report = runner
+        .run(&check, &it, "raise", &CancellationToken::new())
+        .await
+        .unwrap();
+    let sev = |p: &str| {
+        report
+            .issues()
+            .find(|i| i.payload.raw == p.as_bytes())
+            .map(|i| i.severity)
+            .unwrap_or_else(|| panic!("no issue for {p}: {:?}", report.verdict))
+    };
+    assert_eq!(sev("hexeRaiseA"), hexe_core::findings::Severity::High);
+    assert_eq!(
+        sev("hexeRaiseB"),
+        hexe_core::findings::Severity::Low,
+        "the raise lists only hexeRaiseA"
+    );
+}
+
+/// A raise `payloads` entry that is not one of the check's payloads is a
+/// load error, not a silently dead raise.
+#[test]
+fn a_raise_naming_an_unknown_payload_is_refused() {
+    let err = Check::from_toml(
+        br#"
+        [check]
+        id = "raise-unknown"
+        kind = "single"
+        payloads = ["a"]
+        [check.detect]
+        mode = "any"
+          [[check.detect.of]]
+          type = "reflect"
+        [[check.raise]]
+        severity = "high"
+        payloads = ["b"]
+          [check.raise.if]
+          type = "signature"
+          patterns = ["x"]
+        "#,
+        &NoFileResolver,
+    )
+    .expect_err("refused");
+    assert!(err.to_string().contains("payloads"), "{err}");
 }

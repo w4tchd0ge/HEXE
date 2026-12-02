@@ -118,6 +118,15 @@ pub trait Matcher: Send + Sync {
     /// Decides whether the probe in `ctx` worked, returning a [`Verdict`]. Must
     /// not panic on hostile/huge/non-UTF-8 responses.
     fn evaluate(&self, ctx: &MatchCtx<'_>) -> Verdict;
+
+    /// This matcher with its time threshold scaled by `factor` (the
+    /// scanner's test-visible time scale, plan SC1 / Q2); `None` for a
+    /// matcher that does not measure time. The runner only passes a finite
+    /// factor above zero.
+    fn time_scaled(&self, factor: f64) -> Option<Arc<dyn Matcher>> {
+        let _ = factor;
+        None
+    }
 }
 
 /// Why a matcher could not be built from its args (e.g. a bad regex).

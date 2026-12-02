@@ -787,15 +787,34 @@ async fn session_not_enforced_is_quiet_when_the_session_is_checked() {
     );
     // The control group never tampers: a correctly rejected token must not
     // become part of the control distribution (the reason for `repeat`).
-    let theme: Handler = Arc::new(|req| {
+    // A session-named cookie whose value the page renders is quiet.
+    let sid: Handler = Arc::new(|req| {
         Reply::ok(format!(
             "<body class=\"{}\">hello</body>",
-            html_encode(&cookie(req, "theme").unwrap_or_default())
+            html_encode(&cookie(req, "sid").unwrap_or_default())
         ))
     });
     assert_quiet(
-        &run_at(&check, GET_SESSION, "theme", theme).await,
+        &run_at(
+            &check,
+            "GET /account HTTP/1.1\r\nHost: h\r\nCookie: sid=dark; theme=dark\r\n\r\n",
+            "sid",
+            sid,
+        )
+        .await,
         "a cookie the page does depend on",
+    );
+    // QA-2603: a preference cookie (`theme`) is not a session cookie; the
+    // check is not offered there at all.
+    let msg = HttpMessage::request(GET_SESSION.as_bytes().to_vec());
+    let theme = point(&msg, "theme");
+    assert!(
+        !CheckRegistry::builtin()
+            .unwrap()
+            .checks_for_point(&theme)
+            .iter()
+            .any(|c| c.id() == "session-not-enforced"),
+        "session-not-enforced is offered at the non-session cookie `theme`"
     );
 }
 

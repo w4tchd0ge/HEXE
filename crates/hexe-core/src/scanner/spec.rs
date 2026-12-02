@@ -89,6 +89,10 @@ pub(super) struct CheckSpec {
     pub when: Option<WhenSpec>,
     /// The detect matcher expression.
     pub detect: DetectSpec,
+    /// Grade raises: when a raise's matcher holds on a matched payload, the
+    /// issue's severity and/or confidence is raised to at least its values.
+    #[serde(default)]
+    pub raise: Vec<RaiseSpec>,
     /// Run knobs.
     #[serde(default)]
     pub run: RunSpec,
@@ -183,6 +187,10 @@ pub(super) struct MatcherSpec {
     /// At least this many responses of the test set must match (a quorum).
     #[serde(default)]
     pub min_matched: Option<usize>,
+    /// The most confidence this member contributes (`0.0..=1.0`): a signal
+    /// that is only ever a lead caps it below firm.
+    #[serde(default)]
+    pub max_confidence: Option<f64>,
     /// `signature`: ignore a pattern the baseline response already matches.
     #[serde(default)]
     pub new_only: Option<bool>,
@@ -219,6 +227,27 @@ pub(super) struct MatcherSpec {
     /// `callback` channels: `dns` | `http` | `smtp`.
     #[serde(default)]
     pub channels: Option<Vec<String>>,
+}
+
+/// One `[[check.raise]]`: a grade raise. Its `if` matcher is evaluated on a
+/// payload that already matched; when it holds, `severity` and `confidence`
+/// are floors for the issue.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct RaiseSpec {
+    /// Raise the issue's severity to at least this.
+    #[serde(default)]
+    pub severity: Option<Severity>,
+    /// Raise the issue's confidence to at least this (`0.0..=1.0`).
+    #[serde(default)]
+    pub confidence: Option<f64>,
+    /// Only for these payloads (as written in `payloads`): a raise that
+    /// grades one payload's own class (default: every payload).
+    #[serde(default)]
+    pub payloads: Option<Vec<String>>,
+    /// The condition: one matcher, with the `[[check.detect.of]]` keys.
+    #[serde(rename = "if")]
+    pub if_: MatcherSpec,
 }
 
 /// One `signature` pattern: bare (it takes the member's `weight`) or weighted.
@@ -261,6 +290,17 @@ pub(super) struct RunSpec {
     /// reports every matching payload as its own issue.
     #[serde(default)]
     pub stop_on_first: Option<bool>,
+    /// After the first match keep going (within the budget) for a second
+    /// payload that matches too; when one does, the issue is raised to
+    /// certain (default `false`; `stop_on_first` checks only).
+    #[serde(default)]
+    pub corroborate: Option<bool>,
+    /// Re-check an in-band match before it counts: send one more control,
+    /// then the same payload again; the match stands only if the payload
+    /// matches again (default `false`). Separates a value-independent
+    /// failure that happened to land on a probe from one the payload causes.
+    #[serde(default)]
+    pub recheck: Option<bool>,
     /// A hard cap on the number of probe requests one run may send.
     #[serde(default)]
     pub max_requests: Option<usize>,

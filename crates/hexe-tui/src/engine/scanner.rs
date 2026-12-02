@@ -21,6 +21,12 @@
 //! never touched). The book is persisted to `<project>/scanner/tasks.jsonl`
 //! (0600, atomic, off the UI thread, coalesced) and reloaded at start; a task
 //! that was running when HEXE closed reloads as `interrupted`.
+//!
+//! **Issue book (SC1 review R3).** Every issue a scan raises is recorded in
+//! the project's [`IssueBook`] (one entry per flaw, with an occurrence
+//! count), persisted beside the tasks as `<project>/scanner/issues.jsonl`
+//! by the same writer (0600, atomic rewrite, off the UI thread, coalesced)
+//! and reloaded with them.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -34,7 +40,8 @@ use hexe_core::insertion::InsertionPoint;
 use hexe_core::net::Target;
 use hexe_core::scanner::task::{self, unix_ms, ScanTask, TaskBook, TaskState};
 use hexe_core::scanner::{
-    Check, InsertionTarget, RunOverrides, ScanError, ScanId, ScanRunner, ScanSpec, Verdict,
+    Check, InsertionTarget, IssueBook, RunOverrides, ScanError, ScanId, ScanRunner, ScanSpec,
+    Verdict,
 };
 use hexe_core::send::SendEngine;
 
@@ -45,6 +52,8 @@ use super::{EngineHandle, EngineNotice, Inner, RequestId};
 
 /// The task file under the project directory.
 pub const TASKS_FILE: &str = "scanner/tasks.jsonl";
+/// The issue book's file, beside [`TASKS_FILE`].
+const ISSUES_FILE_NAME: &str = "issues.jsonl";
 /// Most saved recipes the rerun form lists.
 const MAX_FORM_RECIPES: usize = 200;
 
@@ -140,6 +149,10 @@ impl Scans {
 #[derive(Clone)]
 pub(super) struct TaskSlot {
     book: Arc<StdMutex<TaskBook>>,
+    /// The project's deduplicated issues (SC1 review R3).
+    issues: Arc<StdMutex<IssueBook>>,
+    /// The issue book changed since it was last written.
+    issues_dirty: Arc<AtomicBool>,
     loaded: Arc<tokio::sync::watch::Sender<bool>>,
     writer: Option<TaskWriter>,
 }
@@ -150,6 +163,8 @@ impl TaskSlot {
         let (tx, _) = tokio::sync::watch::channel(path.is_none());
         Self {
             book: Arc::new(StdMutex::new(TaskBook::new())),
+            issues: Arc::default(),
+            issues_dirty: Arc::default(),
             loaded: Arc::new(tx),
             writer: path.map(TaskWriter::new),
         }
@@ -157,6 +172,33 @@ impl TaskSlot {
 
     fn lock(&self) -> std::sync::MutexGuard<'_, TaskBook> {
         self.book.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn issues(&self) -> std::sync::MutexGuard<'_, IssueBook> {
+        self.issues.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// A copy of the issue book.
+    pub(super) fn issue_book(&self) -> IssueBook {
+        self.issues().clone()
+    }
+
+    /// Records every issue of `report` (a run of `check` at `insertion`)
+    /// in the issue book and queues a write.
+    fn record_issues(
+        &self,
+        check: &Check,
+        insertion: &InsertionTarget,
+        report: &hexe_core::scanner::RunReport,
+    ) {
+        if report.issues().next().is_none() {
+            return;
+        }
+        self.issues().record_report(check, insertion, report);
+        self.issues_dirty.store(true, Ordering::Release);
+        if let Some(w) = &self.writer {
+            w.schedule(self);
+        }
     }
 
     /// Waits until the stored tasks are in the book (so numbers never clash).
@@ -181,8 +223,18 @@ impl TaskSlot {
             self.loaded.send_replace(true);
             return;
         };
-        let read = tokio::task::spawn_blocking(move || read_book(&path)).await;
-        let (book, writable, file_len) = read.unwrap_or_else(|_| (TaskBook::new(), false, None));
+        let issues_path = issues_path(&path);
+        let read =
+            tokio::task::spawn_blocking(move || (read_book(&path), read_issue_book(&issues_path)))
+                .await;
+        let ((book, writable, file_len), (issues, issues_ok)) =
+            read.unwrap_or_else(|_| ((TaskBook::new(), false, None), (IssueBook::new(), false)));
+        if let Some(w) = &self.writer {
+            w.issues_writable.store(issues_ok, Ordering::Release);
+        }
+        // Every scan waits for the load before it runs, so nothing was
+        // recorded yet.
+        *self.issues() = issues;
         if let Some(w) = &self.writer {
             w.file_state().adopt(file_len);
             w.writable.store(writable, Ordering::Release);
@@ -233,6 +285,33 @@ fn read_book(path: &std::path::Path) -> (TaskBook, bool, Option<u64>) {
             let set_aside = fsutil::quarantine(path);
             tracing::warn!(error = ?e, set_aside = ?set_aside, "scan tasks: file refused and set aside");
             (TaskBook::new(), set_aside.is_ok(), None)
+        }
+    }
+}
+
+/// The issue book's path beside the task file.
+fn issues_path(tasks: &std::path::Path) -> PathBuf {
+    tasks.with_file_name(ISSUES_FILE_NAME)
+}
+
+/// Reads `issues.jsonl` (at most [`hexe_core::scanner::MAX_BOOK_FILE`]); a
+/// missing file is an empty book; an oversized or unreadable one is set
+/// aside and never written over (`false`). Never panics.
+fn read_issue_book(path: &std::path::Path) -> (IssueBook, bool) {
+    use hexe_core::project::fsutil::{self, ReadError};
+    match fsutil::read_bounded(path, hexe_core::scanner::MAX_BOOK_FILE) {
+        Ok(bytes) => {
+            let (book, skipped) = IssueBook::from_jsonl_bytes(&bytes);
+            if skipped > 0 {
+                tracing::warn!(skipped, "scan issues: bad lines skipped");
+            }
+            (book, true)
+        }
+        Err(ReadError::NotFound) => (IssueBook::new(), true),
+        Err(e) => {
+            let set_aside = fsutil::quarantine(path);
+            tracing::warn!(error = ?e, set_aside = ?set_aside, "scan issues: file refused and set aside");
+            (IssueBook::new(), set_aside.is_ok())
         }
     }
 }
@@ -289,6 +368,8 @@ struct TaskWriter {
     path: PathBuf,
     scheduled: Arc<AtomicBool>,
     writable: Arc<AtomicBool>,
+    /// The issue book's file may be written (it loaded or did not exist).
+    issues_writable: Arc<AtomicBool>,
     write_lock: Arc<StdMutex<()>>,
     file: Arc<StdMutex<FileState>>,
 }
@@ -300,6 +381,7 @@ impl TaskWriter {
             scheduled: Arc::default(),
             // Nothing is written until the load said the file may be.
             writable: Arc::default(),
+            issues_writable: Arc::default(),
             write_lock: Arc::default(),
             file: Arc::default(),
         }
@@ -341,6 +423,7 @@ impl TaskWriter {
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         self.scheduled.store(false, Ordering::Release);
+        self.write_issues(slot);
         if !self.writable.load(Ordering::Acquire) {
             return;
         }
@@ -375,6 +458,27 @@ impl TaskWriter {
                 slot.lock().mark_rewrite();
                 tracing::warn!(error = %e, "could not persist scan tasks");
             }
+        }
+    }
+
+    /// Rewrites `issues.jsonl` (atomic, 0600) when the book changed.
+    fn write_issues(&self, slot: &TaskSlot) {
+        if !self.issues_writable.load(Ordering::Acquire)
+            || !slot.issues_dirty.swap(false, Ordering::AcqRel)
+        {
+            return;
+        }
+        let text = slot.issues().to_jsonl();
+        let path = issues_path(&self.path);
+        let res = (|| {
+            if let Some(dir) = path.parent() {
+                hexe_core::project::fsutil::create_private_dir_all(dir)?;
+            }
+            hexe_core::project::fsutil::write_atomic(&path, text.as_bytes())
+        })();
+        if let Err(e) = res {
+            slot.issues_dirty.store(true, Ordering::Release);
+            tracing::warn!(error = %e, "could not persist scan issues");
         }
     }
 
@@ -529,6 +633,13 @@ impl EngineHandle {
     #[allow(dead_code)] // tests; the UI learns of tasks from notices
     pub fn scan_tasks(&self) -> Vec<ScanTask> {
         self.inner.scan_tasks.lock().tasks().to_vec()
+    }
+
+    /// The project's deduplicated scan issues (SC1 review R3): one entry per
+    /// flaw with its occurrence count, persisted with the scan tasks.
+    #[allow(dead_code)] // tests; the Issues list reads it in SC2
+    pub fn scan_issue_book(&self) -> IssueBook {
+        self.inner.scan_tasks.issue_book()
     }
 
     /// Drops every finished scan task from the project's list (Clear
@@ -903,6 +1014,8 @@ async fn run_and_finish(
     let result = runner.run(check, insertion, scan.as_str(), cancel).await;
     match &result {
         Ok(report) => {
+            // SC1 review R3: every issue goes into the project's book.
+            inner.scan_tasks.record_issues(check, insertion, report);
             let mut worst: Option<Severity> = None;
             let mut count = 0u32;
             let mut gone = false;

@@ -15,6 +15,7 @@ mode = "any"
   [[check.detect.of]]
   type = "reflect"
   where = "headers"
+  max_confidence = 0.85      # an echo is firm; whether it can split a header is for a person
 
 [check.run]
 calibrate = false

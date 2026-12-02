@@ -20,6 +20,8 @@ payloads = [
 mode = "all"
   [[check.detect.of]]
   type = "signature"
+  new_only = true            # text the original page already shows is not news
+  max_confidence = 0.8       # family error text: firm (a generic pattern stays tentative)
   case_insensitive = true
   patterns = [
     "Traceback \\(most recent call last\\)",

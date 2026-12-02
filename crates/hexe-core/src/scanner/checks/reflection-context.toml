@@ -23,11 +23,38 @@ verify = "Open the response and find the marker: note the context it lands in (H
 remediation = "Encode the value for the context it is written into (HTML text, attribute, JavaScript string, URL) at output time, using the template engine's context-aware escaping, and validate the input against what the field expects."
 references = ["CWE-79", "CWE-116"]
 
+# Syntax characters matter where a browser parses markup: inside a JSON
+# (or other non-markup) response they are only data (QA-2601).
+[check.when]
+media_type = ["text/", "application/xhtml+xml", "application/xml", "image/svg+xml"]
+
 [check.detect]
 mode = "any"
   [[check.detect.of]]
   type = "reflect"
   where = "body"
+  max_confidence = 0.85
+
+# A tag delimiter or a double quote that survives in an HTML page can end
+# the text or attribute context it lands in: medium.
+# Each raise grades its own payload's class only: the character right after
+# the marker must be that payload's own, raw, in an HTML response (a `<` that
+# belongs to the page, e.g. `</b>` after a stripped quote, raises nothing).
+[[check.raise]]
+severity = "medium"
+payloads = ["hexeRfx7Ctx<>"]
+  [check.raise.if]
+  type = "signature"
+  body_only = false
+  patterns = ["(?ism)^content-type:[ \\t]*text/html.*?hexeRfx7Ctx<>"]
+
+[[check.raise]]
+severity = "medium"
+payloads = ["hexeRfx7Ctx\""]
+  [check.raise.if]
+  type = "signature"
+  body_only = false
+  patterns = ["(?ism)^content-type:[ \\t]*text/html.*?hexeRfx7Ctx\""]
 
 [check.run]
 calibrate = false

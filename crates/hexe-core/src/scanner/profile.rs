@@ -781,6 +781,47 @@ mod tests {
         }
     }
 
+    /// SC1 review R4: a time-based check costs seconds per payload and
+    /// loads the target; no shipped profile runs one by default (the user
+    /// adds `time-blind`/`time-delay` on purpose). Checked on what the
+    /// profile would actually run (its selected members), by the presence of
+    /// a `time` matcher — not by check id, so a new time check is covered.
+    #[test]
+    fn builtin_profiles_run_no_time_based_check() {
+        use crate::matcher::MatcherKind;
+        let profiles = load_builtin_profiles().expect("built-in profiles load");
+        for p in &profiles {
+            let mut registry = CheckRegistry::builtin().expect("built-in checks load");
+            p.register_into(&mut registry);
+            for check in p.selected_checks(&registry) {
+                let timed = check
+                    .detect()
+                    .of
+                    .iter()
+                    .any(|m| m.matcher.meta().kind == MatcherKind::Time);
+                assert!(
+                    !timed,
+                    "built-in profile `{}` runs time-based check `{}` by default",
+                    p.id(),
+                    check.id()
+                );
+            }
+        }
+        // The decision's named case: `time-blind` left `injection-signals`.
+        let injection = profiles
+            .iter()
+            .find(|p| p.id() == "injection-signals")
+            .expect("injection-signals ships");
+        let mut registry = CheckRegistry::builtin().expect("built-in checks load");
+        injection.register_into(&mut registry);
+        let ids: Vec<&str> = injection
+            .selected_checks(&registry)
+            .iter()
+            .map(|c| c.id())
+            .collect();
+        assert!(!ids.contains(&"time-blind"), "{ids:?}");
+    }
+
     #[test]
     fn unknown_profile_key_is_a_positioned_error() {
         let err = load(

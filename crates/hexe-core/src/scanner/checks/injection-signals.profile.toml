@@ -3,7 +3,7 @@
 [profile]
 id = "injection-signals"
 name = "Injection signals"
-description = "Error dialects, time delays and path traversal. Bounded by a request budget."
+description = "Error dialects and path traversal. Bounded by a request budget."
 max_requests = 30
 request_budget = 150
 
@@ -19,8 +19,8 @@ ref = "error-dialect-xml.toml"
 [[profile.check]]
 ref = "error-dialect-stacktrace.toml"
 
-[[profile.check]]
-ref = "time-blind-probe.toml"
+# No time-based check runs by default: each costs seconds per payload and
+# loads the target. Add `time-blind` / `time-delay` on purpose.
 
 [[profile.check]]
 ref = "path-traversal.toml"

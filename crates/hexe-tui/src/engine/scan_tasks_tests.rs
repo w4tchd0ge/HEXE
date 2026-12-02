@@ -224,6 +224,129 @@ async fn acceptance_8_rerun_as_it_was_and_with_changes_survives_a_restart() {
     rig.shutdown(Duration::from_secs(3)).await;
 }
 
+/// A loopback origin echoing the (percent-decoded) `q` query value into an
+/// HTML page: `reflected-input` fires on it.
+async fn echo_origin() -> u16 {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let port = listener.local_addr().expect("addr").port();
+    tokio::spawn(async move {
+        while let Ok((mut sock, _)) = listener.accept().await {
+            tokio::spawn(async move {
+                let mut buf = Vec::new();
+                let mut chunk = [0u8; 1024];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match sock.read(&mut chunk).await {
+                        Ok(0) | Err(_) => return,
+                        Ok(n) => buf.extend_from_slice(chunk.get(..n).unwrap_or_default()),
+                    }
+                }
+                let head = String::from_utf8_lossy(&buf).into_owned();
+                let target = head.split(' ').nth(1).unwrap_or_default();
+                let q = target
+                    .split_once("q=")
+                    .map(|(_, v)| v.split('&').next().unwrap_or_default())
+                    .unwrap_or_default();
+                let body = format!(
+                    "<html><body><p>You searched for {}</p></body></html>",
+                    decode(q)
+                );
+                let reply = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = sock.write_all(reply.as_bytes()).await;
+            });
+        }
+    });
+    port
+}
+
+/// `%XX` and `+` decoding, lossy.
+fn decode(v: &str) -> String {
+    let b = v.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'%' if i + 2 < b.len() => {
+                let hex = std::str::from_utf8(&b[i + 1..i + 3]).unwrap_or("");
+                match u8::from_str_radix(hex, 16) {
+                    Ok(x) => {
+                        out.push(x);
+                        i += 3;
+                        continue;
+                    }
+                    Err(_) => out.push(b'%'),
+                }
+            }
+            b'+' => out.push(b' '),
+            c => out.push(c),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// SC1 review R3: the engine's scan path records every issue into the
+/// project's `IssueBook`, persisted with the scan tasks. Two quick scans of
+/// the same flaw are one key with two occurrences, and the book survives an
+/// engine restart (a reload of the scan tasks).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quick_scan_issues_are_booked_once_per_flaw_and_survive_a_restart() {
+    let port = echo_origin().await;
+    let mut rig = RealEngine::start().await;
+    wait_registry(&rig).await;
+    scope_port(&rig, port);
+
+    let first = run_with(&mut rig, port, |r| r).await;
+    assert!(
+        matches!(first.state, TaskState::Matched),
+        "{:?}",
+        first.state
+    );
+    assert_eq!(first.issues, 1, "reflected-input stops on its first issue");
+    let book = rig.engine.handle().scan_issue_book();
+    assert_eq!(book.len(), 1, "the issue is booked: {:?}", book.entries());
+    let key = book.entries()[0].key.clone();
+    assert_eq!(key.check_id, "reflected-input");
+    assert_eq!(key.port, port);
+    assert_eq!(book.entries()[0].occurrences, 1);
+
+    // The same flaw again: one key, two occurrences.
+    let second = run_with(&mut rig, port, |r| r).await;
+    assert!(
+        matches!(second.state, TaskState::Matched),
+        "{:?}",
+        second.state
+    );
+    let book = rig.engine.handle().scan_issue_book();
+    assert_eq!(
+        book.len(),
+        1,
+        "a repeat is not a new issue: {:?}",
+        book.entries()
+    );
+    assert_eq!(book.entries()[0].key, key);
+    assert_eq!(book.entries()[0].occurrences, 2);
+
+    // Reload: the book comes back with the tasks.
+    let mut rig = rig.restart().await;
+    rig.wait_for("stored scan tasks", |n| {
+        matches!(n, EngineNotice::ScanTasks(_))
+    })
+    .await;
+    let book = rig.engine.handle().scan_issue_book();
+    assert_eq!(
+        book.len(),
+        1,
+        "the book survives a restart: {:?}",
+        book.entries()
+    );
+    assert_eq!(book.entries()[0].key, key);
+    assert_eq!(book.entries()[0].occurrences, 2);
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+
 /// A deterministic run (no calibration canaries) sends the same probes again.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_rerun_reproduces_the_same_probes() {

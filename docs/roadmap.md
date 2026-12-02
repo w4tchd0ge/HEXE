@@ -360,6 +360,14 @@ here are its typed seam).
 
 ---
 
+### SC — Scanner checks (Phase SC; plan `docs/design/scanner-checks-plan.md`)  🔶 IN PROGRESS (SC0 + SC1 ✅ DONE 2026-12-02)
+- **Goal:** every idea in `docs/design/scanner-check-ideas.md` as a check held to a ground-truth bar (TP, safe twin, FP traps, FN variants, dedup, scope, budget), tests first.
+- **Built (SC0, SC1):** the `scanner_gt` harness + scorecard (125 TP · 0 FP · 117 TN · 0 FN over 258 fixtures); `IssueBook` dedup (H2 active half, persisted); the 20 shipped checks hardened; `time-delay`.
+- **Next:** SC2 passive baseline (H1 passive half) → SC3 OAST checks → SC4 structural points → SC5 variables/steps/pairs → SC6 race/rate → SC7 detectors → SC8 architecture ideas.
+- **Closes:** ideas §3, §4.2 (so far). **Touches:** scanner.md, checks.md, matchers.md. **Prereqs:** M5, M6, M8.
+
+---
+
 ## Quick wins (parallelizable, low dependency)
 - **Recipe-engine TUI surface** — the recipe runner exists but has no tab/panel (reference/
   transmutations.md); a small win toward the "CyberChef-in-the-terminal" workbench.

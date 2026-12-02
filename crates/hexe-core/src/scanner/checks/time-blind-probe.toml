@@ -19,6 +19,7 @@ mode = "any"
   threshold_ms = 5000
   samples = 2
   weight = 1.0
+  max_confidence = 0.85      # one delay shape: firm (a second, longer shape would confirm)
   [[check.detect.of]]
   type = "signature"
   patterns = [

@@ -9,20 +9,34 @@ severity = "low"
 tags = ["cache", "reflection"]
 contexts = ["header.value"]
 payloads = ["hexeC4cheK3yProbe7"]
+description = "A request header's value comes back in a response that a shared cache may keep."
+verify = "Confirm with a poison-then-refetch from another client and a cache-buster: does a second, clean request get the marker back from the cache?"
 
 [check.detect]
 mode = "all"
   [[check.detect.of]]
   type = "reflect"
   where = "any"
+  max_confidence = 0.5       # a candidate until a poison-then-refetch confirms it
   [[check.detect.of]]
   type = "signature"
   body_only = false
   case_insensitive = true
+  max_confidence = 0.5
   patterns = [
-    "(?m)^cache-control:[^\\r\\n]*(public|max-age=[1-9])",
-    "(?m)^(age|x-cache|cf-cache-status):",
+    "(?m)^cache-control:[^\\r\\n]*(public|max-age=[1-9]|s-maxage=[1-9])",
+    # A cache reporting a hit. A miss, or an `Age` field alone, says nothing
+    # about whether this response is kept.
+    "(?m)^(x-cache|cf-cache-status):[^\\r\\n]*\\bhit",
   ]
+  # A private or no-store response is never kept by a shared cache.
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  case_insensitive = true
+  negate = true
+  # private / no-store: never shared; no-cache: revalidated on every use
+  patterns = ["(?m)^cache-control:[^\\r\\n]*(private|no-store|no-cache)"]
 
 [check.run]
 calibrate = false

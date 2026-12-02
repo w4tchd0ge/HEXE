@@ -184,6 +184,21 @@ header, cookie or parameter by name (`header.Origin`, `cookie.session`,
 A `signature` pattern is a regex string, or `{ pattern = "…", weight = 0.4 }`
 to rank a generic pattern below a specific one.
 
+An issue's confidence reads in bands: certain ≥ 0.9, firm 0.6–0.9, tentative
+< 0.6. `max_confidence = 0.5` on a `[[check.detect.of]]` member caps what it
+contributes (a lead stays tentative); a `[[check.raise]]` table (`severity`
+and/or `confidence`, plus one matcher under `[check.raise.if]`) raises a
+matched payload's grade when its matcher holds too; `[check.run] corroborate =
+true` keeps looking for a second matching payload and raises the issue to
+certain when one is found; `[check.run] recheck = true` re-checks an in-band
+match (one more control, then the same payload again) and drops it when the
+payload does not match again. A response cut at the client's size limit is never
+judged (the run is inconclusive).
+
+`time-delay` is time-based: no built-in profile runs it. Start it from the
+insertion dropdown, and give it your own delay shapes with `payloads =
+"@…"` in a copy under `checks/` (the built-in payload is a benign marker).
+
 **Out-of-band checks.** A payload plants an Oracle payload with
 `{{oast.host}}` (`<label>.<domain>`), `{{oast.url}}`
 (`http://<label>.<domain>/`), `{{oast.payload}}` (the string the Oracle tab

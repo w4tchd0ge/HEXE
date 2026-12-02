@@ -3,6 +3,9 @@
 //! Args: `where` (body / headers / any) and `decoded` (also look for the
 //! pre-encoding `payload.raw` form, catching a target that decodes the probe
 //! before reflecting it).
+//!
+//! A form the **baseline** response already contains (the page prints the
+//! marker whatever the input) is not a reflection and is not searched for.
 
 use crate::http::HttpMessage;
 use crate::matcher::ctx::MatchCtx;
@@ -98,7 +101,21 @@ impl Matcher for ReflectMatcher {
     }
 
     fn evaluate(&self, ctx: &MatchCtx<'_>) -> Verdict {
-        let needles = self.needles(ctx);
+        let mut needles = self.needles(ctx);
+        // The baseline is a separate exchange (not one of the tests, which
+        // stand in for it when no baseline was sent): what it already shows
+        // is not an echo of the payload.
+        if !ctx.test.iter().any(|t| t.txn == ctx.baseline.txn) {
+            needles.retain(|n| self.find_in(ctx.baseline.response, n).is_none());
+        }
+        // Nor is what a calibration control (sent without the payload)
+        // shows: text that appears whatever the input (QA-2601).
+        for control in &ctx.controls {
+            if ctx.test.iter().any(|t| t.txn == control.txn) {
+                continue;
+            }
+            needles.retain(|n| self.find_in(control.response, n).is_none());
+        }
         if needles.is_empty() {
             return Verdict::miss(self.meta.id.clone());
         }

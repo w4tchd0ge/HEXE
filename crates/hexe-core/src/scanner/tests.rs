@@ -433,8 +433,25 @@ fn bad_capture_regex_is_a_positioned_load_error() {
 
 #[test]
 fn builtin_checks_load() {
+    // Every shipped file loads on its own (named in the failure), rather
+    // than pinning how many there are: adding a check must not need a test
+    // edit, dropping or breaking one must fail here.
+    for (name, src) in super::check::builtin_check_files() {
+        if let Err(e) = Check::from_toml(src.as_bytes(), &super::check::NoFileResolver) {
+            panic!("built-in check {name} does not load: {e}");
+        }
+    }
     let checks = super::check::load_builtin_checks().expect("built-ins load");
-    assert_eq!(checks.len(), 20);
+    assert_eq!(checks.len(), super::check::builtin_check_files().len());
+    // The registry holds every one of them (none shadowed by an id clash).
+    let reg = super::CheckRegistry::builtin().expect("registry");
+    for c in &checks {
+        assert!(
+            reg.get(c.id()).is_some(),
+            "{} missing from the registry",
+            c.id()
+        );
+    }
     assert!(checks.iter().all(|c| !c.payloads().is_empty()));
     assert!(checks.iter().all(|c| !c.contexts().is_empty()));
     // Ids are unique (a duplicate would silently shadow in the registry).
@@ -676,7 +693,13 @@ fn builtin_checks_declare_class_and_verify_text() {
     let checks = super::check::load_builtin_checks().expect("built-ins load");
     for c in &checks {
         assert!(!c.is_intrusive(), "{}", c.id());
-        let negated = c.detect().of.iter().any(|m| m.negate);
+        // "Nothing changed" = a negated `diff` (a negated signature, such
+        // as cache-key-candidate's "not private", is not that family).
+        let negated = c
+            .detect()
+            .of
+            .iter()
+            .any(|m| m.negate && m.matcher.meta().kind == crate::matcher::MatcherKind::Diff);
         if negated || c.id() == "identifier-enumeration" {
             assert!(c.info().verify.is_some(), "{} needs a verify line", c.id());
             assert_eq!(
@@ -686,5 +709,94 @@ fn builtin_checks_declare_class_and_verify_text() {
                 c.id()
             );
         }
+    }
+}
+
+/// SC1 grade keys: `max_confidence` on a member, `[[check.raise]]` and
+/// `[check.run] corroborate` load, and their bad forms are refused.
+#[test]
+fn grade_keys_load_and_validate() {
+    let base = |extra_member: &str, tail: &str| {
+        format!(
+            r#"
+            [check]
+            id = "g"
+            kind = "single"
+            payloads = ["p"]
+            [check.detect]
+            mode = "any"
+              [[check.detect.of]]
+              type = "reflect"
+              {extra_member}
+            {tail}
+            "#
+        )
+    };
+    let ok = load(&base(
+        "max_confidence = 0.5",
+        r#"
+        [[check.raise]]
+        severity = "medium"
+        confidence = 0.95
+          [check.raise.if]
+          type = "signature"
+          patterns = ["x"]
+        [check.run]
+        corroborate = true
+        recheck = true
+        "#,
+    ))
+    .expect("loads");
+    // `[check.run] recheck` (renamed from `confirm`, which collided with
+    // the scope confirm). Read through Debug so the test does not pin the
+    // Rust field name.
+    assert!(
+        format!("{:?}", ok.run_config()).contains("recheck: true"),
+        "{:?}",
+        ok.run_config()
+    );
+    assert_eq!(ok.detect().of[0].max_confidence, Some(0.5));
+    assert_eq!(ok.raises().len(), 1);
+    assert_eq!(ok.raises()[0].confidence, Some(0.95));
+    assert!(ok.run_config().corroborate);
+
+    for (member, tail, needle) in [
+        ("max_confidence = 1.5", "", "max_confidence"),
+        (
+            "",
+            "[[check.raise]]\n[check.raise.if]\ntype = \"reflect\"",
+            "needs `severity` or `confidence`",
+        ),
+        (
+            "",
+            "[[check.raise]]\nconfidence = 2.0\n[check.raise.if]\ntype = \"reflect\"",
+            "within 0.0..=1.0",
+        ),
+        (
+            "",
+            "[[check.raise]]\nconfidence = 0.9\n[check.raise.if]\ntype = \"time\"\nthreshold_ms = 5",
+            "cannot use `time`",
+        ),
+        (
+            "",
+            "[check.run]\ncorroborate = true\nstop_on_first = false",
+            "`corroborate` needs `stop_on_first`",
+        ),
+        (
+            "",
+            "[[check.raise]]\nconfidence = 0.9\nbogus = 1\n[check.raise.if]\ntype = \"reflect\"",
+            "bogus",
+        ),
+    ] {
+        let err = load(&base(member, tail)).unwrap_err().to_string();
+        assert!(err.contains(needle), "{needle}: {err}");
+    }
+}
+
+/// Every built-in check still compiles with the SC1 grade keys.
+#[test]
+fn builtin_checks_compile() {
+    for (name, src) in super::check::builtin_check_files() {
+        Check::from_toml(src.as_bytes(), &NoFileResolver).unwrap_or_else(|e| panic!("{name}: {e}"));
     }
 }

@@ -18,10 +18,12 @@ mode = "any"
   where = "any"
   decoded = true
   weight = 1.0
+  max_confidence = 0.85      # an echo is firm; the context decides more
   [[check.detect.of]]
   type = "diff"
   dimensions = ["length", "body_similarity"]
   weight = 0.4
+  max_confidence = 0.5       # a changed page alone is only a lead
 
 [check.run]
 calibrate = true

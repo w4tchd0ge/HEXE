@@ -958,3 +958,23 @@ fn discovery_emits_the_host_point_only_when_asked() {
         assert!(hosts(&without).is_empty(), "headers={headers}");
     }
 }
+
+/// JSON declared `text/plain` (SC1, E): the body is walked as JSON; a real
+/// text body and a JSON-looking text that does not sniff stay point-less.
+#[test]
+fn discovery_walks_json_declared_as_text_plain() {
+    let msg = req(
+        "POST / HTTP/1.1\r\nContent-Type: text/plain\r\nContent-Length: 13\r\n\r\n{\"q\":\"hello\"}",
+    );
+    let d = discover(&msg);
+    let json: Vec<_> = d.points.iter().filter(|p| is_json(p)).collect();
+    assert_eq!(json.len(), 1);
+    assert_eq!(json[0].name, "q");
+    assert_eq!(msg.span_bytes(json[0].span), b"hello");
+    assert_eq!(json[0].encoding, Encoding::JsonString);
+
+    let text = req("POST / HTTP/1.1\r\nContent-Type: text/plain\r\n\r\nhello {\"q\":1} world");
+    assert!(discover(&text).points.iter().all(|p| !is_json(p)));
+    let broken = req("POST / HTTP/1.1\r\nContent-Type: text/plain\r\n\r\n{not json at all");
+    assert!(discover(&broken).points.iter().all(|p| !is_json(p)));
+}

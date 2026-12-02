@@ -23,6 +23,14 @@ mode = "any"
   [[check.detect.of]]
   type = "callback"
   channels = ["dns", "http"]
+  max_confidence = 0.85      # a DNS lookup alone can be a resolver or a scanner on the path
+
+# An HTTP request to the planted host: the target itself fetched it.
+[[check.raise]]
+confidence = 0.95
+  [check.raise.if]
+  type = "callback"
+  channels = ["http"]
 
 [check.run]
 calibrate = false

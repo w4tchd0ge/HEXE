@@ -201,6 +201,39 @@ fn calibration_suppresses_dynamic_junk() {
     assert!(m.evaluate(&ctx).matched);
 }
 
+/// SC1: a marker the baseline already shows is not a reflection; with no
+/// separate baseline (the test stands in) it still is.
+#[test]
+fn reflect_ignores_a_marker_already_in_the_baseline() {
+    let m = ReflectMatcher::new(ReflectWhere::Any, false, false);
+    let base = response(200, "sample marker: hexeMARK");
+    let test = response(200, "sample marker: hexeMARK");
+    let ctx = MatchCtx::single(obs(&base, 1, 1), obs(&test, 1, 2))
+        .with_payload(PayloadView::verbatim(b"hexeMARK".to_vec()));
+    assert!(!m.evaluate(&ctx).matched);
+    let ctx = MatchCtx::single(obs(&test, 1, 2), obs(&test, 1, 2))
+        .with_payload(PayloadView::verbatim(b"hexeMARK".to_vec()));
+    assert!(m.evaluate(&ctx).matched);
+}
+
+/// QA-2601: a marker a calibration control shows (sent without the payload)
+/// appears whatever the input, so it is not an echo either.
+#[test]
+fn reflect_ignores_a_marker_a_control_shows() {
+    let m = ReflectMatcher::new(ReflectWhere::Any, false, false);
+    let base = response(200, "trending: shoes");
+    let ctl = response(200, "trending: hexeMARK");
+    let test = response(200, "trending: hexeMARK");
+    let ctx = MatchCtx::single(obs(&base, 1, 1), obs(&test, 1, 3))
+        .with_controls(vec![obs(&ctl, 1, 2)])
+        .with_payload(PayloadView::verbatim(b"hexeMARK".to_vec()));
+    assert!(!m.evaluate(&ctx).matched);
+    // Without that control it is an echo.
+    let ctx = MatchCtx::single(obs(&base, 1, 1), obs(&test, 1, 3))
+        .with_payload(PayloadView::verbatim(b"hexeMARK".to_vec()));
+    assert!(m.evaluate(&ctx).matched);
+}
+
 // ---- time --------------------------------------------------------------
 
 #[test]
@@ -261,6 +294,176 @@ fn time_samples_scale_confidence() {
         oast: vec![],
     };
     assert!(m.evaluate(&one).confidence < m.evaluate(&two).confidence);
+}
+
+/// SC1: jitter as large as the threshold is not a delay — the fastest test
+/// sample must beat the slowest baseline sample by the threshold.
+#[test]
+fn time_ignores_delay_within_baseline_noise() {
+    let r = response(200, "ok");
+    let m = TimeMatcher::new(Duration::from_millis(150), 1);
+    let ctx = |test_ms: u64| MatchCtx {
+        baseline: obs(&r, 10, 1),
+        controls: vec![obs(&r, 250, 2), obs(&r, 120, 3)],
+        test: vec![obs(&r, test_ms, 4)],
+        payload: PayloadView::verbatim(Vec::new()),
+        insertion: Context::Custom,
+        callback_token: None,
+        oast: vec![],
+    };
+    // 290 ms is 280 ms over the fastest baseline but only 40 ms over the
+    // slowest: noise, not a delay.
+    assert!(!m.evaluate(&ctx(290)).matched);
+    // 420 ms clears the noise: it matches, but the noisy baseline (spread
+    // 240 ms ≥ half the threshold) keeps it tentative.
+    let v = m.evaluate(&ctx(420));
+    assert!(v.matched);
+    assert!(v.confidence <= 0.5, "{}", v.confidence);
+}
+
+/// A `time` context over one response: `base_ms` is the baseline, `ctl_ms`
+/// the controls, `test_ms` the test samples (SC1 review R1).
+fn time_ctx<'a>(r: &'a HttpMessage, base_ms: u64, ctl_ms: &[u64], test_ms: &[u64]) -> MatchCtx<'a> {
+    let mut txn = 1;
+    let mut next = || {
+        txn += 1;
+        txn
+    };
+    MatchCtx {
+        baseline: obs(r, base_ms, 1),
+        controls: ctl_ms.iter().map(|ms| obs(r, *ms, next())).collect(),
+        test: test_ms.iter().map(|ms| obs(r, *ms, next())).collect(),
+        payload: PayloadView::verbatim(Vec::new()),
+        insertion: Context::Custom,
+        callback_token: None,
+        oast: vec![],
+    }
+}
+
+/// The `time` verdict's note (its `set_summary`), or "".
+fn time_note(v: &crate::matcher::Verdict) -> String {
+    v.evidence
+        .set_summary
+        .as_ref()
+        .and_then(|s| s.note.clone())
+        .unwrap_or_default()
+}
+
+/// SC1 review R1: a delay of exactly `threshold_ms` against a quiet
+/// baseline (1 ms of jitter) fires — the test is compared against the
+/// *fastest* baseline sample, so a millisecond of jitter cannot hide it.
+#[test]
+fn time_fires_on_a_delay_of_exactly_the_threshold() {
+    let r = response(200, "ok");
+    let m = TimeMatcher::new(Duration::from_millis(100), 2);
+    let v = m.evaluate(&time_ctx(&r, 10, &[11], &[110, 110]));
+    assert!(
+        v.matched,
+        "110 ms = fastest 10 ms + 100 ms threshold must fire: {}",
+        time_note(&v)
+    );
+    // Over a perfectly flat baseline as well.
+    let v = m.evaluate(&time_ctx(&r, 10, &[10], &[110, 110]));
+    assert!(v.matched, "{}", time_note(&v));
+}
+
+/// SC1 review R1: one stalled baseline sample (1.6× the threshold) makes the
+/// baseline too wide for the threshold to judge: the matcher does not fire
+/// and says so ("baseline too noisy"), which ends the run inconclusive —
+/// never a silent "not matched".
+#[test]
+fn time_one_stalled_baseline_sample_is_too_noisy_to_judge() {
+    let r = response(200, "ok");
+    let m = TimeMatcher::new(Duration::from_millis(100), 2);
+    let v = m.evaluate(&time_ctx(&r, 170, &[10], &[12, 11]));
+    assert!(!v.matched);
+    assert!(
+        time_note(&v).contains("baseline too noisy"),
+        "a stalled baseline sample must be reported as too noisy: {:?}",
+        time_note(&v)
+    );
+    // The stall in a control rather than the baseline itself.
+    let v = m.evaluate(&time_ctx(&r, 10, &[170], &[12, 11]));
+    assert!(!v.matched);
+    assert!(
+        time_note(&v).contains("baseline too noisy"),
+        "{:?}",
+        time_note(&v)
+    );
+}
+
+/// SC1 review R1: a baseline whose spread is wider than the threshold
+/// (alternating 5 / 130 ms against 100 ms) cannot be judged either.
+#[test]
+fn time_a_baseline_wider_than_the_threshold_is_too_noisy() {
+    let r = response(200, "ok");
+    let m = TimeMatcher::new(Duration::from_millis(100), 2);
+    let v = m.evaluate(&time_ctx(&r, 5, &[130, 5, 130], &[6, 129]));
+    assert!(!v.matched);
+    assert!(
+        time_note(&v).contains("baseline too noisy"),
+        "{:?}",
+        time_note(&v)
+    );
+}
+
+/// SC1 review R1, the other side: a quiet or a slow-but-steady baseline
+/// with no delay is an ordinary non-match, not "too noisy".
+#[test]
+fn time_a_steady_baseline_without_a_delay_is_not_noisy() {
+    let r = response(200, "ok");
+    let m = TimeMatcher::new(Duration::from_millis(100), 2);
+    for (base, ctl, test) in [
+        (10, vec![12], vec![11, 13]),
+        // Slow for everyone, ±10 %: 180–220 ms.
+        (180, vec![220, 200], vec![190, 210]),
+    ] {
+        let v = m.evaluate(&time_ctx(&r, base, &ctl, &test));
+        assert!(!v.matched, "{}", time_note(&v));
+        assert!(
+            !time_note(&v).contains("too noisy"),
+            "a steady baseline is judgeable: {:?}",
+            time_note(&v)
+        );
+    }
+}
+
+/// SC1 / Q2: `time_scaled` scales the threshold; other matchers decline.
+#[test]
+fn time_scaled_scales_only_time_members() {
+    let r = response(200, "ok");
+    let m = TimeMatcher::new(Duration::from_millis(5000), 1);
+    let ctx = MatchCtx {
+        baseline: obs(&r, 10, 1),
+        controls: vec![],
+        test: vec![obs(&r, 700, 2)],
+        payload: PayloadView::verbatim(Vec::new()),
+        insertion: Context::Custom,
+        callback_token: None,
+        oast: vec![],
+    };
+    assert!(!m.evaluate(&ctx).matched);
+    let scaled = m.time_scaled(0.04).unwrap();
+    assert!(scaled.evaluate(&ctx).matched, "200 ms threshold");
+    // Hostile factors never panic.
+    assert!(m.time_scaled(f64::MAX).is_some());
+    assert!(m.time_scaled(-1.0).is_some());
+    assert!(m.time_scaled(f64::NAN).is_some());
+
+    let reflect: Arc<dyn Matcher> = Arc::new(ReflectMatcher::new(ReflectWhere::Body, false, false));
+    assert!(reflect.time_scaled(0.5).is_none());
+    let expr = MatcherExpr::new(Mode::Any, vec![WeightedMatcher::new(reflect.clone(), 1.0)]);
+    assert!(expr.time_scaled(0.5).is_none());
+    let expr = MatcherExpr::new(
+        Mode::Any,
+        vec![
+            WeightedMatcher::new(reflect, 1.0),
+            WeightedMatcher::new(Arc::new(m), 0.5),
+        ],
+    );
+    let scaled = expr.time_scaled(0.04).unwrap();
+    assert_eq!(scaled.of.len(), 2);
+    assert!((scaled.of[1].weight - 0.5).abs() < 1e-9);
 }
 
 // ---- callback ----------------------------------------------------------

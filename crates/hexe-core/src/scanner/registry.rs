@@ -185,10 +185,28 @@ mod tests {
         let got = reg.checks_for(&Context::ParamValue);
         let ids: Vec<&str> = got.iter().map(|c| c.id()).collect();
         // The serious ones lead; `info` checks trail.
-        assert_eq!(&ids[..2], ["time-blind", "path-traversal"], "{ids:?}");
-        assert_eq!(ids.last(), Some(&"boundary-input"), "{ids:?}");
         let ranks: Vec<u8> = got.iter().map(|c| severity_rank(c)).collect();
         assert!(ranks.windows(2).all(|w| w[0] >= w[1]), "{ranks:?}");
+        // The order the dropdown relies on (a stable sort): within one
+        // severity, checks keep their registration order — never an order
+        // that changes from one build to the next.
+        let registered: Vec<&str> = reg.all().iter().map(|c| c.id()).collect();
+        let pos = |id: &str| registered.iter().position(|r| *r == id);
+        for w in got.windows(2) {
+            if severity_rank(w[0]) == severity_rank(w[1]) {
+                assert!(
+                    pos(w[0].id()) < pos(w[1].id()),
+                    "{} and {} share a severity but left registration order: {ids:?}",
+                    w[0].id(),
+                    w[1].id()
+                );
+            }
+        }
+        // Every offered check is a registered one, offered once.
+        let mut uniq = ids.clone();
+        uniq.sort_unstable();
+        uniq.dedup();
+        assert_eq!(uniq.len(), ids.len(), "{ids:?}");
         // The JSON-only check is not offered on a query parameter.
         assert!(!ids.contains(&"json-type-confusion"), "{ids:?}");
     }

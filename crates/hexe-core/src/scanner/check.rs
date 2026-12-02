@@ -29,8 +29,15 @@ use super::error::CheckLoadError;
 use super::oast;
 use super::spec::{
     CaptureSpec, CheckFile, CheckSpec, KindSpec, MatcherSpec, ModeSpec, PatternSpec, PayloadsSpec,
-    RecipeSpec, StepSpec, WhenSpec,
+    RaiseSpec, RecipeSpec, StepSpec, WhenSpec,
 };
+
+/// The confidence a corroborated issue is raised to (`[check.run]
+/// corroborate`: a second payload matched too) — certain.
+pub const CORROBORATED_CONFIDENCE: f64 = 0.95;
+
+/// The most `[[check.raise]]` tables one check may have.
+const MAX_RAISES: usize = 8;
 
 /// Largest check file accepted, in bytes.
 const MAX_CHECK_BYTES: usize = 256 * 1024;
@@ -378,6 +385,12 @@ pub struct RunConfig {
     pub control: ControlKind,
     /// Stop at the first matching payload (`false`: report every one).
     pub stop_on_first: bool,
+    /// After the first match look for a second matching payload and raise
+    /// the issue to certain when one is found (`stop_on_first` checks only).
+    pub corroborate: bool,
+    /// Re-check an in-band match (one more control, then the payload again)
+    /// before it counts.
+    pub recheck: bool,
     /// How long to wait for out-of-band interactions after the payloads of
     /// a check that plants `{{oast.*}}` (M8).
     pub oast_wait: Duration,
@@ -412,6 +425,29 @@ impl CheckStep {
     }
 }
 
+/// One compiled `[[check.raise]]`: when `when` holds on a matched payload,
+/// the issue's severity and confidence are raised to at least these.
+#[derive(Debug, Clone)]
+pub struct Raise {
+    /// The condition (one matcher with its negate/quorum/cap).
+    pub when: WeightedMatcher,
+    /// The severity floor.
+    pub severity: Option<Severity>,
+    /// The confidence floor.
+    pub confidence: Option<f64>,
+    /// The payloads (raw) the raise applies to; `None`: every payload.
+    pub payloads: Option<Vec<Vec<u8>>>,
+}
+
+impl Raise {
+    /// True when the raise may apply to a probe of payload `raw`.
+    pub fn applies_to(&self, raw: &[u8]) -> bool {
+        self.payloads
+            .as_ref()
+            .is_none_or(|ps| ps.iter().any(|p| p.as_slice() == raw))
+    }
+}
+
 /// A compiled, runnable check.
 #[derive(Clone)]
 pub struct Check {
@@ -436,6 +472,8 @@ pub struct Check {
     /// A `diff` or `anomaly` member reads the calibration controls.
     uses_calibration: bool,
     detect: MatcherExpr,
+    /// Grade raises applied to a matched payload (`[[check.raise]]`).
+    raises: Vec<Raise>,
     detect_on: usize,
     insertion_index: usize,
     steps: Vec<CheckStep>,
@@ -607,12 +645,21 @@ impl Check {
 
         // Detect expression.
         let detect = build_expr(&id, spec.detect.mode, &spec.detect.of)?;
-        let baseline_for_detect = spec.detect.of.iter().any(|m| m.new_only == Some(true));
-        let uses_calibration = spec
-            .detect
-            .of
-            .iter()
-            .any(|m| matches!(m.kind.as_str(), "diff" | "anomaly"));
+        let raises = build_raises(&id, &spec.raise, &payloads)?;
+        let all_members = || {
+            spec.detect
+                .of
+                .iter()
+                .chain(spec.raise.iter().map(|r| &r.if_))
+        };
+        let baseline_for_detect = all_members().any(|m| m.new_only == Some(true));
+        let uses_calibration = all_members().any(|m| matches!(m.kind.as_str(), "diff" | "anomaly"));
+        let corroborate = spec.run.corroborate.unwrap_or(false);
+        if corroborate && spec.run.stop_on_first == Some(false) {
+            return Err(invalid(
+                "`corroborate` needs `stop_on_first` (every match is already its own issue)".into(),
+            ));
+        }
 
         let class = match spec.class.as_deref() {
             None | Some("active") => ScanClass::Active,
@@ -656,6 +703,8 @@ impl Check {
             shared_cookies: spec.run.shared_cookies.unwrap_or(true),
             control,
             stop_on_first: spec.run.stop_on_first.unwrap_or(true),
+            corroborate,
+            recheck: spec.run.recheck.unwrap_or(false),
             oast_wait: Duration::from_secs(
                 spec.run
                     .oast_wait_secs
@@ -679,6 +728,7 @@ impl Check {
             payloads_from_file,
             uses_calibration,
             detect,
+            raises,
             detect_on,
             insertion_index,
             steps,
@@ -873,6 +923,11 @@ impl Check {
     /// The detect matcher expression.
     pub fn detect(&self) -> &MatcherExpr {
         &self.detect
+    }
+
+    /// The grade raises (`[[check.raise]]`), in file order.
+    pub fn raises(&self) -> &[Raise] {
+        &self.raises
     }
 
     /// True when a payload plants an Oracle payload (`{{oast.*}}`), so a run
@@ -1256,15 +1311,88 @@ fn build_expr(id: &str, mode: ModeSpec, of: &[MatcherSpec]) -> Result<MatcherExp
     };
     let members = of
         .iter()
-        .map(|m| {
-            build_matcher(id, m).map(|(matcher, weight)| {
-                WeightedMatcher::new(matcher, weight)
-                    .with_min_matched(m.min_matched)
-                    .negated(m.negate.unwrap_or(false))
-            })
-        })
+        .map(|m| build_member(id, m))
         .collect::<Result<Vec<_>, _>>()?;
     Ok(MatcherExpr::new(mode, members))
+}
+
+/// One `[[detect.of]]` member with its negate / quorum / cap.
+fn build_member(id: &str, m: &MatcherSpec) -> Result<WeightedMatcher, CheckLoadError> {
+    if let Some(cap) = m.max_confidence {
+        if !(0.0..=1.0).contains(&cap) {
+            return Err(CheckLoadError::Invalid {
+                id: id.to_owned(),
+                reason: format!("`max_confidence = {cap}` must be within 0.0..=1.0"),
+            });
+        }
+    }
+    build_matcher(id, m).map(|(matcher, weight)| {
+        WeightedMatcher::new(matcher, weight)
+            .with_min_matched(m.min_matched)
+            .negated(m.negate.unwrap_or(false))
+            .with_max_confidence(m.max_confidence)
+    })
+}
+
+/// Compiles the `[[check.raise]]` tables.
+fn build_raises(
+    id: &str,
+    specs: &[RaiseSpec],
+    payloads: &[Vec<u8>],
+) -> Result<Vec<Raise>, CheckLoadError> {
+    let invalid = |reason: String| CheckLoadError::Invalid {
+        id: id.to_owned(),
+        reason,
+    };
+    if specs.len() > MAX_RAISES {
+        return Err(invalid(format!(
+            "at most {MAX_RAISES} `[[check.raise]]` tables"
+        )));
+    }
+    specs
+        .iter()
+        .map(|r| {
+            if r.severity.is_none() && r.confidence.is_none() {
+                return Err(invalid(
+                    "a `[[check.raise]]` needs `severity` or `confidence`".into(),
+                ));
+            }
+            if let Some(c) = r.confidence {
+                if !(0.0..=1.0).contains(&c) {
+                    return Err(invalid(format!(
+                        "raise `confidence = {c}` must be within 0.0..=1.0"
+                    )));
+                }
+            }
+            if r.if_.kind == "time" {
+                // A raise judges the samples the detect step already took;
+                // a longer delay shape is a payload of its own (SC5).
+                return Err(invalid("a `[[check.raise]]` cannot use `time`".into()));
+            }
+            let only = match &r.payloads {
+                None => None,
+                Some(list) => {
+                    let mut out = Vec::with_capacity(list.len());
+                    for p in list {
+                        let raw = p.as_bytes().to_vec();
+                        if !payloads.contains(&raw) {
+                            return Err(invalid(format!(
+                                "raise `payloads` names {p:?}, which is not one of the check's payloads"
+                            )));
+                        }
+                        out.push(raw);
+                    }
+                    Some(out)
+                }
+            };
+            Ok(Raise {
+                when: build_member(id, &r.if_)?,
+                severity: r.severity,
+                confidence: r.confidence,
+                payloads: only,
+            })
+        })
+        .collect()
 }
 
 /// Builds one configured matcher and its weight.
@@ -1402,6 +1530,7 @@ const BUILTIN_CHECKS: &[(&str, &str)] = &[
         "time-blind-probe.toml",
         include_str!("checks/time-blind-probe.toml"),
     ),
+    ("time-delay.toml", include_str!("checks/time-delay.toml")),
     (
         "host-injection-probe.toml",
         include_str!("checks/host-injection-probe.toml"),

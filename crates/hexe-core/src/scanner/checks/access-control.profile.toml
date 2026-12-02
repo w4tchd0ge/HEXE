@@ -21,3 +21,7 @@ ref = "origin-not-validated.toml"
 
 [[profile.check]]
 ref = "identifier-enumeration.toml"
+# Has a `time` member (it sends each payload several times and compares
+# timings): off by default like every time-based check. Enable it here
+# when enumeration matters.
+disabled = true

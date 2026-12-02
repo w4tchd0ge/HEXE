@@ -212,16 +212,39 @@ Checks load in three layers, a later one replacing an earlier check of the same 
 | `patterns = [{ pattern = "…", weight = 0.4 }]` | `signature` member | A per-pattern weight. |
 | `control = "canary" \| "repeat" \| "typed"` | `[check.run]` | How calibration controls are made: a benign token at the point (default), the original request re-sent (when replacing the value *is* the test), or a value shaped like the original (a number stays a number). |
 | `stop_on_first = false` | `[check.run]` | Report every matching payload as its own issue instead of stopping at the first. |
+| `max_confidence = 0.5` | `[[check.detect.of]]` | The most confidence the member contributes: a signal that is only ever a lead stays below firm (bands: certain ≥ 0.9, firm 0.6–0.9, tentative < 0.6). |
+| `[[check.raise]]` `severity` / `confidence` + `[check.raise.if]` | `[check]` | A grade raise: when its one matcher (the `[[check.detect.of]]` keys, not `time`) holds on a payload that already matched, the issue's severity and confidence are raised to at least these values (an HTML context raises a reflection to medium, an absolute URL raises a Host echo to certain). Optional `payloads = [...]` limits a raise to those payloads (as written in `payloads`), so a raise grades one payload's own class. |
+| `corroborate = true` | `[check.run]` | After the first match keep looking (within the budget) for a second payload that matches too with a signature marker the first did not show (two files read, not one file read twice); when one does, the issue is raised to certain with both probes as evidence. |
+| `recheck = true` | `[check.run]` | Re-check an in-band match before it counts: one more control, then the same payload again (with its repeats); the match stands only if the payload matches again. A failure that does not depend on the value (a flaky 500 on the probe and its repeat) is gone by then. No budget left for the re-check makes the run inconclusive. |
 
 A check with a `time` member always sends at least `samples` copies of each payload, so one slow
-response never confirms a delay.
+response never confirms a delay. The delay is measured beyond the baseline's noise: the fastest
+probe must be slower than the *fastest* baseline/control sample by `threshold_ms` plus a noise term
+(the baseline spread beyond a tenth of the threshold), so a delay of exactly the threshold over a
+quiet baseline fires and a match that needed the noise term is tentative. A baseline whose spread
+reaches the threshold (one stalled sample, or jitter that wide) cannot be judged: the run ends
+inconclusive (`baseline too noisy`), never "not matched". A response the client cut at its
+size limit is never judged (that run is inconclusive), and a run that reaches `max_requests` with
+payloads (or a re-check) left is inconclusive (`budget exhausted`) rather than "not matched", and an out-of-band interaction timestamped
+before its probe was sent never confirms it.
+
+Matchers judge the body as the application meant it: chunk framing removed and `Content-Encoding`
+(gzip, deflate, br, zstd) undone through the same bounded decoder as the Render view
+(`scanner/view.rs`, 8 MiB cap; a body that decodes past it is not judged, a body that does not
+decode is judged raw). The stored row keeps the raw wire bytes, so evidence is mapped back: a
+de-chunked span points at its chunk data (covering the framing between pieces when it straddles a
+boundary), and a span inside a compressed body names the **whole raw body**, since compressed bytes
+have no byte-for-byte position for the decoded text.
 
 Built-in checks: `reflected-input`, `reflection-context`, `header-reflection`, `open-redirect`,
 `cache-key-candidate`, `host-injection`, `error-dialect-{sql,template,xml,stacktrace}`, `time-blind`,
+`time-delay` (time-based, in no built-in profile; bring your own delay shapes),
 `path-traversal` (template; bring your own payload list), `json-type-confusion`, `boundary-input`, and
 the "tamper and nothing changed" leads `session-not-enforced`, `auth-header-not-enforced`,
 `csrf-token-not-validated`, `origin-not-validated`, `identifier-enumeration`. Built-in profiles:
-`quick-web`, `reflection`, `injection-signals`, `api-json`, `access-control`.
+`quick-web`, `reflection`, `injection-signals`, `api-json`, `access-control`. No built-in profile
+runs a time-based check by default (`time-blind`, `time-delay`; `identifier-enumeration` is listed
+in `access-control` but disabled): add them on purpose.
 
 ### Scan-profile manifest (`profile.toml`)
 

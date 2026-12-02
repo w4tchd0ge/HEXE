@@ -40,6 +40,7 @@
 //! `inconclusive`.
 
 mod check;
+mod dedup;
 mod error;
 pub mod loader;
 pub mod oast;
@@ -50,6 +51,7 @@ mod runner;
 pub mod share;
 mod spec;
 pub mod task;
+mod view;
 
 #[cfg(test)]
 mod runner_tests;
@@ -61,9 +63,12 @@ mod tests;
 pub use check::{
     builtin_check_files, builtin_check_sources, load_builtin_checks, payload_lines, Check,
     CheckInfo, CheckKind, CheckStep, ControlKind, DirRecipeResolver, NoFileResolver,
-    NoRecipeResolver, OverrideError, PayloadResolver, RecipeResolver, RunConfig, RunOverrides,
-    DEFAULT_MAX_REQUESTS, DEFAULT_OAST_WAIT_SECS, MAX_CONTROL_SAMPLES, MAX_OAST_WAIT_SECS,
-    MAX_OVERRIDE_REQUESTS,
+    NoRecipeResolver, OverrideError, PayloadResolver, Raise, RecipeResolver, RunConfig,
+    RunOverrides, CORROBORATED_CONFIDENCE, DEFAULT_MAX_REQUESTS, DEFAULT_OAST_WAIT_SECS,
+    MAX_CONTROL_SAMPLES, MAX_OAST_WAIT_SECS, MAX_OVERRIDE_REQUESTS,
+};
+pub use dedup::{
+    path_template, BookEntry, IssueBook, IssueKey, Recorded, MAX_BOOK_ENTRIES, MAX_BOOK_FILE,
 };
 pub use error::{CheckLoadError, ScanError};
 pub use loader::{load_check_dir, CheckFileError, DirLoadReport, DirPayloadResolver};

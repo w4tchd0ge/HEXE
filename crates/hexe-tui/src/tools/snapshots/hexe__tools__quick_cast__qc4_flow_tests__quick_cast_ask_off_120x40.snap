@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/quick_cast_qc4_tests.rs
-assertion_line: 260
 expression: app.screen()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
@@ -20,7 +19,7 @@ expression: app.screen()
 │               ┃  New Cast…                                    ┃                                                      │
 │               ┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃                                                      │
 │               ┃───────────────────────────────────────────────┃                                                      │
-│               ┃  Checks for param.value · 11                ▸ ┃                                                      │
+│               ┃  Checks for param.value · 12                ▸ ┃                                                      │
 │               ┃───────────────────────────────────────────────┃                                                      │
 │               ┃  Transmute with recipe…                       ┃                                                      │
 │               ┗ Enter starts at once · scope checked ━━━━━━━━━┛                  No response yet                     │

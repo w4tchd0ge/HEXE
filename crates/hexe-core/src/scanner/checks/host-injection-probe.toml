@@ -19,6 +19,17 @@ mode = "any"
   where = "any"
   decoded = true
   weight = 1.0
+  max_confidence = 0.5       # a plain text echo is only a lead
+
+# The marker host as the authority of an absolute or scheme-relative URL (a
+# link, `Location`, a canonical URL): links are built from Host — certain.
+[[check.raise]]
+confidence = 0.95
+  [check.raise.if]
+  type = "signature"
+  body_only = false
+  case_insensitive = true
+  patterns = ["(?:https?:)?//hexeH0stInj3ct0r\\.example"]
 
 [check.run]
 calibrate = true
