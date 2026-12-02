@@ -1916,3 +1916,147 @@ fn suggest_takes_the_wheel_and_sets_its_hints_apart() {
         app.screen()
     );
 }
+
+// ---- TX-REV: review fixes ------------------------------------------------
+
+/// Opens the recipe `steps` (`[[steps]]` TOML) over `input` in the view.
+fn open_toml(app: &mut App, steps: &str, input: &[u8]) {
+    let text = format!("id = \"t\"\nname = \"T\"\n{steps}");
+    let recipe = hexe_core::recipe::Recipe::from_toml(text.as_bytes()).expect("parses");
+    app.request(AppRequest::OpenRecipe {
+        recipe: Some(Box::new(hexe_core::recipe::ShelfRecipe {
+            stem: "t".into(),
+            recipe,
+            stamp: hexe_core::recipe::FileStamp::of(b"t"),
+        })),
+        input: input.to_vec(),
+    });
+    app.settle();
+}
+
+/// TX-REV #2: inside two forks the stepper walks every inner branch of
+/// every outer branch, names the path, and previews exactly that one.
+#[test]
+fn the_branch_stepper_follows_the_full_path_in_nested_forks() {
+    let mut app = recipe_app(120, 40);
+    open_toml(
+        &mut app,
+        "[[steps]]\nop = \"fork\"\nsplit = ','\njoin = ','\n\
+         [[steps]]\nop = \"fork\"\nsplit = ';'\njoin = ';'\n\
+         [[steps]]\nop = \"hex-encode\"\n",
+        b"a;b,c;d;e",
+    );
+    assert_eq!(output(&app), "61;62,63;64;65");
+    app.act(rc(RecipeCmd::Click(Click::Step {
+        step: 2,
+        part: StepPart::Grip,
+    })));
+    app.act(rc(RecipeCmd::PreviewStep));
+    assert!(app.screen().contains("all 5"), "{}", app.screen());
+    let mut seen = Vec::new();
+    for _ in 0..5 {
+        app.act(rc(RecipeCmd::BranchNext));
+        seen.push(output(&app));
+    }
+    assert_eq!(seen, ["61", "62", "63", "64", "65"]);
+    assert!(
+        app.screen().contains("branch 2.3 · 5 of 5"),
+        "{}",
+        app.screen()
+    );
+    app.act(rc(RecipeCmd::BranchPrev));
+    assert_eq!(output(&app), "64");
+    assert!(
+        app.screen().contains("branch 2.2 · 4 of 5"),
+        "{}",
+        app.screen()
+    );
+}
+
+/// TX-REV #1/#2: a fork closed before the previewed step stays whole; one
+/// fork deep the stepper reads as before.
+#[test]
+fn one_fork_deep_the_stepper_still_reads_branch_n_of_m() {
+    let mut app = recipe_app(120, 40);
+    open_toml(
+        &mut app,
+        "[[steps]]\nop = \"fork\"\nsplit = ','\njoin = ','\n\
+         [[steps]]\nop = \"merge\"\n\
+         [[steps]]\nop = \"fork\"\nsplit = ';'\njoin = ';'\n\
+         [[steps]]\nop = \"hex-encode\"\n",
+        b"a,b;c",
+    );
+    app.act(rc(RecipeCmd::Click(Click::Step {
+        step: 3,
+        part: StepPart::Grip,
+    })));
+    app.act(rc(RecipeCmd::PreviewStep));
+    app.act(rc(RecipeCmd::BranchNext));
+    // The first fork (closed) stays whole: `a,b` then `c`.
+    assert_eq!(output(&app), "612c62");
+    app.act(rc(RecipeCmd::BranchNext));
+    assert_eq!(output(&app), "63");
+    assert!(app.screen().contains("branch 2 of 2"), "{}", app.screen());
+}
+
+/// TX-REV #6: a later failed bake clears the final output the tutorial
+/// check reads; so does a recipe that does not build.
+#[test]
+fn a_failed_or_unbuildable_bake_clears_the_final_output() {
+    let mut app = recipe_app(100, 30);
+    prefs(&mut app);
+    assert!(view(&app).final_digest().is_some());
+    app.act(rc(RecipeCmd::Add("hex-decode")));
+    assert!(view(&app).run().is_some_and(|r| !r.status.is_complete()));
+    assert_eq!(view(&app).final_digest(), None, "a failed bake");
+    app.act(rc(RecipeCmd::Undo));
+    assert!(
+        view(&app).final_digest().is_some(),
+        "undone: it bakes again"
+    );
+    // HMAC without its required key: the recipe does not build.
+    app.act(rc(RecipeCmd::Add("hmac")));
+    app.keys("esc");
+    assert!(view(&app).run().is_none(), "nothing ran");
+    assert_eq!(
+        view(&app).final_digest(),
+        None,
+        "a recipe that does not build"
+    );
+}
+
+/// TX-REV #5: with Suggest open, the wheel outside the overlay (the
+/// status bar) does not move its highlight; over it, it does.
+#[test]
+fn the_wheel_moves_an_overlay_only_from_inside_it() {
+    let mut app = recipe_app(120, 40);
+    send(&mut app, LAYERED.as_bytes());
+    app.act(rc(RecipeCmd::Suggest));
+    land(&mut app, magic_report(LAYERED.as_bytes()));
+    assert_eq!(view(&app).suggest().map(|s| s.sel), Some(0));
+    // The status bar, the last row.
+    app.wheel(10, 39, 1);
+    assert_eq!(view(&app).suggest().map(|s| s.sel), Some(0), "status bar");
+    let (x, y) = app.find_text("▸ Base64 decode → Hex decode");
+    app.wheel(x + 4, y, 1);
+    assert_eq!(view(&app).suggest().map(|s| s.sel), Some(1), "over it");
+}
+
+/// TX-REV #2: a step that failed in a kept branch opens its preview on
+/// the first failed branch of its block.
+#[test]
+fn a_step_failed_in_a_branch_previews_that_branch() {
+    let mut app = recipe_app(120, 40);
+    open_toml(
+        &mut app,
+        "[[steps]]\nop = \"fork\"\nsplit = ','\njoin = ','\non_error = 'keep'\n\
+         [[steps]]\nop = \"hex-decode\"\n",
+        b"61,zz,62",
+    );
+    app.act(rc(RecipeCmd::Click(Click::Step {
+        step: 1,
+        part: StepPart::Problem,
+    })));
+    assert_eq!(view(&app).preview().and_then(|p| p.branch), Some(1));
+    assert!(app.screen().contains("branch 2 of 3"), "{}", app.screen());
+}

@@ -57,9 +57,10 @@ pub struct RunLimits {
     /// Run the recipe as if it ended after step n (a per-step preview: open
     /// forks close there); `None` runs all.
     pub stop_after: Option<usize>,
-    /// For a preview: at each nesting depth, the one branch to follow; its
-    /// bytes are shown instead of the joined result. Empty runs every
-    /// branch.
+    /// For a preview: the one branch to follow in each block that holds
+    /// the last step (`stop_after`), outermost first; its bytes are shown
+    /// instead of the joined result. A block closed before that step runs
+    /// every branch. Empty runs every branch.
     pub focus: Vec<u32>,
 }
 
@@ -122,6 +123,23 @@ pub struct BranchStats {
     pub first_failed: Option<u32>,
 }
 
+/// One run of a fork or subsection: the branch it ran in at each
+/// enclosing block (outermost first) and how many branches it had. A
+/// preview names one branch of a nested block by `path` plus its number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlockRun {
+    /// The branch numbers of the enclosing blocks, outermost first.
+    pub path: Vec<u32>,
+    /// Branches of this run.
+    pub branches: u32,
+    /// The number of the first branch of this run that failed.
+    pub first_failed: Option<u32>,
+}
+
+/// Most [`StepReport::block_runs`] kept for one step: a preview can name
+/// a branch of these; the counts in [`BranchStats`] still cover every run.
+pub const MAX_BLOCK_RUNS: usize = 4096;
+
 /// The report for one step.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StepReport {
@@ -136,6 +154,9 @@ pub struct StepReport {
     pub failed: u32,
     /// For a `fork` / `subsection`: its branches.
     pub branches: Option<BranchStats>,
+    /// For a `fork` / `subsection`: each run that ran every branch, in run
+    /// order (one per path; at most [`MAX_BLOCK_RUNS`]).
+    pub block_runs: Vec<BlockRun>,
 }
 
 /// The outcome of a run as a whole.
@@ -326,6 +347,7 @@ impl BuiltRecipe {
                 runs: 0,
                 failed: 0,
                 branches: None,
+                block_runs: Vec::new(),
             })
             .collect();
         let done = |status, steps| RunOutput {

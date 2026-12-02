@@ -373,8 +373,12 @@ field editing session = one recipe undo step.
 - **Inside a Fork/Subsection** the preview is the joined result of every
   branch up to `k`; the rule adds a stepper `‹ all 12 ›`
   (`transmuter.recipe.branch_prev` / `branch_next`; order: all, 1 … n,
-  all). One branch (`RunLimits::focus`) reads `‹ branch 3 of 12 ›`. On a
-  step with failures the stepper opens on `first_failed`.
+  all). One branch (`RunLimits::focus`) reads `‹ branch 3 of 12 ›`. In
+  nested blocks `n` counts every inner branch of every outer one, in
+  order, and the label names the path too: `‹ branch 2.3 · 5 of 9 ›`
+  (outer branch 2, its inner branch 3). A block closed above the step
+  always runs whole. On a step with failures the stepper opens on the
+  first failed branch of its block.
 - **Failure.** The run stops (`on_error = stop`). The Output shows the
   bytes **the failing top-level step received** (core: `RunOutput.output`),
   with one banner line above them, not part of the bytes:

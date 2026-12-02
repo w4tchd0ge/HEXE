@@ -893,16 +893,41 @@ impl Check {
     /// caller skips the payload rather than send a half-transformed one.
     pub fn transform(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
         match &self.recipe {
-            Some(built) => {
-                let out = built.run(raw, &RunLimits::with_max_output(RECIPE_OUTPUT_CAP));
-                if out.status.is_complete() {
-                    Ok(out.output)
-                } else {
-                    Err(recipe::RunFailure(out.status).to_string())
-                }
-            }
+            Some(built) => run_payload_recipe(built, raw),
             None => Ok(raw.to_vec()),
         }
+    }
+
+    /// [`Check::transform`] on a blocking thread, as Ritual's producer
+    /// runs its recipes: a payload recipe may spend its whole profile
+    /// budget, which must not stall an async worker (CLAUDE.md rule 5).
+    /// Without a recipe the payload is copied in place.
+    pub async fn transform_blocking(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
+        let Some(built) = self.recipe.clone() else {
+            return Ok(raw.to_vec());
+        };
+        let raw = raw.to_vec();
+        tokio::task::spawn_blocking(move || run_payload_recipe(&built, &raw))
+            .await
+            .unwrap_or_else(|e| Err(format!("the recipe stopped: {e}")))
+    }
+
+    /// Returns this check running `built` (test operations a library
+    /// recipe cannot name).
+    #[cfg(test)]
+    pub(crate) fn with_built_recipe(mut self, built: BuiltRecipe) -> Self {
+        self.recipe = Some(Arc::new(built));
+        self
+    }
+}
+
+/// Runs a payload's recipe: its bytes, or why it failed (no bytes).
+fn run_payload_recipe(built: &BuiltRecipe, raw: &[u8]) -> Result<Vec<u8>, String> {
+    let out = built.run(raw, &RunLimits::with_max_output(RECIPE_OUTPUT_CAP));
+    if out.status.is_complete() {
+        Ok(out.output)
+    } else {
+        Err(recipe::RunFailure(out.status).to_string())
     }
 }
 

@@ -69,8 +69,8 @@ pub use library::{
 };
 pub use profile::{Budgets, Profile, OPTED_IN_PLUGIN_TIME};
 pub use run::{
-    BranchStats, BuiltRecipe, RunFailure, RunLimits, RunOutput, RunStatus, StepReport, StepState,
-    INLINE_MAX_INPUT, INLINE_MAX_OUTPUT, INLINE_RUNS, INLINE_WORK,
+    BlockRun, BranchStats, BuiltRecipe, RunFailure, RunLimits, RunOutput, RunStatus, StepReport,
+    StepState, INLINE_MAX_INPUT, INLINE_MAX_OUTPUT, INLINE_RUNS, INLINE_WORK, MAX_BLOCK_RUNS,
 };
 pub use secrets::Secrets;
 

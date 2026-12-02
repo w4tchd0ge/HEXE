@@ -31,7 +31,7 @@ use crate::ops::{Args, Capped, Cost, OpClass, OpCx, OpError, Operation};
 use super::compile::{Body, Kind, Node, Step};
 use super::profile::Budgets;
 use super::registers::{substitute, Registers, Slot, Unresolved, MAX_REGISTER_BYTES};
-use super::run::{BranchStats, StepReport, StepState};
+use super::run::{BlockRun, BranchStats, StepReport, StepState, MAX_BLOCK_RUNS};
 
 /// Work charged for building a step from register references, besides the
 /// length of its arguments.
@@ -139,8 +139,11 @@ pub(super) struct Exec<'a> {
     live: usize,
     /// Steps after this 1-based position do not exist for this run.
     last: usize,
-    /// For a preview: the branch to follow at each nesting depth.
+    /// For a preview: the branch to follow at each nesting depth, in the
+    /// blocks still open at the last step.
     focus: &'a [u32],
+    /// The branch numbers of the blocks being run, outermost first.
+    path: Vec<u32>,
     reports: Vec<StepReport>,
     tallies: Vec<Tally>,
 }
@@ -164,6 +167,7 @@ impl<'a> Exec<'a> {
             live: 0,
             last,
             focus,
+            path: Vec::new(),
             tallies: vec![Tally::default(); reports.len()],
             reports,
         }
@@ -454,8 +458,9 @@ impl<'a> Exec<'a> {
                     opener,
                     body,
                     floor,
+                    end,
                 } if *opener < self.last => self
-                    .block(*opener, body, *floor, &data, registers, depth)
+                    .block(*opener, body, *floor, *end, &data, registers, depth)
                     .map(|out| {
                         data = out;
                         Next::Continue
@@ -667,12 +672,14 @@ impl<'a> Exec<'a> {
 
     /// Runs a fork or subsection: finds the pieces, checks that every
     /// branch can be paid for, runs the body per piece and assembles the
-    /// result.
+    /// result. `end` is the index of the step that closes it.
+    #[allow(clippy::too_many_arguments)]
     fn block(
         &mut self,
         opener: usize,
         body: &'a [Node],
         floor: u64,
+        end: usize,
         data: &[u8],
         registers: &Registers,
         depth: usize,
@@ -709,27 +716,33 @@ impl<'a> Exec<'a> {
             ));
         }
 
-        // A preview of one branch: follow it alone and show its bytes.
-        if let Some(&wanted) = self.focus.get(depth) {
+        // A preview of one branch: follow it alone and show its bytes. Only
+        // a block still open at the last step holds the previewed one; a
+        // block closed before it runs whole (TX-REV #1).
+        let open_at_last = end >= self.last;
+        if let Some(&wanted) = self.focus.get(depth).filter(|_| open_at_last) {
             let pick = usize::try_from(wanted)
                 .unwrap_or(usize::MAX)
                 .min(ranges.len().saturating_sub(1));
-            let Some(&(start, end)) = ranges.get(pick) else {
+            let Some(&(start, stop)) = ranges.get(pick) else {
                 self.ran(opener, data.len(), None);
                 return Ok(data.to_vec());
             };
-            let out = self
-                .branch(
-                    opener,
-                    body,
-                    data.get(start..end).unwrap_or_default(),
-                    registers,
-                    depth,
-                )
-                .map_err(|mut f| {
-                    f.branch.insert(0, wanted);
-                    f
-                })?;
+            // `pick` fits: it is below `ranges.len()`, itself from `total`.
+            let number = u32::try_from(pick).unwrap_or(u32::MAX);
+            self.path.push(number);
+            let out = self.branch(
+                opener,
+                body,
+                data.get(start..stop).unwrap_or_default(),
+                registers,
+                depth,
+            );
+            self.path.pop();
+            let out = out.map_err(|mut f| {
+                f.branch.insert(0, number);
+                f
+            })?;
             self.ran(opener, out.len(), None);
             return Ok(out);
         }
@@ -744,7 +757,10 @@ impl<'a> Exec<'a> {
         for (number, &(start, end)) in ranges.iter().enumerate() {
             let number = u32::try_from(number).unwrap_or(u32::MAX);
             let piece = data.get(start..end).unwrap_or_default();
-            let result = match self.branch(opener, body, piece, registers, depth) {
+            self.path.push(number);
+            let ran = self.branch(opener, body, piece, registers, depth);
+            self.path.pop();
+            let result = match ran {
                 Ok(bytes) => Some(bytes),
                 Err(mut fail) => {
                     if on_error == OnError::Stop || fail.is_final() {
@@ -815,6 +831,21 @@ impl<'a> Exec<'a> {
             stats.failed = stats.failed.saturating_add(failed);
             if stats.first_failed.is_none() {
                 stats.first_failed = first_failed;
+            }
+            // One entry per path: a loop that runs the block again in the
+            // same branch adds no new branch a preview could name.
+            let room = r.block_runs.len() < MAX_BLOCK_RUNS;
+            match r.block_runs.last_mut() {
+                Some(last) if last.path == self.path => {
+                    last.branches = last.branches.max(total);
+                    last.first_failed = last.first_failed.or(first_failed);
+                }
+                _ if room => r.block_runs.push(BlockRun {
+                    path: self.path.clone(),
+                    branches: total,
+                    first_failed,
+                }),
+                _ => {}
             }
         }
         Ok(out)

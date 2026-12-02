@@ -738,7 +738,7 @@ fn an_insertion_refusal_is_visible_in_the_mode() {
         .as_ref()
         .and_then(|v| v.hot_point().cloned())
         .unwrap_or_else(|| panic!("a point"));
-    app.state.armed_fire = Some(super::recipe_app::ArmedFire {
+    app.state.armed_fire.push(super::recipe_app::ArmedFire {
         request: 9,
         point,
         check: Box::new(check),
@@ -759,6 +759,35 @@ fn an_insertion_refusal_is_visible_in_the_mode() {
             "Not scanned · recipe upper: no saved recipe \"upper\" in the library (renamed or deleted?)"
         )
     );
+}
+
+/// TX-REV #4: two quick scans fired with an armed recipe before the first
+/// recipe read lands both fire, each when its own read lands.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn two_armed_quick_scans_in_a_row_both_fire() {
+    let (mut rig, _dir) = rig().await;
+    let mut app = App::sized(120, 40);
+    app.attach(&rig);
+    load(&mut app);
+    app.pump(&mut rig, Duration::from_millis(100)).await;
+    app.act(Action::Insertion(crate::action::InsertionCmd::Toggle));
+    let insertion = app
+        .state
+        .insertion
+        .as_mut()
+        .unwrap_or_else(|| panic!("insertion mode"));
+    assert!(insertion.hot_point().is_some(), "a point");
+    insertion.set_recipe(Some("upper".into()));
+    app.act(Action::InsertionScan { check: 0 });
+    app.act(Action::InsertionScan { check: 1 });
+    for _ in 0..100 {
+        if rig.engine.handle().scan_tasks().len() >= 2 {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(50)).await;
+    }
+    assert_eq!(rig.engine.handle().scan_tasks().len(), 2, "{}", app.toast());
+    rig.shutdown(Duration::from_secs(3)).await;
 }
 
 /// QA-TX9-T3: a selection in a hex-view (binary) body is not editable, so

@@ -121,6 +121,10 @@ const MAX_WHEEL_BATCH: usize = 4096;
 /// Notches inside it are dropped: a trackpad flick (or a terminal sending
 /// several events per notch) cannot spin through every tool.
 const TAB_WHEEL_GAP: std::time::Duration = std::time::Duration::from_millis(100);
+
+/// Most insertion quick scans waiting for their armed recipe at once
+/// (TX-REV #4); one more is refused with a toast.
+const MAX_ARMED_FIRES: usize = 16;
 /// How long the shutdown waits for the tutorial's last progress write.
 const TUTORIAL_FLUSH: std::time::Duration = std::time::Duration::from_secs(1);
 
@@ -867,9 +871,10 @@ pub struct AppState {
     pub(crate) pipe: Option<verbs_app::PipeJob>,
     /// The `Transmute with recipe…` run in hand (TX-T9).
     pub(crate) recipe_sel: Option<recipe_app::RecipeSel>,
-    /// An insertion quick scan waiting for its armed recipe's library
-    /// read (TX-T9).
-    pub(crate) armed_fire: Option<recipe_app::ArmedFire>,
+    /// Insertion quick scans waiting for their armed recipe's library
+    /// read (TX-T9), each by its request id: a second scan fired before
+    /// the first's read lands waits too (TX-REV #4).
+    pub(crate) armed_fire: Vec<recipe_app::ArmedFire>,
     /// The saved recipes as last read, for the recipe pickers (TX-T9).
     pub(crate) shelf: recipe_app::Shelf,
     /// The command line piped to last, offered again in the next prompt.
@@ -936,6 +941,10 @@ pub struct AppState {
     /// The active tool's split gutters from the last frame (boundary, cell
     /// rect): what Resize panes can move.
     pub gutters: Vec<(usize, ratatui::layout::Rect)>,
+    /// Where the last frame drew the topmost overlay box (a tool's modal
+    /// dialog or Magic list): the wheel reaches it only from inside
+    /// (TX-REV #5).
+    overlay_rect: Option<ratatui::layout::Rect>,
     /// The lens shell's rail (U5): hidden, focused, bench scroll, where it
     /// was drawn.
     pub rail: crate::shell::rail::RailState,
@@ -1143,7 +1152,7 @@ impl AppState {
             last_cast: None,
             pipe: None,
             recipe_sel: None,
-            armed_fire: None,
+            armed_fire: Vec::new(),
             shelf: recipe_app::Shelf::default(),
             last_pipe: None,
             var_value: None,
@@ -1167,6 +1176,7 @@ impl AppState {
             gutter_drag: None,
             mode: None,
             gutters: Vec::new(),
+            overlay_rect: None,
             rail: crate::shell::rail::RailState::default(),
             tutorial: tutorial_app::TutorialState::default(),
             shell_note_write: crate::shell::default_note::NoteWrite::default(),
@@ -2183,6 +2193,11 @@ impl AppState {
                 _ => None,
             })
             .collect();
+        self.overlay_rect = hits
+            .regions()
+            .iter()
+            .rev()
+            .find_map(|(r, t)| (*t == HitTarget::Overlay).then_some(*r));
         // U2: where the context line's chip and switcher are, for the menus
         // they open.
         self.context_anchors = [None; crate::shell::context_line::ANCHOR_SLOTS];
@@ -3843,9 +3858,18 @@ impl AppState {
             self.toast("The engine is still starting", ToastLevel::Info);
             return;
         };
+        // Each waits for its own read (TX-REV #4); a pile-up is refused
+        // out loud, never dropped.
+        if self.armed_fire.len() >= MAX_ARMED_FIRES {
+            self.toast(
+                "Not scanned · still reading the recipe for earlier scans",
+                ToastLevel::Warn,
+            );
+            return;
+        }
         let request = engine
             .recipe_library(crate::engine::recipe_run::LibraryOp::Resolve { name: name.clone() });
-        self.armed_fire = Some(recipe_app::ArmedFire {
+        self.armed_fire.push(recipe_app::ArmedFire {
             request,
             point,
             check: Box::new(check),
@@ -3861,9 +3885,10 @@ impl AppState {
         request: crate::engine::RequestId,
         resolved: Result<hexe_core::recipe::Recipe, String>,
     ) {
-        let Some(fire) = self.armed_fire.take_if(|f| f.request == request) else {
+        let Some(at) = self.armed_fire.iter().position(|f| f.request == request) else {
             return;
         };
+        let fire = self.armed_fire.remove(at);
         let hot = self.insertion.as_ref().and_then(|v| v.hot_point());
         if hot != Some(&fire.point) {
             self.toast(
@@ -5196,11 +5221,15 @@ impl AppState {
             Action::Scroll { at, dir } => {
                 // Over a tool's own modal overlay (its rows are buttons,
                 // not panes) the wheel goes to the overlay, never to the
-                // pane behind it (QA-TX17-T2).
+                // pane behind it (QA-TX17-T2); from outside it (the status
+                // bar) it moves nothing (TX-REV #5).
+                let inside = self
+                    .overlay_rect
+                    .is_some_and(|r| r.contains(ratatui::layout::Position::new(at.column, at.row)));
                 let overlay = || {
                     self.active_tool()
                         .and_then(|t| t.modal())
-                        .is_some_and(|m| m.modal_open())
+                        .is_some_and(|m| m.modal_open() && inside)
                         .then_some((self.active, 0))
                 };
                 if let Some((tool, pane)) = pane_of(&at.target).or_else(overlay) {

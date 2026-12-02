@@ -1538,9 +1538,14 @@ fn draw_output(
         let total = v.branch_total(p.step);
         if total > 0 {
             buttons.push(("‹".to_owned(), Box::new(rc(RecipeCmd::BranchPrev)), false));
-            let label = match p.branch {
-                Some(b) => format!("branch {} of {total}", b + 1),
-                None => format!("all {total}"),
+            // Nested blocks name the path too: `branch 2.3 · 5 of 9`.
+            let label = match (p.branch, p.branch.and_then(|b| v.branch_path(p.step, b))) {
+                (Some(b), Some(path)) if path.len() > 1 => {
+                    let path: Vec<String> = path.iter().map(|n| (n + 1).to_string()).collect();
+                    format!("branch {} · {} of {total}", path.join("."), b + 1)
+                }
+                (Some(b), _) => format!("branch {} of {total}", b + 1),
+                (None, _) => format!("all {total}"),
             };
             buttons.push((label, Box::new(rc(RecipeCmd::BranchNext)), false));
             buttons.push(("›".to_owned(), Box::new(rc(RecipeCmd::BranchNext)), false));

@@ -289,8 +289,10 @@ struct Snap {
 pub struct Preview {
     /// The previewed step (0-based).
     pub step: usize,
-    /// The one branch followed (0-based, as the core counts; drawn from
-    /// 1), `None` for all.
+    /// The one branch followed, `None` for all: an index (0-based; drawn
+    /// from 1) into every branch of the step's innermost block over all
+    /// its runs, outer branches first ([`RecipeView::branch_path`] turns
+    /// it into the core's focus path).
     pub branch: Option<u32>,
 }
 
@@ -421,9 +423,10 @@ pub struct RecipeView {
     /// The output of the last completed final bake (the tutorial's
     /// `recipe output is`).
     final_output: Option<(usize, u64)>,
-    /// Each step's branch counts from the last bake that ran every branch
-    /// (a one-branch preview has none): the stepper's `n`.
-    block_stats: Vec<Option<hexe_core::recipe::BranchStats>>,
+    /// Each step's block runs (path and branch count) from the last bake
+    /// that ran every branch (a one-branch preview has none): the
+    /// stepper's `n` and the paths it names.
+    block_runs: Vec<Vec<hexe_core::recipe::BlockRun>>,
     built: Option<Result<Arc<BuiltRecipe>, RecipeErrors>>,
     problems: Problems,
     bakes: Bakes,
@@ -501,7 +504,7 @@ impl Default for RecipeView {
             run: None,
             run_preview: None,
             final_output: None,
-            block_stats: Vec::new(),
+            block_runs: Vec::new(),
             built: None,
             problems: Problems::default(),
             bakes: Bakes::default(),
@@ -862,7 +865,11 @@ impl RecipeView {
         match self.preview {
             Some(p) => RunLimits {
                 stop_after: Some(p.step + 1),
-                focus: p.branch.into_iter().collect(),
+                // One entry per block around the step (TX-REV #2).
+                focus: p
+                    .branch
+                    .and_then(|b| self.branch_path(p.step, b))
+                    .unwrap_or_default(),
                 ..RunLimits::default()
             },
             None => RunLimits::default(),
@@ -879,6 +886,7 @@ impl RecipeView {
             Some(Ok(b)) => b.clone(),
             _ => {
                 // Nothing to run: the problems say why.
+                self.final_output = None;
                 self.cancel_in_flight(cx);
                 self.bakes.wanted = None;
                 self.bakes.due = None;
@@ -916,11 +924,16 @@ impl RecipeView {
         // (QA TX-T8 #9: one copy of a large result, not four).
         let bytes = std::mem::take(&mut out.output);
         self.bakes.stale = false;
-        if preview.is_none() && out.status.is_complete() {
-            self.final_output = Some(crate::tutorial::check::digest(&bytes));
+        // A final bake that did not complete has no output the tutorial
+        // may check (TX-REV #6).
+        if preview.is_none() {
+            self.final_output = out
+                .status
+                .is_complete()
+                .then(|| crate::tutorial::check::digest(&bytes));
         }
         if preview.is_none_or(|p| p.branch.is_none()) {
-            self.block_stats = out.steps.iter().map(|s| s.branches).collect();
+            self.block_runs = out.steps.iter().map(|s| s.block_runs.clone()).collect();
         }
         self.output_set(bytes);
         // The byte at the error's offset is marked and scrolled to.
@@ -1280,12 +1293,25 @@ impl RecipeView {
         }
     }
 
+    /// For a step that failed in some branch: the stepper's index of the
+    /// first failed branch of its innermost block.
     fn first_failed(&self, i: usize) -> Option<u32> {
-        self.run
+        let failed = self
+            .run
             .as_ref()
             .and_then(|r| r.steps.get(i))
-            .and_then(|s| s.branches)
-            .and_then(|b| b.first_failed)
+            .is_some_and(|s| s.failed > 0);
+        if !failed {
+            return None;
+        }
+        let mut offset = 0u32;
+        for run in self.runs_around(i) {
+            if let Some(f) = run.first_failed {
+                return Some(offset.saturating_add(f));
+            }
+            offset = offset.saturating_add(run.branches);
+        }
+        None
     }
 
     fn step_nav(&mut self, delta: isize) {
@@ -2839,14 +2865,15 @@ impl RecipeView {
         self.want_bake(true, cx);
     }
 
-    /// Branches of the innermost block around step `i` in the last bake.
-    pub fn branch_total(&self, i: usize) -> u32 {
+    /// The runs of the innermost block around step `i` in the last bake
+    /// that ran every branch (none outside a block).
+    fn runs_around(&self, i: usize) -> &[hexe_core::recipe::BlockRun] {
         let rows = self.rows();
         let Some(depth) = rows.get(i).map(|r| r.depth) else {
-            return 0;
+            return &[];
         };
         if depth == 0 {
-            return 0;
+            return &[];
         }
         // The opener: the nearest fork/subsection above at depth - 1.
         (0..i)
@@ -2859,8 +2886,33 @@ impl RecipeView {
                         .get(*k)
                         .is_some_and(|o| matches!(o.op.as_str(), "fork" | "subsection"))
             })
-            .and_then(|k| self.block_stats.get(k).copied().flatten())
-            .map_or(0, |b| b.total)
+            .and_then(|k| self.block_runs.get(k))
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// Branches of the innermost block around step `i` in the last bake,
+    /// over all its runs (one fork: its branches; a fork in a fork: every
+    /// inner branch of every outer one).
+    pub fn branch_total(&self, i: usize) -> u32 {
+        self.runs_around(i)
+            .iter()
+            .fold(0u32, |n, r| n.saturating_add(r.branches))
+    }
+
+    /// The core's focus path (one branch per block around step `i`,
+    /// outermost first) of the stepper's branch `index`; `None` past the
+    /// last.
+    pub fn branch_path(&self, i: usize, index: u32) -> Option<Vec<u32>> {
+        let mut left = index;
+        for run in self.runs_around(i) {
+            if left < run.branches {
+                let mut path = run.path.clone();
+                path.push(left);
+                return Some(path);
+            }
+            left -= run.branches;
+        }
+        None
     }
 
     /// Runs a recipe command.

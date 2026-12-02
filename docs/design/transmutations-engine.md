@@ -535,7 +535,11 @@ A row shows `×120` when it ran per branch. **Intermediates** are not stored. Th
 per-step preview keeps `stop_after = k`, defined as *the recipe truncated after
 step k* (open blocks close at the end), so a step inside a fork previews the
 joined result of every branch up to it; a jump to a label beyond k falls through.
-`RunLimits::focus: Vec<u32>` (empty = all) previews one branch (the "branch 3 of 120" stepper).
+`RunLimits::focus: Vec<u32>` (empty = all) previews one branch (the "branch 3 of 120" stepper):
+one branch number per block **that holds step k** (still open there), outermost first; a
+block closed before k runs every branch. Each `StepReport::block_runs` of a fork/subsection
+lists its runs (the path of enclosing branches and the branch count, ≤ 4,096 kept), so the
+stepper can number every inner branch of every outer one (TX-REV).
 
 **Threading.** Inline within the inline budget (§2; `BuiltRecipe::run_inline`, which
 returns `None` instead of a `RunStatus::OverInline`); otherwise debounced (120 ms)

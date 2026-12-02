@@ -119,6 +119,9 @@ pub(super) enum Node {
         /// Work every branch costs whatever its input (the sum of the
         /// body's argument-only costs), charged for all branches up front.
         floor: u64,
+        /// Index of the `merge` that closes it; `usize::MAX` when the end
+        /// of the recipe does.
+        end: usize,
     },
 }
 
@@ -216,8 +219,9 @@ fn raw_text<'a>(raw: &'a Map<String, Value>, key: &str) -> &'a str {
     raw.get(key).and_then(Value::as_str).unwrap_or_default()
 }
 
-/// Pops the top frame into its parent (a real block becomes a node).
-fn close(stack: &mut Vec<Frame>) {
+/// Pops the top frame into its parent (a real block becomes a node);
+/// `end` is the index of the step that closes it.
+fn close(stack: &mut Vec<Frame>, end: usize) {
     if stack.len() < 2 {
         return;
     }
@@ -233,6 +237,7 @@ fn close(stack: &mut Vec<Frame>) {
             opener,
             body: frame.nodes,
             floor: frame.floor,
+            end,
         });
     }
 }
@@ -513,10 +518,10 @@ pub(super) fn compile(
                     step.note = Some("nothing to merge");
                 } else if all {
                     while stack.len() > 1 {
-                        close(&mut stack);
+                        close(&mut stack, i);
                     }
                 } else {
-                    close(&mut stack);
+                    close(&mut stack, i);
                 }
             }
             Kind::Fork | Kind::Subsection => {
@@ -562,7 +567,7 @@ pub(super) fn compile(
     }
     // The end of the recipe closes what is still open.
     while stack.len() > 1 {
-        close(&mut stack);
+        close(&mut stack, usize::MAX);
     }
     let mut tree = stack.pop().map(|f| f.nodes).unwrap_or_default();
 

@@ -405,7 +405,8 @@ impl ScanRunner {
             };
             // A recipe that fails on this payload sends nothing for it: the
             // payload is skipped and counted, never sent half-transformed.
-            let transformed = match check.transform(raw) {
+            // It runs on a blocking thread, never on this worker (TX-REV #7).
+            let transformed = match check.transform_blocking(raw).await {
                 Ok(bytes) => bytes,
                 Err(reason) => {
                     recipe_skipped += 1;

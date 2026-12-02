@@ -1125,6 +1125,101 @@ fn a_focused_preview_shows_one_branch() {
     assert_eq!(focus(&[9, 9]), "64");
 }
 
+/// TX-REV #1: the focus follows only the blocks that hold the previewed
+/// step; a fork closed before it runs every branch.
+#[test]
+fn a_focused_preview_leaves_an_earlier_closed_fork_whole() {
+    let steps = [
+        fork(",", ","),
+        upper(),
+        st("merge", ""),
+        fork(";", ";"),
+        hex(),
+    ];
+    let built = recipe(&steps)
+        .build(OpRegistry::builtin(), Profile::Workbench)
+        .expect("builds");
+    let limits = RunLimits {
+        stop_after: Some(5),
+        focus: vec![1],
+        ..RunLimits::default()
+    };
+    let out = built.run(b"a,b;c,d", &limits);
+    assert_eq!(out.status, RunStatus::Ran);
+    // The first fork joins `A,B;C,D`; the second's branch 1 is `C,D`.
+    assert_eq!(String::from_utf8_lossy(&out.output), "432c44");
+    // The closed fork ran (and counted) all three branches.
+    assert_eq!(out.steps[0].branches.map(|b| b.total), Some(3));
+}
+
+/// TX-REV #1: a focus path names one branch per level of the previewed
+/// step's nesting; a sibling block at a level is not on the path.
+#[test]
+fn a_focus_path_follows_the_nested_blocks_of_the_previewed_step() {
+    let steps = [
+        fork(",", ","),
+        fork(":", ":"),
+        upper(),
+        st("merge", "all = false"),
+        fork(";", ";"),
+        hex(),
+    ];
+    let built = recipe(&steps)
+        .build(OpRegistry::builtin(), Profile::Workbench)
+        .expect("builds");
+    let at = |focus: &[u32]| {
+        let limits = RunLimits {
+            stop_after: Some(6),
+            focus: focus.to_vec(),
+            ..RunLimits::default()
+        };
+        String::from_utf8(built.run(b"a:b;c,d;e", &limits).output).expect("text")
+    };
+    // Outer branch 0 is `a:b;c` → `A:B;C` (the `:` fork closed, whole);
+    // its `;` branch 1 is `C`.
+    assert_eq!(at(&[0, 1]), "43");
+    assert_eq!(at(&[0, 0]), "413a42");
+    assert_eq!(at(&[1, 0]), "44");
+    assert_eq!(at(&[0]), "413a42;43");
+}
+
+/// TX-REV #2: every run of a block is reported with the path of branches
+/// it ran in and how many branches it had, so a preview can name each one.
+#[test]
+fn each_run_of_a_nested_block_reports_its_path_and_branch_count() {
+    let steps = [fork(",", ","), fork(";", ";"), hex()];
+    let out = run(&steps, b"a;b,c,d;e;f");
+    assert_eq!(out.status, RunStatus::Ran);
+    let runs = |i: usize| -> Vec<(Vec<u32>, u32)> {
+        out.steps[i]
+            .block_runs
+            .iter()
+            .map(|r| (r.path.clone(), r.branches))
+            .collect()
+    };
+    assert_eq!(runs(0), [(vec![], 3)]);
+    assert_eq!(runs(1), [(vec![0], 2), (vec![1], 1), (vec![2], 3)]);
+    assert!(out.steps[2].block_runs.is_empty());
+}
+
+/// TX-REV #3: a focus past the last branch follows the last one, and a
+/// failure there names the branch that ran.
+#[test]
+fn a_failure_in_a_clamped_focus_names_the_branch_that_ran() {
+    let steps = [fork(",", ","), st("hex-decode", "")];
+    let built = recipe(&steps)
+        .build(OpRegistry::builtin(), Profile::Workbench)
+        .expect("builds");
+    let limits = RunLimits {
+        focus: vec![9],
+        ..RunLimits::default()
+    };
+    match built.run(b"61,zz", &limits).status {
+        RunStatus::Failed { branch, .. } => assert_eq!(branch, [1]),
+        other => panic!("{other:?}"),
+    }
+}
+
 #[test]
 fn a_cancelled_run_stops_inside_a_fork_and_inside_a_loop() {
     let cancel = Arc::new(AtomicBool::new(true));

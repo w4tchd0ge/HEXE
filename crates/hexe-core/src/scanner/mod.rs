@@ -52,6 +52,8 @@ mod spec;
 pub mod task;
 
 #[cfg(test)]
+mod runner_tests;
+#[cfg(test)]
 mod task_tests;
 #[cfg(test)]
 mod tests;
