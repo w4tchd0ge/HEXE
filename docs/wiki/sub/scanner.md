@@ -177,6 +177,7 @@ Issue-detail viewer showing the triggering message with the evidence span overla
 - [Ritual](ritual.md) — the sibling consumer of the same insertion-point model; the runner shape the scanner clones.
 - [Transmutations & Cauldron](transmuter.md) — the recipe engine that shapes dumb payloads before encoding.
 - Reference: `docs/audit/reference/{scanner,matchers,checks}.md` · `docs/design/scanner.md` · `docs/hexe-spec.md` §5–§6.
+- Ideas (not a plan): `docs/design/scanner-check-ideas.md` — candidate checks grouped by the engine work each needs.
 
 ---
 

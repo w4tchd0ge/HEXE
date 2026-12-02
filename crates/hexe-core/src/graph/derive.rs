@@ -955,7 +955,6 @@ pub(super) fn request_fields(msg: &HttpMessage, cap: usize) -> (Vec<String>, Vec
     for p in &parsed.body_params {
         push_param(p.name);
     }
-    drop(push_param);
     // JSON body params (`body.json.*`, QA-1215): JSON keys are not in
     // `parsed.body_params`; derive them from insertion discovery, which walks
     // the json-value tokens and names each by its key. Positional `json[n]`
