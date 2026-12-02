@@ -2,7 +2,7 @@
  your pentest data never leaves this box
  Tier     off · no tier is in force
  Tools    none · the Apprentice is off
-          when started: query_history, get_entity, list_insertion_points, add_n…
+          when started: query_history, get_entity, list_insertion_points +3 more
  Nothing reads this project and nothing is sent while it is off.
 
  Scope

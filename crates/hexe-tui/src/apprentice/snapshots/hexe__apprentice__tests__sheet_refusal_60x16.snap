@@ -14,7 +14,7 @@ expression: app.screen()
  ▸ Refused  cook_recipe                              refused
    No operation named rot13-encode                          
    step 3                                                   
-   HEXE has base64-encode, base32-encode, url-encode,       
+   HEXE has base64-encode, base32-encode, base58-encode,    
  ↓ 4 more · PgDn                                            
  > prompts come from your MCP client · 1 connected          
  Apprentice │ Intercept off           Sh-F9 halt · Esc hide

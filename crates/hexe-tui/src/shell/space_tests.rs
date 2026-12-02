@@ -523,6 +523,8 @@ fn space_rule(c: Context) -> Space {
         // The Map lens's tree and card (U8).
         | C::MapTree
         | C::MapCard
+        // The recipe view's step rows (TX-T8), a list like any other.
+        | C::TransmuterSteps
         // A plugin view's own table (TV4, QA-2541): hexe's key in it, which
         // a plugin's suggestion cannot take (`keymap::plugin::HOST_KEYS`).
         | C::PluginView(_)
@@ -534,7 +536,13 @@ fn space_rule(c: Context) -> Space {
         C::CanaryList => Space::Local("canary.toggle_active"),
         C::Insertion => Space::Local("insertion.open"),
         C::MarkRows => Space::Local("mark.toggle"),
-        C::Editor | C::TextInput | C::Palette | C::ApprenticePrompt => Space::Types,
+        C::Editor
+        | C::TextInput
+        | C::Palette
+        | C::ApprenticePrompt
+        // The recipe view's argument form and Operations search (TX-T8).
+        | C::TransmuterArgs
+        | C::TransmuterCatalog => Space::Types,
         // Tool levels: `space` is the inner pane's to decide (the Held
         // queue, Ritual's attack list, Target's contents and Graph read the
         // alternate; L11 "As built (U6)").
@@ -545,6 +553,7 @@ fn space_rule(c: Context) -> Space {
         | C::Oracle
         | C::Target
         | C::Transmuter
+        | C::TransmuterRecipe
         | C::Logger
         | C::Findings
         | C::Settings

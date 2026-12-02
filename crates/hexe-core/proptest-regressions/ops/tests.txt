@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 35ad417648c4aa35f4896bf9cbc98d40319bdc3768a4aef8558646c5cbec12c7 # shrinks to (spec, args) = (OpSpec { id: "register", title: "Register", group: Flow, .. }, Object {"pattern": String("")}), input = [37, 123, 117, 120, 97, 49, 125, 120, 101, 51, 37, 69, 120, 37, 37, 120, 66, 123]

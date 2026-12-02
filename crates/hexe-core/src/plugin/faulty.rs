@@ -24,6 +24,10 @@ use super::view::{
     ActionDecl, PaneDecl, PaneKind, PaneModel, StyleRole, StyledLine, ViewEvent, ViewId, ViewModel,
     ViewProvider, ViewResponse, ViewSpec,
 };
+use crate::ops::{
+    ArgKind, ArgSpec, Args, ArgsError, Choice, OpCx, OpDef, OpError, OpGroup, OpMeta, Operation,
+};
+
 use super::{Plugin, PluginError, PluginMeta, Registrar, API_VERSION};
 
 /// The id of the plugin [`faulty_demo_plugin`] makes.
@@ -107,7 +111,111 @@ impl Plugin for FaultyPlugin {
             stall_long: self.stall_long,
             rev: AtomicU64::new(1),
         }))?;
+        registrar.operation(Arc::new(Misbehave))?;
         Ok(())
+    }
+}
+
+/// The id the faulty demo's operation is listed under.
+pub const FAULTY_OP_ID: &str = "plugin.hexe.demo.faulty.misbehave";
+/// The longest the faulty operation's `spin` keeps going when nothing stops
+/// it (the run's plugin time always does first).
+pub const SPIN_CAP: Duration = Duration::from_secs(30);
+
+/// The faulty demo's transmutation operation (TX-T10): misbehaves the way
+/// its `mode` says, to show each containment.
+struct Misbehave;
+
+const MISBEHAVE_MODES: &[Choice<'static>] = &[
+    Choice {
+        value: "panic",
+        label: "Panic",
+    },
+    Choice {
+        value: "spin",
+        label: "Spin past the time budget",
+    },
+    Choice {
+        value: "oversize",
+        label: "Return too much",
+    },
+];
+
+const MISBEHAVE_ARGS: &[ArgSpec<'static>] = &[ArgSpec {
+    key: "mode",
+    label: "Mode",
+    help: "How it fails: panic, spin until stopped, or return past the cap",
+    secret: false,
+    required: false,
+    random_len: None,
+    kind: ArgKind::Choice {
+        choices: MISBEHAVE_MODES,
+        default: "panic",
+    },
+}];
+
+impl OpDef for Misbehave {
+    fn meta(&self) -> OpMeta<'_> {
+        OpMeta {
+            id: "misbehave",
+            title: "Misbehave (test aid)",
+            group: OpGroup::Plugins,
+            help: "Fails on purpose: panics, spins or returns too much (testing only)",
+            description: "From the faulty demo plugin (HEXE_DEMO_PLUGINS=faulty). Panic: \
+                          the step fails and the plugin is disabled. Spin: the run's \
+                          plugin time stops it. Oversize: the step's output cap \
+                          refuses what it returns.",
+            names: &[],
+            keywords: &[],
+            args: MISBEHAVE_ARGS,
+            flow: false,
+            plugin: true,
+            checks: &[],
+        }
+    }
+
+    fn build(&self, args: &Args) -> Result<Box<dyn Operation>, ArgsError> {
+        Ok(Box::new(MisbehaveOp {
+            mode: args.choice("mode").to_owned(),
+        }))
+    }
+}
+
+#[derive(Debug)]
+struct MisbehaveOp {
+    mode: String,
+}
+
+impl Operation for MisbehaveOp {
+    fn id(&self) -> &str {
+        "misbehave"
+    }
+
+    fn apply_within(&self, input: &[u8], limit: usize) -> Result<Vec<u8>, OpError> {
+        self.run(input, &OpCx::capped(limit))
+    }
+
+    fn run(&self, input: &[u8], cx: &OpCx<'_>) -> Result<Vec<u8>, OpError> {
+        match self.mode.as_str() {
+            "panic" => panic!("demo fault: the misbehave operation was run"),
+            "spin" => {
+                // Cooperative, as a native operation must be: the run's
+                // plugin time (its deadline) ends it, SPIN_CAP at worst.
+                let start = std::time::Instant::now();
+                loop {
+                    cx.check()?;
+                    if start.elapsed() > SPIN_CAP {
+                        return Ok(input.to_vec());
+                    }
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+            }
+            // One byte past the cap: the registry refuses it, never this.
+            _ => Ok(vec![
+                b'x';
+                cx.limit.saturating_add(1).min(64 * 1024 * 1024 + 1)
+            ]),
+        }
     }
 }
 

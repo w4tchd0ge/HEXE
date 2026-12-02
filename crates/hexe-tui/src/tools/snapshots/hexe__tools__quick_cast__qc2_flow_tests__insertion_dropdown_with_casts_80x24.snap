@@ -20,9 +20,9 @@ expression: app.screen()
 │            ┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃                 │
 │            ┃───────────────────────────────────────────────┃                 │
 │            ┃  Checks for param.value · 11                ▸ ┃                 │
+│            ┃───────────────────────────────────────────────┃                 │
+│            ┃  Checks with recipe                   none  ▸ ┃                 │
 │            ┗ Enter starts at once · scope checked ━━━━━━━━━┛                 │
-│                                      ││                                      │
-│                                      ││                                      │
 │     param.value  q=abc   1/2         ││                                      │
 └─ 1:12 · 11/38 B · 3 B sel ─ No body ─┘└──────────────────────────────────────┘
  Recast │ Intercept off Insertion mode · Tab next · Enter for checks · Esc lea…

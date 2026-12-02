@@ -262,6 +262,23 @@ impl EngineHandle {
                     }
                 }
             }
+            // TX-T9: saved-recipe rules are read from the library now, at
+            // use, so a recipe renamed or deleted since the rule was
+            // written refuses the start, naming it, before anything is sent.
+            let dir = inner.options.recipes_dir.clone();
+            match tokio::task::spawn_blocking(move || resolve_recipe_rules(config, dir)).await {
+                Ok(Ok(resolved)) => config = resolved,
+                Ok(Err(why)) => {
+                    inner.attacks.lock().remove(&id);
+                    reject(&ui, id, &why).await;
+                    return;
+                }
+                Err(_) => {
+                    inner.attacks.lock().remove(&id);
+                    reject(&ui, id, "the recipe library could not be read").await;
+                    return;
+                }
+            }
             let policy: Arc<dyn TargetPolicy> = Arc::new(inner.scope.clone());
             let started = Attack::start(config, client, inner.history.clone(), policy).await;
             let next = {
@@ -435,6 +452,35 @@ fn check_file(path: &std::path::Path) -> Result<u64, String> {
         }
         Err(e) => Err(truncate(&e.to_string())),
     }
+}
+
+/// Reads every saved-recipe processing rule of `config` from the library
+/// folder `dir` (TX-T9). Blocking I/O: called on the blocking pool. `Err`
+/// names the payload set and the rule (`payload set 1: rule 2 (recipe
+/// prefs-dark): no saved recipe …`).
+pub(crate) fn resolve_recipe_rules(
+    mut config: AttackConfig,
+    dir: Option<PathBuf>,
+) -> Result<AttackConfig, String> {
+    use hexe_core::ritual::{resolve_recipes, ProcessingRule};
+    use hexe_core::scanner::{DirRecipeResolver, NoRecipeResolver, RecipeResolver};
+    let any = config.payload_sets.iter().any(|s| {
+        s.processing
+            .iter()
+            .any(|r| matches!(r, ProcessingRule::Recipe(_)))
+    });
+    if !any {
+        return Ok(config);
+    }
+    let resolver: Box<dyn RecipeResolver> = match dir {
+        Some(dir) => Box::new(DirRecipeResolver::new(dir)),
+        None => Box::new(NoRecipeResolver),
+    };
+    for (set, s) in config.payload_sets.iter_mut().enumerate() {
+        resolve_recipes(&mut s.processing, resolver.as_ref())
+            .map_err(|e| format!("payload set {}: {e}", hexe_core::ritual::ordinal(&set)))?;
+    }
+    Ok(config)
 }
 
 async fn reject(ui: &NoticeTx, id: RequestId, why: &str) {

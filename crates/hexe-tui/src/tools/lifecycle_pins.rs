@@ -229,7 +229,8 @@ async fn every_tab_answers_the_lifecycle_hooks_as_before_with_an_engine() {
         "Ritual fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Target fresh_t=false attach=D show=- hide=- tick=D render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Scanner fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
-        "Transmuter fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
+        // TX-T10: attaching hands the recipe view the engine's live registry.
+        "Transmuter fresh_t=false attach=D show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Comparer fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Logger fresh_t=false attach=D show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Findings fresh_t=false attach=D show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",

@@ -136,11 +136,11 @@ async fn every_tab_answers_the_tutorial_reads_as_before() {
         // tag` check), `false` wherever no tagged card is on screen; the debug
         // form of each non-default line below names it.
         r#"Dashboard intrusive=false facts=default"#,
-        r#"Proxy intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: Some(2), label: "/api/v1/users/42" }), list: Some(ListFacts { shown: Some(20), total: Some(20), rows: None, editing: false, query: "" }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: Some("raw"), group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false } req=Some(103) resp=Some(101) rows=Some((20, Some("/login?next=/account")))"#,
-        r#"Recast intrusive=false facts=ToolFacts { view: "", selection: None, list: None, request: None, response: None, attempts: Some(1), attempt_shown: Some(1), findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: Some(0), withheld_then_filled: false, entity_tagged: false } req=Some(144) resp=Some(97) rows=None"#,
+        r#"Proxy intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: Some(2), label: "/api/v1/users/42" }), list: Some(ListFacts { shown: Some(20), total: Some(20), rows: None, editing: false, query: "" }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: Some("raw"), group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=Some(103) resp=Some(101) rows=Some((20, Some("/login?next=/account")))"#,
+        r#"Recast intrusive=false facts=ToolFacts { view: "", selection: None, list: None, request: None, response: None, attempts: Some(1), attempt_shown: Some(1), findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: Some(0), withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=Some(144) resp=Some(97) rows=None"#,
         r#"Ritual intrusive=false facts=default"#,
         r#"Target intrusive=false facts=default"#,
-        r#"Scanner intrusive=false facts=ToolFacts { view: "scans", selection: None, list: None, request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: Some(0), recipe_tasks: Some(0), task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false } req=None resp=None rows=None"#,
+        r#"Scanner intrusive=false facts=ToolFacts { view: "scans", selection: None, list: None, request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: Some(0), recipe_tasks: Some(0), task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=None resp=None rows=None"#,
         r#"Transmuter intrusive=false facts=default"#,
         r#"Comparer intrusive=false facts=default"#,
         r#"Logger intrusive=false facts=default"#,
@@ -149,7 +149,7 @@ async fn every_tab_answers_the_tutorial_reads_as_before() {
         r#"Oracle intrusive=false facts=default"#,
         r#"Canary intrusive=false facts=default"#,
         r#"Extensions intrusive=false facts=default"#,
-        r#"Settings intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: None, label: "proxy.listen" }), list: Some(ListFacts { shown: None, total: None, rows: None, editing: false, query: "" }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false } req=None resp=None rows=None"#,
+        r#"Settings intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: None, label: "proxy.listen" }), list: Some(ListFacts { shown: None, total: None, rows: None, editing: false, query: "" }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=None resp=None rows=None"#,
         r#"Apprentice intrusive=false facts=default"#,
         r#"host-notes: Host notes intrusive=false facts=default"#,
     ];
@@ -164,11 +164,11 @@ async fn every_tab_answers_the_tutorial_reads_as_before_under_the_lens() {
         // tag` check), `false` wherever no tagged card is on screen; the debug
         // form of each non-default line below names it.
         r#"Dashboard intrusive=false facts=default"#,
-        r#"Proxy intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: Some(2), label: "/api/v1/users/42" }), list: Some(ListFacts { shown: Some(20), total: Some(20), rows: None, editing: false, query: "" }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: Some("raw"), group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false } req=Some(103) resp=Some(101) rows=Some((20, Some("/login?next=/account")))"#,
-        r#"Recast intrusive=false facts=ToolFacts { view: "", selection: None, list: None, request: None, response: None, attempts: Some(1), attempt_shown: Some(1), findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: Some(0), withheld_then_filled: false, entity_tagged: false } req=Some(144) resp=Some(97) rows=None"#,
+        r#"Proxy intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: Some(2), label: "/api/v1/users/42" }), list: Some(ListFacts { shown: Some(20), total: Some(20), rows: None, editing: false, query: "" }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: Some("raw"), group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=Some(103) resp=Some(101) rows=Some((20, Some("/login?next=/account")))"#,
+        r#"Recast intrusive=false facts=ToolFacts { view: "", selection: None, list: None, request: None, response: None, attempts: Some(1), attempt_shown: Some(1), findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: Some(0), withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=Some(144) resp=Some(97) rows=None"#,
         r#"Ritual intrusive=false facts=default"#,
         r#"Target intrusive=false facts=default"#,
-        r#"Scanner intrusive=false facts=ToolFacts { view: "scans", selection: None, list: None, request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: Some(0), recipe_tasks: Some(0), task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false } req=None resp=None rows=None"#,
+        r#"Scanner intrusive=false facts=ToolFacts { view: "scans", selection: None, list: None, request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: Some(0), recipe_tasks: Some(0), task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=None resp=None rows=None"#,
         r#"Transmuter intrusive=false facts=default"#,
         r#"Comparer intrusive=false facts=default"#,
         r#"Logger intrusive=false facts=default"#,
@@ -177,7 +177,7 @@ async fn every_tab_answers_the_tutorial_reads_as_before_under_the_lens() {
         r#"Oracle intrusive=false facts=default"#,
         r#"Canary intrusive=false facts=default"#,
         r#"Extensions intrusive=false facts=default"#,
-        r#"Settings intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: None, label: "proxy.listen" }), list: Some(ListFacts { shown: None, total: None, rows: None, editing: false, query: "" }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false } req=None resp=None rows=None"#,
+        r#"Settings intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: None, label: "proxy.listen" }), list: Some(ListFacts { shown: None, total: None, rows: None, editing: false, query: "" }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=None resp=None rows=None"#,
         r#"Apprentice intrusive=false facts=default"#,
         r#"host-notes: Host notes intrusive=false facts=default"#,
     ];
@@ -297,6 +297,14 @@ async fn both_accessors_name_the_same_object() {
     }
     assert_eq!(
         with,
-        ["Proxy", "Recast", "Target", "Scanner", "Findings", "Settings"]
+        [
+            "Proxy",
+            "Recast",
+            "Target",
+            "Scanner",
+            "Transmuter",
+            "Findings",
+            "Settings"
+        ]
     );
 }

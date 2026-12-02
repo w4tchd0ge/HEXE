@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/task_tests.rs
+assertion_line: 44
 expression: masked(&app.screen())
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
@@ -20,9 +21,9 @@ expression: masked(&app.screen())
 │             ┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃                │
 │             ┃───────────────────────────────────────────────┃                │
 │             ┃  Checks for param.value · 11                ▸ ┃                │
+│             ┃───────────────────────────────────────────────┃                │
+│             ┃  Transmute with recipe…                       ┃                │
 │             ┗ Enter starts at once · scope checked ━━━━━━━━━┛                │
-│                                      ││                                      │
-│                                      ││                                      │
 │                                      ││                                      │
 └─ 1:10 · 9/39 B · 1 B sel ── No body ─┘└──────────────────────────────────────┘
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

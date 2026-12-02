@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
+expression: app.screen()
+---
+ Transmuter  │ panels  recipe · Untitled                        open save share 
+─ ┏ Suggest recipe · for the input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓──
+  ┃ Crib                                                       [ ] Intensive ┃  
+  ┃                                                                    score ┃  
+  ┃ ▸ Base64 decode → Hex decode                     · English · UTF-8  66.0 ┃  
+  ┃   Base64 decode                                            · UTF-8  31.4 ┃  
+  ┃                                                                          ┃  
+  ┃                                                                          ┃  
+  ┃                                                                          ┃  
+  ┃                                                                          ┃──
+  ┃                                                                          ┃  
+  ┃                                                                          ┃  
+  ┃                                                                          ┃  
+  ┃                                                                          ┃  
+  ┃ ──────────────────────────────────────────────────────────────────────── ┃  
+  ┃ hello world                                                              ┃  
+  ┃ English · valid UTF-8 · printable 100 % · entropy 2.85                   ┃  
+  ┃ 2 steps · result 11 B                                                    ┃  
+  ┃                                                                          ┃  
+  ┃                                                                          ┃  
+  ┃                          [ Insert ]   [ Close ]                          ┃  
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
+                                        │                                       
+ Transmuter › ↑↓ choose · Enter insert · type a crib · Tab next · Esc close

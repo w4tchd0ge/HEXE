@@ -53,6 +53,12 @@ pub struct RecipeSummary {
     pub operations: usize,
     /// The optional description.
     pub description: Option<String>,
+    /// The file holds a secret argument's value (`key in file` in the Open
+    /// picker, TX-T8).
+    pub secrets: bool,
+    /// Arguments still to fill in (required ones not given, withheld
+    /// secrets): such a recipe loads but does not build.
+    pub to_fill: usize,
 }
 
 /// One `*.toml` file of the library.
@@ -173,11 +179,19 @@ fn is_symlink(path: &Path) -> bool {
 /// Reads and validates a recipe file (Open, Import); the stamp guards a
 /// later [`save`] over it.
 pub fn load(path: &Path) -> Result<(Recipe, FileStamp), LibraryError> {
+    load_with(path, &crate::ops::OpRegistry::installed())
+}
+
+/// [`load`] against the operations `ops` holds.
+pub fn load_with(
+    path: &Path,
+    ops: &dyn crate::ops::OpLookup,
+) -> Result<(Recipe, FileStamp), LibraryError> {
     if is_symlink(path) {
         return Err(LibraryError::Symlink(path.to_owned()));
     }
     let bytes = read(path)?;
-    let recipe = Recipe::from_toml(&bytes).map_err(LibraryError::Invalid)?;
+    let recipe = Recipe::from_toml_with(&bytes, ops).map_err(LibraryError::Invalid)?;
     Ok((recipe, FileStamp::of(&bytes)))
 }
 
@@ -236,6 +250,10 @@ pub fn scan(dir: &Path) -> Result<LibraryScan, LibraryError> {
             let modified = fs::symlink_metadata(&path).and_then(|m| m.modified()).ok();
             let recipe = load(&path)
                 .map(|(r, _)| RecipeSummary {
+                    secrets: r.has_secrets(&crate::ops::OpRegistry::installed()),
+                    to_fill: r
+                        .missing_arguments(&crate::ops::OpRegistry::installed())
+                        .len(),
                     operations: r.operations.len(),
                     name: r.name,
                     description: r.description,
@@ -260,6 +278,50 @@ pub fn scan(dir: &Path) -> Result<LibraryScan, LibraryError> {
         entries,
         skipped,
     })
+}
+
+/// A saved recipe as the selection and payload pickers list it (TX-T9).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShelfRecipe {
+    /// The library name: the file stem (`prefs-dark` for
+    /// `prefs-dark.toml`), the reference a check's `recipe = "…"`, a Cast's
+    /// `recipe` and a Ritual rule use.
+    pub stem: String,
+    /// The recipe as loaded.
+    pub recipe: Recipe,
+    /// The file's stamp when it was read, so a recipe opened from a
+    /// picker saves back over the same file (QA-TX9-T5).
+    pub stamp: FileStamp,
+}
+
+/// The library's valid recipes, loaded, in [`scan`]'s order. Unreadable
+/// files and files whose extension is not exactly `.toml` (a reference
+/// names `<stem>.toml`) are left out; a missing folder is an empty list.
+pub fn shelf(dir: &Path) -> Result<Vec<ShelfRecipe>, LibraryError> {
+    let scan = scan(dir)?;
+    let mut out = Vec::new();
+    for entry in scan.entries {
+        if entry.recipe.is_err() {
+            continue;
+        }
+        let Some(stem) = entry.file_name.strip_suffix(".toml") else {
+            continue;
+        };
+        if let Ok((recipe, stamp)) = load(&entry.path) {
+            out.push(ShelfRecipe {
+                stem: stem.to_owned(),
+                recipe,
+                stamp,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// The error for a library reference that names no file: the recipe was
+/// renamed or deleted since the reference was written (TX-T9).
+pub fn missing_reference(name: &str) -> String {
+    format!("no saved recipe \"{name}\" in the library (renamed or deleted?)")
 }
 
 /// Windows device names, refused as file stems everywhere so a library
@@ -320,17 +382,37 @@ pub fn next_free_file_name(dir: &Path, name: &str) -> Option<String> {
 }
 
 /// Saves `recipe` as `dir/file_name` (creating `dir` 0700 if needed),
-/// atomically and 0600. Returns the new stamp.
+/// atomically and 0600. Returns the new stamp. A library file is the
+/// operator's own: secret arguments are **stored** in it as written (it is
+/// never group- or world-readable); [`export`] and share strings withhold
+/// them.
 pub fn save(
     dir: &Path,
     file_name: &str,
     recipe: &Recipe,
     mode: SaveMode,
 ) -> Result<FileStamp, LibraryError> {
+    save_with(
+        dir,
+        file_name,
+        recipe,
+        &crate::ops::OpRegistry::installed(),
+        mode,
+    )
+}
+
+/// [`save`] against the operations `ops` holds.
+pub fn save_with(
+    dir: &Path,
+    file_name: &str,
+    recipe: &Recipe,
+    ops: &dyn crate::ops::OpLookup,
+    mode: SaveMode,
+) -> Result<FileStamp, LibraryError> {
     if !is_library_name(file_name) {
         return Err(LibraryError::BadFileName(file_name.to_owned()));
     }
-    recipe.validate().map_err(LibraryError::Invalid)?;
+    recipe.validate_with(ops).map_err(LibraryError::Invalid)?;
     if is_symlink(dir) {
         return Err(LibraryError::Symlink(dir.to_owned()));
     }
@@ -397,10 +479,38 @@ fn check_target(path: &Path, mode: SaveMode) -> Result<(), LibraryError> {
 }
 
 /// Export: writes `recipe` to `path` (an absolute path the TUI resolved),
-/// atomically and 0600. The parent folder must exist. An existing file is
-/// replaced only with `replace`; a symlink never.
+/// atomically and 0600, **with every secret argument withheld** (an exported
+/// file is for someone else; the library file keeps them). The parent
+/// folder must exist. An existing file is replaced only with `replace`; a
+/// symlink never.
 pub fn export(path: &Path, recipe: &Recipe, replace: bool) -> Result<(), LibraryError> {
-    recipe.validate().map_err(LibraryError::Invalid)?;
+    export_with(
+        path,
+        recipe,
+        &crate::ops::OpRegistry::installed(),
+        replace,
+        super::Secrets::Strip,
+    )
+}
+
+/// [`export`] against the operations `ops` holds; `Secrets::Include` keeps
+/// the secrets (the operator's explicit, confirmed choice).
+pub fn export_with(
+    path: &Path,
+    recipe: &Recipe,
+    ops: &dyn crate::ops::OpLookup,
+    replace: bool,
+    secrets: super::Secrets,
+) -> Result<(), LibraryError> {
+    recipe.validate_with(ops).map_err(LibraryError::Invalid)?;
+    let stripped;
+    let recipe = match secrets {
+        super::Secrets::Strip => {
+            stripped = recipe.without_secrets(ops);
+            &stripped
+        }
+        super::Secrets::Include => recipe,
+    };
     let mode = if replace {
         SaveMode::Replace { expected: None }
     } else {

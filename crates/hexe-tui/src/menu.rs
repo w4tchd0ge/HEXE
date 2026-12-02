@@ -188,6 +188,9 @@ pub struct Submenu {
     pub entries: Vec<Entry>,
     /// Why it cannot open now, if it cannot.
     pub disabled: Option<&'static str>,
+    /// A muted word in the right column before `▸` (the insertion
+    /// dropdown's armed recipe, TX-T9).
+    pub note: Option<String>,
 }
 
 impl Submenu {
@@ -197,7 +200,14 @@ impl Submenu {
             label: label.into(),
             entries: clean(entries),
             disabled: None,
+            note: None,
         }
+    }
+
+    /// Sets the right column's muted word ([`Self::note`]).
+    pub fn note(mut self, note: impl Into<String>) -> Self {
+        self.note = Some(note.into());
+        self
     }
 
     /// Disables it with `reason` unless `ok`.
@@ -796,6 +806,22 @@ impl Menu {
             root.scroll = None;
         }
         row.is_some()
+    }
+
+    /// Why the highlighted row of the innermost open list cannot run, in
+    /// full, when it is a disabled row that can be highlighted (one that
+    /// [`Item::says`] or explains): the status line shows it, as the
+    /// menu's right column cuts it (QA-TX9-T6).
+    pub fn selected_reason(&self) -> Option<String> {
+        let level = self.levels.last()?;
+        match level.entries.get(level.selected?) {
+            Some(Entry::Item(i)) if i.disabled.is_some() => i
+                .why
+                .clone()
+                .or_else(|| i.disabled.map(str::to_owned))
+                .map(|why| format!("{}: {why}", i.label)),
+            _ => None,
+        }
     }
 
     /// The action of the root row selected, if a root item is (a refresh

@@ -20,5 +20,5 @@
 ┃ History table (mouse)                                                        ┃
 ┃   Sort by a column, again to reverse ·························· Click header ┃
 ┃   Turn a filter chip on or off ·································· Click chip ┃
-┗ ↓ 660 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+┗ ↓ 670 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Traffic › Keyboard shortcuts │ Intercept off            Esc close · ^P palette

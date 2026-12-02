@@ -59,7 +59,8 @@ use crate::insertion::{
 use crate::net::Target;
 use crate::ritual::{
     AttackConfig, AttackOptions, AttackType, ByteRange, Delay, NumberBase, NumberRange,
-    PayloadCount, PayloadSet, PayloadSetConfig, PayloadSource, ProcessingRule, MAX_CONCURRENCY,
+    PayloadCount, PayloadSet, PayloadSetConfig, PayloadSource, ProcessingRule, RecipeRule,
+    MAX_CONCURRENCY,
 };
 use crate::transmuter::Transform;
 
@@ -326,6 +327,12 @@ pub struct CastSpec {
     /// Transmuter transform ids applied to each payload, in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub encode: Vec<String>,
+    /// A saved Transmuter recipe's library name, run on each payload after
+    /// `encode` (TX-T9). Read from the library when the Cast fires, built
+    /// with the payload profile; a renamed or deleted recipe refuses the
+    /// run, naming it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recipe: Option<String>,
     /// The payload source.
     pub payloads: PayloadSpec,
     /// Run options.
@@ -541,6 +548,12 @@ impl Cast {
                 .iter()
                 .copied()
                 .map(ProcessingRule::Transform)
+                .chain(
+                    self.spec
+                        .recipe
+                        .iter()
+                        .map(|r| ProcessingRule::Recipe(RecipeRule::named(r.clone()))),
+                )
                 .collect(),
         };
         let mut config =
@@ -555,10 +568,14 @@ impl Cast {
     pub fn preview(&self, encoding: &Encoding) -> CastPreview {
         let count = self.request_count();
         let sample = |at: u64| -> Option<Vec<u8>> {
-            if matches!(
-                self.set,
-                PayloadSet::Wordlist(_) | PayloadSet::RuntimeFile(_)
-            ) {
+            // A recipe is read from the library when the Cast fires: no
+            // preview can say what it makes before then.
+            if self.spec.recipe.is_some()
+                || matches!(
+                    self.set,
+                    PayloadSet::Wordlist(_) | PayloadSet::RuntimeFile(_)
+                )
+            {
                 return None;
             }
             let raw = self.set.iter_from(at).ok()?.next()?.ok()?;

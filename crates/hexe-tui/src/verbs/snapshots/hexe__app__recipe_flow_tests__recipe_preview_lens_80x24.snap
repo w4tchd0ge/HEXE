@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/verbs/recipe_tests.rs
+expression: app.screen()
+---
+ Recast  1 GET /  to http://127.0.0.1:80                                        
+ [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ] 
+─ Request · 46 B ───── brief  raw  hex ─│─ Response ────────────────────────────
+  1 GET /?q=hello HTTP/1.1              │                                       
+  2 Host: 127.0.0.1:80                  │                                       
+  3                                     │                                       
+  4        ┏ Recipe prefs-dark · 5 B → 5 B ━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+           ┃                                                        ┃           
+           ┃  Selection · 5 B                                       ┃           
+           ┃  hello                                                 ┃           
+           ┃                                                        ┃           
+           ┃  Result · 5 B                                          ┃           
+           ┃  HELLO                                                 ┃           
+           ┃        Enter replaces the selection · Esc closes       ┃ request   
+           ┃                                                        ┃           
+           ┃ [ Replace ]   [ Copy ]   [ To Transmuter ]   [ Close ] ┃           
+           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ Recast › Recipe prefs-dark · 5 B → 5 B │ Intercept off

@@ -157,6 +157,12 @@ pub struct TutorialState {
     /// The Map card showed a busy untagged host in the last check (EG5b:
     /// the tags tip is a rising edge).
     pub(super) untagged_host: bool,
+    /// The Transmuter panels chain held three transforms at the last check
+    /// (TX-T8: the from-panels tip's rising edge).
+    pub(super) transmuter_chain: bool,
+    /// The recipe view showed an empty recipe over some input at the last
+    /// check (TX-T17: the Suggest tip's rising edge).
+    pub(super) transmuter_suggest: bool,
     /// The Map tour ended during this visit to the Map (EG5 §10 item 8:
     /// the Facts tour waits for a later visit, so two Map cards never come
     /// one after the other). Cleared when the Map is left.
@@ -230,6 +236,8 @@ impl Default for TutorialState {
             wrapped: false,
             intrusive: false,
             untagged_host: false,
+            transmuter_chain: false,
+            transmuter_suggest: false,
             map_toured_here: false,
             apprentice_noted: false,
             hook_flag_noted: false,

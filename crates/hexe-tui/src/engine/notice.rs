@@ -464,6 +464,33 @@ pub enum EngineNotice {
         /// What the job produced.
         result: Result<Box<super::transmute::TransmuteOutput>, String>,
     },
+    /// Reply to [`EngineHandle::recipe_run`](super::EngineHandle::recipe_run)
+    /// (TX-T8): the bake's report and output bytes, or the error text if
+    /// the job died. A cancelled bake answers too (its status says so).
+    RecipeBaked {
+        /// The request this answers.
+        request: RequestId,
+        /// What the bake produced.
+        result: Result<Box<hexe_core::recipe::RunOutput>, String>,
+    },
+    /// Reply to [`EngineHandle::recipe_magic`](super::EngineHandle::recipe_magic)
+    /// (TX-T17): the Magic search's report, or why there is none (the
+    /// steps above the insertion point fail, cancelled, the job died).
+    MagicSuggested {
+        /// The request this answers.
+        request: RequestId,
+        /// The report.
+        result: Result<Box<hexe_core::ops::magic::MagicReport>, String>,
+    },
+    /// Reply to
+    /// [`EngineHandle::recipe_library`](super::EngineHandle::recipe_library)
+    /// (TX-T8): what a library scan, load, save, export or import gave.
+    RecipeLibrary {
+        /// The request this answers.
+        request: RequestId,
+        /// The answer.
+        reply: Box<super::recipe_run::LibraryReply>,
+    },
     /// Reply to [`EngineHandle::compare`](super::EngineHandle::compare)
     /// (H3): the differences, or why the items were not compared.
     Compared {

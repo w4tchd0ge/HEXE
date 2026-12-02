@@ -237,6 +237,7 @@ fn render_detail(
     views_lines(ext, plugin, &mut lines, cx);
     let view_rows = ext.views_of(&plugin.id).count();
     keys_lines(ext, plugin, inner.width, &mut lines, cx);
+    operations_lines(plugin, inner.width, &mut lines, cx);
     if !plugin.description.is_empty() {
         lines.push(Line::default());
         lines.push(Line::styled(
@@ -363,6 +364,81 @@ fn views_lines(
             ),
         ]));
     }
+}
+
+/// The `ops` block (TX-T10): the transmutation operations the plugin
+/// registered, by id (what a recipe names), then the ones refused, with
+/// why. Ids are checked in core; the refused text is the plugin's, escaped.
+fn operations_lines(plugin: &PluginRow, cols: u16, lines: &mut Vec<Line<'static>>, cx: &RenderCx) {
+    let theme = cx.theme;
+    let mut first = true;
+    let lead = |first: &mut bool| {
+        let text = if *first { "ops" } else { "" };
+        *first = false;
+        Span::styled(format!("{text:<9}"), theme.muted())
+    };
+    for id in &plugin.operations {
+        lines.push(Line::from(vec![
+            lead(&mut first),
+            Span::styled(
+                format!("{} ", crate::tools::plugin_tab::marker(theme)),
+                theme.muted(),
+            ),
+            Span::styled(escaped_text(id), theme.base()),
+        ]));
+    }
+    // A reason that does not fit goes on below with a hanging indent under
+    // the mark, wrapped at words (UX TX-T10 U5).
+    const INDENT: usize = 11;
+    for (op, why) in &plugin.refused_operations {
+        let op = format!("{} ", truncate(&escaped_text(op), 24));
+        let head = 9 + 2 + op.chars().count();
+        let text = format!("refused · {}", escaped_text(why));
+        let first_room = usize::from(cols).saturating_sub(head).max(8);
+        let rest_room = usize::from(cols).saturating_sub(INDENT).max(8);
+        let mut parts = wrap_hanging(&text, first_room, rest_room).into_iter();
+        lines.push(Line::from(vec![
+            lead(&mut first),
+            Span::styled("✗ ", Style::default().fg(theme.danger)),
+            Span::styled(op, theme.base()),
+            Span::styled(parts.next().unwrap_or_default(), theme.muted()),
+        ]));
+        for part in parts {
+            lines.push(Line::from(vec![
+                Span::raw(" ".repeat(INDENT)),
+                Span::styled(part, theme.muted()),
+            ]));
+        }
+    }
+}
+
+/// `text` cut at spaces into a first line of at most `first` characters
+/// and further lines of at most `rest` (a word longer than a line is cut).
+fn wrap_hanging(text: &str, first: usize, rest: usize) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut line = String::new();
+    for word in text.split(' ') {
+        let room = if out.is_empty() { first } else { rest };
+        let need = line.chars().count() + usize::from(!line.is_empty()) + word.chars().count();
+        if !line.is_empty() && need > room {
+            out.push(std::mem::take(&mut line));
+        }
+        if !line.is_empty() {
+            line.push(' ');
+        }
+        line.push_str(word);
+        let room = if out.is_empty() { first } else { rest };
+        while line.chars().count() > room {
+            let cut: String = line.chars().take(room).collect();
+            let tail: String = line.chars().skip(room).collect();
+            out.push(cut);
+            line = tail;
+        }
+    }
+    if !line.is_empty() || out.is_empty() {
+        out.push(line);
+    }
+    out
 }
 
 /// The `keys` block (TV4, `docs/ux/plugin-views.md` section 8): for each

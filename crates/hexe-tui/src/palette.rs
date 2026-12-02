@@ -23,6 +23,8 @@ use crate::hit::HitTarget;
 use crate::keymap::chord::Key;
 use crate::keymap::Mods;
 
+pub use hexe_core::fuzzy::fuzzy_match;
+
 /// Rows moved by page up / page down.
 const PAGE: usize = 8;
 /// Longest query kept (paste can be huge).
@@ -48,80 +50,6 @@ fn display_category(action: &Action, home: Option<Category>) -> Category {
         Action::History(_) if home == Some(Category::Logger) => Category::Logger,
         _ => action.category(),
     }
-}
-
-/// Case-insensitive subsequence match of `query` (whitespace ignored) in
-/// `text`. Returns a score (higher is better) and the matched char indices
-/// of `text`, or `None` if `query` is not a subsequence.
-///
-/// Scoring: every matched char scores, consecutive matches and matches at a
-/// word start score extra, gaps cost. Every start position of the first
-/// query char is tried and the best alignment kept, so `rep` prefers the
-/// word `Recast` over scattered letters.
-pub fn fuzzy_match(query: &str, text: &str) -> Option<(i32, Vec<usize>)> {
-    let q: Vec<char> = query
-        .chars()
-        .filter(|c| !c.is_whitespace())
-        .flat_map(char::to_lowercase)
-        .collect();
-    let t: Vec<char> = text.chars().collect();
-    let lower: Vec<char> = t
-        .iter()
-        .map(|c| c.to_lowercase().next().unwrap_or(*c))
-        .collect();
-    let Some(&first) = q.first() else {
-        return Some((0, Vec::new()));
-    };
-    let word_start = |i: usize| -> bool {
-        i == 0
-            || t.get(i.wrapping_sub(1))
-                .is_some_and(|p| !p.is_alphanumeric())
-    };
-    let mut best: Option<(i32, Vec<usize>)> = None;
-    for start in (0..lower.len()).filter(|&i| lower.get(i) == Some(&first)) {
-        let mut idx = vec![start];
-        let mut pos = start + 1;
-        let mut ok = true;
-        for qc in q.iter().skip(1) {
-            let next = (pos..lower.len()).find(|&i| lower.get(i) == Some(qc));
-            match next {
-                Some(i) => {
-                    idx.push(i);
-                    pos = i + 1;
-                }
-                None => {
-                    ok = false;
-                    break;
-                }
-            }
-        }
-        if !ok {
-            break; // later starts cannot match either
-        }
-        let mut score: i32 = 0;
-        let mut prev: Option<usize> = None;
-        for &i in &idx {
-            score += 1;
-            if word_start(i) {
-                score += 6;
-            }
-            match prev {
-                Some(p) if i == p + 1 => score += 6,
-                Some(p) => {
-                    score -= i32::try_from(i - p - 1)
-                        .unwrap_or(i32::MAX)
-                        .min(5)
-                        .saturating_mul(3)
-                }
-                None => score -= i32::try_from(i).unwrap_or(i32::MAX).min(10) / 2,
-            }
-            prev = Some(i);
-        }
-        if best.as_ref().is_none_or(|(b, _)| score > *b) {
-            best = Some((score, idx));
-        }
-    }
-    best
 }
 
 /// One visible palette row.
@@ -207,6 +135,20 @@ pub struct Palette {
     /// whole label (TV3: `Plugin · <plugin>: Go to <Title>` per plugin
     /// tab). Their actions are not in [`Action::all`].
     pub runtime: Vec<(Action, String)>,
+    /// The Transmuter recipe view is shown: its one-per-operation `Add
+    /// step: …` rows match a query (TX-T8 U11). Never with an empty query
+    /// nor elsewhere: the Operations picker is the way in.
+    pub recipe_adds: bool,
+}
+
+/// One of the recipe view's `Add step: <operation>` rows.
+fn is_recipe_add(action: &Action) -> bool {
+    matches!(
+        action,
+        Action::Transmuter(crate::action::TransmuterCmd::Recipe(
+            crate::tools::transmuter::recipe::cmd::RecipeCmd::Add(_)
+        ))
+    )
 }
 
 /// True if every whitespace-separated word of `query` occurs in `text`
@@ -290,6 +232,13 @@ impl Palette {
         self
     }
 
+    /// Lists the recipe view's `Add step: …` rows for a query (see
+    /// [`Palette::recipe_adds`]).
+    pub fn with_recipe_adds(mut self, on: bool) -> Self {
+        self.recipe_adds = on;
+        self
+    }
+
     /// Adds rows that exist only now (see [`Palette::runtime`]).
     pub fn with_runtime(mut self, rows: Vec<(Action, String)>) -> Self {
         self.runtime = rows;
@@ -333,6 +282,7 @@ impl Palette {
         let mut scored: Vec<Scored> = rows
             .enumerate()
             .filter(|(_, (a, _))| !merged.iter().any(|(_, twin)| twin == a))
+            .filter(|(_, (a, _))| !is_recipe_add(a) || (self.recipe_adds && !empty))
             .filter_map(|(order, (action, own))| {
                 let label = own.unwrap_or_else(|| row_label_in(&action, self.home));
                 // A keyword match ranks like a title match but highlights
@@ -366,7 +316,12 @@ impl Palette {
                 };
                 Some((
                     group,
-                    tier,
+                    // In the recipe view a query ranks Transmuter rows first within
+                    // a match tier (QA-TX8-T13: `import recipe`).
+                    tier * 2
+                        + u8::from(
+                            self.recipe_adds && !empty && action.category() != Category::Transmuter,
+                        ),
                     bound,
                     score,
                     order,
@@ -596,7 +551,10 @@ mod tests {
         let entries = p.entries();
         // `Go to Recast` is merged into `Go to Recast (tool 3)` and
         // `Go to Scanner` into `Go to Scanner (tool 6)` (M6): two merges.
-        assert_eq!(entries.len(), Action::all().len() - 2);
+        // The recipe view's `Add step: …` rows need a query (TX-T8 U11).
+        let adds = Action::all().iter().filter(|a| is_recipe_add(a)).count();
+        assert!(adds > 50);
+        assert_eq!(entries.len(), Action::all().len() - 2 - adds);
         let first_nav = entries
             .iter()
             .position(|e| e.action.is_navigation_primitive())

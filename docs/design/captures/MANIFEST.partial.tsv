@@ -1,0 +1,4 @@
+view	state	size	inventory	status	reason
+insertion	checks-menu	80x24	menu-insertion-checks	ok	
+insertion	checks-menu	120x40	menu-insertion-checks	ok	
+insertion	checks-menu	200x60	menu-insertion-checks	ok	

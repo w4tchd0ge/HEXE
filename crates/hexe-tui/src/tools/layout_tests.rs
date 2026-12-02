@@ -772,3 +772,49 @@ fn hostile_layout_tables_warn_and_load() {
         assert!(all.iter().any(|w| w.contains(want)), "{want}: {all:?}");
     }
 }
+
+/// TX-T9 (QA #7): the recipe view's wide forms save their trees in
+/// `[layout.transmuter.<view>]` (a resize reaches the config writer's
+/// edits), come back after a restart, and a bad tree is ignored whole.
+#[test]
+fn the_recipe_view_layouts_round_trip_and_a_bad_tree_is_ignored() {
+    use crate::shell::quick_menu::ShellCmd;
+    let mut app = on(sized(160, 45, false), ToolId::Transmuter);
+    app.act(Action::Transmuter(crate::action::TransmuterCmd::ShowRecipe))
+        .settle();
+    let before = ratio(&app, ToolId::Transmuter);
+    app.act(Action::Shell(ShellCmd::ResizePanes)).settle();
+    app.act(Action::Shell(ShellCmd::ResizeMove {
+        dx: 4,
+        dy: 0,
+        far: true,
+    }))
+    .settle();
+    app.act(Action::Cancel).settle();
+    let saved = ratio(&app, ToolId::Transmuter);
+    assert_ne!(saved, before, "the resize moved a divider");
+    let edits = app.state.tool_layout_edits(ToolId::Transmuter.tab());
+    let text = written("", &edits);
+    assert!(text.contains("[layout.transmuter.recipe]"), "{text}");
+    assert!(text.contains("tree = "), "{text}");
+    assert!(
+        !text.contains("recipe_two_ops"),
+        "untouched forms stay default: {text}"
+    );
+    let mut back = started(&text, 160, 45);
+    back.act(Action::SelectTab(ToolId::Transmuter.tab()))
+        .settle();
+    back.act(Action::Transmuter(crate::action::TransmuterCmd::ShowRecipe))
+        .settle();
+    assert_eq!(ratio(&back, ToolId::Transmuter), saved);
+    // A bad tree is ignored whole: the default stays.
+    let bad = started(
+        "[layout.transmuter.recipe]\ntree = \"cols(nope, x)\"\n",
+        160,
+        45,
+    );
+    assert!(bad.state.tools[ToolId::Transmuter.index()]
+        .resizable()
+        .view_tree(1)
+        .is_some_and(|t| t.is_default()));
+}

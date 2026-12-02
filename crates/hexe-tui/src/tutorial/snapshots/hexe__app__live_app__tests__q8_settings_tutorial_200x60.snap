@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 675
 expression: app.screen()
 ---
  ◆               │ Settings  / filter…                                                                                                                                                                  
@@ -23,13 +24,13 @@ expression: app.screen()
                  │   Keymap                 │   [x] palette › Reload this plugin reloads the plugin                                                                                        shown 0 of 3 
                  │ ── read-only ──          │   [x] Plugin key taken · palette › Go to Extensions lists it                                                                                 shown 0 of 3 
                  │   Editors                │   [x] Click Tags, or palette › Add a tag…, to tag it.                                                                                        shown 0 of 3 
-                 │     Tools                │                                                                                                                                                           
-                 │     Actions              │   [ Start the tutorial ]                                                                                                                                  
-                 │     Project              │   [ Open example project ]                                                                                                                                
-                 │   Files                  │   [ Practice tasks ]                                                                                                                                      
+                 │     Tools                │   [x] Make it a recipe: palette › Recipe from panels.                                                                                        shown 0 of 3 
+                 │     Actions              │   [x] Guess the layers: palette › Suggest recipe (Magic)…                                                                                    shown 0 of 3 
+                 │     Project              │                                                                                                                                                           
+                 │   Files                  │   [ Start the tutorial ]                                                                                                                                  
+                 │                          │   [ Open example project ]                                                                                                                                
+                 │                          │   [ Practice tasks ]                                                                                                                                      
                  │                          │   [ Reset tutorial progress ]                                                                                                                             
-                 │                          │                                                                                                                                                           
-                 │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           

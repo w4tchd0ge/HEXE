@@ -269,6 +269,9 @@ pub enum RitualCmd {
     /// Show the interactions of the selected result's `k`-th Oracle
     /// payload (a results menu row per Oracle set; menu only).
     ShowInteractionsOf(usize),
+    /// Add saved recipe row `n` of the `Saved recipe` menu as a processing
+    /// rule (TX-T9; a runtime menu row, not bindable).
+    AddRecipeRule(usize),
     /// Mark the selected result as A, then B, to compare in Scry (again
     /// unmarks; moves down; QC3).
     Mark,
@@ -416,6 +419,7 @@ impl RitualCmd {
                 "menu.ritual_interactions_set",
                 "Show a set's Oracle interactions",
             ),
+            Self::AddRecipeRule(_) => ("menu.ritual_recipe_rule", "Add a saved recipe rule"),
             Self::Mark => ("ritual.mark", "Mark result to compare (Scry)"),
             Self::CompareBaseline => (
                 "ritual.compare_baseline",

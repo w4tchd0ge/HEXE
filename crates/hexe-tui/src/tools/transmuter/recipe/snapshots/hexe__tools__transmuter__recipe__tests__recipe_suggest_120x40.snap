@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Panels  Recipe   Untitled                                                                          Open…  Save  Share… 
+┌ Operations · 146 ───────────────────────┐┌ Input · 32 B ─────────────────────────────────────────────────────────────┐
+│ ›                                       ││ Njg2NTZjNmM2ZjIwNzc2ZjcyNmM2NA==                                          │
+│ Text                                 15 ││                                                                           │
+│▸ Find & replace                         ││                                                                           │
+│  Upper case                             ││                                                                           │
+│  Lower case                             ││                                                                           │
+│  Filter                                 ││                                                                           │
+│ ────────────────────┏ Suggest recipe · for the input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                     │
+│ Find & replace · Rep┃ Crib                                                       [ ] Intensive ┃                     │
+│ find · replace · reg┃                                                                    score ┃                     │
+│ Esc back            ┃ ▸ Base64 decode → Hex decode                     · English · UTF-8  66.0 ┃                     │
+└─────────────────────┃   Base64 decode                                            · UTF-8  31.4 ┃                     │
+┌ Recipe · 0 steps ───┃                                                                          ┃                     │
+│                     ┃                                                                          ┃                     │
+│                     ┃                                                                          ┃─────────────────────┘
+│                     ┃                                                                          ┃───────── Text  Hex ─┐
+│                     ┃                                                                          ┃                     │
+│                     ┃                                                                          ┃                     │
+│                     ┃                                                                          ┃                     │
+│                     ┃                                                                          ┃                     │
+│                     ┃                                                                          ┃                     │
+│                     ┃ ──────────────────────────────────────────────────────────────────────── ┃                     │
+│              No step┃ hello world                                                              ┃                     │
+│  Ctrl+P › Add step… ┃ English · valid UTF-8 · printable 100 % · entropy 2.85                   ┃                     │
+│ Ctrl+P › Open recipe┃ 2 steps · result 11 B                                                    ┃                     │
+│               a save┃                                                                          ┃                     │
+│    Ctrl+P › Suggest ┃                                                                          ┃                     │
+│       guesses the In┃                          [ Insert ]   [ Close ]                          ┃                     │
+│                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     │
+│                                         ││                                                                           │
+│                                         ││                                                                           │
+│                                         ││                                                                           │
+│                                         ││                                                                           │
+│                                         ││                                                                           │
+│                                         ││                                                                           │
+│                                         ││                                                                           │
+└─────────────────────────────────────────┘└───────────────────────────────────────────────────────────────────────────┘
+ Transmuter › ↑↓ choose · Enter insert · type a crib · Tab next · Esc close

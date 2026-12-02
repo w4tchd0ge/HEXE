@@ -45,9 +45,16 @@ pub use payload::{
     ByteRange, CaseMode, NumberBase, NumberRange, PayloadCount, PayloadError, PayloadIter,
     PayloadSet, PayloadSource,
 };
+/// The 1-based position shown to the user for a 0-based payload set, rule
+/// or step index: every Ritual message numbers from 1 through this one
+/// helper, so they cannot drift (TX-T9 review).
+pub fn ordinal(index: &usize) -> usize {
+    index.saturating_add(1)
+}
+
 pub use process::{
-    PayloadContext, PayloadProcessor, Processed, ProcessingError, ProcessingRule, Processor,
-    ProcessorOutcome, REGEX_SIZE_LIMIT,
+    resolve_recipes, PayloadContext, PayloadProcessor, Processed, ProcessingError, ProcessingRule,
+    Processor, ProcessorOutcome, RecipeRule, REGEX_SIZE_LIMIT,
 };
 pub use runner::{
     Attack, AttackConfig, AttackEnd, AttackError, AttackEvent, AttackHandle, AttackOptions,

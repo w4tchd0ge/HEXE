@@ -18,7 +18,9 @@ use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use flate2::Compression;
 
-use super::{Recipe, RecipeErrors};
+use crate::ops::{OpLookup, OpRegistry};
+
+use super::{Recipe, RecipeErrors, Secrets};
 
 /// The typed prefix of a shared recipe (transmutation chain).
 pub const PREFIX: &str = "hexe:transmutation:v1:";
@@ -57,9 +59,19 @@ pub fn encode(toml_bytes: &[u8]) -> String {
     format!("{PREFIX}{}", STANDARD.encode(compressed))
 }
 
-/// Encodes a validated [`Recipe`] directly into a share string.
+/// Encodes a validated [`Recipe`] into a share string, **with every secret
+/// argument withheld** (a placeholder the importer fills in).
 pub fn encode_recipe(recipe: &Recipe) -> String {
-    encode(&recipe.to_toml())
+    encode_recipe_with(recipe, &OpRegistry::installed(), Secrets::Strip)
+}
+
+/// [`encode_recipe`] against the operations `ops` holds; `Secrets::Include`
+/// keeps the secrets (the operator's explicit choice).
+pub fn encode_recipe_with(recipe: &Recipe, ops: &dyn OpLookup, secrets: Secrets) -> String {
+    match secrets {
+        Secrets::Strip => encode(&recipe.without_secrets(ops).to_toml()),
+        Secrets::Include => encode(&recipe.to_toml()),
+    }
 }
 
 /// Decodes a `hexe:transmutation:v1:` share string back to the recipe's TOML
@@ -87,10 +99,16 @@ pub fn decode(share: &str) -> Result<Vec<u8>, ShareError> {
     Ok(out)
 }
 
-/// Decodes a share string and parses it as a validated recipe.
+/// Decodes a share string and parses it as a validated recipe. A withheld
+/// secret stays a placeholder ([`Recipe::missing_secrets`]).
 pub fn decode_recipe(share: &str) -> Result<Recipe, DecodeError> {
+    decode_recipe_with(share, &OpRegistry::installed())
+}
+
+/// [`decode_recipe`] against the operations `ops` holds.
+pub fn decode_recipe_with(share: &str, ops: &dyn OpLookup) -> Result<Recipe, DecodeError> {
     let bytes = decode(share).map_err(DecodeError::Share)?;
-    Recipe::from_toml(&bytes).map_err(DecodeError::Recipe)
+    Recipe::from_toml_with(&bytes, ops).map_err(DecodeError::Recipe)
 }
 
 /// Either the share framing or the recipe content was rejected.

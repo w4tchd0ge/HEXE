@@ -1,13 +1,11 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
-assertion_line: 796
 expression: app.screen()
 ---
  Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope 
                                                                                 
                                                                                 
-                                                                                
-     ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 8 done ━┓     
+     ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 9 done ━┓     
      ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃     
      ┃                                                                    ┃     
      ┃  [x] Find the request that redirects                     [ Hint ]  ┃     
@@ -19,6 +17,7 @@ expression: app.screen()
      ┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃     
      ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃     
      ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃     
+     ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃     
      ┃                                                                    ┃     
      ┃  [ Close ]                                                         ┃     
      ┃                                                                    ┃     

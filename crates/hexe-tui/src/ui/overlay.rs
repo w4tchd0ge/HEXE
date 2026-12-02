@@ -446,7 +446,7 @@ pub fn dialog_fits(d: &Dialog, area: Rect) -> bool {
     let command = code.map_or(0, |c| command_rows(&c.text, c.prompt, text_w).len());
     let n = body_rows + command + after + check_rows + 1;
     let h = u16::try_from(n).unwrap_or(u16::MAX).saturating_add(5);
-    h <= area.height && buttons_width(d) <= inner_w && width(&d.keys) <= inner_w
+    h <= area.height && buttons_width_with(d, 3) <= inner_w && width(&d.keys) <= inner_w
 }
 
 /// The area an anchored dialog ([`Dialog::anchor_top`]) lays out in: the
@@ -477,16 +477,26 @@ fn box_rows(d: &Dialog, inner_w: u16) -> usize {
     toggles + separators + check + usize::from(toggles + check > 0)
 }
 
-/// Cells the button row takes: every `[ label ]`, 3 cells apart.
-fn buttons_width(d: &Dialog) -> u16 {
+/// Cells the button row takes with `gap` cells between buttons.
+fn buttons_width_with(d: &Dialog, gap: u16) -> u16 {
     let buttons = d.buttons();
     let gaps = u16::try_from(buttons.len().saturating_sub(1))
         .unwrap_or(u16::MAX)
-        .saturating_mul(3);
+        .saturating_mul(gap);
     buttons
         .iter()
         .map(|(_, l)| width(&format!("[ {l} ]")))
         .fold(gaps, u16::saturating_add)
+}
+
+/// The gap between buttons in `inner_w` cells: 3, or 2 when 3 would leave
+/// the row touching the frame (TX-T9 review U6).
+fn button_gap(d: &Dialog, inner_w: u16) -> u16 {
+    if buttons_width_with(d, 3).saturating_add(2) <= inner_w {
+        3
+    } else {
+        2
+    }
 }
 
 /// A [`Dialog::review`] dialog the terminal is too small for: what to do
@@ -867,6 +877,16 @@ fn boxed_lines(d: &Dialog, inner_w: u16, mark: &str, label: &str) -> Vec<String>
 }
 
 fn render_dialog(state: &AppState, d: &Dialog, area: Rect, frame: &mut Frame, hits: &mut HitMap) {
+    // QA-TX9-T7: the recipe preview leaves the status line (its keys) in
+    // view.
+    let area = if d.purpose == crate::dialog::Purpose::TransmuteRecipe {
+        Rect {
+            height: area.height.saturating_sub(1),
+            ..area
+        }
+    } else {
+        area
+    };
     if d.review {
         match review_view(d, area, &state.theme) {
             ReviewView::Full => {}
@@ -1174,14 +1194,14 @@ fn render_dialog(state: &AppState, d: &Dialog, area: Rect, frame: &mut Frame, hi
 }
 
 /// The dialog's buttons on the last row of `inner`, centred: every
-/// `[ label ]`, 3 cells apart, each a release target.
+/// `[ label ]`, 3 cells apart (2 when tight), each a release target.
 fn draw_buttons(state: &AppState, d: &Dialog, inner: Rect, frame: &mut Frame, hits: &mut HitMap) {
     let theme = &state.theme;
     let y = inner.y + inner.height.saturating_sub(1);
     let buttons = d.buttons();
     let texts: Vec<String> = buttons.iter().map(|(_, l)| format!("[ {l} ]")).collect();
-    let gap: u16 = 3;
-    let total = buttons_width(d);
+    let gap = button_gap(d, inner.width);
+    let total = buttons_width_with(d, gap);
     let mut x = inner.x + inner.width.saturating_sub(total) / 2;
     for ((button, _), text) in buttons.iter().zip(texts) {
         let w = width(&text).min((inner.x + inner.width).saturating_sub(x));

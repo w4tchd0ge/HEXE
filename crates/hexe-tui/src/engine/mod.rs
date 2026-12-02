@@ -136,9 +136,12 @@ pub mod pipe;
 pub mod plugin_views;
 pub mod plugins;
 mod recast_store;
+pub mod recipe_run;
 mod recorder;
 pub mod render;
 mod ritual;
+#[cfg(test)]
+pub(crate) use ritual::resolve_recipe_rules;
 mod scanner;
 mod surface;
 mod world;
@@ -477,6 +480,8 @@ struct Inner {
     casts: cast::CastSlot,
     /// The running pipe-to-shell commands (P0.4), for cancel.
     pipes: pipe::Pipes,
+    /// The running recipe bakes (TX-T8), for cancel.
+    bakes: recipe_run::Bakes,
     /// The variable store every sender substitutes from (P0.2).
     vars: hexe_core::vars::SharedVars,
     /// Where the variables files live.
@@ -1212,6 +1217,13 @@ impl EngineHandle {
         self.inner.plugins.registry()
     }
 
+    /// The live operation registry (TX-T10): the built-in operations plus
+    /// those of every enabled plugin, updated as plugins load, unload,
+    /// reload or are turned off. Cheap to clone.
+    pub fn ops(&self) -> hexe_core::ops::OpRegistry {
+        self.inner.plugins.registry().operations()
+    }
+
     /// Credentials (S6): the project's references, secrets in the OS
     /// keychain; request-id calls answered by [`EngineNotice::Creds`].
     pub fn creds(&self) -> creds::CredsApi<'_> {
@@ -1781,7 +1793,26 @@ impl Engine {
         // Plugins (I2): the host over a shared registry; the fan-out gets a
         // dispatcher that runs hooks off the UI thread and off the proxy path.
         let plugins = plugins::PluginsSlot::new(options.plugins_dir.clone());
+        // TX-T10: the consumers that are not handed a registry (scanner
+        // checks, Ritual, the Apprentice) read the plugins' live one. The
+        // process has one engine; the unit tests start many at once, so
+        // they keep the built-ins there and read each engine's own.
+        #[cfg(not(test))]
+        hexe_core::ops::OpRegistry::install(plugins.registry().operations());
         let plugin_dispatch = plugins::spawn_dispatch(&plugins, ui.clone());
+        // TX-T10: a plugin operation's contained panic happens on a bake's
+        // or a scan's thread (or the UI's, in a build): the fault is
+        // settled and the rows refreshed on a thread of its own, so nothing
+        // waits for the host's lock there.
+        {
+            let settle = plugins.fault_notifier(ui.clone());
+            plugins
+                .registry()
+                .set_fault_waker(Some(std::sync::Arc::new(move || {
+                    let settle = std::sync::Arc::clone(&settle);
+                    std::thread::spawn(move || settle());
+                })));
+        }
         // TV3: a plugin's views are served on a thread of their own, so a
         // stuck view holds up neither the hooks nor a frame.
         let plugin_views = plugin_views::spawn(&plugins, ui.clone());
@@ -2040,6 +2071,7 @@ impl Engine {
             scans: scanner::Scans::default(),
             casts,
             pipes: pipe::Pipes::default(),
+            bakes: recipe_run::Bakes::default(),
             vars: shared_vars,
             var_paths,
             var_io,
@@ -2139,6 +2171,7 @@ impl Engine {
         inner.attacks.cancel_all();
         inner.scans.cancel_all();
         inner.pipes.cancel_all();
+        inner.bakes.cancel_all();
         // Running scan tasks are recorded as interrupted, never running.
         let _ = tokio::time::timeout(bound, inner.scan_tasks.close()).await;
         inner.replays.cancel();

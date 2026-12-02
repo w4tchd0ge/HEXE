@@ -21,22 +21,35 @@ fn read_capped<R: Read>(reader: R, limit: u64) -> Result<Vec<u8>, DecodeError> {
 
 /// Decompresses gzip (all concatenated members).
 pub(super) fn gunzip(input: &[u8]) -> Result<Vec<u8>, DecodeError> {
+    gunzip_within(input, MAX_DECOMPRESSED_LEN)
+}
+
+/// [`gunzip`] that never inflates past `limit` bytes (itself capped at
+/// [`MAX_DECOMPRESSED_LEN`]).
+pub(super) fn gunzip_within(input: &[u8], limit: u64) -> Result<Vec<u8>, DecodeError> {
     if input.is_empty() {
         return Err(DecodeError::Decompress("empty input".into()));
     }
-    read_capped(MultiGzDecoder::new(input), MAX_DECOMPRESSED_LEN)
+    read_capped(MultiGzDecoder::new(input), limit.min(MAX_DECOMPRESSED_LEN))
 }
 
 /// Decompresses HTTP "deflate": zlib-wrapped first, then raw deflate (servers
 /// disagree on which one the content-coding means).
 pub(super) fn inflate(input: &[u8]) -> Result<Vec<u8>, DecodeError> {
+    inflate_within(input, MAX_DECOMPRESSED_LEN)
+}
+
+/// [`inflate`] that never inflates past `limit` bytes (itself capped at
+/// [`MAX_DECOMPRESSED_LEN`]).
+pub(super) fn inflate_within(input: &[u8], limit: u64) -> Result<Vec<u8>, DecodeError> {
     if input.is_empty() {
         return Err(DecodeError::Decompress("empty input".into()));
     }
-    match read_capped(ZlibDecoder::new(input), MAX_DECOMPRESSED_LEN) {
+    let limit = limit.min(MAX_DECOMPRESSED_LEN);
+    match read_capped(ZlibDecoder::new(input), limit) {
         Ok(out) => Ok(out),
         Err(e @ DecodeError::OutputTooLarge { .. }) => Err(e),
-        Err(_) => read_capped(DeflateDecoder::new(input), MAX_DECOMPRESSED_LEN),
+        Err(_) => read_capped(DeflateDecoder::new(input), limit),
     }
 }
 

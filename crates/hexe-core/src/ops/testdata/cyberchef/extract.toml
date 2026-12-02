@@ -1,0 +1,437 @@
+# Input / expected-output pairs quoted as DATA from CyberChef's own tests.
+#
+# Source:  https://github.com/gchq/CyberChef
+#          tests/operations/tests/{RegularExpression,Regex,ExtractHashes,
+#          ExtractIPAddresses,ExtractEmailAddresses}.mjs
+#          tests/node/tests/operations.mjs (the last two cases)
+# Commit:  2d82ad577c8a99a279b65deb7c601e614f655d60 (master, read 2026-11-30)
+# Licence: Crown Copyright 2017-2025, Apache License 2.0 (see THIRD_PARTY_NOTICES.md)
+#
+# Quoted from upstream: each case's `name`, `input` and `expected`. No code is
+# copied. `steps` is hexe's own translation of the upstream recipe into its
+# step grammar. A case hexe deliberately answers differently carries what hexe
+# says instead (`hexe`, or `build_error` when it refuses the step) and `why`.
+# `note` says what the translation leaves out.
+#
+# Upstream has no test file for Strings, Extract URLs or Extract domains.
+
+# ---- RegularExpression.mjs --------------------------------------------------
+
+[[case]]
+name = "Regular Expression - built in email regex - IP address"
+input = "yaunwfkb\nexample@[127.0.0.1]\n091nvka"
+expected = "example@[127.0.0.1]"
+[[case.steps]]
+op = "regex"
+preset = "email"
+case_insensitive = true
+multiline = true
+dot_all = false
+unicode = false
+display_total = false
+output = "list_matches"
+
+[[case]]
+name = "Regular Expression - built in email regex - invalid IP address"
+input = "yaunwfkb\nfalse_positive@[1.2.3.]\n091nvka"
+expected = ""
+[[case.steps]]
+op = "regex"
+preset = "email"
+case_insensitive = true
+multiline = true
+dot_all = false
+unicode = false
+display_total = false
+output = "list_matches"
+
+[[case]]
+name = "Regular Expression - built in email regex - IPv4 from #2318"
+input = "user@[1.2.3.4]\ntest@[192.168.0.1]\nno-match@[1.2.3.]"
+expected = "user@[1.2.3.4]\ntest@[192.168.0.1]"
+[[case.steps]]
+op = "regex"
+preset = "email"
+case_insensitive = true
+multiline = true
+dot_all = false
+unicode = false
+display_total = false
+output = "list_matches"
+
+[[case]]
+name = "Regular Expression - highlight with escaped named capture group"
+input = "~'><script>alert('1')</script>"
+expected = "<span class='hl2' title='Offset: 0\nGroups:\n\t1: ~\n'>~</span>&#x27;&gt;&lt;script&gt;alert(&#x27;1&#x27;)&lt;/script&gt;"
+build_error = "pattern: regex: invalid capture group character at 3"
+why = "the regex crate has no \\u escape in a group name; and Highlight matches is HTML in CyberChef, which hexe does not emit"
+[[case.steps]]
+op = "regex"
+pattern = '(?<\u0041>~)'
+case_insensitive = false
+multiline = false
+dot_all = false
+unicode = false
+display_total = false
+output = "highlight"
+
+[[case]]
+name = "Regular Expression - highlight with named capture group"
+input = "ab ab"
+expected = "<span class='hl2' title='Offset: 0\nGroups:\n\t1: a\n\t2: b\n'>ab</span> <span class='hl1' title='Offset: 3\nGroups:\n\t1: a\n\t2: b\n'>ab</span>"
+hexe = "ab ab"
+why = "Highlight matches is HTML in CyberChef; hexe emits no HTML and returns the input unchanged"
+[[case.steps]]
+op = "regex"
+pattern = "(?<x>a)(b)"
+case_insensitive = false
+multiline = false
+dot_all = false
+unicode = false
+display_total = false
+output = "highlight"
+
+# ---- Regex.mjs ----------------------------------------------------------------
+
+[[case]]
+name = "Regex: non-HTML op"
+input = "/<>"
+expected = "/<>"
+[[case.steps]]
+op = "regex"
+pattern = ""
+case_insensitive = true
+multiline = true
+dot_all = false
+unicode = false
+display_total = false
+output = "highlight"
+[[case.steps]]
+op = "remove-whitespace"
+spaces = true
+carriage_returns = true
+line_feeds = true
+tabs = true
+form_feeds = true
+full_stops = false
+
+[[case]]
+name = "Regex: Dot matches all"
+input = "Hello\nWorld"
+expected = "Hello\nWorld"
+[[case.steps]]
+op = "regex"
+pattern = ".+"
+case_insensitive = true
+multiline = true
+dot_all = true
+unicode = false
+display_total = false
+output = "list_matches"
+
+[[case]]
+name = "Regex: Astral off"
+input = "𝌆😆"
+expected = ""
+build_error = "pattern: regex: Unicode not allowed here at 0"
+why = "CyberChef matches \\p classes up to U+FFFF unless Astral support is on; in hexe a \\p class needs Unicode on, and then covers every plane (the next case)"
+[[case.steps]]
+op = "regex"
+pattern = '\pS'
+case_insensitive = true
+multiline = true
+dot_all = false
+unicode = false
+display_total = false
+output = "list_matches"
+
+[[case]]
+name = "Regex: Astral on"
+input = "𝌆😆"
+expected = "𝌆\n😆"
+[[case.steps]]
+op = "regex"
+pattern = '\pS'
+case_insensitive = true
+multiline = true
+dot_all = false
+unicode = true
+display_total = false
+output = "list_matches"
+
+# ---- ExtractHashes.mjs --------------------------------------------------------
+
+[[case]]
+name = "Extract MD5 hash"
+input = "The quick brown fox jumps over the lazy dog\n\nMD5: 9e107d9d372bb6826bd81d3542a419d6"
+expected = "9e107d9d372bb6826bd81d3542a419d6"
+[[case.steps]]
+op = "extract-hashes"
+length = 32
+all_hashes = false
+display_total = false
+
+[[case]]
+name = "Extract SHA1 hash"
+input = "The quick brown fox jumps over the lazy dog\n\nSHA1: 2fd4e1c67a2d28fced849ee1bb76e7391b93eb12"
+expected = "2fd4e1c67a2d28fced849ee1bb76e7391b93eb12"
+[[case.steps]]
+op = "extract-hashes"
+length = 40
+all_hashes = false
+display_total = false
+
+[[case]]
+name = "Extract SHA256 hash"
+input = "The quick brown fox jumps over the lazy dog\n\nSHA256: d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592"
+expected = "d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592"
+[[case.steps]]
+op = "extract-hashes"
+length = 64
+all_hashes = false
+display_total = false
+
+[[case]]
+name = "Extract SHA512 hash"
+input = "The quick brown fox jumps over the lazy dog\n\nSHA512: 07e547d9586f6a73f73fbac0435ed76951218fb7d0c8d788a309d785436bbb642e93a252a954f23912547d1e8a3b5ed6e1bfd7097821233fa0538f3db854fee6"
+expected = "07e547d9586f6a73f73fbac0435ed76951218fb7d0c8d788a309d785436bbb642e93a252a954f23912547d1e8a3b5ed6e1bfd7097821233fa0538f3db854fee6"
+[[case.steps]]
+op = "extract-hashes"
+length = 128
+all_hashes = false
+display_total = false
+
+[[case]]
+name = "Extract all hashes"
+input = "The quick brown fox jumps over the lazy dog\n\nMD5: 9e107d9d372bb6826bd81d3542a419d6\nSHA1: 2fd4e1c67a2d28fced849ee1bb76e7391b93eb12\nSHA256: d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592"
+expected = "9e107d9d372bb6826bd81d3542a419d6\n2fd4e1c67a2d28fced849ee1bb76e7391b93eb12\nd7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592"
+note = "upstream passes length 0, which All hashes makes unused; hexe's length starts at 1 and is left at its default"
+[[case.steps]]
+op = "extract-hashes"
+all_hashes = true
+display_total = false
+
+[[case]]
+name = "Extract hashes with total count"
+input = "The quick brown fox jumps over the lazy dog\n\nMD5: 9e107d9d372bb6826bd81d3542a419d6\nSHA1: 2fd4e1c67a2d28fced849ee1bb76e7391b93eb12\nSHA256: d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592"
+expected = "Total Results: 3\n\n9e107d9d372bb6826bd81d3542a419d6\n2fd4e1c67a2d28fced849ee1bb76e7391b93eb12\nd7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592"
+note = "upstream passes length 0, which All hashes makes unused; hexe's length starts at 1 and is left at its default"
+[[case.steps]]
+op = "extract-hashes"
+all_hashes = true
+display_total = true
+
+# ---- ExtractIPAddresses.mjs ---------------------------------------------------
+
+[[case]]
+name = "ExtractIPAddress All Zeros"
+input = "0.0.0.0"
+expected = "0.0.0.0"
+[[case.steps]]
+op = "extract-ips"
+ipv4 = true
+ipv6 = true
+remove_local = false
+display_total = false
+sort = false
+unique = false
+
+[[case]]
+name = "ExtractIPAddress All 10s"
+input = "10.10.10.10"
+expected = "10.10.10.10"
+[[case.steps]]
+op = "extract-ips"
+ipv4 = true
+ipv6 = true
+remove_local = false
+display_total = false
+sort = false
+unique = false
+
+[[case]]
+name = "ExtractIPAddress All 10s"
+input = "100.100.100.100"
+expected = "100.100.100.100"
+[[case.steps]]
+op = "extract-ips"
+ipv4 = true
+ipv6 = true
+remove_local = false
+display_total = false
+sort = false
+unique = false
+
+[[case]]
+name = "ExtractIPAddress 255s"
+input = "255.255.255.255"
+expected = "255.255.255.255"
+[[case.steps]]
+op = "extract-ips"
+ipv4 = true
+ipv6 = true
+remove_local = false
+display_total = false
+sort = false
+unique = false
+
+[[case]]
+name = "ExtractIPAddress double digits"
+input = "10.10.10.10 25.25.25.25 99.99.99.99"
+expected = "10.10.10.10\n25.25.25.25\n99.99.99.99"
+[[case.steps]]
+op = "extract-ips"
+ipv4 = true
+ipv6 = true
+remove_local = false
+display_total = false
+sort = false
+unique = false
+
+[[case]]
+name = "ExtractIPAddress 256 in middle"
+input = "255.256.255.255 255.255.256.255"
+expected = ""
+[[case.steps]]
+op = "extract-ips"
+ipv4 = true
+ipv6 = true
+remove_local = false
+display_total = false
+sort = false
+unique = false
+
+[[case]]
+name = "ExtractIPAddress 256 at each end"
+input = "256.255.255.255 255.255.255.256"
+expected = ""
+[[case.steps]]
+op = "extract-ips"
+ipv4 = true
+ipv6 = true
+remove_local = false
+display_total = false
+sort = false
+unique = false
+
+[[case]]
+name = "ExtractIPAddress silly example"
+input = "710.65.0.456"
+expected = ""
+[[case.steps]]
+op = "extract-ips"
+ipv4 = true
+ipv6 = true
+remove_local = false
+display_total = false
+sort = false
+unique = false
+
+[[case]]
+name = "ExtractIPAddress longer dotted decimal"
+input = "1.2.3.4.5.6.7.8"
+expected = "1.2.3.4\n5.6.7.8"
+[[case.steps]]
+op = "extract-ips"
+ipv4 = true
+ipv6 = true
+remove_local = false
+display_total = false
+sort = false
+unique = false
+
+[[case]]
+name = "ExtractIPAddress octal valid"
+input = "01.01.01.01 0123.0123.0123.0123 0377.0377.0377.0377"
+expected = "01.01.01.01\n0123.0123.0123.0123\n0377.0377.0377.0377"
+[[case.steps]]
+op = "extract-ips"
+ipv4 = true
+ipv6 = true
+remove_local = false
+display_total = false
+sort = false
+unique = false
+
+[[case]]
+name = "ExtractIPAddress octal invalid"
+input = "0378.01.01.01 03.0377.2.3"
+expected = ""
+[[case.steps]]
+op = "extract-ips"
+ipv4 = true
+ipv6 = true
+remove_local = false
+display_total = false
+sort = false
+unique = false
+
+# ---- ExtractEmailAddresses.mjs ------------------------------------------------
+
+[[case]]
+name = "Extract email address"
+input = "email@example.com\nfirstname.lastname@example.com\nemail@subdomain.example.com\nfirstname+lastname@example.com\n1234567890@example.com\nemail@example-one.com\n_______@example.com email@example.name\nemail@example.museum email@example.co.jp firstname-lastname@example.com"
+expected = "email@example.com\nfirstname.lastname@example.com\nemail@subdomain.example.com\nfirstname+lastname@example.com\n1234567890@example.com\nemail@example-one.com\n_______@example.com\nemail@example.name\nemail@example.museum\nemail@example.co.jp\nfirstname-lastname@example.com"
+[[case.steps]]
+op = "extract-emails"
+display_total = false
+
+[[case]]
+name = "Extract email address - Display total"
+input = "email@example.com\nfirstname.lastname@example.com\nemail@subdomain.example.com\nfirstname+lastname@example.com\n1234567890@example.com\nemail@example-one.com\n_______@example.com email@example.name\nemail@example.museum email@example.co.jp firstname-lastname@example.com"
+expected = "Total found: 11\n\nemail@example.com\nfirstname.lastname@example.com\nemail@subdomain.example.com\nfirstname+lastname@example.com\n1234567890@example.com\nemail@example-one.com\n_______@example.com\nemail@example.name\nemail@example.museum\nemail@example.co.jp\nfirstname-lastname@example.com"
+[[case.steps]]
+op = "extract-emails"
+display_total = true
+
+[[case]]
+name = "Extract email address (Internationalized)"
+input = "伊昭傑@郵件.商務 ाम@मोहन.ईन्फो\nюзер@екзампл.ком θσερ@εχαμπλε.ψομ JosễSilvễ@googlễ.com\nJosễSilvễ@google.com and JosễSilva@google.com\nFoO@BaR.CoM, john@192.168.10.100\ngómez@junk.br and Abc.123@example.com.\nuser+mailbox/department=shipping@example.com\n用户@例子.广告\nउपयोगकर्ता@उदाहरण.कॉम\nюзер@екзампл.ком\nθσερ@εχαμπλε.ψομ\nDörte@Sörensen.example.com\nаджай@экзампл.рус\ntest@xn--bcher-kva.com"
+expected = "伊昭傑@郵件.商務\nाम@मोहन.ईन्फो\nюзер@екзампл.ком\nθσερ@εχαμπλε.ψομ\nJosễSilvễ@googlễ.com\nJosễSilvễ@google.com\nJosễSilva@google.com\nFoO@BaR.CoM\njohn@192.168.10.100\ngómez@junk.br\nAbc.123@example.com\nuser+mailbox/department=shipping@example.com\n用户@例子.广告\nउपयोगकर्ता@उदाहरण.कॉम\nюзер@екзампл.ком\nθσερ@εχαμπλε.ψομ\nDörte@Sörensen.example.com\nаджай@экзампл.рус\ntest@xn--bcher-kva.com"
+[[case.steps]]
+op = "extract-emails"
+display_total = false
+
+[[case]]
+name = "Extract email address - Display total (Internationalized)"
+input = "伊昭傑@郵件.商務 ाम@मोहन.ईन्फो\nюзер@екзампл.ком θσερ@εχαμπλε.ψομ JosễSilvễ@googlễ.com\nJosễSilvễ@google.com and JosễSilva@google.com\nFoO@BaR.CoM, john@192.168.10.100\ngómez@junk.br and Abc.123@example.com.\nuser+mailbox/department=shipping@example.com\n用户@例子.广告\nउपयोगकर्ता@उदाहरण.कॉम\nюзер@екзампл.ком\nθσερ@εχαμπλε.ψομ\nDörte@Sörensen.example.com\nаджай@экзампл.рус\ntest@xn--bcher-kva.com"
+expected = "Total found: 19\n\n伊昭傑@郵件.商務\nाम@मोहन.ईन्फो\nюзер@екзампл.ком\nθσερ@εχαμπλε.ψομ\nJosễSilvễ@googlễ.com\nJosễSilvễ@google.com\nJosễSilva@google.com\nFoO@BaR.CoM\njohn@192.168.10.100\ngómez@junk.br\nAbc.123@example.com\nuser+mailbox/department=shipping@example.com\n用户@例子.广告\nउपयोगकर्ता@उदाहरण.कॉम\nюзер@екзампл.ком\nθσερ@εχαμπλε.ψομ\nDörte@Sörensen.example.com\nаджай@экзампл.рус\ntest@xn--bcher-kva.com"
+[[case.steps]]
+op = "extract-emails"
+display_total = true
+
+[[case]]
+name = "Extract email address - IP address"
+input = "yaunwfkb\nexample@[127.0.0.1]\n091nvka"
+expected = "example@[127.0.0.1]"
+[[case.steps]]
+op = "extract-emails"
+display_total = false
+
+[[case]]
+name = "Extract email address - invalid IP address"
+input = "yaunwfkb\nfalse_positive@[1.2.3.]\n091nvka"
+expected = ""
+[[case.steps]]
+op = "extract-emails"
+display_total = false
+
+# ---- tests/node/tests/operations.mjs ------------------------------------------
+
+[[case]]
+name = "strings"
+input = "smothering ampersand abreast"
+expected = "Total found: 1\n\nsmothering ampersand abreast"
+[[case.steps]]
+op = "strings"
+display_total = true
+
+[[case]]
+name = "Regular Expression"
+input = "Wouldn't Harm a Fly"
+expected = "Wouldn't Harm a Fly"
+note = "upstream reads the Highlight matches output as text, which is the input; hexe's highlight returns the input"
+[[case.steps]]
+op = "regex"
+pattern = "\\'[a-z]"
+output = "highlight"

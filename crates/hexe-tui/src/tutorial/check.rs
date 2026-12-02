@@ -54,6 +54,22 @@ pub struct ToolFacts {
     pub withheld_then_filled: bool,
     /// The entity shown (the Map card) carries a tag (EG5b).
     pub entity_tagged: bool,
+    /// The Transmuter recipe view's last completed final bake (not a step
+    /// preview): `recipe output is` (TX-T8).
+    /// As a [`digest`] (length and hash): the facts are read after every
+    /// action, and an output can be 64 MiB (QA TX-T8 #8).
+    pub recipe_output: Option<(usize, u64)>,
+    /// Transforms in the Transmuter panels chain (the from-panels tip).
+    pub panel_steps: Option<usize>,
+}
+
+/// The length and a hash of `bytes`: what `recipe output is` compares, so
+/// the facts never copy an output.
+pub fn digest(bytes: &[u8]) -> (usize, u64) {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    bytes.hash(&mut h);
+    (bytes.len(), h.finish())
 }
 
 /// A selected row.
@@ -286,6 +302,9 @@ pub enum NamedCheck {
     /// `entity has tag`: the entity shown carries any tag (EG5b, the
     /// practice task `Tag a host you will come back to`).
     EntityHasTag,
+    /// `recipe output is <bytes>`: the Transmuter recipe view's last
+    /// completed final bake equals the bytes (TX-T8, practice 8).
+    RecipeOutputIs(String),
 }
 
 /// Overlays `view is` can name.
@@ -417,6 +436,12 @@ impl NamedCheck {
         if let Some(r) = rest("task count is") {
             return Ok(Self::TaskCountIs(Count::parse(r)?));
         }
+        if let Some(r) = rest("recipe output is") {
+            if r.is_empty() {
+                return Err("`recipe output is` needs bytes".into());
+            }
+            return Ok(Self::RecipeOutputIs(r.to_owned()));
+        }
         if let Some(r) = rest("recipe tasks is") {
             return Ok(Self::RecipeTasksIs(Count::parse(r)?));
         }
@@ -513,6 +538,7 @@ impl NamedCheck {
             }),
             Self::WithheldFills => t.withheld_then_filled,
             Self::EntityHasTag => t.entity_tagged,
+            Self::RecipeOutputIs(bytes) => t.recipe_output == Some(digest(bytes.as_bytes())),
             Self::GroupAttemptsIs(c) => c.holds(t.group_attempts, None),
             Self::TaskCountIs(c) => c.holds(t.tasks, None),
             Self::RecipeTasksIs(c) => c.holds(t.recipe_tasks, None),

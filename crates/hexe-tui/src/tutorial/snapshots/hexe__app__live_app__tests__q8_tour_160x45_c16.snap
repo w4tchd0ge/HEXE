@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.styled_at(depth)
 ---
- ◆               │ Transmuter
-    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface r | 19-30 accent@surface br | 30-160 @surface
+ ◆               │ Transmuter  │ panels  recipe
+    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface r | 19-30 accent@surface br | 30-31 @surface | 31-33 border@surface b | 33-41 text@surface bu | 41-160 text_muted@surface b
                  │━ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┏ Tour · Transmuter ━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     · 17-18 border | 18-19 border_focus | 20-27 accent b | 28-57 border_focus | 57-59 border_focus@surface | 59-77 accent@surface b | 77-121 border_focus@surface | 121-160 border_focus
   Traffic      – │ Text  Hex   Decode as ▾  Encode as ▾  ┃ Paste a value here, or send one from any request. Alt+S      ┃

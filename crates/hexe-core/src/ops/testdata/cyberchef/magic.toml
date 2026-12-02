@@ -1,0 +1,133 @@
+# Input / expected-output pairs quoted as DATA from CyberChef's own tests.
+#
+# Source:  https://github.com/gchq/CyberChef
+#          tests/operations/tests/Magic.mjs (every case there)
+# Commit:  2d82ad577c8a99a279b65deb7c601e614f655d60 (master, read 2026-12-02)
+# Licence: Crown Copyright 2018, Apache License 2.0 (see THIRD_PARTY_NOTICES.md)
+#
+# Quoted from upstream: each case's `name`, `input` and the Magic arguments
+# its recipe was given (depth, intensive, extensive language). No code is
+# copied. Binary input is given as `input_hex`. Upstream asserts on its HTML
+# table (a regex over the rendered page); the fields below are hexe's own
+# translation of what that regex requires:
+#
+#   top          the op ids of the best candidate's recipe, in order (upstream
+#                asserts the first row's recipe link, or that the recipe
+#                appears with the result named in `contains`)
+#   contains     text the report must hold (upstream's expected snippet)
+#   matching     an op id that must be listed as matching the input
+#   not_matching an op id that must not appear anywhere in the report
+#   empty        the report finds nothing
+#
+# A case hexe answers differently carries `differs` with the reason and
+# upstream's expectation as `cyberchef`; its test asserts hexe's answer.
+
+[[case]]
+name = "Magic: nothing"
+input = ""
+depth = 3
+empty = true
+
+[[case]]
+name = "Magic: hex, correct rank"
+input = "41 42 43 44 45"
+depth = 3
+top = ["hex-decode"]
+
+[[case]]
+name = "Magic: jpeg render"
+input_hex = "ffd8ffe000104a46494600010100000100010000"
+depth = 3
+differs = "hexe has no Render Image operation (no HTML output); the file type is reported instead. Upstream's input is its JPG_RAW sample image, not quoted; these are the first 20 bytes of any JFIF file."
+cyberchef = "Render_Image('Raw')"
+contains = "file jpeg"
+
+[[case]]
+name = "Magic: mojibake"
+input_hex = "d091d18bd100d182d180d0b0d10020d0bad0bed180d0b8d187d0bdd0b5d0b2d0b0d10020d0bbd0b8d100d0b020d0bfd180d18bd0b3d0b0d0b5d18220d187d0b5d180d0b5d0b720d0bbd0b5d0bdd0b8d0b2d183d18e20d100d0bed0b1d0b0d0bad1832e"
+depth = 1
+intensive = true
+differs = "hexe has no charset (Encode text / Decode text) operations, so the repaired Russian text is not produced"
+cyberchef = "Быртрар коричневар лира прыгает через ленивую робаку."
+
+[[case]]
+name = "Magic: extensive language support, Yiddish"
+input = "די שנעל ברוין פאָקס דזשאַמפּס איבער די פויל הונט."
+depth = 1
+extensive = true
+differs = "hexe names scripts, not 284 languages: Yiddish text is reported as Hebrew script"
+cyberchef = "Yiddish"
+contains = "Hebrew script"
+
+[[case]]
+name = "Magic Chain: Base64"
+input = "WkVkV2VtUkRRbnBrU0Vwd1ltMWpQUT09"
+depth = 3
+top = ["base64-decode", "base64-decode", "base64-decode"]
+
+[[case]]
+name = "Magic Chain: Hex -> Hexdump -> Base64"
+input = "MDAwMDAwMDAgIDM3IDM0IDIwIDM2IDM1IDIwIDM3IDMzIDIwIDM3IDM0IDIwIDMyIDMwIDIwIDM3ICB8NzQgNjUgNzMgNzQgMjAgN3wKMDAwMDAwMTAgIDMzIDIwIDM3IDM0IDIwIDM3IDMyIDIwIDM2IDM5IDIwIDM2IDY1IDIwIDM2IDM3ICB8MyA3NCA3MiA2OSA2ZSA2N3w="
+depth = 3
+top = ["base64-decode", "hexdump-decode", "hex-decode"]
+
+[[case]]
+name = "Magic Chain: Charcode -> Octal -> Base32"
+input = "GY3SANRUEA2DAIBWGYQDMNJAGQYCANRXEA3DGIBUGAQDMNZAGY2CANBQEA3DEIBWGAQDIMBAGY3SANRTEA2DAIBWG4QDMNBAGQYCANRXEA3DEIBUGAQDMNRAG4YSANBQEA3DMIBRGQ2SANBQEA3DMIBWG4======"
+depth = 3
+top = ["base32-decode", "octal-decode", "hex-decode"]
+
+[[case]]
+name = "Magic Chain: Base64 output"
+input = "WkVkV2VtUkRRbnBrU0Vwd1ltMWpQUT09"
+depth = 3
+contains = "test string"
+
+[[case]]
+name = "Magic Chain: Decimal -> Base32 -> Base32"
+input = "I5CVSVCNJFBFER2BLFJUCTKKKJDVKUKEINGUUV2FIFNFIRKJIJJEORJSKNAU2SSSI5MVCRCDJVFFKRKBLFKECTSKIFDUKWKUIFEUEUSHIFNFCPJ5HU6Q===="
+depth = 3
+contains = "test string"
+
+[[case]]
+name = "Magic: Raw Inflate"
+input_hex = "4d52b16edc300cddf31544806eae91024d808e4d9a21538ba643565ae29d8493254394edf8eff3e86b0eb71cced47b8f8f7c7cda06a94f410e149598348e53928e626e736c71115a65209e263a944a8e6bdd623e52991b714a3472ce52a91ce8d699d02d95492ab758b2d21a5b8819a22631d4b2aad49efe0551b986c5ecd2ece57f6b92ec8ab71e299e84de7eff25347e649587ef1d8da50ab962c07743d66d329133f6e7f36b47bf9e5f89b3a7c754d643d4d091ab824e101c62e6baedaf41defd3c4e8a5788555135157bf1725dc1609e1b03c6c9cde9ac135831c38e7641dc49e711422f7f9687bdf6d6dfdffda089ab020c66e07c341afe54760debfa1c112c238cb30bfb64fdcd0db643ad94646978d178cce2510085072c67282d5013177284a39d9d4bfe7a5de1b46953e3209c389969d987c0a22fab5b793be76341065ecc1f185e2061e50bd0bca825c0e9582a5e46ede9a5414081c94e7022bebb58ed689863c26dc01872ad324a6e38948d106e2dc0d260097cfa344f2d48acf4edee0b3e7259f6aba016471cc98265a9e017b636c146fb0f"
+depth = 1
+top = ["deflate-decode"]
+contains = "CyberChef is a simple, intuitive web app for carrying out all manner of "
+
+[[case]]
+name = "Magic: Defang IP Address, valid"
+input = "192.168.0.1"
+depth = 1
+top = ["defang-ip"]
+
+[[case]]
+name = "Magic: Defang IP Address, invalid"
+input = "192.168.0.1.0"
+depth = 1
+not_matching = "defang-ip"
+
+[[case]]
+name = "Magic: invalid zero A1Z26 values do not match"
+input = "0,0"
+depth = 0
+not_matching = "a1z26-decode"
+
+[[case]]
+name = "Magic: invalid high A1Z26 values do not match"
+input = "27,1"
+depth = 0
+not_matching = "a1z26-decode"
+
+[[case]]
+name = "Magic: valid leading-zero A1Z26 values match"
+input = "26,01"
+depth = 0
+matching = "a1z26-decode"
+
+[[case]]
+name = "Magic: valid leading-zero A1Z26 values match with two digits"
+input = "09,10"
+depth = 0
+matching = "a1z26-decode"

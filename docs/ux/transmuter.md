@@ -12,6 +12,11 @@ Domain model: the Transmuter, stacked panels with *Decode as*, *Encode as*,
 
 ## 1. Layout
 
+This is the **`panels` view**. The tab's second view, `recipe` (an ordered,
+saved recipe with per-step results; TX-T8), is specified in
+`transmuter-recipe.md`; the view switch is the lens context line or the
+classic sub-tab strip.
+
 ```
 ┏━ ▸ Input · 8 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃  Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode             ┃

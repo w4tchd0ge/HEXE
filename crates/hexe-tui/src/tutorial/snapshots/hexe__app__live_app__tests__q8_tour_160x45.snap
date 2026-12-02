@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.screen()
 ---
- ◆               │ Transmuter                                                                                                                                   
+ ◆               │ Transmuter  │ panels  recipe                                                                                                                 
                  │━ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┏ Tour · Transmuter ━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │ Text  Hex   Decode as ▾  Encode as ▾  ┃ Paste a value here, or send one from any request. Alt+S      ┃                                       
   Held         0 │                                       ┃ peels the layers it recognises, one step of a chain at a     ┃                                       

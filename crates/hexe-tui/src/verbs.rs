@@ -73,7 +73,8 @@ impl<'a> Subject<'a> {
             bytes: Cow::Borrowed(bytes),
             span,
             message: Some(Cow::Borrowed(msg)),
-            editable: !ed.options().read_only,
+            // QA-TX9-T3: a hex-view body is not editable either.
+            editable: ed.insert_refusal().is_none(),
         }
     }
 
@@ -115,6 +116,9 @@ pub enum Verb {
     Transmute,
     /// Pipe the bytes to a shell command's stdin (P0.4).
     Pipe,
+    /// Transmute the bytes with a saved recipe, previewed before anything
+    /// is replaced or copied (TX-T9, `transmuter.recipe.on_selection`).
+    Recipe,
     /// Keep the selected text as a project variable (P0.2).
     SetVar,
     /// Quick Cast: fire a saved Cast (or a matching check) at the selected
@@ -129,13 +133,22 @@ pub const EMPTY: &str = "empty";
 
 impl Verb {
     /// Every verb, in menu order.
-    pub const ALL: [Verb; 4] = [Verb::Transmute, Verb::Pipe, Verb::QuickCast, Verb::SetVar];
+    pub const ALL: [Verb; 5] = [
+        Verb::Transmute,
+        Verb::Pipe,
+        Verb::Recipe,
+        Verb::QuickCast,
+        Verb::SetVar,
+    ];
 
     /// The action that runs the verb (its key, palette row and menu row).
     pub fn action(self) -> Action {
         match self {
             Verb::Transmute => Action::SendToTransmuter,
             Verb::Pipe => Action::PipeToShell,
+            Verb::Recipe => Action::Transmuter(crate::action::TransmuterCmd::Recipe(
+                crate::tools::transmuter::recipe::cmd::RecipeCmd::OnSelection,
+            )),
             Verb::SetVar => Action::SetVarFromSelection,
             Verb::QuickCast => Action::QuickCast,
         }
@@ -151,6 +164,7 @@ impl Verb {
         match self {
             Verb::Transmute => None,
             Verb::Pipe => Some("Pipe to shell…"),
+            Verb::Recipe => Some("Transmute with recipe…"),
             Verb::SetVar => Some("Set variable…"),
             Verb::QuickCast => Some("Quick Cast…"),
         }
@@ -161,7 +175,7 @@ impl Verb {
     /// stay short).
     pub fn offered(self, s: &Subject) -> bool {
         match self {
-            Verb::Transmute | Verb::Pipe | Verb::SetVar => true,
+            Verb::Transmute | Verb::Pipe | Verb::Recipe | Verb::SetVar => true,
             Verb::QuickCast => s.side == Side::Request,
         }
     }
@@ -169,8 +183,8 @@ impl Verb {
     /// Why the verb cannot run on `s` (a menu row's reason), or `Ok`.
     pub fn check(self, s: &Subject) -> Result<(), &'static str> {
         match self {
-            Verb::Transmute | Verb::Pipe if s.bytes.is_empty() => Err(EMPTY),
-            Verb::Transmute | Verb::Pipe => Ok(()),
+            Verb::Transmute | Verb::Pipe | Verb::Recipe if s.bytes.is_empty() => Err(EMPTY),
+            Verb::Transmute | Verb::Pipe | Verb::Recipe => Ok(()),
             Verb::QuickCast if s.side != Side::Request => Err(REQUEST_ONLY),
             // No selection is the caret: an `insert` Cast fires there (a
             // `wrap` Cast's row says it needs bytes).
@@ -262,7 +276,7 @@ mod tests {
         }
         let rows = entries(&s);
         // The top-level verbs and the one submenu row for the rest
-        // (Pipe to shell…, Set variable…).
+        // (Pipe to shell…, Transmute with recipe…, Set variable…).
         assert_eq!(rows.len(), 3);
         match rows.last() {
             Some(Entry::Submenu(m)) if m.label == SUBMENU => {
@@ -274,7 +288,14 @@ mod tests {
                         _ => None,
                     })
                     .collect();
-                assert_eq!(actions, [Action::PipeToShell, Action::SetVarFromSelection]);
+                assert_eq!(
+                    actions,
+                    [
+                        Action::PipeToShell,
+                        Verb::Recipe.action(),
+                        Action::SetVarFromSelection
+                    ]
+                );
             }
             other => panic!("{other:?}"),
         }

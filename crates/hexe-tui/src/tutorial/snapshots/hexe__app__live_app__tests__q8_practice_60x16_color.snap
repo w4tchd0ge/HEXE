@@ -2,9 +2,9 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.styled_at(depth)
 ---
- Transmuter
-    · 0-1 @accent | 1-12 border@accent b | 12-60 @surface
-─ ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 8 done ━┓──
+ Transmuter  │ panels  recipe
+    · 0-1 @accent | 1-12 border@accent b | 12-13 @surface | 13-14 border@surface | 14-15 @selection | 15-22 border@selection b | 22-23 @surface | 23-60 border@surface
+─ ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 9 done ━┓──
     · 0-1 border | 2-4 border_focus@surface | 4-13 accent@surface b | 13-44 border_focus@surface | 44-56 text_muted@surface | 56-58 border_focus@surface | 58-60 border
  T┃ Tasks for you in the demo shop. Each ticks itself    ┃
     · 0-1 @selection | 1-2 border@selection b | 2-4 border_focus@surface | 4-57 text@surface | 57-58 border_focus@surface

@@ -1,5 +1,12 @@
 # Cauldron spec (N1–N5)
 
+> **Superseded (2026-11-30, TX-T8):** Cauldron is built as the Transmuter
+> tab's `recipe` view, specified in `transmuter-recipe.md`. That file says
+> which sections here it replaces (§1–§8, §10–§14) and which it still reads
+> by reference (§3.3–§3.7: undo, library, Open picker, dialogs). Ids are
+> `transmuter.recipe.*`, not `cauldron.*`; the chord table of §6 is void
+> under the keys rule (`keybindings.md` §3.11).
+
 Owner: ux-engineer. Status: **proposed, 2026-11-07 (spec before build).**
 Follows `interaction.md` (keys, mouse, menus, dialogs), `shell.md` (panes,
 decks, status bar, toasts, empty states) and `theme.md` (tokens); this file

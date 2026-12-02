@@ -1,0 +1,155 @@
+# Input / expected-output pairs quoted as DATA from CyberChef's own tests.
+#
+# Source:  https://github.com/gchq/CyberChef
+#          tests/operations/tests/{Fork,Jump,ConditionalJump,Subsection}.mjs
+# Commit:  2d82ad577c8a99a279b65deb7c601e614f655d60 (master, read 2026-11-30)
+# Licence: Crown Copyright 2018, Apache License 2.0 (see THIRD_PARTY_NOTICES.md)
+#
+# Quoted from upstream: each case's `name`, `input` and `expected`. No code is
+# copied. `steps` is hexe's own translation of the upstream recipe into its
+# step grammar. A case hexe deliberately answers differently carries
+# `build_error` (what hexe says instead) and `why`.
+
+# ---- Fork.mjs ---------------------------------------------------------------
+
+[[case]]
+name = "Fork: nothing"
+input = ""
+expected = ""
+[[case.steps]]
+op = "fork"
+
+[[case]]
+name = "Fork, Merge: nothing"
+input = ""
+expected = ""
+[[case.steps]]
+op = "fork"
+[[case.steps]]
+op = "merge"
+all = true
+
+[[case]]
+name = "Fork, Partial Merge"
+input = "Hello World"
+expected = "48656c6c6f 576f726c64"
+[[case.steps]]
+op = "fork"
+split = " "
+join = " "
+[[case.steps]]
+op = "fork"
+split = "l"
+join = "l"
+[[case.steps]]
+op = "merge"
+all = false
+[[case.steps]]
+op = "hex-encode"
+
+# ---- Jump.mjs ---------------------------------------------------------------
+
+[[case]]
+name = "Jump: Empty Label"
+input = "should be changed"
+expected = "c2hvdWxkIGJlIGNoYW5nZWQ="
+[[case.steps]]
+op = "jump"
+label = ""
+max_jumps = 10
+[[case.steps]]
+op = "base64-encode"
+
+[[case]]
+name = "Jump: skips 1"
+input = "shouldnt be changed"
+expected = "shouldnt be changed"
+[[case.steps]]
+op = "jump"
+label = "skipReplace"
+max_jumps = 10
+[[case.steps]]
+op = "base64-encode"
+[[case.steps]]
+op = "label"
+name = "skipReplace"
+
+# ---- ConditionalJump.mjs ----------------------------------------------------
+
+[[case]]
+name = "Conditional Jump: Skips 0"
+input = "should be changed"
+expected = "YzJodmRXeGtJR0psSUdOb1lXNW5aV1E9"
+[[case.steps]]
+op = "jump-if"
+pattern = "match"
+invert = false
+label = ""
+max_jumps = 0
+[[case.steps]]
+op = "base64-encode"
+[[case.steps]]
+op = "base64-encode"
+
+[[case]]
+name = "Conditional Jump: Skips 1"
+input = "should be changed"
+expected = "ONUG65LMMQQGEZJAMNUGC3THMVSA===="
+[[case.steps]]
+op = "jump-if"
+pattern = "should"
+invert = false
+label = "skip match"
+max_jumps = 10
+[[case.steps]]
+op = "base64-encode"
+[[case.steps]]
+op = "label"
+name = "skip match"
+[[case.steps]]
+op = "base32-encode"
+
+# ---- Subsection.mjs ---------------------------------------------------------
+
+[[case]]
+name = "Subsection: nothing"
+input = ""
+expected = ""
+build_error = "step 1 (Subsection): pattern: the pattern is empty"
+why = "CyberChef does nothing for an empty section pattern and then runs the body on the whole data; hexe refuses the recipe"
+[[case.steps]]
+op = "subsection"
+pattern = ""
+
+[[case]]
+name = "Subsection, Full Merge: Base64 with Hex"
+input = "SGVsbG38675629ybGQ="
+expected = "Hello World"
+[[case.steps]]
+op = "subsection"
+pattern = "386756"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "merge"
+all = true
+[[case.steps]]
+op = "base64-decode"
+
+[[case]]
+name = "Subsection, Partial Merge: Base64 with Hex surrounded by binary data."
+input = "000000000SGVsbG38675629ybGQ=0000000000"
+expected = "000000000Hello World0000000000"
+[[case.steps]]
+op = "subsection"
+pattern = "SGVsbG38675629ybGQ="
+[[case.steps]]
+op = "subsection"
+pattern = "386756"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "merge"
+all = false
+[[case.steps]]
+op = "base64-decode"

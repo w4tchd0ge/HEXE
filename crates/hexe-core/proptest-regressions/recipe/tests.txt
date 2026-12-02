@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 7dd36367defcc14138bcc42efcb8c332ba77f7d4d1a833b8055b988afcee111d # shrinks to r = Recipe { name: "A", description: None, operations: [RecipeOp { op: "subsection", args: {}, enabled: false }] }, input = [], cap = 0
+cc 8ea43cd69c1ebb39c625488d8fecb124a63aeb0b6706c70cce949a9ac2b79ddf # shrinks to r = Recipe { name: "A", description: None, operations: [RecipeOp { op: "subsection", args: {}, enabled: false }] }

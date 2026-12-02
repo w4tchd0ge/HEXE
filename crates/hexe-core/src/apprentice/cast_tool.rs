@@ -197,6 +197,7 @@ pub fn propose_cast(arguments: Value) -> Result<CastProposal, ToolError> {
         insert: args.insert,
         encoding: args.encoding,
         encode,
+        recipe: None,
         payloads,
         options: OptionsSpec::default(),
     };

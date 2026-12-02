@@ -1,0 +1,50 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
+assertion_line: 133
+expression: app.screen()
+---
+ ◆               │ Transmuter  │ panels  recipe · Untitled •                                                                      payload-safe  open save share 
+                 │─ Operations · 146 ───────│━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━│─ Input · 24 B ──────────────────────────────────────────────────────────
+  Traffic      – │ ›                        │ ≡ 1 [x] ✓ Base64 decode          17 B   │ eyJ0aGVtZSI6ImxpZ2h0In0=                                                
+  Held         0 │ Text                  15 │▸≡ 2 [x] ✓ Find & replace  "ligh… 16 B ✕ │                                                                         
+  Map          0 │▸ Find & replace          │           Find        light             │                                                                         
+  Findings     – │  Upper case              │           Replace     dark              │                                                                         
+  Signals      0 │  Lower case              │           Regex       [ ]               │                                                                         
+  Jobs         0 │  Filter                  │           Match case  [x]               │                                                                         
+                 │  Sort                    │           Whole word  [ ]               │                                                                         
+                 │  Unique                  │           Global      [x]               │                                                                         
+  Bench          │  Reverse                 │           Multiline   [ ]               │                                                                         
+  nothing pinned │  Head                    │           Dot match…  [ ]               │                                                                         
+                 │  Tail                    │           Extended    [ ]               │                                                                         
+                 │  Split                   │           The text or regular expressio…│                                                                         
+                 │  Remove whitespace       │ ≡ 3 [x] ✓ Base64 encode          24 B   │                                                                         
+                 │  Remove null bytes       │                                         │                                                                         
+                 │  Pad lines               │                                         │                                                                         
+                 │  Count occurrences       │                                         │                                                                         
+                 │  Diff                    │                                         │─ Output · 24 B ───────────────────────────────────────────── text  hex ─
+                 │ Encoding              35 │                                         │ eyJ0aGVtZSI6ImRhcmsifQ==                                                
+                 │  Base64 encode           │                                         │                                                                         
+                 │  Base64 decode           │                                         │                                                                         
+                 │  Base32 encode           │                                         │                                                                         
+                 │  Base32 decode           │                                         │                                                                         
+                 │  Base58 encode           │                                         │                                                                         
+                 │  Base58 decode           │                                         │                                                                         
+                 │  Base85 encode           │                                         │                                                                         
+                 │  Base85 decode           │                                         │                                                                         
+                 │  URL encode              │                                         │                                                                         
+                 │  URL decode              │                                         │                                                                         
+                 │  Hex encode              │                                         │                                                                         
+                 │  Hex decode              │                                         │                                                                         
+                 │  Charcode encode         │                                         │                                                                         
+                 │  Charcode decode         │                                         │                                                                         
+                 │  Decimal encode          │                                         │                                                                         
+                 │  Decimal decode          │                                         │                                                                         
+  Apprentice   0 │  Binary encode           │                                         │                                                                         
+  ○ off          │  Binary decode           │                                         │                                                                         
+                 │  Octal encode            │                                         │                                                                         
+                 │  Octal decode            │                                         │                                                                         
+  Proxy          │ ──────────────────────── │                                         │                                                                         
+  ○ 127.0.0.1    │ Find & replace · Replace…│                                         │                                                                         
+    :8080        │ find · replace · regex o…│                                         │                                                                         
+  Intercept off  │ Enter add · Esc back     │                                         │                                                                         
+ Transmuter │ Intercept off                                                                                                  ✓ Sent 24 B to Transmuter › recipe

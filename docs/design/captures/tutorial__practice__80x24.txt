@@ -2,7 +2,7 @@
 
 
 
-     ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 8 done ━┓
+     ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 9 done ━┓
      ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
      ┃                                                                    ┃
      ┃▸ [ ] Find the request that redirects                     [ Hint ]  ┃
@@ -13,11 +13,11 @@
      ┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃
      ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃
      ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
+     ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
      ┃                                                                    ┃
      ┃  [ Close ]                                                         ┃
      ┃                                                                    ┃
      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-
 
 
 

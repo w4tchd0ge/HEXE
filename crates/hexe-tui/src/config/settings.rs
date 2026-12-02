@@ -44,6 +44,8 @@ pub struct Settings {
     pub apprentice: ApprenticeConfig,
     /// `[scanner]`: which check classes the Scanner offers.
     pub scanner: ScannerConfig,
+    /// `[transmutations]` (TX-T10): the recipe engine's operator settings.
+    pub transmutations: TransmutationsConfig,
     /// `[tutorial]` (Q6): how much help appears by itself.
     pub tutorial: TutorialConfig,
     /// `[browser]` (Q10): HEXE's managed browser.
@@ -1057,6 +1059,19 @@ pub struct ScannerConfig {
     /// Offer and run checks whose class is `intrusive` (they change state on
     /// the target or can lock an account). Off by default.
     pub intrusive_checks: bool,
+}
+
+/// `[transmutations]` (TX-T10): what recipes that run unattended may use.
+/// Applied to the engine's operation registry when the engine starts and
+/// on every reload; never readable from a recipe, a check or a share
+/// string.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct TransmutationsConfig {
+    /// Plugin operations may be built where a recipe runs per payload or as
+    /// the Apprentice's sample, with 250 ms of plugin time per run. Off by
+    /// default: there they are refused.
+    pub plugin_ops_outside_workbench: bool,
 }
 
 fn apprentice_timeout_secs<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {

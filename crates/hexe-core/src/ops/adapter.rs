@@ -11,7 +11,20 @@
 
 use crate::transmuter::{DecodeError, Transform};
 
-use super::{check_len, Capped, OpError, Operation};
+use super::{check_len, Capped, Cost, OpError, Operation};
+
+/// The smallest gzip member: a 10-byte header, an empty fixed-Huffman block
+/// (2 bytes) and the 8-byte trailer.
+const MIN_GZIP_MEMBER: usize = 20;
+
+/// Work units charged per possible gzip member: starting a member resets
+/// the inflater, measured at ~2.8 µs a member in release
+/// (`compression::tests::gzip_member_timings`), i.e. ~55 units of ~50 ns.
+const GZIP_MEMBER_UNITS: u64 = 64;
+
+/// What a decompressor holds besides its output: the 32 KiB window and the
+/// decoder state.
+const INFLATE_STATE: u64 = 64 * 1024;
 
 /// Default chunk size for growing encoders (65 535 = 3 × 5 × 4369: a multiple
 /// of 3 for base64 and of 5 for base32).
@@ -88,7 +101,33 @@ impl Operation for TransformOp {
         Some(self.transform)
     }
 
+    fn cost(&self, input_len: usize) -> Cost {
+        let mut cost = Cost::linear(input_len);
+        if matches!(
+            self.transform,
+            Transform::GzipDecode | Transform::DeflateDecode
+        ) {
+            // The inflate window and state; the output is bounded by the cap.
+            cost.memory = INFLATE_STATE;
+        }
+        if self.transform == Transform::GzipDecode {
+            // Every member restarts the inflater (TX-T2R): charged for as
+            // many members as the input can hold.
+            let members = u64::try_from(input_len / MIN_GZIP_MEMBER).unwrap_or(u64::MAX);
+            cost.work = cost
+                .work
+                .saturating_add(members.saturating_mul(GZIP_MEMBER_UNITS));
+        }
+        cost
+    }
+
     fn apply_within(&self, input: &[u8], limit: usize) -> Result<Vec<u8>, OpError> {
+        // A decompressor stops inflating at the step's cap, not at the global
+        // one: a small cap also bounds what it holds.
+        let cap = u64::try_from(limit).unwrap_or(u64::MAX);
+        if let Some(out) = self.transform.decompress_within(input, cap) {
+            return check_len(out.map_err(decode_error)?, limit);
+        }
         if self.split == Split::No || input.len() <= self.chunk {
             return check_len(apply(&self.transform, input)?, limit);
         }
@@ -107,10 +146,15 @@ impl Operation for TransformOp {
 /// `Transform::apply`, with the decompressors' own size cap reported as
 /// [`OpError::OutputTooLarge`] (`output exceeds 64 MiB`) like every other.
 fn apply(transform: &Transform, input: &[u8]) -> Result<Vec<u8>, OpError> {
-    transform.apply(input).map_err(|e| match e {
+    transform.apply(input).map_err(decode_error)
+}
+
+/// A decoder's error, with a size cap reported like every other.
+fn decode_error(e: DecodeError) -> OpError {
+    match e {
         DecodeError::OutputTooLarge { limit } => OpError::OutputTooLarge {
             limit: usize::try_from(limit).unwrap_or(usize::MAX),
         },
         other => OpError::Decode(other),
-    })
+    }
 }

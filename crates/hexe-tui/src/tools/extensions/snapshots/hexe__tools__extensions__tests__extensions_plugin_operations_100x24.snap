@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tests.rs
+expression: app.screen()
+---
+‹  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice              
+┏ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Details ────────────────────────────────────────────┐
+┃▸ ● ENABLED  Demo                          ┃│Demo                                                 │
+┃                                           ┃│id       hexe.demo                                   │
+┃                                           ┃│version  1.0  api      1.0                           │
+┃                                           ┃│source   native  state    ENABLED                    │
+┃                                           ┃│surfaces context menu, operation                     │
+┃                                           ┃│ops      ◇ plugin.hexe.demo.rot-n                    │
+┃                                           ┃│         ✗ Bad_Name refused · the name must be       │
+┃                                           ┃│           lower-case words joined by - (no dots)    │
+┃                                           ┃│                                                     │
+┃                                           ┃│Demo sample                                          │
+┃                                           ┃│                                                     │
+┃                                           ┃│                                                     │
+┃                                           ┃│                                                     │
+┃                                           ┃│                                                     │
+┃                                           ┃│                                                     │
+┃                                           ┃│                                                     │
+┃                                           ┃│                                                     │
+┃                                           ┃│                                                     │
+┃                                           ┃│                                                     │
+┃                                           ┃│                                                     │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└─────────────────────────────────────────────────────┘
+ Extensions │ 127.0.0.1:8080 · Intercept off   l load · e enable · x unload · M-M menu · ^P palette

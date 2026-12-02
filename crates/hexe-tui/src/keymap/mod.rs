@@ -101,6 +101,19 @@ pub enum Context {
     ServiceUrls,
     /// The Transmuter tool (G2): `global > transmuter > editor`.
     Transmuter,
+    /// Transmuter's recipe view (TX-T8, `transmuter-recipe.md` §7.1): the
+    /// outer level of every recipe-view chain (the panels view's
+    /// `[transmuter]` is not on it).
+    TransmuterRecipe,
+    /// The recipe's step rows: `global > transmuter_recipe >
+    /// transmuter_steps > list`.
+    TransmuterSteps,
+    /// An expanded step's argument form (text entry): `global >
+    /// transmuter_recipe > transmuter_args`.
+    TransmuterArgs,
+    /// The operation picker, pane or overlay (text entry: its search):
+    /// `global > transmuter_recipe > transmuter_catalog`.
+    TransmuterCatalog,
     /// The Comparer tool (H3): `global > comparer > list` (the item lists)
     /// or `global > comparer > editor` (the compared items).
     Comparer,
@@ -233,7 +246,7 @@ impl Context {
     /// ([`Context::PluginView`]) exists only while its tab does, so it is
     /// not here: code that means "every context there is now" iterates
     /// [`Keymap::contexts`].
-    pub const ALL: [Context; 56] = [
+    pub const ALL: [Context; 60] = [
         Context::Global,
         Context::Proxy,
         Context::Recast,
@@ -255,6 +268,10 @@ impl Context {
         Context::Credentials,
         Context::ServiceUrls,
         Context::Transmuter,
+        Context::TransmuterRecipe,
+        Context::TransmuterSteps,
+        Context::TransmuterArgs,
+        Context::TransmuterCatalog,
         Context::Comparer,
         Context::Logger,
         Context::Findings,
@@ -316,6 +333,10 @@ impl Context {
             Context::Credentials => "credentials",
             Context::ServiceUrls => "service_urls",
             Context::Transmuter => "transmuter",
+            Context::TransmuterRecipe => "transmuter_recipe",
+            Context::TransmuterSteps => "transmuter_steps",
+            Context::TransmuterArgs => "transmuter_args",
+            Context::TransmuterCatalog => "transmuter_catalog",
             Context::Comparer => "comparer",
             Context::Logger => "logger",
             Context::Findings => "findings",
@@ -379,6 +400,10 @@ impl Context {
             Context::Credentials => "Credentials",
             Context::ServiceUrls => "Discovered URLs",
             Context::Transmuter => "Transmuter",
+            Context::TransmuterRecipe => "Transmuter recipe",
+            Context::TransmuterSteps => "Recipe steps",
+            Context::TransmuterArgs => "Step arguments",
+            Context::TransmuterCatalog => "Operations",
             Context::Comparer => "Comparer",
             Context::Logger => "Logger",
             Context::Findings => "Findings",
@@ -444,7 +469,11 @@ impl Context {
     pub fn is_text_entry(self) -> bool {
         matches!(
             self,
-            Context::Editor | Context::Palette | Context::TextInput
+            Context::Editor
+                | Context::Palette
+                | Context::TextInput
+                | Context::TransmuterArgs
+                | Context::TransmuterCatalog
         )
     }
 
@@ -539,6 +568,16 @@ pub const KNOWN_CHAINS: &[&[Context]] = &[
     &[Context::TextInput, Context::Target],
     &[Context::Transmuter],
     &[Context::Editor, Context::Transmuter],
+    &[Context::TransmuterRecipe],
+    &[
+        Context::List,
+        Context::TransmuterSteps,
+        Context::TransmuterRecipe,
+    ],
+    &[Context::TransmuterArgs, Context::TransmuterRecipe],
+    &[Context::TransmuterCatalog, Context::TransmuterRecipe],
+    &[Context::Editor, Context::TransmuterRecipe],
+    &[Context::TextInput, Context::TransmuterRecipe],
     &[Context::Comparer],
     &[Context::List, Context::Comparer],
     &[Context::Editor, Context::Comparer],

@@ -30,16 +30,16 @@ Ritual:
  Ritual │ Intercept off  ^N new tab · ^P palette · M-; menu 
 Transmuter:
 80x24:
- Transmuter                                                                     
+ Transmuter  │ panels  recipe                                                   
  Transmuter │ Intercept off  1:1     ^G go to · F8 mode · ^P palette · M-; menu 
 120x40:
- Transmuter                                                                                                             
+ Transmuter  │ panels  recipe                                                                                           
  Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/0 B           ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
 200x60:
- ◆               │ Transmuter                                                                                                                                                                           
+ ◆               │ Transmuter  │ panels  recipe                                                                                                                                                         
  Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/0 B                                                                                           ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
 60x16:
- Transmuter                                                 
+ Transmuter  │ panels  recipe                               
  Transmuter │ Intercept off  1:1      ^P palette · M-; menu 
 Comparer:
 80x24:

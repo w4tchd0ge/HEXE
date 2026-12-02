@@ -1,0 +1,290 @@
+# Input / expected-output pairs quoted as DATA from CyberChef's own tests.
+#
+# Source:  https://github.com/gchq/CyberChef
+#          tests/operations/tests/{SeqUtils,StrUtils}.mjs
+#          tests/node/tests/operations.mjs
+# Commit:  2d82ad577c8a99a279b65deb7c601e614f655d60 (master, read 2026-11-30)
+# Licence: Crown Copyright 2017-2018, Apache License 2.0; SeqUtils.mjs is
+#          Copyright 2017 Chris van Marle, Apache License 2.0
+#          (see THIRD_PARTY_NOTICES.md)
+#
+# Quoted from upstream: each case's `name`, `input` and `expected` (an input
+# upstream builds with `[1, 2, 3, 4, 5, 6].join("\n")` is written out). No
+# code is copied. `steps` is hexe's own translation of the upstream recipe
+# into its step grammar. A case hexe deliberately answers differently keeps
+# CyberChef's `expected` and carries `hexe` (hexe's answer) and `why`.
+#
+# Upstream has no single-operation pair for Unique, Reverse, Split, Remove
+# whitespace, Remove null bytes, Pad lines or To Upper case (checked against
+# the whole tests/ tree at the commit above, 2026-11-30); their known answers
+# are hand-derived in ops/text/utils_tests.rs and ops/text/tests.rs. Remove
+# whitespace appears upstream only after another step: "Regex: non-HTML op"
+# (Regex.mjs) is quoted with it in extract.toml.
+
+# ---- SeqUtils.mjs -----------------------------------------------------------
+
+[[case]]
+name = "SeqUtils - Numeric sort photos"
+input = "Photo-1.jpg\nPhoto-4.jpg\nPhoto-2.jpg\nPhoto-3.jpg"
+expected = "Photo-1.jpg\nPhoto-2.jpg\nPhoto-3.jpg\nPhoto-4.jpg"
+[[case.steps]]
+op = "sort"
+delimiter = "\\n"
+reverse = false
+order = "numeric"
+
+[[case]]
+name = "SeqUtils - Numeric sort CVE IDs"
+input = "CVE-2017-1234,CVE-2017-9999,CVE-2017-10000,CVE-2017-10001,CVE-2017-12345,CVE-2016-1234,CVE-2016-4321,CVE-2016-10000,CVE-2016-9999,CVE-2016-10001"
+expected = "CVE-2017-12345,CVE-2017-10001,CVE-2017-10000,CVE-2017-9999,CVE-2017-1234,CVE-2016-10001,CVE-2016-10000,CVE-2016-9999,CVE-2016-4321,CVE-2016-1234"
+[[case.steps]]
+op = "sort"
+delimiter = ","
+reverse = true
+order = "numeric"
+
+[[case]]
+name = "SeqUtils - Hexadecimal sort"
+input = "06,08,0a,0d,0f,1,10,11,12,13,14,15,16,17,18,19,1a,1b,1c,1d,1e,1f,2,3,4,5,7,9,b,c,e"
+expected = "1,2,3,4,5,06,7,08,9,0a,b,c,0d,e,0f,10,11,12,13,14,15,16,17,18,19,1a,1b,1c,1d,1e,1f"
+[[case.steps]]
+op = "sort"
+delimiter = ","
+reverse = false
+order = "numeric_hexadecimal"
+
+# ---- StrUtils.mjs: Diff -----------------------------------------------------
+
+[[case]]
+name = "Diff, basic usage"
+input = "testing23\n\ntesting123"
+expected = "testing<ins>1</ins>23"
+hexe = "testing{+1+}23"
+why = "hexe writes text, never HTML: added text is {+...+} where CyberChef has <ins>"
+[[case.steps]]
+op = "diff"
+sample_delimiter = "\\n\\n"
+by = "character"
+show_added = true
+show_removed = true
+show_subtraction = false
+
+[[case]]
+name = "Diff added with subtraction, basic usage"
+input = "testing23\n\ntesting123"
+expected = "<ins>1</ins>"
+hexe = "{+1+}"
+why = "hexe writes text, never HTML: added text is {+...+} where CyberChef has <ins>"
+[[case.steps]]
+op = "diff"
+sample_delimiter = "\\n\\n"
+by = "character"
+show_added = true
+show_removed = true
+show_subtraction = true
+
+[[case]]
+name = "Diff removed with subtraction, basic usage"
+input = "testing123\n\ntesting3"
+expected = "<del>12</del>"
+hexe = "[-12-]"
+why = "hexe writes text, never HTML: removed text is [-...-] where CyberChef has <del>"
+[[case.steps]]
+op = "diff"
+sample_delimiter = "\\n\\n"
+by = "character"
+show_added = true
+show_removed = true
+show_subtraction = true
+
+# ---- StrUtils.mjs: Head, Tail ----------------------------------------------
+
+[[case]]
+name = "Head 0"
+input = "1\n2\n3\n4\n5\n6"
+expected = ""
+[[case.steps]]
+op = "head"
+delimiter = "\\n"
+number = 0
+
+[[case]]
+name = "Head 1"
+input = "1\n2\n3\n4\n5\n6"
+expected = "1"
+[[case.steps]]
+op = "head"
+delimiter = "\\n"
+number = 1
+
+[[case]]
+name = "Head 2"
+input = "1\n2\n3\n4\n5\n6"
+expected = "1\n2"
+[[case.steps]]
+op = "head"
+delimiter = "\\n"
+number = 2
+
+[[case]]
+name = "Head 6"
+input = "1\n2\n3\n4\n5\n6"
+expected = "1\n2\n3\n4\n5\n6"
+[[case.steps]]
+op = "head"
+delimiter = "\\n"
+number = 6
+
+[[case]]
+name = "Head big"
+input = "1\n2\n3\n4\n5\n6"
+expected = "1\n2\n3\n4\n5\n6"
+[[case.steps]]
+op = "head"
+delimiter = "\\n"
+number = 100
+
+[[case]]
+name = "Head all but 1"
+input = "1\n2\n3\n4\n5\n6"
+expected = "1\n2\n3\n4\n5"
+[[case.steps]]
+op = "head"
+delimiter = "\\n"
+number = -1
+
+[[case]]
+name = "Head all but 2"
+input = "1\n2\n3\n4\n5\n6"
+expected = "1\n2\n3\n4"
+[[case.steps]]
+op = "head"
+delimiter = "\\n"
+number = -2
+
+[[case]]
+name = "Head all but 6"
+input = "1\n2\n3\n4\n5\n6"
+expected = ""
+[[case.steps]]
+op = "head"
+delimiter = "\\n"
+number = -6
+
+[[case]]
+name = "Head all but big"
+input = "1\n2\n3\n4\n5\n6"
+expected = ""
+[[case.steps]]
+op = "head"
+delimiter = "\\n"
+number = -100
+
+[[case]]
+name = "Tail 0"
+input = "1\n2\n3\n4\n5\n6"
+expected = ""
+[[case.steps]]
+op = "tail"
+delimiter = "\\n"
+number = 0
+
+[[case]]
+name = "Tail 1"
+input = "1\n2\n3\n4\n5\n6"
+expected = "6"
+[[case.steps]]
+op = "tail"
+delimiter = "\\n"
+number = 1
+
+[[case]]
+name = "Tail 2"
+input = "1\n2\n3\n4\n5\n6"
+expected = "5\n6"
+[[case.steps]]
+op = "tail"
+delimiter = "\\n"
+number = 2
+
+[[case]]
+name = "Tail 6"
+input = "1\n2\n3\n4\n5\n6"
+expected = "1\n2\n3\n4\n5\n6"
+[[case.steps]]
+op = "tail"
+delimiter = "\\n"
+number = 6
+
+[[case]]
+name = "Tail big"
+input = "1\n2\n3\n4\n5\n6"
+expected = "1\n2\n3\n4\n5\n6"
+[[case.steps]]
+op = "tail"
+delimiter = "\\n"
+number = 100
+
+[[case]]
+name = "Tail all but 1"
+input = "1\n2\n3\n4\n5\n6"
+expected = "2\n3\n4\n5\n6"
+[[case.steps]]
+op = "tail"
+delimiter = "\\n"
+number = -1
+
+[[case]]
+name = "Tail all but 2"
+input = "1\n2\n3\n4\n5\n6"
+expected = "3\n4\n5\n6"
+[[case.steps]]
+op = "tail"
+delimiter = "\\n"
+number = -2
+
+[[case]]
+name = "Tail all but 6"
+input = "1\n2\n3\n4\n5\n6"
+expected = ""
+[[case.steps]]
+op = "tail"
+delimiter = "\\n"
+number = -6
+
+[[case]]
+name = "Tail all but big"
+input = "1\n2\n3\n4\n5\n6"
+expected = ""
+[[case.steps]]
+op = "tail"
+delimiter = "\\n"
+number = -100
+
+# ---- node/tests/operations.mjs ----------------------------------------------
+
+[[case]]
+name = "Count occurrences"
+input = "Talk the Talk"
+expected = "2"
+[[case.steps]]
+op = "count-occurrences"
+search = { simple = "Tal" }
+
+[[case]]
+name = "Filter"
+input = "I Smell a Rat\nEvery Cloud Has a Silver Lining\nTop Drawer"
+expected = "Every Cloud Has a Silver Lining"
+[[case.steps]]
+op = "filter"
+pattern = "Every"
+
+[[case]]
+name = "Find / Replace"
+input = "Curiosity Killed The Cat"
+expected = "Curiosity Kissed The Cat"
+[[case.steps]]
+op = "find-replace"
+find = "l"
+replace = "s"
+regex = true

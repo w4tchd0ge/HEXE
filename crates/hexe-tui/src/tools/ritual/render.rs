@@ -1017,6 +1017,17 @@ fn render_form(
             let (spans, caret) = input_spans(input, field_w, theme);
             let mut line = vec![Span::styled(format!("▸{label}"), theme.selected())];
             line.extend(spans);
+            // QA-TX9-T2: an empty `+ Add rule` value names what it asks
+            // for (`Recipe (library name)`), muted after the caret.
+            if row.field == Field::RuleAdd && input.text().is_empty() {
+                if let Some(prompt) = super::setup::RuleKind::ALL
+                    .iter()
+                    .find(|k| row.value == format!("+ ‹ {} ›", k.label()))
+                    .and_then(|k| k.prompt())
+                {
+                    line.push(Span::styled(format!(" {prompt}"), theme.muted()));
+                }
+            }
             frame.render_widget(Paragraph::new(Line::from(line)), rr);
             if cx.show_focus && !typing {
                 frame.set_cursor_position(Position::new(vx + caret, y));

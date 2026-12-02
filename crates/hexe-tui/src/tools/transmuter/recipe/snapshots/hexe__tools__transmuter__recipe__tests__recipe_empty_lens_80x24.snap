@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
+expression: app.screen()
+---
+ Transmuter  │ panels  recipe · Untitled                        open save share 
+━ ▸ Recipe · 0 steps ━━━━━━━━━━━━━━━━━━━│─ Input ───────────────────────────────
+                                        │                                       
+                                        │                                       
+                                        │             No input yet              
+                                        │          Type or paste here           
+                                        │  Alt+Shift+D sends a selection from   
+                                        │              any message              
+                                        │                                       
+                                        │─ Output · no steps · 0 B ─────────────
+                                        │                                       
+              No steps yet              │                                       
+  Ctrl+P › Add step… picks an operation │                                       
+    Ctrl+P › Open recipe from library   │                                       
+            loads a saved one           │                                       
+                                        │              No output yet            
+                                        │      It bakes as you type in Input    
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ Transmuter › Recipe │ Intercept off   Enter add step · ^P palette · Space menu

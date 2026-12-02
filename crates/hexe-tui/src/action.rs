@@ -486,6 +486,17 @@ pub enum Action {
         /// Index into the matched-check list the dropdown was built from.
         check: usize,
     },
+    /// Arm a saved recipe for the insertion dropdown's quick scans (TX-T9,
+    /// the `with recipe ▸` rows): `None` disarms. A runtime menu row (it
+    /// carries the library name), not bindable.
+    InsertionRecipe {
+        /// The recipe's library name.
+        recipe: Option<String>,
+    },
+    /// A row of the `Transmute with recipe…` menu (TX-T9): bake the
+    /// captured selection with this recipe and preview it, or open it in
+    /// the recipe view. A runtime menu row, not bindable.
+    TransmuteWith(RecipePick),
     /// A Scanner-tab action (M6: open/cancel/re-run a scan, step detail views).
     Scanner(ScannerCmd),
 
@@ -732,6 +743,17 @@ const SELECT_TAB_TITLES: [&str; SELECT_TAB_SLOTS] = [
     "Go to Comparer (tool 8)",
     "Go to Logger (tool 9)",
 ];
+
+/// What a `Transmute with recipe…` menu row runs (TX-T9).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum RecipePick {
+    /// The recipe view's working recipe.
+    Current,
+    /// The saved recipe of this library name.
+    Saved(String),
+    /// No recipe: the selection becomes the recipe view's Input.
+    Open,
+}
 
 impl Action {
     /// Every bindable action (no runtime payload), in palette order.
@@ -1166,6 +1188,16 @@ impl Action {
             }
             InsertionOpenAt(_) => ("mouse.insertion_point", "Open insertion point", C::Mouse),
             InsertionScan { .. } => ("insertion.scan", "Scan for selected check", C::Scanner),
+            InsertionRecipe { .. } => (
+                "insertion.recipe",
+                "Quick scan with a saved recipe",
+                C::Scanner,
+            ),
+            TransmuteWith(_) => (
+                "transmuter.recipe.with",
+                "Transmute with this recipe",
+                C::Message,
+            ),
             Scanner(c) => {
                 let (id, title) = c.meta();
                 let category = if *c == ScannerCmd::Show {

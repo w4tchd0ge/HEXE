@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
+assertion_line: 131
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Panels  Recipe   Untitled •                                                          payload-safe  Open…  Save  Share… 
+┌ Operations · 146 ───────────────────────┐┌ Input · 24 B ─────────────────────────────────────────────────────────────┐
+│ ›                                       ││ eyJ0aGVtZSI6ImxpZ2h0In0=                                                  │
+│ Text                                 15 ││                                                                           │
+│▸ Find & replace                         ││                                                                           │
+│  Upper case                             ││                                                                           │
+│  Lower case                             ││                                                                           │
+│  Filter                                 ││                                                                           │
+│ ─────────────────────────────────────── ││                                                                           │
+│ Find & replace · Replace text or regex …││                                                                           │
+│ find · replace · regex off · match case…││                                                                           │
+│ Enter add · Esc back                    ││                                                                           │
+└─────────────────────────────────────────┘│                                                                           │
+┏ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━━┓│                                                                           │
+┃ ≡ 1 [x] ✓ Base64 decode          17 B   ┃│                                                                           │
+┃▸≡ 2 [x] ✓ Find & replace  "ligh… 16 B ✕ ┃└───────────────────────────────────────────────────────────────────────────┘
+┃           Find        light             ┃┌ Output · 24 B ──────────────────────────────────────────────── Text  Hex ─┐
+┃           Replace     dark              ┃│ eyJ0aGVtZSI6ImRhcmsifQ==                                                  │
+┃           Regex       [ ]               ┃│                                                                           │
+┃           Match case  [x]               ┃│                                                                           │
+┃           Whole word  [ ]               ┃│                                                                           │
+┃           Global      [x]               ┃│                                                                           │
+┃           Multiline   [ ]               ┃│                                                                           │
+┃           Dot match…  [ ]               ┃│                                                                           │
+┃           Extended    [ ]               ┃│                                                                           │
+┃           The text or regular expressio…┃│                                                                           │
+┃ ≡ 3 [x] ✓ Base64 encode          24 B   ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└───────────────────────────────────────────────────────────────────────────┘
+ Transmuter │ 127.0.0.1:8080 · Intercept off                                         ✓ Sent 24 B to Transmuter › recipe

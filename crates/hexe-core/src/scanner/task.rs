@@ -1058,7 +1058,15 @@ impl TaskRecord {
             RecipeRecord::CheckDefault => RecipeChoice::CheckDefault,
             RecipeRecord::None => RecipeChoice::None,
             RecipeRecord::Named { name, recipe } => {
-                if name.is_empty() || name.len() > 128 || recipe.build().is_err() {
+                if name.is_empty()
+                    || name.len() > 128
+                    || recipe
+                        .build(
+                            &crate::ops::OpRegistry::installed(),
+                            crate::recipe::Profile::Payload,
+                        )
+                        .is_err()
+                {
                     return None;
                 }
                 RecipeChoice::Named { name, recipe }

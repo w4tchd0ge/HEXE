@@ -1,0 +1,151 @@
+# Input / expected-output pairs quoted as DATA from CyberChef's own tests.
+#
+# Source:  https://github.com/gchq/CyberChef
+#          tests/operations/tests/{Compress,Gzip,Gunzip}.mjs
+# Commit:  2d82ad577c8a99a279b65deb7c601e614f655d60 (master, read 2026-12-01)
+# Licence: Crown Copyright 2017 (Compress.mjs) and 2019 (Gzip.mjs,
+#          Gunzip.mjs), Apache License 2.0 (see THIRD_PARTY_NOTICES.md)
+#
+# Quoted from upstream: each case's `name`, `input` and `expected`. No code is
+# copied. `steps` is hexe's own translation of the upstream recipe into its
+# step grammar. A case hexe deliberately answers differently carries hexe's
+# answer and `why`.
+#
+# Not here: Gzip.mjs's four header cases ("No comment, no checksum and no
+# filename" and the three like it) compare the whole member after its first
+# ten bytes, DEFLATE body included; zlib.js and flate2 write different (both
+# valid) bodies, so those four are pinned on the header fields alone in
+# `ops/compression/tests.rs` (`gzip_encode_cyberchef_header_layout`).
+
+# ---- Compress.mjs -----------------------------------------------------------
+
+[[case]]
+name = "Bzip2 decompress"
+input = "425a6839314159265359b218ed630000031380400104002a438c00200021a9ea601a10003202185d5ed68ca6442f1e177245385090b218ed63"
+expected = "The cat sat on the mat."
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "bzip2-decode"
+
+[[case]]
+name = "LZMA compress & decompress"
+input = "The cat sat on the mat."
+expected = "The cat sat on the mat."
+[[case.steps]]
+op = "lzma-encode"
+level = 6
+[[case.steps]]
+op = "lzma-decode"
+
+[[case]]
+name = "LZMA decompress: binary"
+input = "5d00008000ffffffffffffffff00000052500a84f99bb28021a969d627e03e8a922effffbd160000"
+expected = "00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f 10"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "lzma-decode"
+[[case.steps]]
+op = "hex-encode"
+delimiter = " "
+
+[[case]]
+name = "LZMA decompress: string"
+input = "5d00008000ffffffffffffffff002a1a08a202b1a4b814b912c94c4152e1641907d3fd8cd903ffff4fec0000"
+expected = "The cat sat on the mat."
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "lzma-decode"
+
+[[case]]
+name = "LZ4 Compress"
+input = "The cat sat on the mat."
+expected = "04224d184070df170000805468652063617420736174206f6e20746865206d61742e00000000"
+[[case.steps]]
+op = "lz4-encode"
+[[case.steps]]
+op = "hex-encode"
+
+[[case]]
+name = "LZ4 Decompress"
+input = "04224d184070df170000805468652063617420736174206f6e20746865206d61742e00000000"
+expected = "The cat sat on the mat."
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "lz4-decode"
+
+# ---- Gzip.mjs (the round trips) ----------------------------------------------
+
+[[case]]
+name = "Gzip: Comment with checksum round-trips through Gunzip"
+input = "hello hello hello"
+expected = "hello hello hello"
+[[case.steps]]
+op = "gzip-encode"
+comment = "test"
+header_crc = true
+[[case.steps]]
+op = "gzip-decode"
+
+[[case]]
+name = "Gzip: Filename and comment with checksum round-trips through Gunzip"
+input = "The quick brown fox jumped over the slow dog"
+expected = "The quick brown fox jumped over the slow dog"
+[[case.steps]]
+op = "gzip-encode"
+filename = "file.txt"
+comment = "a comment"
+header_crc = true
+[[case.steps]]
+op = "gzip-decode"
+
+[[case]]
+name = "Gzip: No comment, with checksum round-trips through Gunzip"
+input = "The quick brown fox jumped over the slow dog"
+expected = "The quick brown fox jumped over the slow dog"
+[[case.steps]]
+op = "gzip-encode"
+header_crc = true
+[[case.steps]]
+op = "gzip-decode"
+
+[[case]]
+name = "Gzip: No options round-trips through Gunzip"
+input = "The quick brown fox jumped over the slow dog"
+expected = "The quick brown fox jumped over the slow dog"
+[[case.steps]]
+op = "gzip-encode"
+[[case.steps]]
+op = "gzip-decode"
+
+# ---- Gunzip.mjs ----------------------------------------------------------------
+
+[[case]]
+name = "Gunzip: No comment, no checksum and no filename"
+input = "1f8b0800f7c8f85d00ff0dc9dd0180200804e0556ea8262848fb3dc588c6a7e76faa8aeedb726036c68d951f76bf9a0af8aae1f97d9c0c084b02509cbf8c2c000000"
+expected = "The quick brown fox jumped over the slow dog"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "gzip-decode"
+
+[[case]]
+name = "Gunzip: No comment, no checksum and filename"
+input = "1f8b080843c9f85d00ff66696c656e616d65000dc9dd0180200804e0556ea8262848fb3dc588c6a7e76faa8aeedb726036c68d951f76bf9a0af8aae1f97d9c0c084b02509cbf8c2c000000"
+expected = "The quick brown fox jumped over the slow dog"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "gzip-decode"
+
+[[case]]
+name = "Gunzip: Has a comment, no checksum and has a filename"
+input = "1f8b08186fc9f85d00ff66696c656e616d6500636f6d6d656e74000dc9dd0180200804e0556ea8262848fb3dc588c6a7e76faa8aeedb726036c68d951f76bf9a0af8aae1f97d9c0c084b02509cbf8c2c000000"
+expected = "The quick brown fox jumped over the slow dog"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "gzip-decode"

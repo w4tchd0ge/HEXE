@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/verbs/recipe_tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ 1 GET /  +                                                                                                             
+ Target http://127.0.0.1:80                                                                                     ^L edit 
+┌ Request ─────────────────────────────────────────────────┐┌ Response ────────────────────────────────────────────────┐
+│  1 GET /?q=hello HTTP/1.1                                ││                                                          │
+│  2 Host: 127.0.0┏ Transmute 5 B with ━━━━━━┓             ││                                                          │
+│  3              ┃▸ Upper            1 step ┃             ││                                                          │
+│  4              ┃  prefs-dark      3 steps ┃             ││                                                          │
+│                 ┃──────────────────────────┃             ││                                                          │
+│                 ┃  Open in the recipe view ┃             ││                                                          │
+│                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━┛             ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                      No response yet                     │
+│                                                          ││            Appears after you send the request            │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+└─ Ln 1, Col 14 · 13/46 B · 5 B selected ─ No body · CRLF ─┘└──────────────────────────────────────────────────────────┘
+ Recast │ 127.0.0.1:8080 · Intercept off                                     ✓ Sent to Recast #1 · Alt+Shift+R shows it

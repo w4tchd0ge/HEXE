@@ -6,8 +6,7 @@ expression: "app.styled_at(Depth::None)"
     · 0-1 @surface r | 1-9 border@surface br | 9-10 @surface | 10-15 border@surface | 15-22 border@surface bu | 22-32 border@surface | 32-34 border@surface b | 34-80 border@surface
 
 
-
-     ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 8 done ━┓
+     ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 9 done ━┓
     · 5-7 border_focus@surface | 7-16 accent@surface b | 16-61 border_focus@surface | 61-73 text_muted@surface | 73-75 border_focus@surface
      ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
     · 5-7 border_focus@surface | 7-74 text@surface | 74-75 border_focus@surface
@@ -30,6 +29,8 @@ expression: "app.styled_at(Depth::None)"
      ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃
     · 5-8 border_focus@surface | 8-64 text@surface | 64-74 accent@surface | 74-75 border_focus@surface
      ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
+    · 5-8 border_focus@surface | 8-64 text@surface | 64-74 accent@surface | 74-75 border_focus@surface
+     ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
     · 5-8 border_focus@surface | 8-64 text@surface | 64-74 accent@surface | 74-75 border_focus@surface
      ┃                                                                    ┃
     · 5-75 border_focus@surface

@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/transmuter/tests.rs
 expression: app.screen()
 ---
 ‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle   ›
+ Panels  Recipe                                                                                     
 ┏ ▸ Input · 84 B · JWT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Text  Hex  JWT   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode                             ┃
 ┃ Header · alg HS256 · typ JWT                                                                     ┃
@@ -20,7 +21,6 @@ expression: app.screen()
 ┃                                                                                                  ┃
 ┃ Signature · 9 bytes · not verified                                                               ┃
 ┃ 7369676e6174757265                                                                               ┃
-┃                                                                                                  ┃
 ┃                                                                                                  ┃
 ┃                                                                                                  ┃
 ┃                                                                                                  ┃

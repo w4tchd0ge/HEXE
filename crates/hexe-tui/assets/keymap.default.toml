@@ -126,6 +126,11 @@
 # reopen-tab also use ctrl+shift+t in their own panes, so this global send-to is
 # reached by the menu or palette there.
 "transmuter.send_to" = ["ctrl+shift+t", "alt+shift+d"]
+# Transmuter's two views and the recipe entry points (TX-T8): no default key.
+"transmuter.show_recipe" = []
+"transmuter.show_panels" = []
+"transmuter.recipe.from_panels" = []
+"transmuter.recipe.on_selection" = []
 # Send to Comparer: the editor selection, else the whole message, else the
 # selected row's request (no default key). Menus and palette only.
 "comparer.send_to" = []
@@ -639,6 +644,70 @@
 "transmuter.view_jwt" = []
 "transmuter.remove_step" = []
 "transmuter.clear" = []
+
+[transmuter_recipe]
+# Transmuter's recipe view (TX-T8, docs/ux/transmuter-recipe.md section 7).
+# Chains: transmuter_steps > list (the step rows), transmuter_args (an
+# expanded step's form, text entry), transmuter_catalog (Operations, text
+# entry), editor (Input, Output); [transmuter] (the panels view) is not on
+# them. No default chords (the user decides the layout, keybindings.md
+# section 3.11): every action is in the palette, the menus and on screen.
+# One palette action per operation adds it (Transmuter: Add step: Base64
+# decode, ...). The view switch, from_panels and on_selection are in [global].
+"transmuter.recipe.add_op" = []
+"transmuter.recipe.op_help" = []
+"transmuter.recipe.edit_arg" = []
+"transmuter.recipe.arg_done" = []
+"transmuter.recipe.arg_revert" = []
+"transmuter.recipe.arg_format" = []
+"transmuter.recipe.arg_reveal" = []
+"transmuter.recipe.arg_random" = []
+"transmuter.recipe.move_up" = []
+"transmuter.recipe.move_down" = []
+"transmuter.recipe.toggle_step" = []
+"transmuter.recipe.delete_step" = []
+"transmuter.recipe.duplicate_step" = []
+"transmuter.recipe.next_error" = []
+"transmuter.recipe.next_refused" = []
+"transmuter.recipe.preview_step" = []
+"transmuter.recipe.branch_next" = []
+"transmuter.recipe.branch_prev" = []
+"transmuter.recipe.bake" = []
+"transmuter.recipe.auto_bake" = []
+"transmuter.recipe.cancel" = []
+"transmuter.recipe.undo" = []
+"transmuter.recipe.redo" = []
+"transmuter.recipe.new" = []
+"transmuter.recipe.open" = []
+"transmuter.recipe.save" = []
+"transmuter.recipe.save_as" = []
+"transmuter.recipe.details" = []
+"transmuter.recipe.share" = []
+"transmuter.recipe.import" = []
+"transmuter.recipe.export" = []
+"transmuter.recipe.reload_library" = []
+"transmuter.recipe.output_view" = []
+"transmuter.recipe.copy_output" = []
+"transmuter.recipe.use_output" = []
+"transmuter.recipe.clear_input" = []
+"transmuter.recipe.suggest" = []
+
+[transmuter_steps]
+"leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
+
+[transmuter_args]
+# Inside a field: typing edits it (live), enter is done, esc reverts, tab /
+# shift+tab move between fields, space toggles a checkbox, left / right
+# cycle a choice, up / down step a whole number. Built in, not rebindable.
+
+[transmuter_catalog]
+# Typing searches; enter adds the highlighted operation after the selected
+# step, up / down move (as in the palette).
+"nav.confirm" = "enter"
+"nav.up" = "up"
+"nav.down" = "down"
+"nav.page_up" = "pageup"
+"nav.page_down" = "pagedown"
 
 [comparer]
 "leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)

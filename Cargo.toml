@@ -73,6 +73,72 @@ opt-level = 3
 [profile.dev.package.image]
 opt-level = 3
 
+# TX-T1R: the key derivations (pbkdf2, bcrypt, scrypt, argon2) cannot be
+# cancelled, so their per-call ceiling is sized in time
+# (hashing/kdf.rs UNCANCELLABLE_WORK). Unoptimised their primitives are 10-30
+# times slower than in release, which would make the ceiling mean nothing in
+# dev/test builds; these keep the two within a small factor.
+[profile.dev.package.sha1]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.md-5]
+opt-level = 3
+
+[profile.dev.package.blowfish]
+opt-level = 3
+
+[profile.dev.package.bcrypt]
+opt-level = 3
+
+[profile.dev.package.salsa20]
+opt-level = 3
+
+[profile.dev.package.scrypt]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.dev.package.argon2]
+opt-level = 3
+
+# TX-T2R: the Tier-2 crates that run in a hot loop over untrusted input
+# (decompressors up to the 64 MiB cap, the uncancellable SQL formatter and
+# its parser, the legacy ciphers, the XML tokeniser), for the same reason:
+# a 64 MiB xz bomb took 2.6 s in debug against 0.17 s in release.
+[profile.dev.package.lzma-rust2]
+opt-level = 3
+
+[profile.dev.package.bzip2-rs]
+opt-level = 3
+
+[profile.dev.package.lz4_flex]
+opt-level = 3
+
+[profile.dev.package.twox-hash]
+opt-level = 3
+
+[profile.dev.package.crc32fast]
+opt-level = 3
+
+[profile.dev.package.sqlformat]
+opt-level = 3
+
+[profile.dev.package.winnow]
+opt-level = 3
+
+[profile.dev.package.des]
+opt-level = 3
+
+[profile.dev.package.rc4]
+opt-level = 3
+
+[profile.dev.package.quick-xml]
+opt-level = 3
+
 # Shipping release profile (J6). Tuned for a small, fast `hexe` binary; see
 # docs/PACKAGING.md. `cargo build --release` and the prebuilt-binary workflow
 # both use it unchanged.

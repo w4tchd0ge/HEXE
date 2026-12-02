@@ -1,9 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/transmuter/tests.rs
-assertion_line: 871
 expression: app.screen()
 ---
 ‹  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings     ›
+ Panels  Recipe                                                                 
 ┌ Input · 4 B ─────────────────────────────────────────────────────────────────┐
 │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓with ▾  Smart decode              │
 │┃    Decode as                           ▸ ┃                                  │
@@ -23,7 +23,6 @@ expression: app.screen()
 │┃  ✓ Line wrap                       Alt+Z ┃                                  │
 │┃    Clear Transmuter                      ┃                                  │
 │┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                  │
-│                                                                              │
 │                                                                              │
 └──────────────────────────────────────────────────────────────────────────────┘
  Transmuter › Menu │ Intercept off           Enter run · Esc close · ^P palette

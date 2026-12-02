@@ -139,7 +139,11 @@ One form, rows `label  value`:
   then `+ ‹ Add prefix ›`: ← → choose the kind (prefix, suffix,
   match/replace `regex => replacement`, skip if matches, URL-encode all,
   URL-decode, Base64 encode/decode, HTML-encode, hex, MD5, SHA-1,
-  SHA-256); Enter adds it (asking for a value when the kind takes one).
+  SHA-256, saved recipe); Enter adds it (asking for a value when the kind
+  takes one). `Saved recipe` opens the list of saved recipes
+  (or, without one, asks for a library name and checks it; TX-T9,
+  `transmuter-recipe.md` §14.3); the recipe is read again when the
+  attack starts.
 - `Requests`: the estimate, then each used set's problem in `danger`
   (`Set 1: The list is empty`). Start refuses with that problem and shows
   Payloads.

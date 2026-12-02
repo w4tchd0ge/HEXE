@@ -262,7 +262,7 @@ pub enum AttackError {
     #[error(transparent)]
     Plan(#[from] PlanError),
     /// A processing rule does not compile.
-    #[error("payload set {set}: {source}")]
+    #[error("payload set {}: {source}", super::ordinal(.set))]
     Processing {
         /// The payload set.
         set: usize,

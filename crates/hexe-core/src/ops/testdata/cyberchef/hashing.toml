@@ -1,0 +1,372 @@
+# Input / expected-output pairs quoted as DATA from CyberChef's own tests.
+#
+# Source:  https://github.com/gchq/CyberChef
+#          tests/operations/tests/{Hash,CRCChecksum}.mjs
+# Commit:  2d82ad577c8a99a279b65deb7c601e614f655d60 (master, read 2026-11-30)
+# Licence: Crown Copyright 2017 (Hash.mjs) and 2025 (CRCChecksum.mjs),
+#          Apache License 2.0 (see THIRD_PARTY_NOTICES.md)
+#
+# Quoted from upstream: each case's `name`, `input` and `expected`. No code is
+# copied. `steps` is hexe's own translation of the upstream recipe into its
+# step grammar. A case hexe deliberately answers differently carries
+# `run_error` (what hexe says instead) and `why`.
+
+# ---- Hash.mjs: SHA-2 ----------------------------------------------------------
+
+[[case]]
+name = "SHA2 224"
+input = "Hello, World!"
+expected = "72a23dfa411ba6fde01dbfabf3b00a709c93ebf273dc29e2d8b261ff"
+[[case.steps]]
+op = "sha224"
+
+[[case]]
+name = "SHA2 384"
+input = "Hello, World!"
+expected = "5485cc9b3365b4305dfb4e8337e0a598a574f8242bf17289e0dd6c20a3cd44a089de16ab4ab308f63e44b1170eb5f515"
+[[case.steps]]
+op = "sha384"
+
+[[case]]
+name = "SHA2 512/224"
+input = "Hello, World!"
+expected = "766745f058e8a0438f19de48ae56ea5f123fe738af39bca050a7547a"
+[[case.steps]]
+op = "sha512-224"
+
+[[case]]
+name = "SHA2 512/256"
+input = "Hello, World!"
+expected = "0686f0a605973dc1bf035d1e2b9bad1985a0bff712ddd88abd8d2593e5f99030"
+[[case.steps]]
+op = "sha512-256"
+
+[[case]]
+name = "SHA2 224: Complex bytes"
+input = "10dc10e32010de10d010dc10d810d910d010e12e"
+expected = "66c166eba2529ecc44a7b7b218a64a8e3892f873c8d231e8e3c1ef3d"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "sha224"
+
+[[case]]
+name = "SHA2 384: Complex bytes"
+input = "10dc10e32010de10d010dc10d810d910d010e12e"
+expected = "2a6369ffec550ea0bfb810b3b8246b7d6b7f060edfae88441f0f242b98b91549aa4ff407de38c6d03b5f377434ad2f36"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "sha384"
+
+[[case]]
+name = "SHA2 224: UTF-8"
+input = "ნუ პანიკას"
+expected = "563ca57b500157717961a5fa87ce42c6db76a488c98ea9c28d620770"
+[[case.steps]]
+op = "sha224"
+
+[[case]]
+name = "SHA2 384: UTF-8"
+input = "ნუ პანიკას"
+expected = "140b929391a66c9a943bcd60e6964f0d19526d3bc9ba020fbb29aae51cddb8e63a78784d8770f1d36335bf4efff8c131"
+[[case.steps]]
+op = "sha384"
+
+# ---- Hash.mjs: SHA-3 ----------------------------------------------------------
+
+[[case]]
+name = "SHA3 224"
+input = "Hello, World!"
+expected = "853048fb8b11462b6100385633c0cc8dcdc6e2b8e376c28102bc84f2"
+[[case.steps]]
+op = "sha3"
+size = "224"
+
+[[case]]
+name = "SHA3 384"
+input = "Hello, World!"
+expected = "aa9ad8a49f31d2ddcabbb7010a1566417cff803fef50eba239558826f872e468c5743e7f026b0a8e5b2d7a1cc465cdbe"
+[[case.steps]]
+op = "sha3"
+size = "384"
+
+[[case]]
+name = "SHA3 256"
+input = "Hello, World!"
+expected = "1af17a664e3fa8e419b8ba05c2a173169df76162a5a286e0c405b460d478f7ef"
+[[case.steps]]
+op = "sha3"
+size = "256"
+
+[[case]]
+name = "SHA3 512"
+input = "Hello, World!"
+expected = "38e05c33d7b067127f217d8c856e554fcff09c9320b8a5979ce2ff5d95dd27ba35d1fba50c562dfd1d6cc48bc9c5baa4390894418cc942d968f97bcb659419ed"
+# 512 is the default size, as in CyberChef.
+[[case.steps]]
+op = "sha3"
+
+[[case]]
+name = "SHA3 224: Complex bytes"
+input = "10dc10e32010de10d010dc10d810d910d010e12e"
+expected = "e2c07562ee8c2d73e3dd309efea257159abd0948ebc14619bab9ffb3"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "sha3"
+size = "224"
+
+[[case]]
+name = "SHA3 256: Complex bytes"
+input = "10dc10e32010de10d010dc10d810d910d010e12e"
+expected = "55a55275387586afd1ed64757c9ee7ad1d96ca81a5b7b742c40127856ee78a2d"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "sha3"
+size = "256"
+
+[[case]]
+name = "SHA3 384: Complex bytes"
+input = "10dc10e32010de10d010dc10d810d910d010e12e"
+expected = "39f8796dd697dc39e5a943817833793f2c29dc0d1adc7037854c0fb51e135c6bd26b113240c4fb1e3fcc16ff8690c91a"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "sha3"
+size = "384"
+
+[[case]]
+name = "SHA3 512: Complex bytes"
+input = "10dc10e32010de10d010dc10d810d910d010e12e"
+expected = "ee9061bed83b1ad1e2fc4a4bac72a5a65a23a0fa55193b808af0a3e2013b718a5a3e40474765b4f93d1b2747401058a5b58099cc890a159db92b2ea816287add"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "sha3"
+size = "512"
+
+[[case]]
+name = "SHA3 224: UTF-8"
+input = "ნუ პანიკას"
+expected = "b3ffc9620949f879cb561fb240452494e2566cb4e4f701a85715e14f"
+[[case.steps]]
+op = "sha3"
+size = "224"
+
+[[case]]
+name = "SHA3 256: UTF-8"
+input = "ნუ პანიკას"
+expected = "b5f247d725b46546c832502cd07bccb5d4de0c41a6665d3944ed2cc55cd9d156"
+[[case.steps]]
+op = "sha3"
+size = "256"
+
+[[case]]
+name = "SHA3 384: UTF-8"
+input = "ნუ პანიკას"
+expected = "93e87b9aa8c9c47eba146adac357c525b418b71677f6db01d1c760d87b058682e639c8d43a8bfe91529cecd9800700e3"
+[[case.steps]]
+op = "sha3"
+size = "384"
+
+[[case]]
+name = "SHA3 512: UTF-8"
+input = "ნუ პანიკას"
+expected = "1fbc484b5184982561795162757717474eebc846ca9f10029a75a54cdd897a7b48d1db42f2478fa1d5d213a0dd7de71c809cb19c60581ba57e7289d29408fb36"
+[[case.steps]]
+op = "sha3"
+size = "512"
+
+# ---- Hash.mjs: Keccak ---------------------------------------------------------
+
+[[case]]
+name = "Keccak 224"
+input = "Hello, World!"
+expected = "4eaaf0e7a1e400efba71130722e1cb4d59b32afb400e654afec4f8ce"
+[[case.steps]]
+op = "keccak"
+size = "224"
+
+[[case]]
+name = "Keccak 384"
+input = "Hello, World!"
+expected = "4d60892fde7f967bcabdc47c73122ae6311fa1f9be90d721da32030f7467a2e3db3f9ccb3c746483f9d2b876e39def17"
+[[case.steps]]
+op = "keccak"
+size = "384"
+
+[[case]]
+name = "Keccak 256"
+input = "Hello, World!"
+expected = "acaf3289d7b601cbd114fb36c4d29c85bbfd5e133f14cb355c3fd8d99367964f"
+[[case.steps]]
+op = "keccak"
+size = "256"
+
+[[case]]
+name = "Keccak 512"
+input = "Hello, World!"
+expected = "eda765576c84c600ed7f5d97510e92703b61f5215def2a161037fd9dd1f5b6ed4f86ce46073c0e3f34b52de0289e9c618798fff9dd4b1bfe035bdb8645fc6e37"
+# 512 is the default size, as in CyberChef.
+[[case.steps]]
+op = "keccak"
+
+# ---- Hash.mjs: RIPEMD ---------------------------------------------------------
+
+[[case]]
+name = "RIPEMD 128"
+input = "Hello, World!"
+expected = "67f9fe75ca2886dc76ad00f7276bdeba"
+[[case.steps]]
+op = "ripemd"
+size = "128"
+
+[[case]]
+name = "RIPEMD 160"
+input = "Hello, World!"
+expected = "527a6a4b9a6da75607546842e0e00105350b1aaf"
+[[case.steps]]
+op = "ripemd"
+size = "160"
+
+[[case]]
+name = "RIPEMD 256"
+input = "Hello, World!"
+expected = "567750c6d34dcba7ae038a80016f3ca3260ec25bfdb0b68bbb8e730b00b2447d"
+[[case.steps]]
+op = "ripemd"
+size = "256"
+
+[[case]]
+name = "RIPEMD 320"
+input = "Hello, World!"
+expected = "f9832e5bb00576fc56c2221f404eb77addeafe49843c773f0df3fc5a996d5934f3c96e94aeb80e89"
+# 320 is the default size, as in CyberChef.
+[[case.steps]]
+op = "ripemd"
+
+# ---- Hash.mjs: HMAC -----------------------------------------------------------
+
+[[case]]
+name = "HMAC: SHA256"
+input = "Hello, World!"
+expected = "52589bd80ccfa4acbb3f9512dfaf4f700fa5195008aae0b77a9e47dcca75beac"
+[[case.steps]]
+op = "hmac"
+key = { latin1 = "test" }
+hash = "sha256"
+
+[[case]]
+name = "HMAC: Decimal key space-delimited matches Latin1 key (fromDecimal Auto delimiter regression)"
+input = "Hello, World!"
+expected = "9b641a008211bb0464a10899d5b37a24ab08ffcf839f5e74d17d99f856530957"
+[[case.steps]]
+op = "hmac"
+key = { decimal = "65 65" }
+hash = "sha256"
+
+[[case]]
+name = "HMAC: Latin1 key matches space-delimited Decimal key (fromDecimal Auto delimiter regression)"
+input = "Hello, World!"
+expected = "9b641a008211bb0464a10899d5b37a24ab08ffcf839f5e74d17d99f856530957"
+[[case.steps]]
+op = "hmac"
+key = { latin1 = "AA" }
+hash = "sha256"
+
+[[case]]
+name = "HMAC: Decimal key comma-delimited matches Latin1 key (fromDecimal Auto delimiter regression)"
+input = "Hello, World!"
+expected = "9b641a008211bb0464a10899d5b37a24ab08ffcf839f5e74d17d99f856530957"
+[[case.steps]]
+op = "hmac"
+key = { decimal = "65,65" }
+hash = "sha256"
+
+# ---- Hash.mjs: scrypt and Argon2 ----------------------------------------------
+
+[[case]]
+name = "Scrypt: RFC test vector 1"
+input = ""
+expected = "77d6576238657b203b19ca42c18a0497f16b4844e3074ae8dfdffa3fede21442fcd0069ded0948f8326a753a0fc81f17e8d3e0fb2e0d3628cf35e20c38d18906"
+run_error = "salt: no salt: supply a salt of any length, e.g. salt = { hex = \"…\" } or { utf8 = \"…\" } (nothing is drawn at random when the recipe runs)"
+why = "the vector's salt is empty; hexe refuses an empty salt, because the salt's default is empty and a forgotten salt must not hash silently"
+[[case.steps]]
+op = "scrypt"
+salt = { latin1 = "" }
+log_n = 4
+r = 1
+p = 1
+key_length = 64
+
+[[case]]
+name = "Scrypt: RFC test vector 2"
+input = "password"
+expected = "fdbabe1c9d3472007856e7190d01e9fe7c6ad7cbc8237830e77376634b3731622eaf30d92e22a3886ff109279d9830dac727afb94a83ee6d8360cbdfa2cc0640"
+# N = 1024 is log_n = 10.
+[[case.steps]]
+op = "scrypt"
+salt = { latin1 = "NaCl" }
+log_n = 10
+r = 8
+p = 16
+key_length = 64
+
+[[case]]
+name = "Scrypt: RFC test vector 3"
+input = "pleaseletmein"
+expected = "7023bdcb3afd7348461c06cd81fd38ebfda8fbba904f8e3ea9b543f6545da1f2d5432955613f0fcf62d49705242a9af9e61e85dc0d651e40dfcf017b45575887"
+# N = 16384 is log_n = 14.
+[[case.steps]]
+op = "scrypt"
+salt = { latin1 = "SodiumChloride" }
+log_n = 14
+r = 8
+p = 1
+key_length = 64
+
+[[case]]
+name = "Argon2"
+input = "argon2password"
+expected = "$argon2i$v=19$m=4096,t=3,p=1$c29tZXNhbHQ$s43my9eBljQADuF/LWCG8vGqwAJzOorKQ0Yog8jFvbw"
+[[case.steps]]
+op = "argon2"
+salt = { utf8 = "somesalt" }
+passes = 3
+memory_kib = 4096
+lanes = 1
+hash_length = 32
+type = "argon2i"
+output = "encoded"
+
+# ---- CRCChecksum.mjs ----------------------------------------------------------
+
+[[case]]
+name = "CRC-32: nothing"
+input = ""
+expected = "00000000"
+[[case.steps]]
+op = "crc32"
+
+[[case]]
+name = "CRC-32: basic string"
+input = "The ships hung in the sky in much the same way that bricks don't."
+expected = "bf4b739c"
+[[case.steps]]
+op = "crc32"
+
+[[case]]
+name = "CRC-32: UTF-8"
+input = "ნუ პანიკას"
+expected = "87553290"
+[[case.steps]]
+op = "crc32"
+
+[[case]]
+name = "CRC-32 check"
+input = "123456789"
+expected = "cbf43926"
+[[case.steps]]
+op = "crc32"

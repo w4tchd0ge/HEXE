@@ -336,7 +336,7 @@ fn inline_recipe_transforms_payloads() {
     .unwrap();
     // url_encode turns the space into %20 (the exact op is validated by the
     // recipe engine; we only assert the chain is wired and changes the bytes).
-    let out = check.transform(b"a b");
+    let out = check.transform(b"a b").unwrap();
     assert_ne!(out, b"a b");
     assert!(out.windows(3).any(|w| w == b"%20"));
 }
@@ -375,7 +375,7 @@ fn named_recipe_reference_resolves_and_transforms() {
         .expect("recipe parses");
     let check =
         Check::from_toml_with(CHECK.as_bytes(), &NoFileResolver, &FixedRecipe(recipe)).unwrap();
-    let out = check.transform(b"a b");
+    let out = check.transform(b"a b").unwrap();
     assert!(out.windows(3).any(|w| w == b"%20"));
 }
 

@@ -59,6 +59,10 @@ pub struct PluginView {
     pub state: PluginState,
     /// The last contained fault, if it is faulted.
     pub fault: Option<PluginFault>,
+    /// The ids of the transmutation operations it registered (TX-T10).
+    pub operations: Vec<String>,
+    /// The operations it offered that were refused: `(offered, why)`.
+    pub refused_operations: Vec<(String, String)>,
 }
 
 /// A plugin currently loaded in the host.
@@ -479,6 +483,7 @@ impl PluginHost {
         self.registering.retain(|r| r.meta.id != id);
         self.faults.remove(id);
         self.registry.clear_disabled(id);
+        self.registry.clear_op_refusals(id);
         self.loaded.len() + self.registering.len() != before
     }
 
@@ -557,6 +562,21 @@ impl PluginHost {
     /// order. Call [`poll_faults`](Self::poll_faults) first to settle the
     /// FAULTED rows.
     pub fn views(&self) -> Vec<PluginView> {
+        let ops = self.registry.registered_operations();
+        let refused = self.registry.operation_refusals();
+        let ops_of = |id: &str| -> Vec<String> {
+            ops.iter()
+                .filter(|o| o.plugin_id == id)
+                .map(|o| o.id.clone())
+                .collect()
+        };
+        let refused_of = |id: &str| -> Vec<(String, String)> {
+            refused
+                .iter()
+                .filter(|r| r.plugin_id == id)
+                .map(|r| (r.op.clone(), r.reason.clone()))
+                .collect()
+        };
         let mut out: Vec<PluginView> = self
             .loaded
             .iter()
@@ -580,6 +600,8 @@ impl PluginHost {
                     } else {
                         None
                     },
+                    operations: ops_of(&p.meta.id),
+                    refused_operations: refused_of(&p.meta.id),
                 }
             })
             .collect();
@@ -594,6 +616,8 @@ impl PluginHost {
                     surfaces: Vec::new(),
                     state: PluginState::Loading,
                     fault: None,
+                    operations: Vec::new(),
+                    refused_operations: Vec::new(),
                 }),
         );
         out

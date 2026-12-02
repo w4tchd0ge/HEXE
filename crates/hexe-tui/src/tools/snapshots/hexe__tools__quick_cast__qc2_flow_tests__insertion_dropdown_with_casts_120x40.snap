@@ -20,9 +20,9 @@ expression: app.screen()
 │            ┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃                                                         │
 │            ┃───────────────────────────────────────────────┃                                                         │
 │            ┃  Checks for param.value · 11                ▸ ┃                                                         │
-│            ┗ Enter starts at once · scope checked ━━━━━━━━━┛                                                         │
-│                                                          ││                                                          │
-│                                                          ││                      No response yet                     │
+│            ┃───────────────────────────────────────────────┃                                                         │
+│            ┃  Checks with recipe                   none  ▸ ┃                                                         │
+│            ┗ Enter starts at once · scope checked ━━━━━━━━━┛                     No response yet                     │
 │                                                          ││            Appears after you send the request            │
 │                                                          ││                                                          │
 │                                                          ││                                                          │

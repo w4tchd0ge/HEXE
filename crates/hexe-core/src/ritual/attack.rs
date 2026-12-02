@@ -107,7 +107,7 @@ pub enum PlanError {
     #[error("the attack would send more than {} requests", grouped(MAX_REQUESTS))]
     TooLarge,
     /// A source without a count produced more than [`MAX_COUNTED`] payloads.
-    #[error("payload set {set} has more than {MAX_COUNTED} payloads")]
+    #[error("payload set {} has more than {MAX_COUNTED} payloads", super::ordinal(.set))]
     SetTooLarge {
         /// Index of the set.
         set: usize,

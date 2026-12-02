@@ -1,0 +1,35 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
+assertion_line: 390
+expression: app.screen()
+---
+‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle   ›
+ Panels  Recipe   Untitled •                                      payload-safe  Open…  Save  Share… 
+┌ Operations · 146 ──────────────────┐┌ Input · 2 B ───────────────────────────────────────────────┐
+│ ›                                  ││ hi                                                         │
+│ Text                            15 ││                                                            │
+│▸ Find & replace                    ││                                                            │
+│  Upper case                        ││                                                            │
+│  Lower case                        ││                                                            │
+│ ────────────────────────────────── ││                                                            │
+│ Find & replace · Replace text or r…││                                                            │
+└────────────────────────────────────┘│                                                            │
+┏ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━┓│                                                            │
+┃ ≡ 1 [x] ✓ Base64 encode      4 B   ┃└────────────────────────────────────────────────────────────┘
+┃ ≡ 2 [x] ✗ Hex decode       error   ┃┌ Output · stopped at step 2 · 4 B in ─────────── Text  Hex ─┐
+┃           ✗ invalid hex digit 0x47…┃│ ✗ Step 2 · Hex decode: invalid hex digit 0x47 at byte 1    │
+┃▸≡ 3 [x] · MD5            not run ✕ ┃│ aGk=                                                       │
+┃                                    ┃│                                                            │
+┃                                    ┃│                                                            │
+┃                                    ┃│                                                            │
+┃                                    ┃│                                                            │
+┃                                    ┃│                                                            │
+┃                                    ┃│                                                            │
+┃                                    ┃│                                                            │
+┃                                    ┃│                                                            │
+┃                                    ┃│                                                            │
+┃                                    ┃│                                                            │
+┃                                    ┃│                                                            │
+┃                                    ┃│                                                            │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└────────────────────────────────────────────────────────────┘
+ Transmuter │ 127.0.0.1:8080 · Intercept off                      ✓ Sent 2 B to Transmuter › recipe

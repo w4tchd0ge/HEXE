@@ -441,6 +441,7 @@ async fn both_accessors_name_the_same_object() {
             "Ritual",
             "Target",
             "Scanner",
+            "Transmuter",
             "Logger",
             "Findings",
             "Tools",

@@ -45,7 +45,7 @@ impl AppState {
         };
         if let Err(reason) = verb.check(&subject) {
             let text = match verb {
-                Verb::Transmute | Verb::Pipe => {
+                Verb::Transmute | Verb::Pipe | Verb::Recipe => {
                     "Nothing to send · select text in a message".to_owned()
                 }
                 Verb::QuickCast => crate::tools::quick_cast_toast(reason),
@@ -57,6 +57,7 @@ impl AppState {
         match verb {
             Verb::Transmute => self.verb_transmute(subject),
             Verb::Pipe => self.verb_pipe(subject),
+            Verb::Recipe => self.open_recipe_menu(subject),
             Verb::SetVar => self.verb_set_var(subject),
             Verb::QuickCast => self.open_quick_cast(),
         }

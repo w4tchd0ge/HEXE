@@ -1,5 +1,11 @@
 //! Transmuter (G2): stacked panels. Spec: `docs/ux/transmuter.md`.
 //!
+//! The tab has two views (TX-T8): this module's **panels** view and the
+//! **recipe** view ([`recipe`], `docs/ux/transmuter-recipe.md`). The view
+//! switch is the lens context line or the classic sub-tab strip (the
+//! tool's first row in both shells); every [`ToolView`] call goes to the
+//! view shown.
+//!
 //! The tool is a column of **panels**, input first. Each panel is a
 //! built-in editor showing its bytes as text (editable) or hex
 //! (read-only), or the decoded JWT when it holds one. Its bar offers the
@@ -35,6 +41,7 @@
 
 pub mod actions;
 mod jwt;
+pub mod recipe;
 mod render;
 #[cfg(test)]
 mod tests;
@@ -56,8 +63,13 @@ use crate::engine::{EngineHandle, EngineNotice, RequestId};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::Context;
 use crate::menu::{self, Entry, Item, Menu, MenuTarget, Submenu};
+use crate::shell::context_line::{
+    Badge, BadgeKind, ContextLine, Crumb, Item as LineItem, QuickChip,
+};
 use crate::toast::ToastLevel;
 use crate::tools::tab::TabId;
+use recipe::cmd::RecipeCmd;
+use recipe::RecipeView;
 
 /// Most panels in the stack (input plus nine outputs).
 pub const MAX_PANELS: usize = 10;
@@ -322,9 +334,23 @@ struct Jobs {
     due: Option<Instant>,
 }
 
+/// Which view the tab shows (TX-T8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TxView {
+    /// The panel stack.
+    #[default]
+    Panels,
+    /// The recipe view.
+    Recipe,
+}
+
 /// The Transmuter tool.
 #[derive(Debug)]
 pub struct Transmuter {
+    /// The view shown.
+    view: TxView,
+    /// The recipe view's state (session only).
+    recipe: RecipeView,
     panes: PaneSet,
     panels: Vec<Panel>,
     /// First panel shown when they do not all fit.
@@ -343,6 +369,8 @@ pub struct Transmuter {
 impl Default for Transmuter {
     fn default() -> Self {
         Self {
+            view: TxView::Panels,
+            recipe: RecipeView::default(),
             panes: PaneSet::new(pane_specs(1), Split::Rows(&[100])),
             panels: vec![Panel::new(Vec::new(), State::Ready)],
             top: 0,
@@ -859,8 +887,73 @@ impl Transmuter {
 
     fn clear(&mut self) {
         let body_h = self.body_h;
+        let recipe = std::mem::take(&mut self.recipe);
         *self = Self::default();
         self.body_h = body_h;
+        self.recipe = recipe;
+    }
+
+    /// The view shown.
+    #[cfg(test)]
+    pub fn view(&self) -> TxView {
+        self.view
+    }
+
+    /// The recipe view.
+    #[cfg(test)]
+    pub fn recipe_view(&self) -> &RecipeView {
+        &self.recipe
+    }
+
+    /// The recipe view, mutably.
+    #[cfg(test)]
+    pub fn recipe_view_mut(&mut self) -> &mut RecipeView {
+        &mut self.recipe
+    }
+
+    /// Shows `view`: the recipe view reads the library the first time; a
+    /// view left masks its secrets.
+    fn show(&mut self, view: TxView, cx: &mut ToolCx) {
+        if self.view == view {
+            return;
+        }
+        if self.view == TxView::Recipe {
+            self.recipe.hidden();
+        }
+        self.view = view;
+        if view == TxView::Recipe {
+            self.recipe.shown(cx);
+        }
+    }
+
+    /// The transforms of the panels chain, in order.
+    fn chain(&self) -> Vec<Transform> {
+        self.panels.iter().map_while(|p| p.transform).collect()
+    }
+
+    /// The tool-level commands: the view switch and the recipe commands
+    /// that need the panels (`from_panels`) or the app (`on_selection`).
+    fn tool_cmd(&mut self, cmd: TransmuterCmd, cx: &mut ToolCx) -> Option<Handled> {
+        match cmd {
+            TransmuterCmd::ShowRecipe => self.show(TxView::Recipe, cx),
+            TransmuterCmd::ShowPanels => self.show(TxView::Panels, cx),
+            TransmuterCmd::Recipe(RecipeCmd::FromPanels) => {
+                let chain = self.chain();
+                if chain.is_empty() {
+                    cx.toast("No panel steps to make a recipe from", ToastLevel::Info);
+                    return Some(Handled::Yes);
+                }
+                let input = self
+                    .panels
+                    .first()
+                    .map(|p| p.bytes().to_vec())
+                    .unwrap_or_default();
+                self.show(TxView::Recipe, cx);
+                self.recipe.load_chain(&input, &chain, cx);
+            }
+            _ => return None,
+        }
+        Some(Handled::Yes)
     }
 
     fn set_view(&mut self, i: usize, view: PanelView, cx: &mut ToolCx) {
@@ -952,6 +1045,18 @@ impl Transmuter {
 
     /// [`ToolView::handle`] proper.
     pub fn handle_with(&mut self, action: &Action, cx: &mut ToolCx) -> Handled {
+        if let Action::Transmuter(cmd) = action {
+            if let Some(h) = self.tool_cmd(*cmd, cx) {
+                return h;
+            }
+        }
+        if self.view == TxView::Recipe {
+            return if self.recipe.handle(action, cx) {
+                Handled::Yes
+            } else {
+                Handled::No
+            };
+        }
         // Any action ends a pending picker request (module docs).
         self.picker = None;
         let focus = self.focus();
@@ -978,6 +1083,14 @@ impl Transmuter {
                     Handled::Yes
                 }
                 TransmuterCmd::On { panel, cmd } => self.panel_cmd(usize::from(panel), cmd, cx),
+                // Recipe commands while the panels view shows: the view
+                // switches and the command runs there.
+                TransmuterCmd::Recipe(c) => {
+                    self.show(TxView::Recipe, cx);
+                    self.recipe.command(c, cx);
+                    Handled::Yes
+                }
+                TransmuterCmd::ShowRecipe | TransmuterCmd::ShowPanels => Handled::Yes,
             },
             Action::FocusNext => {
                 self.panes.focus_next();
@@ -1141,8 +1254,14 @@ impl Transmuter {
         }
     }
 
-    /// When the tool wants a tick: an editor timer or the debounced job.
+    /// When the tool wants a tick: an editor timer, the debounced job, or
+    /// the recipe view's bake.
     fn next_deadline(&self) -> Option<Instant> {
+        let recipe = self.recipe.deadline();
+        self.panels_deadline().into_iter().chain(recipe).min()
+    }
+
+    fn panels_deadline(&self) -> Option<Instant> {
         let editors = self
             .panels
             .iter()
@@ -1199,21 +1318,79 @@ impl ToolView for Transmuter {
         ToolId::Transmuter
     }
 
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
     fn tool_context(&self) -> Option<Context> {
-        DESCRIPTOR.keymap_context
+        match self.view {
+            TxView::Recipe => Some(Context::TransmuterRecipe),
+            TxView::Panels => DESCRIPTOR.keymap_context,
+        }
     }
 
     fn panes(&self) -> &PaneSet {
-        &self.panes
+        match self.view {
+            TxView::Recipe => self.recipe.panes(),
+            TxView::Panels => &self.panes,
+        }
     }
 
     fn panes_mut(&mut self) -> &mut PaneSet {
-        &mut self.panes
+        match self.view {
+            TxView::Recipe => self.recipe.panes_mut(),
+            TxView::Panels => &mut self.panes,
+        }
     }
 
     crate::tools::lifecycle_self!();
+    crate::tools::resizable_self!();
+    crate::tools::lens_data_self!();
+    crate::tools::modal_self!();
+    crate::tools::tutorial_self!();
+
+    fn pane_chain(&self, pane: usize) -> Vec<Context> {
+        match self.view {
+            TxView::Recipe => self.recipe.pane_chain(pane),
+            TxView::Panels => vec![Context::Editor, Context::Transmuter],
+        }
+    }
+
+    fn focused_title(&self) -> &str {
+        match self.view {
+            TxView::Recipe => self.recipe.focused_title(),
+            TxView::Panels => {
+                let panes = &self.panes;
+                panes.specs().get(panes.focus()).map_or("", |s| s.title)
+            }
+        }
+    }
+
+    fn focus_at_edge(&self, forward: bool) -> bool {
+        match self.view {
+            TxView::Recipe => self.recipe.focus_at_edge(forward),
+            TxView::Panels => {
+                let n = self.panes.specs().len();
+                if forward {
+                    self.panes.focus() + 1 >= n
+                } else {
+                    self.panes.focus() == 0
+                }
+            }
+        }
+    }
 
     fn pane_rects(&self, area: Rect) -> Vec<Rect> {
+        let area = render::body(area);
+        if self.view == TxView::Recipe {
+            return self.recipe.pane_rects(area, crate::shell::Shell::Classic);
+        }
         let layout = render::layout(self, area);
         (0..self.panels.len())
             .map(|i| {
@@ -1227,6 +1404,13 @@ impl ToolView for Transmuter {
     }
 
     fn focused_editor(&self) -> Option<FocusedEditor<'_>> {
+        if self.view == TxView::Recipe {
+            return self.recipe.focused_editor().map(|editor| FocusedEditor {
+                editor,
+                context: EditorContext::Other,
+                stem: "transmuter",
+            });
+        }
         let p = self.panels.get(self.focus())?;
         Some(FocusedEditor {
             editor: p.editor(),
@@ -1236,6 +1420,9 @@ impl ToolView for Transmuter {
     }
 
     fn hints(&self) -> &'static [Hint] {
+        if self.view == TxView::Recipe {
+            return self.recipe.hints();
+        }
         let Some(p) = self.panels.get(self.focus()) else {
             return EMPTY_HINTS;
         };
@@ -1251,16 +1438,29 @@ impl ToolView for Transmuter {
     }
 
     fn focus_next(&mut self) {
+        if self.view == TxView::Recipe {
+            let mut cx = ToolCx::default();
+            self.recipe.handle(&Action::FocusNext, &mut cx);
+            return;
+        }
         self.panes.focus_next();
         self.ensure_top();
     }
 
     fn focus_prev(&mut self) {
+        if self.view == TxView::Recipe {
+            let mut cx = ToolCx::default();
+            self.recipe.handle(&Action::FocusPrev, &mut cx);
+            return;
+        }
         self.panes.focus_prev();
         self.ensure_top();
     }
 
     fn focus_pane(&mut self, pane: usize) -> bool {
+        if self.view == TxView::Recipe {
+            return self.recipe.focus_pane(pane);
+        }
         if pane < self.panels.len() {
             self.set_focus(pane);
             true
@@ -1269,13 +1469,21 @@ impl ToolView for Transmuter {
         }
     }
 
-    fn scroll_pane(&mut self, pane: usize, _delta: i32, wheel: &Action, _cx: &mut ToolCx) {
+    fn scroll_pane(&mut self, pane: usize, delta: i32, wheel: &Action, _cx: &mut ToolCx) {
+        if self.view == TxView::Recipe {
+            self.recipe.scroll(pane, delta, wheel);
+            return;
+        }
         if let Some(p) = self.panels.get_mut(pane) {
             p.editor_mut().handle(wheel);
         }
     }
 
     fn point_at(&mut self, at: &MouseAt, _cx: &mut ToolCx) {
+        if self.view == TxView::Recipe {
+            self.recipe.point_at(at);
+            return;
+        }
         self.picker = None;
         if let Some(i) = self.panel_at(at) {
             if let Some(p) = self.panels.get_mut(i) {
@@ -1285,6 +1493,9 @@ impl ToolView for Transmuter {
     }
 
     fn context_menu(&self, at: &MenuTarget) -> Option<Menu> {
+        if self.view == TxView::Recipe {
+            return self.recipe.context_menu(at);
+        }
         let focus = self.focus();
         if let Some(k) = self.picker {
             return Some(self.picker_menu(k, focus));
@@ -1296,6 +1507,9 @@ impl ToolView for Transmuter {
     }
 
     fn on_layout(&mut self, hits: &HitMap, index: TabId) -> bool {
+        if self.view == TxView::Recipe {
+            return self.recipe.on_layout(hits, index);
+        }
         let n = self.panels.len();
         self.views = vec![None; n];
         self.bars = vec![None; n];
@@ -1326,6 +1540,7 @@ impl ToolView for Transmuter {
     }
 
     fn on_engine(&mut self, notice: &EngineNotice, cx: &mut ToolCx) {
+        self.recipe.on_engine(notice, cx);
         if let EngineNotice::Transmuted { request, result } = notice {
             let api = api_of(cx);
             self.on_decoded(
@@ -1338,7 +1553,20 @@ impl ToolView for Transmuter {
     }
 
     fn receive(&mut self, request: &AppRequest, cx: &mut ToolCx) -> bool {
+        if let AppRequest::OpenRecipe { recipe, input } = request {
+            self.show(TxView::Recipe, cx);
+            self.recipe.open_with(recipe.as_deref().cloned(), input, cx);
+            cx.toast(
+                format!(
+                    "Opened in Transmuter › recipe · {}",
+                    size_label(input.len())
+                ),
+                ToastLevel::Success,
+            );
+            return true;
+        }
         if let AppRequest::LoadTransmuterChain { input, steps } = request {
+            self.show(TxView::Panels, cx);
             self.load_chain(input, steps, cx);
             return true;
         }
@@ -1349,6 +1577,15 @@ impl ToolView for Transmuter {
         else {
             return false;
         };
+        // Sent to the view shown last (§9.1): each view keeps its own input.
+        if self.view == TxView::Recipe {
+            self.recipe.receive_input(bytes, cx);
+            cx.toast(
+                format!("Sent {} to Transmuter › recipe", size_label(bytes.len())),
+                ToastLevel::Success,
+            );
+            return true;
+        }
         if let Some(input) = self.panels.first_mut() {
             if input.view == PanelView::Jwt {
                 input.set_view(PanelView::Text);
@@ -1383,6 +1620,10 @@ impl ToolView for Transmuter {
         self.handle_with(action, cx)
     }
 
+    fn working_recipe(&self) -> Option<&hexe_core::recipe::Recipe> {
+        Some(self.recipe.recipe())
+    }
+
     fn render(
         &self,
         index: TabId,
@@ -1391,7 +1632,149 @@ impl ToolView for Transmuter {
         hits: &mut HitMap,
         cx: &RenderCx,
     ) {
-        render::render(self, index, area, frame, hits, cx);
+        render::render_tool(self, index, area, frame, hits, cx);
+    }
+}
+
+impl crate::tools::LensData for Transmuter {
+    fn context_line<'a>(&'a self, _cx: &RenderCx) -> ContextLine<'a> {
+        let mut line = ContextLine::chip("Transmuter");
+        // The views are the inner group: on a narrow line the command chips
+        // and crumbs give way before them (UX TX-T8 U6, §1.1).
+        line.inner = vec![
+            LineItem::view(
+                "panels",
+                self.view == TxView::Panels,
+                Action::Transmuter(TransmuterCmd::ShowPanels),
+            ),
+            LineItem::view(
+                "recipe",
+                self.view == TxView::Recipe,
+                Action::Transmuter(TransmuterCmd::ShowRecipe),
+            ),
+        ];
+        if self.view != TxView::Recipe {
+            return line;
+        }
+        let bar = render::recipe_bar(&self.recipe);
+        line.crumbs.push(Crumb {
+            text: bar.name,
+            action: Some(Action::Transmuter(TransmuterCmd::Recipe(
+                RecipeCmd::Details,
+            ))),
+        });
+        for (text, warn, action) in bar.states {
+            line.badges.push(Badge {
+                text,
+                kind: if warn {
+                    BadgeKind::Warn
+                } else {
+                    BadgeKind::Quiet
+                },
+                action: Some(action),
+            });
+        }
+        for (label, c) in [
+            ("open", RecipeCmd::Open),
+            ("save", RecipeCmd::Save),
+            ("share", RecipeCmd::Share),
+        ] {
+            line.chips.push(QuickChip::command(
+                label,
+                Action::Transmuter(TransmuterCmd::Recipe(c)),
+            ));
+        }
+        line
+    }
+
+    fn strip_row(&self) -> bool {
+        true
+    }
+}
+
+/// The recipe view's gutters resize its layout tree in the session (each
+/// form keeps its own); nothing is saved yet (the panels view does not
+/// resize at all, PL4), so no `[layout.transmuter.*]` is written.
+impl crate::tools::Resizable for Transmuter {
+    fn split_panes(&self) -> &PaneSet {
+        ToolView::panes(self)
+    }
+
+    fn split_panes_mut(&mut self) -> &mut PaneSet {
+        ToolView::panes_mut(self)
+    }
+
+    // TX-T9: the panels view, then the recipe view's three wide forms,
+    // each in its own `[layout.transmuter.<view>]` table.
+    fn layout_views(&self) -> &'static [&'static str] {
+        &[
+            crate::tools::layout::MAIN_VIEW,
+            "recipe",
+            "recipe_two_ops",
+            "recipe_two",
+        ]
+    }
+
+    fn view_tree(&self, view: usize) -> Option<&crate::tools::layout::LayoutTree> {
+        match view {
+            0 => Some(self.panes.layout()),
+            v => recipe::SAVED_FORMS
+                .get(v - 1)
+                .and_then(|f| self.recipe.form_tree(*f)),
+        }
+    }
+
+    fn view_tree_mut(&mut self, view: usize) -> Option<&mut crate::tools::layout::LayoutTree> {
+        match view {
+            0 => Some(self.panes.layout_mut()),
+            v => recipe::SAVED_FORMS
+                .get(v - 1)
+                .and_then(|f| self.recipe.form_tree_mut(*f)),
+        }
+    }
+}
+
+impl crate::tools::Modal for Transmuter {
+    /// A recipe dialog's own keys (UX TX-T8 U10).
+    fn modal_keys(&self, _wide: bool) -> Option<&'static str> {
+        (self.view == TxView::Recipe)
+            .then(|| self.recipe.dialog_keys())
+            .flatten()
+    }
+
+    /// A recipe dialog (it prints its own buttons); the picker overlay keeps
+    /// the status hints (`add · describe`, §11).
+    fn modal_open(&self) -> bool {
+        self.view == TxView::Recipe
+            && (self.recipe.dialog().is_some() || self.recipe.suggest().is_some())
+    }
+
+    fn held(&self) -> Vec<String> {
+        self.recipe.held().into_iter().collect()
+    }
+
+    fn on_dialog(&mut self, id: crate::dialog::DialogId, confirmed: bool, cx: &mut ToolCx) {
+        self.recipe.on_dialog(id, confirmed, cx);
+    }
+}
+
+impl crate::tools::TutorialFacts for Transmuter {
+    fn tutorial_facts(&self) -> crate::tutorial::check::ToolFacts {
+        crate::tutorial::check::ToolFacts {
+            view: match self.view {
+                TxView::Recipe => "recipe".to_owned(),
+                TxView::Panels => String::new(),
+            },
+            recipe_output: self.recipe.final_digest(),
+            panel_steps: Some(self.chain().len()).filter(|n| *n > 0),
+            ..crate::tutorial::check::ToolFacts::default()
+        }
+    }
+
+    fn empty_recipe_over_input(&self) -> bool {
+        self.view == TxView::Recipe
+            && self.recipe.recipe().operations.is_empty()
+            && !self.recipe.input_bytes().is_empty()
     }
 }
 
@@ -1403,10 +1786,30 @@ impl crate::tools::Lifecycle for Transmuter {
     fn on_tick(&mut self, now: Instant, cx: &mut ToolCx) {
         let api = api_of(cx);
         self.tick_with(now, api.as_ref().map(|a| a as &dyn TransmuterApi));
+        self.recipe
+            .tick(now, api.as_ref().map(|a| a as &dyn recipe::RecipeApi));
+    }
+
+    fn on_hide(&mut self, _cx: &mut ToolCx) {
+        self.recipe.hidden();
+    }
+
+    fn on_show(&mut self, cx: &mut ToolCx) {
+        if self.view == TxView::Recipe {
+            self.recipe.shown(cx);
+        }
     }
 
     fn on_attach(&mut self, cx: &mut ToolCx) {
+        // TX-T10: the recipe view lists and builds with the engine's live
+        // registry (plugin operations included).
+        if let Some(engine) = cx.engine() {
+            self.recipe.set_ops(engine.ops());
+        }
         let api = api_of(cx);
         self.dispatch(api.as_ref().map(|a| a as &dyn TransmuterApi));
+        if self.view == TxView::Recipe {
+            self.recipe.shown(cx);
+        }
     }
 }

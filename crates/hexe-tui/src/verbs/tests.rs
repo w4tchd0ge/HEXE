@@ -798,7 +798,8 @@ fn the_selection_submenu_holds_set_variable() {
         _ => None,
     });
     let sub = sub.unwrap_or_else(|| panic!("{}", app.screen()));
-    // UX: the submenu holds Pipe to shell… and Set variable…; Send to
+    // UX: the submenu holds Pipe to shell…, Transmute with recipe… (TX-T9)
+    // and Set variable…; Send to
     // Transmuter and Quick Cast stay top-level rows.
     assert_eq!(
         sub.entries
@@ -808,7 +809,11 @@ fn the_selection_submenu_holds_set_variable() {
                 _ => None,
             })
             .collect::<Vec<_>>(),
-        [Action::PipeToShell, Action::SetVarFromSelection]
+        [
+            Action::PipeToShell,
+            crate::verbs::Verb::Recipe.action(),
+            Action::SetVarFromSelection
+        ]
     );
     for top in [Action::SendToTransmuter, Action::QuickCast] {
         assert!(

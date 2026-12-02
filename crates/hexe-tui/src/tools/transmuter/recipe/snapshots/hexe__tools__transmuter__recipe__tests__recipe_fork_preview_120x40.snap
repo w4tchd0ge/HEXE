@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
+assertion_line: 501
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Panels  Recipe   Untitled •                                                          payload-safe  Open…  Save  Share… 
+┌ Operations · 146 ───────────────────────┐┌ Input · 3 B ──────────────────────────────────────────────────────────────┐
+│ ›                                       ││ a                                                                         │
+│ Text                                 15 ││ b                                                                         │
+│▸ Find & replace                         ││                                                                           │
+│  Upper case                             ││                                                                           │
+│  Lower case                             ││                                                                           │
+│  Filter                                 ││                                                                           │
+│ ─────────────────────────────────────── ││                                                                           │
+│ Find & replace · Replace text or regex …││                                                                           │
+│ find · replace · regex off · match case…││                                                                           │
+│ Enter add · Esc back                    ││                                                                           │
+└─────────────────────────────────────────┘│                                                                           │
+┏ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━━┓│                                                                           │
+┃ ≡ 1 [x] ✓ Fork \n → \n            3 B   ┃│                                                                           │
+┃▸≡ 2 [x] ✓ │ Upper case        ×2  2 B ✕ ┃└───────────────────────────────────────────────────────────────────────────┘
+┃ ≡ 3 [x]   └ Merge                       ┃┌ Output · after step 2 of 3 · 3 B ───────── ‹  all 2  ›  final  Text  Hex ─┐
+┃                                         ┃│ A                                                                         │
+┃                                         ┃│ B                                                                         │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┃                                         ┃│                                                                           │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└───────────────────────────────────────────────────────────────────────────┘
+ Transmuter │ 127.0.0.1:8080 · Intercept off                                          ✓ Sent 3 B to Transmuter › recipe

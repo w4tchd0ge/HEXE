@@ -569,6 +569,97 @@ async fn processing_rules_and_point_encoding_apply_in_order() {
     );
 }
 
+/// A saved recipe that resolves to `steps` (TX-T9's Ritual rule).
+struct OneRecipe(hexe_core::recipe::Recipe);
+
+impl hexe_core::scanner::RecipeResolver for OneRecipe {
+    fn resolve(&self, _name: &str) -> Result<hexe_core::recipe::Recipe, String> {
+        Ok(self.0.clone())
+    }
+}
+
+fn recipe_of(ops: &[&str]) -> hexe_core::recipe::Recipe {
+    let mut r = hexe_core::recipe::Recipe::new("r");
+    for op in ops {
+        r.operations.push(hexe_core::recipe::RecipeOp::new(op));
+    }
+    r
+}
+
+/// TX-T9: a saved-recipe processing rule that fails on one payload skips
+/// exactly that payload (an error row, never sent, counted); the others go
+/// out transformed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_recipe_rule_that_fails_on_one_payload_skips_exactly_that_one() {
+    let origin = spawn_origin(Duration::ZERO).await;
+    let mut processing = vec![ProcessingRule::Recipe(
+        hexe_core::ritual::RecipeRule::named("hexdec"),
+    )];
+    hexe_core::ritual::resolve_recipes(
+        &mut processing,
+        &OneRecipe(recipe_of(&["upper-case", "hex-decode"])),
+    )
+    .unwrap();
+    let sets = vec![PayloadSetConfig {
+        set: PayloadSet::list(["6a", "zz", "6c"]),
+        processing,
+    }];
+    let mut h = run(config(&origin, sets), None).await;
+    let (results, end, progress) = drain(&mut h).await;
+    assert_eq!(end, AttackEnd::Finished);
+    assert_eq!(progress.errors, 1);
+    let failed: Vec<_> = results.iter().filter(|r| r.error.is_some()).collect();
+    assert_eq!(failed.len(), 1);
+    assert_eq!(failed[0].index, 1);
+    let why = failed[0].error.as_deref().unwrap_or_default();
+    assert!(
+        why.contains("recipe hexdec") && why.contains("step 2 (Hex decode)"),
+        "{why}"
+    );
+    let mut seen: Vec<String> = origin
+        .seen
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            String::from_utf8_lossy(r)
+                .lines()
+                .next()
+                .unwrap()
+                .to_owned()
+        })
+        .collect();
+    seen.sort();
+    assert_eq!(seen, vec!["GET /?q=j HTTP/1.1", "GET /?q=l HTTP/1.1"]);
+}
+
+/// TX-T9: a recipe the payload profile refuses (a loop) refuses the start,
+/// naming the step, before any request is sent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_recipe_rule_with_a_loop_refuses_the_start_naming_the_step() {
+    let origin = spawn_origin(Duration::ZERO).await;
+    let mut processing = vec![ProcessingRule::Recipe(
+        hexe_core::ritual::RecipeRule::named("loop"),
+    )];
+    hexe_core::ritual::resolve_recipes(&mut processing, &OneRecipe(recipe_of(&["md5", "jump"])))
+        .unwrap();
+    let sets = vec![PayloadSetConfig {
+        set: PayloadSet::list(["a"]),
+        processing,
+    }];
+    let err =
+        match Attack::start(config(&origin, sets), client(), None, Arc::new(AlwaysAllow)).await {
+            Err(e) => e.to_string(),
+            Ok(_) => panic!("a looping recipe must not start"),
+        };
+    assert!(
+        err.starts_with("payload set 1: rule 1 (recipe loop): step 2"),
+        "{err}"
+    );
+    assert!(err.contains("loops are not allowed"), "{err}");
+    assert!(origin.seen.lock().unwrap().is_empty());
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn network_errors_are_retried_then_reported() {
     // A port with nothing listening: connect fails every time.

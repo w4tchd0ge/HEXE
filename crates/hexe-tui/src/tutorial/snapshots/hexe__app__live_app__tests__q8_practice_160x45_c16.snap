@@ -30,7 +30,7 @@ expression: app.styled_at(depth)
     · 17-81 border | 106-112 border b | 113-121 border | 122-127 border b | 128-134 border
                  │                                                              │
     · 17-81 border
-                 │                           ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 8 done ━┓
+                 │                           ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 9 done ━┓
     · 17-18 border | 45-47 border_focus@surface | 47-56 accent@surface b | 56-101 border_focus@surface | 101-113 text_muted@surface | 113-115 border_focus@surface
                  │                           ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
     · 17-18 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface
@@ -54,6 +54,8 @@ expression: app.styled_at(depth)
     · 17-41 border | 42-43 border b | 44-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
                  │                           ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
     · 17-18 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                 │                           ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
+    · 17-18 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
                  │                           ┃                                                                    ┃
     · 17-18 border | 45-115 border_focus@surface
                  │                           ┃  [ Close ]                                                         ┃
@@ -62,8 +64,6 @@ expression: app.styled_at(depth)
     · 17-18 border | 45-115 border_focus@surface
                  │                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
     · 17-18 border | 45-115 border_focus@surface
-                 │                                                              │
-    · 17-81 border
                  │                                                              │
     · 17-81 border
                  │                                                              │                             No response selected

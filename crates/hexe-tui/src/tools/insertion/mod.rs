@@ -19,7 +19,7 @@ mod tests;
 use hexe_core::http::Span;
 use hexe_core::insertion::{discover_with, DiscoverOptions, InsertionPoint};
 
-use ratatui::style::Modifier;
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span as TextSpan};
 
 pub use self::actions::InsertionCmd;
@@ -47,6 +47,12 @@ pub struct InsertionView {
     marked: Vec<usize>,
     /// The last check id run from the dropdown (for `s` quick-scan repeat).
     last_check: Option<String>,
+    /// The saved recipe armed for the dropdown's quick scans (TX-T9), by
+    /// library name.
+    recipe: Option<String>,
+    /// Why the last quick scan sent nothing, in full (QA-TX9-T1), shown in
+    /// the legend until the next scan.
+    notice: Option<String>,
 }
 
 impl InsertionView {
@@ -78,6 +84,8 @@ impl InsertionView {
             hot: 0,
             marked: Vec::new(),
             last_check: None,
+            recipe: None,
+            notice: None,
         })
     }
 
@@ -186,6 +194,28 @@ impl InsertionView {
         self.last_check = Some(id.into());
     }
 
+    /// The saved recipe armed for quick scans (TX-T9), by library name.
+    pub fn recipe(&self) -> Option<&str> {
+        self.recipe.as_deref()
+    }
+
+    /// Arms (or with `None` disarms) a saved recipe for quick scans.
+    pub fn set_recipe(&mut self, recipe: Option<String>) {
+        self.recipe = recipe;
+        self.notice = None;
+    }
+
+    /// Why the last quick scan sent nothing, if it did not.
+    #[cfg(test)]
+    pub fn notice(&self) -> Option<&str> {
+        self.notice.as_deref()
+    }
+
+    /// Sets (or clears) [`Self::notice`].
+    pub fn set_notice(&mut self, notice: Option<String>) {
+        self.notice = notice;
+    }
+
     /// The byte spans of every point (for the editor's point-cell hit map).
     pub fn spans(&self) -> Vec<Span> {
         self.points.iter().map(|p| p.span).collect()
@@ -232,6 +262,21 @@ impl InsertionView {
             TextSpan::styled(
                 format!("   {}/{}{marked}", self.hot + 1, self.points.len()),
                 theme.muted(),
+            ),
+            // U10: `s` repeats the last check with the armed recipe.
+            TextSpan::styled(
+                self.recipe
+                    .as_deref()
+                    .map(|r| format!("  · recipe {r}"))
+                    .unwrap_or_default(),
+                theme.muted(),
+            ),
+            TextSpan::styled(
+                self.notice
+                    .as_deref()
+                    .map(|n| format!("  ! {n}"))
+                    .unwrap_or_default(),
+                Style::default().fg(theme.warn),
             ),
         ])
     }

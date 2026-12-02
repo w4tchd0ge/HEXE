@@ -68,7 +68,7 @@ pub enum PayloadError {
     },
     /// A source produced fewer payloads than it was counted with (a file
     /// shrank during the attack).
-    #[error("payload set {set} ended early: expected {expected} payloads")]
+    #[error("payload set {} ended early: expected {expected} payloads", super::ordinal(.set))]
     Shrank {
         /// Index of the payload set.
         set: usize,

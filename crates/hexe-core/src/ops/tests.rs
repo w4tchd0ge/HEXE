@@ -10,6 +10,61 @@ use crate::transmuter::{
     Base64Variant, HtmlEncodeMode, Transform, UnicodeEscapeMode, UrlEncodeMode,
 };
 
+/// The built-in operations that transform bytes on their own (flow-control
+/// steps are interpreted by the recipe executor and tested there).
+fn plain() -> impl Iterator<Item = &'static OpSpec> {
+    builtins().filter(|s| s.group != OpGroup::Flow)
+}
+
+/// A value for one required argument (it has no default): sixteen bytes, or
+/// as many as the argument holds when that is fewer (a DES key and a 64-bit
+/// block cipher's IV hold eight), written in the argument's default format;
+/// every keyed operation accepts that as a key, an IV or a salt. Text-like
+/// formats get digits and letters, required text is letters (a Vigenère key
+/// is letters only). Nothing here names an operation.
+fn filler(arg: &ArgSpec) -> Value {
+    match arg.kind {
+        ArgKind::Bytes {
+            default_format,
+            max,
+            ..
+        } => {
+            let n = max.min(16);
+            let bytes: Vec<u8> = match default_format {
+                ByteFormat::Hex | ByteFormat::Base64 | ByteFormat::Decimal | ByteFormat::Binary => {
+                    (0..16u8).take(n).collect()
+                }
+                _ => b"0123456789abcdef".iter().copied().take(n).collect(),
+            };
+            Value::String(default_format.encode(&bytes).unwrap_or_default())
+        }
+        ArgKind::Int { min, .. } => Value::Number(min.into()),
+        ArgKind::Bool { .. } => Value::Bool(false),
+        ArgKind::Choice { default, .. } => Value::String(default.to_owned()),
+        ArgKind::Text { .. } => Value::String("abcdefghijklmnop".to_owned()),
+        ArgKind::Toggle { .. } => Value::String("0123456789abcdef".to_owned()),
+    }
+}
+
+/// `args` with every required argument that is not in it filled in: the
+/// generic tests build each operation from its defaults plus these.
+pub(super) fn with_required(spec: &OpSpec, args: Value) -> Value {
+    let Value::Object(mut map) = args else {
+        return args;
+    };
+    for arg in spec.args.iter().filter(|a| a.required) {
+        map.entry(arg.key).or_insert_with(|| filler(arg));
+    }
+    Value::Object(map)
+}
+
+/// Whether applying `op` to `len` bytes is quick enough for a property test
+/// (key derivation and brute force have their own tests, with small
+/// parameters).
+fn quick(op: &dyn Operation, len: usize) -> bool {
+    op.class() == OpClass::Plain && op.cost(len).work <= 1 << 14
+}
+
 fn op(id: &str, args: Value) -> Box<dyn Operation> {
     (lookup(id).unwrap().build)(&args).unwrap()
 }
@@ -22,10 +77,25 @@ fn ok(id: &str, args: Value, input: &str) -> String {
     String::from_utf8(apply(id, args, input.as_bytes()).unwrap()).unwrap()
 }
 
+/// The argument form shows each argument's help line: none may be empty,
+/// flow-control steps included (TX-T1R should-fix 10).
+#[test]
+fn every_argument_of_every_operation_has_help() {
+    let empty: Vec<String> = builtins()
+        .flat_map(|spec| {
+            spec.args
+                .iter()
+                .filter(|a| a.help.trim().is_empty())
+                .map(move |a| format!("{}.{}", spec.id, a.key))
+        })
+        .collect();
+    assert!(empty.is_empty(), "arguments without help: {empty:?}");
+}
+
 #[test]
 fn registry_ids_are_unique_kebab_case_and_look_up() {
     let mut seen = std::collections::HashSet::new();
-    for spec in REGISTRY {
+    for spec in plain() {
         assert!(seen.insert(spec.id), "duplicate id {}", spec.id);
         assert!(
             !spec.id.is_empty()
@@ -42,25 +112,42 @@ fn registry_ids_are_unique_kebab_case_and_look_up() {
         assert_eq!(lookup(spec.id).map(|s| s.id), Some(spec.id));
         assert!(!spec.title.is_empty());
         for arg in spec.args {
-            assert!(arg.key.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'));
+            // snake_case; digits are fine after the first character (`ipv4`).
+            assert!(arg
+                .key
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_lowercase));
+            assert!(arg
+                .key
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'));
         }
     }
-    assert!(lookup("xor").is_none());
+    assert!(lookup("no-such-op").is_none());
     assert!(lookup("").is_none());
 }
 
 #[test]
 fn registry_is_in_catalog_group_order() {
-    let order: Vec<usize> = REGISTRY
-        .iter()
+    let order: Vec<usize> = plain()
         .map(|s| OpGroup::ALL.iter().position(|g| *g == s.group).unwrap())
         .collect();
     let mut sorted = order.clone();
     sorted.sort_unstable();
     assert_eq!(order, sorted);
     for g in OpGroup::ALL {
-        assert!(REGISTRY.iter().any(|s| s.group == g), "{g:?} is empty");
         assert!(!g.title().is_empty());
+    }
+    // The groups that had operations before the registry was split keep them.
+    for g in [
+        OpGroup::Text,
+        OpGroup::Encoding,
+        OpGroup::Formats,
+        OpGroup::Compression,
+        OpGroup::Hashing,
+    ] {
+        assert!(plain().any(|s| s.group == g), "{g:?} is empty");
     }
 }
 
@@ -99,14 +186,32 @@ fn every_spec_builds_from_empty_and_from_its_defaults_identically() {
         b"\xFF\x00{\"a\": [1]}",
         b"68656c6c6f",
     ];
-    for spec in REGISTRY {
-        let empty = (spec.build)(&json!({})).unwrap_or_else(|e| panic!("{}: {e}", spec.id));
-        let defaults = (spec.build)(&spec.default_args())
+    for spec in plain() {
+        // A required argument has no default: without it the operation says
+        // what to fill in, and with it everything else builds from defaults.
+        if let Some(first) = spec.args.iter().find(|a| a.required) {
+            let missing = (spec.build)(&json!({})).expect_err(spec.id);
+            assert!(
+                matches!(missing, ArgsError::Missing { .. }),
+                "{}: {missing}",
+                spec.id
+            );
+            assert_eq!(
+                missing.to_string(),
+                format!("fill in {}", missing.key().unwrap_or(first.key))
+            );
+            assert!(spec.default_args().get(first.key).is_none());
+        }
+        let empty = (spec.build)(&with_required(spec, json!({})))
+            .unwrap_or_else(|e| panic!("{}: {e}", spec.id));
+        let defaults = (spec.build)(&with_required(spec, spec.default_args()))
             .unwrap_or_else(|e| panic!("{} defaults: {e}", spec.id));
         assert_eq!(empty.id(), spec.id);
         assert_eq!(defaults.id(), spec.id);
         for s in samples {
-            assert_eq!(empty.apply(s), defaults.apply(s), "{} on {s:?}", spec.id);
+            if quick(empty.as_ref(), s.len()) {
+                assert_eq!(empty.apply(s), defaults.apply(s), "{} on {s:?}", spec.id);
+            }
         }
         // Defaults summarise to nothing.
         if spec.summary.is_none() {
@@ -117,7 +222,7 @@ fn every_spec_builds_from_empty_and_from_its_defaults_identically() {
 
 #[test]
 fn strict_arguments() {
-    for spec in REGISTRY {
+    for spec in plain() {
         let e = (spec.build)(&json!({"flags": "g"})).unwrap_err();
         assert_eq!(
             e,
@@ -137,7 +242,9 @@ fn strict_arguments() {
             ArgsError::NotAnObject
         );
         for arg in spec.args {
-            let e = (spec.build)(&json!({ arg.key: 7 })).unwrap_err();
+            // A list is the wrong type for every kind of argument (a number
+            // would be a valid whole-number argument).
+            let e = (spec.build)(&json!({ arg.key: [7] })).unwrap_err();
             assert_eq!(e.key(), Some(arg.key), "{} {}", spec.id, arg.key);
         }
     }
@@ -350,6 +457,7 @@ fn format_sizes() {
 fn mapped(id: &str, args: &Value) -> Option<Transform> {
     let s = |k: &str| args.get(k).and_then(Value::as_str);
     let b = |k: &str, d: bool| args.get(k).and_then(Value::as_bool).unwrap_or(d);
+    let n = |k: &str, d: i64| args.get(k).and_then(Value::as_i64).unwrap_or(d);
     Some(match id {
         "base64-encode" => Transform::Base64Encode {
             variant: match (s("alphabet") == Some("url_safe"), b("padding", true)) {
@@ -359,13 +467,16 @@ fn mapped(id: &str, args: &Value) -> Option<Transform> {
                 (true, false) => Base64Variant::UrlSafeNoPad,
             },
         },
-        "base64-decode" => Transform::Base64Decode,
+        // Strict (the default) is the transform; lenient filters first.
+        "base64-decode" if b("strict", true) => Transform::Base64Decode,
         "base32-encode" => Transform::Base32Encode,
         "base32-decode" => Transform::Base32Decode,
         "url-encode" => Transform::UrlEncode {
             mode: match s("mode") {
                 Some("non_unreserved") => UrlEncodeMode::NonUnreserved,
                 Some("all_chars") => UrlEncodeMode::AllChars,
+                // CyberChef's two levels are not Transmuter modes.
+                Some("uri" | "non_alphanumeric") => return None,
                 _ => UrlEncodeMode::KeyChars,
             },
         },
@@ -373,8 +484,18 @@ fn mapped(id: &str, args: &Value) -> Option<Transform> {
             strict: b("strict", false),
             form: b("form", false),
         },
-        "hex-encode" => Transform::HexEncode,
-        "hex-decode" => Transform::HexDecode,
+        // The default arguments are the transform (the delimiter and the
+        // prefix only take their defaults in `valid_args`).
+        "hex-encode" if n("bytes_per_line", 0) == 0 => Transform::HexEncode,
+        "hex-decode" if s("mode") != Some("auto") => Transform::HexDecode,
+        "hexdump-encode"
+            if n("width", 16) == 16
+                && !b("upper_case", false)
+                && !b("final_length", false)
+                && s("layout") != Some("compact") =>
+        {
+            Transform::HexDump
+        }
         "html-encode" => Transform::HtmlEncode {
             mode: match s("mode") {
                 Some("non_ascii") => HtmlEncodeMode::NonAscii,
@@ -420,6 +541,10 @@ fn valid_args(spec: &'static OpSpec) -> BoxedStrategy<Value> {
                 ]
                 .prop_map(Value::String)
                 .boxed(),
+                ArgKind::Int { min, max, .. } => {
+                    (min..=max).prop_map(|n| Value::Number(n.into())).boxed()
+                }
+                ArgKind::Bytes { .. } | ArgKind::Toggle { .. } => Just(a.default_value()).boxed(),
             };
             prop::option::of(value.prop_map(move |v| (key.clone(), v))).boxed()
         })
@@ -459,11 +584,16 @@ fn any_args() -> impl Strategy<Value = Value> {
 }
 
 fn any_spec() -> impl Strategy<Value = &'static OpSpec> {
-    prop::sample::select(REGISTRY.iter().collect::<Vec<_>>())
+    prop::sample::select(plain().collect::<Vec<_>>())
 }
 
 fn spec_and_args() -> impl Strategy<Value = (&'static OpSpec, Value)> {
-    any_spec().prop_flat_map(|spec| (Just(spec), valid_args(spec)))
+    any_spec().prop_flat_map(|spec| {
+        (
+            Just(spec),
+            valid_args(spec).prop_map(move |args| with_required(spec, args)),
+        )
+    })
 }
 
 fn bytes() -> impl Strategy<Value = Vec<u8>> {
@@ -492,17 +622,20 @@ proptest! {
 
     #[test]
     fn valid_arguments_always_build_or_fail_typed((spec, args) in spec_and_args(), input in bytes()) {
-        // Text arguments (Find & replace) may be invalid regexes: refused
-        // with a typed error, never a panic. Everything else builds.
+        // Any operation may refuse a value its spec allows (a pattern that
+        // does not compile, a key of the wrong length): always with a typed
+        // error that names the argument, never a panic.
         match (spec.build)(&args) {
             Ok(op) => {
-                let _ = op.apply(&input);
-                let _ = op.apply_within(&input, input.len() / 2);
+                if quick(op.as_ref(), input.len()) {
+                    let _ = op.apply(&input);
+                    let _ = op.apply_within(&input, input.len() / 2);
+                }
                 let _ = op.warning();
+                let _ = op.cost(input.len());
             }
             Err(e) => {
-                prop_assert_eq!(spec.id, "find-replace", "{}", e);
-                prop_assert!(e.key().is_some());
+                prop_assert!(e.key().is_some_and(|k| !k.is_empty()), "{}: {}", spec.id, e);
             }
         }
         let _ = spec.summarize(&args);
@@ -512,7 +645,9 @@ proptest! {
     fn arbitrary_arguments_never_panic(spec in any_spec(), args in any_args(), input in bytes()) {
         let _ = spec.summarize(&args);
         if let Ok(op) = (spec.build)(&args) {
-            let _ = op.apply_within(&input, 64);
+            if quick(op.as_ref(), input.len()) {
+                let _ = op.apply_within(&input, 64);
+            }
         }
     }
 
@@ -523,8 +658,10 @@ proptest! {
         limit in 0usize..300,
     ) {
         if let Ok(op) = (spec.build)(&args) {
-            if let Ok(out) = op.apply_within(&input, limit) {
-                prop_assert!(out.len() <= limit, "{}", spec.id);
+            if quick(op.as_ref(), input.len()) {
+                if let Ok(out) = op.apply_within(&input, limit) {
+                    prop_assert!(out.len() <= limit, "{}", spec.id);
+                }
             }
         }
     }

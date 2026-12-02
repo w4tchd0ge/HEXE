@@ -73,7 +73,10 @@ fn recipe_card_runs_the_sample_through_the_real_engine() {
     assert_eq!(card.sample, SAMPLE);
     assert_eq!(card.share, share);
     let expected = r
-        .build()
+        .build(
+            crate::ops::OpRegistry::builtin(),
+            crate::recipe::Profile::Sample,
+        )
         .unwrap()
         .run(SAMPLE.as_bytes(), &crate::recipe::RunLimits::default())
         .output;
@@ -235,7 +238,7 @@ async fn unknown_operation_is_a_refusal_and_the_reply_is_unchanged() {
         &t,
         Tier::ReadOnly,
         "cook_recipe",
-        json!({ "steps": [{ "op": "url-encode" }, { "op": "base58-encode" }] }),
+        json!({ "steps": [{ "op": "url-encode" }, { "op": "no-such-encode" }] }),
     )
     .await
     .unwrap();
@@ -243,11 +246,11 @@ async fn unknown_operation_is_a_refusal_and_the_reply_is_unchanged() {
     assert!(out.is_error);
     assert_eq!(
         out.text,
-        "invalid arguments: step 2 has unknown operation `base58-encode`"
+        "invalid arguments: step 2 has unknown operation `no-such-encode`"
     );
     assert_eq!(
         out.structured,
-        json!({ "error": "invalid arguments: step 2 has unknown operation `base58-encode`" })
+        json!({ "error": "invalid arguments: step 2 has unknown operation `no-such-encode`" })
     );
     let list = t.handoffs.snapshot();
     assert_eq!(list.len(), 1);
@@ -256,12 +259,17 @@ async fn unknown_operation_is_a_refusal_and_the_reply_is_unchanged() {
     };
     assert_eq!(list[0].state, HandoffState::Refused);
     assert!(!list[0].needs_me());
-    assert_eq!(r.what, "No operation named base58-encode");
+    assert_eq!(r.what, "No operation named no-such-encode");
     let instead = r.instead.as_deref().unwrap();
     assert!(instead.starts_with("HEXE has base64-encode"), "{instead}");
-    for id in ["url-encode", "hex-encode", "html-encode"] {
-        assert!(instead.contains(id), "{instead}");
-    }
+    // The operations sharing the unknown name's last word lead, whichever
+    // they are today.
+    let shown = instead.trim_start_matches("HEXE has ");
+    let ids: Vec<&str> = shown.split(", ").filter(|s| !s.starts_with('+')).collect();
+    assert!(
+        ids.len() >= 5 && ids.iter().all(|id| id.ends_with("-encode")),
+        "{instead}"
+    );
     assert!(instead.contains("more"), "{instead}");
 }
 

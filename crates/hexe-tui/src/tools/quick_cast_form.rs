@@ -865,6 +865,7 @@ impl CastForm {
             insert: InsertMode::Replace,
             encoding: EncodingChoice::Context,
             encode: Vec::new(),
+            recipe: None,
             payloads: PayloadSpec::File {
                 path: path.to_string_lossy().into_owned(),
             },
@@ -924,6 +925,7 @@ impl CastForm {
             insert: self.insert,
             encoding: self.encoding,
             encode: self.encode.iter().map(|s| (*s).to_owned()).collect(),
+            recipe: None,
             payloads,
             options: OptionsSpec::default(),
         };

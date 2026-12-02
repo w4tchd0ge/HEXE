@@ -86,6 +86,54 @@ zeroize = "1.8"
 # cipher 0.4 stack (aes 0.9.3 needs Rust 1.89).
 rsa = { version = "0.9.10", default-features = false, features = ["std", "u64_digit", "getrandom", "sha2"] }
 aes = "0.8.4"
+# Transmutations Tier 1 (TX-T2; vetted 2026-11-30, docs/design/decisions.md).
+# All pure Rust, MIT / Apache-2.0 / 0BSD. Added in one place so the operation
+# lanes (docs/design/transmutations-lanes.md) never edit this file.
+# Hashing: SHA-3 / Keccak (never keccak's `asm`), RIPEMD, CRC-32.
+sha3 = { version = "0.12.0", default-features = false }
+ripemd = { version = "0.2.0", default-features = false }
+crc32fast = "1.5"
+# HMAC over the digest-0.11 hashes (SHA-3 / Keccak through `hmac::SimpleHmac`);
+# 0.12.1 stays in the tree transitively. PBKDF2 on the same line.
+hmac = "0.13.0"
+pbkdf2 = { version = "0.13.0", default-features = false, features = ["hmac"] }
+# Password hashes. bcrypt: only the raw `bcrypt::bcrypt(cost, salt, pw)`; hexe
+# formats `$2b$` itself. Never 0.19.0 / 0.19.1 (RUSTSEC-2026-0199). scrypt is
+# pinned to keep one `cipher` line (it brings pbkdf2 0.12, an accepted
+# duplicate). argon2 never with `parallel`.
+bcrypt = { version = "=0.18.0", default-features = false }
+scrypt = { version = "=0.11.0", default-features = false }
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc"] }
+# AES modes on the existing `cipher` 0.4 line (aes 0.8.4 above).
+cbc = { version = "0.1.2", features = ["alloc", "block-padding"] }
+ctr = "0.9.2"
+aes-gcm = { version = "0.10.3", default-features = false, features = ["aes", "alloc"] }
+# Encodings.
+bs58 = { version = "0.5.1", default-features = false, features = ["alloc"] }
+quoted_printable = "0.5.2"
+# Transmutations Tier 2 (TX-T2P; vetted 2026-11-30, docs/design/decisions.md).
+# Same rule: added here once so the Tier-2 lanes never edit this file.
+# Compression. Gzip / zlib / deflate stay on `flate2` above.
+# LZMA / LZMA2 / XZ: never the `optimization` feature (its only `unsafe`);
+# decoding always through the `new_mem_limit` constructors.
+lzma-rust2 = { version = "0.26.0", default-features = false, features = ["std", "encoder", "xz"] }
+# bzip2 decode only (unmaintained, `unreachable!`/`expect` on the decode
+# path): always called inside `crate::contain::contained`, read through its
+# `DecoderReader` under the output cap. `bzip2` (C port) stays rejected.
+bzip2-rs = "0.1.2"
+# LZ4: safe encode/decode only; hostile input only through
+# `frame::FrameDecoder`, never `block::decompress_size_prepended`.
+lz4_flex = { version = "0.14.2", default-features = false, features = ["std", "safe-encode", "safe-decode", "checked-decode", "frame"] }
+# Legacy ciphers on the `cipher` 0.4 line (with `cbc` 0.1.2 / `ctr` 0.9.2
+# above); move the family when `aes` 0.9 fits the MSRV. blowfish 0.9.1 is
+# already compiled for `bcrypt`.
+des = "=0.8.1"
+blowfish = "=0.9.1"
+rc4 = "=0.1.0"
+# ASN.1 parsing: the version `x509-parser` 0.18 already compiles.
+der-parser = "10.0.0"
+# SQL beautify / minify; input size capped, never on the inline budget.
+sqlformat = "0.5.0"
 # Plugin scripting bridge (I1): Rhai is pure Rust (no C, no `unsafe` in the
 # sandbox we use), MIT OR Apache-2.0, and sandboxed by default — a script
 # has no file/net/process access unless the host registers it, which we never

@@ -372,6 +372,7 @@ async fn after_the_tutorial_tours_are_few_quiet_and_one_card_each() {
             "signals",
             "ritual",
             "transmuter",
+            "transmuter-recipe",
             "apprentice",
             "recast-withheld",
             // TV4: no chapter loads a plugin, so its tab's card stays.

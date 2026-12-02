@@ -1431,3 +1431,61 @@ fn the_out_of_scope_questions_offer_add_to_scope_and_it_starts_nothing() {
         assert!(c.take_requests().is_empty());
     }
 }
+
+/// QA-TX9-T2: the `Saved recipe` list is the one read when the field
+/// opened: a fresh read opens the menu with it (a new file listed); an
+/// empty read opens the typed-name field, checked against that read.
+#[test]
+fn the_saved_recipe_field_uses_a_fresh_library_read() {
+    use crate::engine::recipe_run::LibraryReply;
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    tab_mut(&mut i).view = RitualView::Payloads;
+    tab_mut(&mut i).rule_kind = super::setup::RuleKind::Recipe;
+    let shelf = |stem: &str| hexe_core::recipe::ShelfRecipe {
+        stem: stem.into(),
+        recipe: {
+            let mut r = hexe_core::recipe::Recipe::new(stem);
+            r.operations
+                .push(hexe_core::recipe::RecipeOp::new("upper-case"));
+            r
+        },
+        stamp: hexe_core::recipe::FileStamp::of(b""),
+    };
+    tab_mut(&mut i).recipe_ask = Some(41);
+    let mut c = cx();
+    i.on_engine(
+        &crate::engine::EngineNotice::RecipeLibrary {
+            request: 41,
+            reply: Box::new(LibraryReply::Shelf(Ok(vec![shelf("fresh")]))),
+        },
+        &mut c,
+    );
+    assert_eq!(tab(&i).recipe_rows, ["fresh"]);
+    assert!(c
+        .take_requests()
+        .iter()
+        .any(|r| matches!(r, AppRequest::OpenMenu(_))));
+    // An empty read: the typed field opens, checked against it.
+    tab_mut(&mut i).recipe_ask = Some(42);
+    i.on_engine(
+        &crate::engine::EngineNotice::RecipeLibrary {
+            request: 42,
+            reply: Box::new(LibraryReply::Shelf(Ok(Vec::new()))),
+        },
+        &mut c,
+    );
+    assert_eq!(tab(&i).recipe_list.as_ref().map(Vec::len), Some(0));
+    assert!(tab_mut(&mut i)
+        .form_state()
+        .is_some_and(|s| s.edit.is_some()));
+    // An answer nobody asked for changes nothing.
+    tab_mut(&mut i).recipe_list = None;
+    i.on_engine(
+        &crate::engine::EngineNotice::RecipeLibrary {
+            request: 99,
+            reply: Box::new(LibraryReply::Shelf(Ok(vec![shelf("x")]))),
+        },
+        &mut c,
+    );
+    assert!(tab(&i).recipe_list.is_none());
+}

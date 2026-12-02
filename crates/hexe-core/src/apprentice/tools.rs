@@ -1502,25 +1502,17 @@ const RUN_TOOL_DISABLED: &str =
 /// `url-encode` / `url_encode` open item): case and `_`/space for `-` are
 /// accepted on input; the recipe always stores the registry spelling.
 pub fn canonical_op(op: &str) -> Option<&'static str> {
-    let norm: String = op
-        .trim()
-        .chars()
-        .map(|c| match c {
-            '_' | ' ' => '-',
-            c => c.to_ascii_lowercase(),
-        })
-        .collect();
-    crate::ops::lookup(&norm).map(|s| s.id)
+    crate::ops::resolve_builtin(op).map(|s| s.id)
 }
 
 /// The arguments of `spec`, one clause each:
 /// `mode: "key" | "all" (default "key")`.
-fn describe_args(spec: &crate::ops::OpSpec) -> String {
+fn describe_args(args: &[crate::ops::ArgSpec<'_>]) -> String {
     use crate::ops::ArgKind;
-    if spec.args.is_empty() {
+    if args.is_empty() {
         return "no arguments".to_owned();
     }
-    spec.args
+    args
         .iter()
         .map(|a| match a.kind {
             ArgKind::Text { max, default } => {
@@ -1536,6 +1528,39 @@ fn describe_args(spec: &crate::ops::OpSpec) -> String {
                     .collect::<Vec<_>>()
                     .join(" | ")
             ),
+            ArgKind::Int { min, max, default } => {
+                format!("{}: whole number {min} to {max} (default {default})", a.key)
+            }
+            ArgKind::Bytes {
+                max,
+                formats,
+                default_format,
+                ..
+            } => format!(
+                "{}: bytes up to {max}, as text in {:?} or a one-key table naming {}{}",
+                a.key,
+                default_format.name(),
+                formats
+                    .iter()
+                    .map(|f| format!("{:?}", f.name()))
+                    .collect::<Vec<_>>()
+                    .join(" | "),
+                if a.secret { " (secret)" } else { "" }
+            ),
+            ArgKind::Toggle {
+                options,
+                default_option,
+                max,
+                ..
+            } => format!(
+                "{}: text up to {max} bytes read as {default_option:?}, or a one-key table naming {}",
+                a.key,
+                options
+                    .iter()
+                    .map(|c| format!("{:?}", c.value))
+                    .collect::<Vec<_>>()
+                    .join(" | ")
+            ),
         })
         .collect::<Vec<_>>()
         .join(", ")
@@ -1544,16 +1569,23 @@ fn describe_args(spec: &crate::ops::OpSpec) -> String {
 /// What a refused step's error tells the model: the operation's real
 /// arguments, that a recipe carries no input, and one corrected step built
 /// from the defaults (so it builds as written).
-pub fn step_hint(spec: &crate::ops::OpSpec) -> String {
-    let example = if spec.args.is_empty() {
-        json!({ "op": spec.id })
+pub fn step_hint(def: &dyn crate::ops::OpDef) -> String {
+    let meta = def.meta();
+    let example = if meta.args.is_empty() {
+        json!({ "op": meta.id })
     } else {
-        json!({ "op": spec.id, "args": spec.default_args() })
+        let defaults: serde_json::Map<String, Value> = meta
+            .args
+            .iter()
+            .filter(|a| !a.required)
+            .map(|a| (a.key.to_owned(), a.default_value()))
+            .collect();
+        json!({ "op": meta.id, "args": defaults })
     };
     format!(
         "{} takes {}. A recipe holds no input data: the operator applies it to a value later, so never pass the text to transform. Corrected step: {example}",
-        spec.id,
-        describe_args(spec)
+        meta.id,
+        describe_args(meta.args)
     )
 }
 
@@ -1580,18 +1612,21 @@ pub fn cook_recipe(args: CookRecipeArgs) -> Result<RecipeShare, ToolError> {
     }
     let name = args.name.as_deref().unwrap_or(recipe::UNTITLED);
     let mut recipe = Recipe::new(name);
+    // The engine's registry: built-ins plus the loaded plugins' operations.
+    let ops = crate::ops::OpRegistry::installed();
     for (i, step) in args.steps.iter().enumerate() {
-        let Some(spec) = canonical_op(&step.op).and_then(crate::ops::lookup) else {
+        let Some(def) = ops.resolve(&step.op) else {
             return Err(ToolError::UnknownOperation {
                 step: i + 1,
                 op: step.op.clone(),
             });
         };
+        let spec = def.meta();
         let bad = |problem: String| ToolError::BadStep {
             step: i + 1,
             op: spec.id.to_owned(),
             problem,
-            hint: step_hint(spec),
+            hint: step_hint(def.as_ref()),
         };
         let mut map = match &step.args {
             Value::Null => serde_json::Map::new(),
@@ -1615,19 +1650,21 @@ pub fn cook_recipe(args: CookRecipeArgs) -> Result<RecipeShare, ToolError> {
             })
             .collect();
         let args = Value::Object(map);
-        (spec.build)(&args).map_err(|e| bad(e.to_string()))?;
+        crate::ops::Args::parse(spec.args, &args)
+            .and_then(|parsed| def.build(&parsed).map(drop))
+            .map_err(|e| bad(e.to_string()))?;
         recipe
             .operations
             .push(RecipeOp::new(spec.id).with_args(args));
     }
     recipe
-        .validate()
+        .validate_with(&ops)
         .map_err(|e| ToolError::BadArgs(e.to_string()))?;
     let steps = recipe.operations.len();
     Ok(RecipeShare {
         name: recipe.name.clone(),
         steps,
-        share: share::encode_recipe(&recipe),
+        share: share::encode_recipe_with(&recipe, &ops, recipe::Secrets::Strip),
     })
 }
 
@@ -2665,8 +2702,14 @@ fn schema_add_note() -> Value {
     })
 }
 
-/// Upper bound on the `cook_recipe` schema's size (it lists every op).
-pub const MAX_COOK_SCHEMA_BYTES: usize = 8 * 1024;
+/// Upper bound on the `cook_recipe` schema's size (it lists every op with
+/// its arguments). With the Tier-1 and Tier-2 built-ins (145 operations) it
+/// is 27,645 bytes (27.0 KiB), leaving about 4 KiB for plugin operations
+/// after the 1 KiB kept for the rest of the schema (TX-INT2 raised it from
+/// 24 KiB). A further tier needs a compact catalog (ids here, arguments on
+/// request) rather than a larger bound, since every tool list sent to the
+/// model carries it.
+pub const MAX_COOK_SCHEMA_BYTES: usize = 32 * 1024;
 
 /// The `cook_recipe` input schema, generated from the op registry
 /// (playtest #8): `op` is an enum of the registry ids, and the `steps`
@@ -2674,12 +2717,32 @@ pub const MAX_COOK_SCHEMA_BYTES: usize = 8 * 1024;
 /// model never has to guess them. Bounded by [`MAX_COOK_SCHEMA_BYTES`]
 /// (a test checks it).
 fn schema_cook_recipe() -> Value {
-    let ops: Vec<&str> = crate::ops::REGISTRY.iter().map(|s| s.id).collect();
-    let catalog = crate::ops::REGISTRY
-        .iter()
-        .map(|s| format!("{} ({})", s.id, describe_args(s)))
-        .collect::<Vec<_>>()
-        .join("; ");
+    schema_cook_recipe_for(&crate::ops::OpRegistry::installed())
+}
+
+/// [`schema_cook_recipe`] over `registry`: the built-ins, then each plugin
+/// operation loaded now (TX-T10) while the schema stays within
+/// [`MAX_COOK_SCHEMA_BYTES`]; the plugin operations that do not fit are
+/// left out (they still cook when named).
+pub fn schema_cook_recipe_for(registry: &crate::ops::OpRegistry) -> Value {
+    let mut ops: Vec<String> = Vec::new();
+    let mut lines: Vec<String> = Vec::new();
+    for entry in registry.catalog() {
+        let Some(def) = registry.lookup(&entry.id) else {
+            continue;
+        };
+        let line = format!("{} ({})", entry.id, describe_args(def.meta().args));
+        if entry.plugin {
+            let used: usize = lines.iter().chain(&ops).map(|s| s.len() + 4).sum();
+            // Room for the rest of the schema's text.
+            if used + line.len() + entry.id.len() + 8 > MAX_COOK_SCHEMA_BYTES - 1024 {
+                continue;
+            }
+        }
+        ops.push(entry.id);
+        lines.push(line);
+    }
+    let catalog = lines.join("; ");
     json!({
         "type": "object",
         "properties": {
@@ -3518,13 +3581,18 @@ mod tests {
         let step: Value = serde_json::from_str(example).unwrap();
         let ok = cook(&json!({ "steps": [step] }).to_string()).unwrap();
         assert_eq!(ok.steps, 1);
-        // An op without arguments says so and its example has none.
-        let e = cook(r#"{"steps":[{"op":"base64-decode","args":{"value":"aGk="}}]}"#)
+        // An op without arguments says so and its example has none. Whichever
+        // such op the registry has: no id is assumed to stay argument-free.
+        let bare = crate::ops::builtins()
+            .find(|s| s.args.is_empty() && s.group != crate::ops::OpGroup::Flow)
+            .expect("an operation without arguments")
+            .id;
+        let e = cook(&json!({"steps": [{"op": bare, "args": {"value": "aGk="}}]}).to_string())
             .unwrap_err()
             .to_string();
-        assert!(e.contains("base64-decode takes no arguments"), "{e}");
+        assert!(e.contains(&format!("{bare} takes no arguments")), "{e}");
         assert!(
-            e.ends_with(r#"Corrected step: {"op":"base64-decode"}"#),
+            e.ends_with(&format!(r#"Corrected step: {{"op":"{bare}"}}"#)),
             "{e}"
         );
     }
@@ -3562,11 +3630,11 @@ mod tests {
         let ops = schema["properties"]["steps"]["items"]["properties"]["op"]["enum"]
             .as_array()
             .unwrap();
-        assert_eq!(ops.len(), crate::ops::REGISTRY.len());
+        assert_eq!(ops.len(), crate::ops::builtins().count());
         let desc = schema["properties"]["steps"]["description"]
             .as_str()
             .unwrap();
-        for spec in crate::ops::REGISTRY {
+        for spec in crate::ops::builtins() {
             assert!(desc.contains(spec.id), "{}", spec.id);
             for a in spec.args {
                 assert!(

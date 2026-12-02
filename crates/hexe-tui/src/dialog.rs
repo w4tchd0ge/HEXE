@@ -83,6 +83,10 @@ pub enum Purpose {
     /// Transmuter; the extra buttons copy it or put it in place of the
     /// selection; the app holds the output.
     Pipe,
+    /// A `Transmute with recipe…` preview (TX-T9): the buttons replace the
+    /// selection, copy the result, send the request to Recast or open the
+    /// recipe in Transmuter; the app holds the result.
+    TransmuteRecipe,
     /// A question of the Apprentice window (the Import confirm, Delete
     /// finished handoffs, AP2); the app holds what it asks
     /// ([`crate::apprentice::Ask`]).

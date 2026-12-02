@@ -56,5 +56,5 @@
   Proxy          │                                ┃   Go to Proxy intercept ······································ Alt+Shift+I  Ctrl+Shift+I (kitty) ┃
   ● 127.0.0.1    │                                ┃   Go to Proxy HTTP history ··································· Alt+Shift+H  Ctrl+Shift+H (kitty) ┃
     :8080        │                                ┃   Go to Proxy WebSockets history ····························· Alt+Shift+W  Ctrl+Shift+W (kitty) ┃
-  Intercept off  │                                ┗ ↓ 624 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+  Intercept off  │                                ┗ ↓ 634 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Traffic › Keyboard shortcuts │ Intercept off                                                                                                                                    Esc close · ^P palette

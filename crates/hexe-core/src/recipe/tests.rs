@@ -7,10 +7,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use proptest::prelude::*;
-use serde_json::json;
+use serde_json::{json, Value};
 
 use super::*;
-use crate::ops::{OpError, REGISTRY};
+use crate::ops::{builtins, OpError, OpRegistry};
 
 fn parse(toml: &str) -> Result<Recipe, RecipeErrors> {
     Recipe::from_toml(toml.as_bytes())
@@ -47,11 +47,14 @@ fn spec_example_parses_and_runs() {
     assert_eq!(r.name, "jwt-payload");
     assert_eq!(r.operations.len(), 3);
     let jwt = b"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMiLCJhZG1pbiI6dHJ1ZX0.sig";
-    let out = r.build().unwrap().run(jwt, &RunLimits::default());
+    let out = r
+        .build(OpRegistry::builtin(), Profile::Workbench)
+        .unwrap()
+        .run(jwt, &RunLimits::default());
     assert_eq!(out.status, RunStatus::Ran);
     assert_eq!(out.output, b"{\n  \"sub\": \"123\",\n  \"admin\": true\n}");
     assert_eq!(out.steps.len(), 3);
-    assert_eq!(out.steps[0].title, "Find & replace");
+    assert_eq!(&*out.steps[0].title, "Find & replace");
     assert!(matches!(
         out.steps[2].state,
         StepState::Ran {
@@ -72,7 +75,10 @@ fn double_url_then_base32_recipe() {
          [[steps]]\nop = \"base32-encode\"\n",
     )
     .unwrap();
-    let out = r.build().unwrap().run(b"<script>", &RunLimits::default());
+    let out = r
+        .build(OpRegistry::builtin(), Profile::Workbench)
+        .unwrap()
+        .run(b"<script>", &RunLimits::default());
     assert_eq!(out.status, RunStatus::Ran);
     assert_eq!(
         String::from_utf8(out.output).unwrap(),
@@ -87,7 +93,7 @@ fn double_url_then_base32_recipe() {
     )
     .unwrap();
     let out = back
-        .build()
+        .build(OpRegistry::builtin(), Profile::Workbench)
         .unwrap()
         .run(b"euzdkm2donrxe2lqoqstenjtiu", &RunLimits::default());
     assert_eq!(out.output, b"<script>");
@@ -191,9 +197,9 @@ fn refusal_table() {
     // unknown op
     assert_eq!(
         refusal(
-            "id = \"x\"\n[[steps]]\nop = \"md5\"\n[[steps]]\nop = \"md5\"\n[[steps]]\nop = \"xor\"\n"
+            "id = \"x\"\n[[steps]]\nop = \"md5\"\n[[steps]]\nop = \"md5\"\n[[steps]]\nop = \"no-such-op\"\n"
         ),
-        "step 3: unknown operation \"xor\""
+        "step 3: unknown operation \"no-such-op\""
     );
     // unknown argument (refused by the operation, flattened args)
     assert_eq!(
@@ -258,7 +264,7 @@ fn errors_are_collected_with_and_n_more() {
         "step 1: unknown operation \"nope0\" · and 7 more"
     );
     // Schema problems win over later stages.
-    let e = parse("id = \"\"\nextra = 1\n[[steps]]\nop = \"xor\"\n").unwrap_err();
+    let e = parse("id = \"\"\nextra = 1\n[[steps]]\nop = \"no-such-op\"\n").unwrap_err();
     assert_eq!(e.total(), 2);
     assert_eq!(e.to_string(), "unknown key \"extra\" · and 1 more");
 }
@@ -287,10 +293,10 @@ fn validate_in_memory() {
     let mut r = Recipe::default();
     assert_eq!(r.name, UNTITLED);
     assert!(r.validate().is_ok());
-    r.operations.push(RecipeOp::new("xor"));
+    r.operations.push(RecipeOp::new("no-such-op"));
     assert_eq!(
         r.validate().unwrap_err().to_string(),
-        "step 1: unknown operation \"xor\""
+        "step 1: unknown operation \"no-such-op\""
     );
     r.operations.clear();
     r.name = String::new();
@@ -307,7 +313,7 @@ fn run_states() {
     let input = b"hi";
     // No operations / all off pass the input through.
     let out = Recipe::default()
-        .build()
+        .build(OpRegistry::builtin(), Profile::Workbench)
         .unwrap()
         .run(input, &RunLimits::default());
     assert_eq!(
@@ -316,7 +322,10 @@ fn run_states() {
     );
     let mut r = single("hex-encode", json!({}));
     r.operations[0].enabled = false;
-    let out = r.build().unwrap().run(input, &RunLimits::default());
+    let out = r
+        .build(OpRegistry::builtin(), Profile::Workbench)
+        .unwrap()
+        .run(input, &RunLimits::default());
     assert_eq!(out.status, RunStatus::AllOff);
     assert_eq!(out.output, input);
     assert_eq!(out.steps[0].state, StepState::Off);
@@ -332,7 +341,10 @@ fn run_states() {
         },
         RecipeOp::new("base64-encode"),
     ];
-    let out = r.build().unwrap().run(input, &RunLimits::default());
+    let out = r
+        .build(OpRegistry::builtin(), Profile::Workbench)
+        .unwrap()
+        .run(input, &RunLimits::default());
     assert_eq!(out.status, RunStatus::Ran);
     assert!(out.status.is_complete());
     assert_eq!(out.output, b"SEk=");
@@ -350,7 +362,10 @@ fn run_states() {
         stop_after: Some(1),
         ..RunLimits::default()
     };
-    let out = r.build().unwrap().run(input, &limits);
+    let out = r
+        .build(OpRegistry::builtin(), Profile::Workbench)
+        .unwrap()
+        .run(input, &limits);
     assert_eq!(out.output, b"HI");
     assert_eq!(out.steps[2].state, StepState::NotRun);
 }
@@ -363,16 +378,20 @@ fn failure_stops_the_run_and_keeps_the_failing_input() {
         RecipeOp::new("hex-decode"),
         RecipeOp::new("md5"),
     ];
-    let out = r.build().unwrap().run(b"zz", &RunLimits::default());
+    let out = r
+        .build(OpRegistry::builtin(), Profile::Workbench)
+        .unwrap()
+        .run(b"zz", &RunLimits::default());
     let RunStatus::Failed {
         position,
         title,
         error,
+        ..
     } = &out.status
     else {
         panic!("{:?}", out.status);
     };
-    assert_eq!((*position, *title), (2, "Hex decode"));
+    assert_eq!((*position, &**title), (2, "Hex decode"));
     assert_eq!(error.to_string(), "invalid hex digit 0x5a at byte 0");
     assert_eq!(out.output, b"ZZ");
     assert!(matches!(out.steps[1].state, StepState::Failed(_)));
@@ -382,7 +401,7 @@ fn failure_stops_the_run_and_keeps_the_failing_input() {
 #[test]
 fn warnings_are_reported() {
     let out = single("find-replace", json!({}))
-        .build()
+        .build(OpRegistry::builtin(), Profile::Workbench)
         .unwrap()
         .run(b"abc", &RunLimits::default());
     assert_eq!(out.status, RunStatus::Ran);
@@ -400,14 +419,15 @@ fn output_cap_applies_to_every_step() {
     let mut r = Recipe::new("x");
     r.operations = vec![RecipeOp::new("hex-encode"), RecipeOp::new("md5")];
     let out = r
-        .build()
+        .build(OpRegistry::builtin(), Profile::Workbench)
         .unwrap()
         .run(&[0u8; 600], &RunLimits::with_max_output(1000));
     assert_eq!(
         out.status,
         RunStatus::Failed {
             position: 1,
-            title: "Hex encode",
+            title: "Hex encode".into(),
+            branch: Vec::new(),
             error: OpError::OutputTooLarge { limit: 1000 }
         }
     );
@@ -416,7 +436,7 @@ fn output_cap_applies_to_every_step() {
 #[test]
 fn deadline_and_cancel() {
     let r = single("md5", json!({}));
-    let built = r.build().unwrap();
+    let built = r.build(OpRegistry::builtin(), Profile::Workbench).unwrap();
     let past = RunLimits {
         deadline: Some(Instant::now() - Duration::from_millis(1)),
         ..RunLimits::default()
@@ -440,11 +460,11 @@ fn deadline_and_cancel() {
 fn build_op_and_titles() {
     assert!(build_op("md5", &json!({})).is_ok());
     assert_eq!(
-        build_op("xor", &json!({})).unwrap_err().to_string(),
-        "step 1: unknown operation \"xor\""
+        build_op("no-such-op", &json!({})).unwrap_err().to_string(),
+        "step 1: unknown operation \"no-such-op\""
     );
     assert_eq!(RecipeOp::new("sha512").title(), "SHA-512");
-    assert_eq!(RecipeOp::new("xor").title(), "xor");
+    assert_eq!(RecipeOp::new("no-such-op").title(), "no-such-op");
 }
 
 // ---- library ----
@@ -545,7 +565,7 @@ fn save_load_and_modes() {
         ));
     }
     let mut invalid = r.clone();
-    invalid.operations.push(RecipeOp::new("xor"));
+    invalid.operations.push(RecipeOp::new("no-such-op"));
     assert!(matches!(
         save(&dir, "new.toml", &invalid, SaveMode::CreateNew),
         Err(LibraryError::Invalid(_))
@@ -586,6 +606,32 @@ fn symlinks_are_never_written_through() {
     ));
 }
 
+/// TX-T8: the Open picker's `key in file` mark and `N to fill in`.
+#[test]
+fn scan_says_which_files_hold_a_secret_and_what_is_left_to_fill() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("recipes");
+    let mut keyed = Recipe::new("keyed");
+    keyed
+        .operations
+        .push(RecipeOp::new("hmac").with_args(serde_json::json!({ "key": "6b" })));
+    save(&dir, "keyed.toml", &keyed, SaveMode::CreateNew).unwrap();
+    let mut open = Recipe::new("open");
+    open.operations.push(RecipeOp::new("hmac"));
+    save(&dir, "open.toml", &open, SaveMode::CreateNew).unwrap();
+    let s = scan(&dir).unwrap();
+    let keyed = s.entries[0].recipe.as_ref().unwrap();
+    assert_eq!(
+        (keyed.name.as_str(), keyed.secrets, keyed.to_fill),
+        ("keyed", true, 0)
+    );
+    let open = s.entries[1].recipe.as_ref().unwrap();
+    assert_eq!(
+        (open.name.as_str(), open.secrets, open.to_fill),
+        ("open", false, 1)
+    );
+}
+
 #[test]
 fn scan_lists_valid_and_unreadable_and_skips_the_rest() {
     let tmp = tempfile::tempdir().unwrap();
@@ -601,7 +647,7 @@ fn scan_lists_valid_and_unreadable_and_skips_the_rest() {
     save(&dir, "a2.toml", &Recipe::new("alpha"), SaveMode::CreateNew).unwrap();
     std::fs::write(
         dir.join("old.toml"),
-        b"id = \"o\"\n[[steps]]\nop = \"xor\"\n",
+        b"id = \"o\"\n[[steps]]\nop = \"no-such-op\"\n",
     )
     .unwrap();
     std::fs::write(dir.join(".hidden.toml"), b"{}").unwrap();
@@ -637,12 +683,14 @@ fn scan_lists_valid_and_unreadable_and_skips_the_rest() {
         Ok(RecipeSummary {
             name: "beta".into(),
             operations: 1,
-            description: None
+            description: None,
+            secrets: false,
+            to_fill: 0,
         })
     );
     assert_eq!(
         s.entries[3].recipe,
-        Err("step 1: unknown operation \"xor\"".to_owned())
+        Err("step 1: unknown operation \"no-such-op\"".to_owned())
     );
     assert!(s.entries[0].modified.is_some());
 }
@@ -695,7 +743,17 @@ fn import_and_export() {
 
 fn any_op() -> impl Strategy<Value = RecipeOp> {
     (
-        prop::sample::select(REGISTRY.iter().map(|s| s.id).collect::<Vec<_>>()),
+        prop::sample::select(
+            // Operations that run as they are: no required argument to fill
+            // in, and not key derivation or brute force (tested on their own).
+            builtins()
+                .filter(|s| s.group != crate::ops::OpGroup::Flow)
+                .filter(|s| {
+                    (s.build)(&json!({})).is_ok_and(|op| op.class() == crate::ops::OpClass::Plain)
+                })
+                .map(|s| s.id)
+                .collect::<Vec<_>>(),
+        ),
         any::<bool>(),
     )
         .prop_map(|(id, enabled)| RecipeOp {
@@ -737,7 +795,7 @@ proptest! {
         if let Ok(r) = Recipe::from_toml(text.as_bytes()) {
             // Whatever parses also validates, builds and runs.
             prop_assert!(r.validate().is_ok());
-            let out = r.build().unwrap().run(&input, &RunLimits::with_max_output(4096));
+            let out = r.build(OpRegistry::builtin(), Profile::Workbench).unwrap().run(&input, &RunLimits::with_max_output(4096));
             prop_assert_eq!(out.steps.len(), r.operations.len());
         }
     }
@@ -748,11 +806,30 @@ proptest! {
         input in prop::collection::vec(any::<u8>(), 0..128),
         cap in 0usize..512,
     ) {
-        let built = r.build().unwrap();
+        let built = r.build(OpRegistry::builtin(), Profile::Workbench).unwrap();
         let out = built.run(&input, &RunLimits::with_max_output(cap));
         prop_assert_eq!(out.steps.len(), r.operations.len());
         if matches!(out.status, RunStatus::Ran) {
             prop_assert!(out.output.len() <= cap);
         }
     }
+}
+
+/// TX-T8 `from_panels`: every Transmuter transform is a recipe step that
+/// builds back to the same transform.
+#[test]
+fn every_transform_is_a_recipe_step_that_builds_back_to_it() {
+    for t in crate::transmuter::Transform::CATALOG {
+        let op = op_for_transform(*t).unwrap_or_else(|| panic!("no operation is {}", t.id()));
+        let back = crate::ops::transmuter_transform(&op.op, &Value::Object(op.args.clone()));
+        assert_eq!(back, Some(*t), "{} -> {op:?}", t.id());
+    }
+    let r = Recipe::from_chain(&[
+        crate::transmuter::Transform::Base64Decode,
+        crate::transmuter::Transform::HexEncode,
+    ]);
+    assert_eq!(r.name, UNTITLED);
+    let ids: Vec<&str> = r.operations.iter().map(|o| o.op.as_str()).collect();
+    assert_eq!(ids, ["base64-decode", "hex-encode"]);
+    assert!(r.validate().is_ok());
 }

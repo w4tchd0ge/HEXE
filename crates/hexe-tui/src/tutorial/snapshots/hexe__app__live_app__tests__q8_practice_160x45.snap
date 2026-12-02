@@ -16,7 +16,7 @@ expression: app.screen()
   nothing pinned │                                                              │                          Select one in HTTP history                           
                  │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
                  │                                                              │                                                                               
-                 │                           ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 8 done ━┓                                             
+                 │                           ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 9 done ━┓                                             
                  │                           ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃                                             
                  │                           ┃                                                                    ┃                                             
                  │                           ┃  [x] Find the request that redirects                     [ Hint ]  ┃                                             
@@ -28,11 +28,11 @@ expression: app.screen()
                  │                   Ctrl+T t┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃                                             
                  │         Select a row · . p┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃                                             
                  │                           ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃                                             
+                 │                           ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃                                             
                  │                           ┃                                                                    ┃                                             
                  │                           ┃  [ Close ]                                                         ┃                                             
                  │                           ┃                                                                    ┃                                             
                  │                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                             
-                 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                             No response selected                              
                  │                                                              │                          Select one in HTTP history                           

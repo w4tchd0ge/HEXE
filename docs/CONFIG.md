@@ -138,7 +138,7 @@ description = "optional note"
 
 [[steps]]
 op = "url-encode"             # a registry operation id
-mode = "all"                  # operation arguments are flattened siblings of `op`
+mode = "all_chars"            # operation arguments are flattened siblings of `op`
 
 [[steps]]
 op = "upper-case"
@@ -146,7 +146,9 @@ enabled = false               # optional on/off switch (default true, omitted wh
 ```
 
 `op` and `enabled` are the only reserved keys in a `[[steps]]` table; every
-other key is an argument for that operation. Unknown top-level keys, a missing
+other key is an argument for that operation. An operation id is written in
+kebab-case; on reading, case, `_` and spaces are accepted too (`url_encode`), and
+hexe writes the registry spelling back. Unknown top-level keys, a missing
 or mistyped `id`/`steps`, an unknown operation, or an unknown/mistyped argument
 are refused with a positioned error; malformed TOML never crashes hexe. A recipe
 shares as a `hexe:transmutation:v1:…` token (gzip of the TOML, base64); a check
@@ -1305,6 +1307,16 @@ display (`DISPLAY` or `WAYLAND_DISPLAY`).
 
 Read at startup; restart hexe after changing it. Where check files are loaded
 from is described under [Scanner checks](#scanner-checks).
+
+### `[transmutations]`
+
+| Key | Default | Meaning |
+|---|---|---|
+| `plugin_ops_outside_workbench` | `false` | Plugin operations (TX-T10, [EXTENSIONS.md](EXTENSIONS.md#transmutation-operations)) always run in the Transmuter's recipe view. Where a recipe runs unattended — per payload (scanner checks, Ritual, Casts) or as the Apprentice's sample run — they are refused unless this is `true`; then each such run may spend 250 ms in plugin operations (a time budget: the bytes may then depend on timing). Only this file sets it: a recipe, a check or a share string never can, and it is not in the Settings tool. |
+
+Applied when the engine starts and on every reload of `config.toml`. A recipe
+keeps the setting it was built under: a scanner check built before a change
+keeps it until checks are loaded again.
 
 ### `[tutorial]`
 

@@ -1,4 +1,4 @@
- Transmuter
+ Transmuter  │ panels  recipe
 ━ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
 

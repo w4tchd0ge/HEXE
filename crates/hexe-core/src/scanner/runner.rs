@@ -366,6 +366,8 @@ impl ScanRunner {
 
         // --- Payloads ---
         let mut inconclusive: Option<String> = None;
+        let mut recipe_skipped = 0usize;
+        let mut recipe_failure: Option<String> = None;
         let mut issues: Vec<Issue> = Vec::new();
         // Out-of-band payloads are judged after the wait, all together.
         let mut pending: Vec<Pending> = Vec::new();
@@ -401,7 +403,16 @@ impl ScanRunner {
                 }
                 None => line,
             };
-            let transformed = check.transform(raw);
+            // A recipe that fails on this payload sends nothing for it: the
+            // payload is skipped and counted, never sent half-transformed.
+            let transformed = match check.transform(raw) {
+                Ok(bytes) => bytes,
+                Err(reason) => {
+                    recipe_skipped += 1;
+                    recipe_failure.get_or_insert(reason);
+                    continue;
+                }
+            };
             let variant = Variant::Test {
                 raw,
                 transformed: &transformed,
@@ -500,6 +511,12 @@ impl ScanRunner {
         if issues.is_empty() && check.has_callback() && cancel.is_cancelled() {
             inconclusive
                 .get_or_insert_with(|| "cancelled before the out-of-band wait ended".into());
+        }
+
+        if let Some(reason) = recipe_failure {
+            inconclusive.get_or_insert_with(|| {
+                format!("the recipe failed on {recipe_skipped} payload(s), which were not sent · {reason}")
+            });
         }
 
         let mut issues = issues.into_iter();

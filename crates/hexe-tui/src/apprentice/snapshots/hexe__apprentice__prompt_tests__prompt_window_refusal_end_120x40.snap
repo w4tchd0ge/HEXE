@@ -34,11 +34,11 @@ expression: app.screen()
 │                                                  ┃ Refused  cook_recipe                                     refused ┃│
 │                    No request selected           ┃   No operation named rot13-encode                                ┃│
 │                Select one in HTTP history        ┃   step 3                                                         ┃│
-│               Ctrl+R Recast · Alt+I Ritual       ┃   HEXE has base64-encode, base32-encode, url-encode, hex-encode, ┃│
-│                                                  ┃   html-encode, find-replace, upper-case, lower-case, +15 more    ┃│
+│               Ctrl+R Recast · Alt+I Ritual       ┃   HEXE has base64-encode, base32-encode, base58-encode,          ┃│
+│                                                  ┃   base85-encode, url-encode, hex-encode, charcode-encode,        ┃│
+│                                                  ┃   decimal-encode, +138 more                                      ┃│
 │                                                  ┃   Nothing was changed.                                           ┃│
 │                                                  ┃   [ Dismiss ]                                                    ┃│
-│                                                  ┃                                                                  ┃│
 │                                                  ┃ > ask the Apprentice · main…                                     ┃│
 │                                                  ┃                                                                  ┃│
 └──────────────────────────────────────────────────┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛┘

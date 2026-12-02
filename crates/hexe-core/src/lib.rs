@@ -23,6 +23,7 @@ pub mod demo;
 pub mod event;
 pub mod familiar;
 pub mod findings;
+pub mod fuzzy;
 pub mod generation;
 pub mod graph;
 pub mod history;

@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.styled_at(depth)
 ---
- Transmuter
-    · 0-1 @surface r | 1-12 accent@surface br | 12-60 @surface
+ Transmuter  │ panels  recipe
+    · 0-1 @surface r | 1-12 accent@surface br | 12-13 @surface | 13-15 border@surface b | 15-23 text@surface bu | 23-60 text_muted@surface b
 ━ ┏ Tour · Transmuter ━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━
     · 0-1 border_focus | 2-4 border_focus@surface | 4-22 accent@surface b | 22-58 border_focus@surface | 58-60 border_focus
  T┃ Paste a value here, or send one from any request.    ┃

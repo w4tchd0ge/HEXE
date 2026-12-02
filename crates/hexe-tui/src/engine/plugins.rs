@@ -93,6 +93,10 @@ pub struct PluginRow {
     pub surfaces: Vec<&'static str>,
     /// The fault reason when it is FAULTED.
     pub fault: Option<String>,
+    /// The transmutation operations it registered (TX-T10), by id.
+    pub operations: Vec<String>,
+    /// The operations it offered that were refused: `(offered, why)`.
+    pub refused_operations: Vec<(String, String)>,
 }
 
 impl PluginRow {
@@ -107,6 +111,8 @@ impl PluginRow {
             description: v.meta.description.clone(),
             surfaces: v.surfaces.iter().map(|s| s.label()).collect(),
             fault: v.fault.as_ref().map(|f| f.message.clone()),
+            operations: v.operations.clone(),
+            refused_operations: v.refused_operations.clone(),
         }
     }
 }

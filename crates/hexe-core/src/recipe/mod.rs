@@ -11,7 +11,7 @@
 //!
 //! [[steps]]
 //! op = "url-encode"             # a registry id ([`ops::lookup`])
-//! mode = "all"                  # op arguments are flattened siblings of `op`
+//! mode = "all_chars"            # op arguments are flattened siblings of `op`
 //!
 //! [[steps]]
 //! op = "upper-case"
@@ -33,10 +33,23 @@
 //! collected (`· and 2 more`). Malformed input is always a typed, positioned
 //! error, never a panic.
 
+mod compile;
+mod exec;
 mod library;
+mod profile;
+mod registers;
 mod run;
+mod secrets;
 pub mod share;
 
+#[cfg(test)]
+mod compat_tests;
+#[cfg(test)]
+mod flow_tests;
+#[cfg(test)]
+mod format_tests;
+#[cfg(test)]
+mod review_tests;
 #[cfg(test)]
 mod tests;
 
@@ -46,14 +59,20 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use thiserror::Error;
 
-use crate::ops::{self, ArgsError, Operation};
+use crate::ops::{self, ArgsError, OpLookup, OpRegistry};
 
+pub use compile::MAX_NESTING;
 pub use library::{
-    export, file_name_for, import, load, next_free_file_name, save, scan, slug, FileStamp,
-    LibraryEntry, LibraryError, LibraryScan, RecipeSummary, SaveMode, MAX_LIBRARY_FILES,
-    RECIPES_DIR,
+    export, export_with, file_name_for, import, load, load_with, missing_reference,
+    next_free_file_name, save, save_with, scan, shelf, slug, FileStamp, LibraryEntry, LibraryError,
+    LibraryScan, RecipeSummary, SaveMode, ShelfRecipe, MAX_LIBRARY_FILES, RECIPES_DIR,
 };
-pub use run::{BuiltRecipe, RunLimits, RunOutput, RunStatus, StepReport, StepState};
+pub use profile::{Budgets, Profile, OPTED_IN_PLUGIN_TIME};
+pub use run::{
+    BranchStats, BuiltRecipe, RunFailure, RunLimits, RunOutput, RunStatus, StepReport, StepState,
+    INLINE_MAX_INPUT, INLINE_MAX_OUTPUT, INLINE_RUNS, INLINE_WORK,
+};
+pub use secrets::Secrets;
 
 /// Largest recipe file accepted.
 pub const MAX_RECIPE_BYTES: usize = 1024 * 1024;
@@ -82,8 +101,9 @@ pub struct Recipe {
     pub operations: Vec<RecipeOp>,
 }
 
-/// One operation in a recipe (one `[[steps]]` table).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// One operation in a recipe (one `[[steps]]` table). Its `Debug` output
+/// masks the value of a secret argument.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecipeOp {
     /// Registry id ([`ops::lookup`]).
@@ -98,6 +118,45 @@ pub struct RecipeOp {
 
 fn enabled_default() -> bool {
     true
+}
+
+/// `args` as they may be printed: the value of an argument whose spec is
+/// `secret` is replaced by the mask.
+pub(crate) fn masked_args(
+    args: &Map<String, Value>,
+    specs: &[ops::ArgSpec<'_>],
+) -> Map<String, Value> {
+    args.iter()
+        .map(|(key, value)| {
+            let secret = specs.iter().any(|s| s.secret && s.key == key);
+            let shown = if secret {
+                Value::String(ops::SECRET_MASK.to_owned())
+            } else {
+                value.clone()
+            };
+            (key.clone(), shown)
+        })
+        .collect()
+}
+
+impl fmt::Debug for RecipeOp {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // An operation that is not built in may have secrets this cannot see:
+        // none of its values is printed.
+        let args = match ops::resolve_builtin(&self.op) {
+            Some(spec) => masked_args(&self.args, spec.args),
+            None => self
+                .args
+                .keys()
+                .map(|k| (k.clone(), Value::String(ops::SECRET_MASK.to_owned())))
+                .collect(),
+        };
+        f.debug_struct("RecipeOp")
+            .field("op", &self.op)
+            .field("args", &args)
+            .field("enabled", &self.enabled)
+            .finish()
+    }
 }
 
 impl RecipeOp {
@@ -120,7 +179,7 @@ impl RecipeOp {
 
     /// The registry title, or the raw id for an unknown operation.
     pub fn title(&self) -> &str {
-        ops::lookup(&self.op).map_or(self.op.as_str(), |s| s.title)
+        ops::resolve_builtin(&self.op).map_or(self.op.as_str(), |s| s.title)
     }
 }
 
@@ -140,8 +199,17 @@ impl Recipe {
         }
     }
 
-    /// Parses and fully validates a recipe file (see the module docs).
+    /// Parses and fully validates a recipe file (see the module docs) against
+    /// the engine's operations ([`OpRegistry::installed`]: the built-ins,
+    /// plus the loaded plugins' once an engine runs). A step naming a
+    /// plugin operation that is not loaded is kept (it does not build).
     pub fn from_toml(bytes: &[u8]) -> Result<Recipe, RecipeErrors> {
+        Self::from_toml_with(bytes, &OpRegistry::installed())
+    }
+
+    /// [`from_toml`](Self::from_toml) against the operations `ops` holds (the
+    /// engine's registry, with plugin operations).
+    pub fn from_toml_with(bytes: &[u8], ops: &dyn OpLookup) -> Result<Recipe, RecipeErrors> {
         if bytes.len() > MAX_RECIPE_BYTES {
             return Err(RecipeError::TooLarge.into());
         }
@@ -170,6 +238,17 @@ impl Recipe {
             }
         }
 
+        // An id is stored in its registry spelling, however it was written
+        // (`url_encode`, `URL Encode`); an unknown one is kept for the error.
+        for op in &mut operations {
+            if let Some(def) = ops.op(&op.op) {
+                def.meta().id.clone_into(&mut op.op);
+            } else if ops::plugin_of(&op.op).is_some() {
+                // A plugin operation that is not loaded: in the spelling its
+                // plugin will register it under.
+                op.op = ops::normalise_id(&op.op);
+            }
+        }
         let recipe = Recipe {
             name: top_name(&table).unwrap_or_default(),
             description: match table.get("description") {
@@ -178,13 +257,18 @@ impl Recipe {
             },
             operations,
         };
-        recipe.check_operations()?;
+        recipe.check_operations(ops)?;
         Ok(recipe)
     }
 
     /// Validates an in-memory recipe the same way as a file (name and caps,
     /// known operations, every operation builds).
     pub fn validate(&self) -> Result<(), RecipeErrors> {
+        self.validate_with(&OpRegistry::installed())
+    }
+
+    /// [`validate`](Self::validate) against the operations `ops` holds.
+    pub fn validate_with(&self, ops: &dyn OpLookup) -> Result<(), RecipeErrors> {
         let mut errs = Collector::default();
         check_name(&self.name, &mut errs);
         if let Some(d) = &self.description {
@@ -196,14 +280,16 @@ impl Recipe {
             });
         }
         errs.finish()?;
-        self.check_operations()
+        self.check_operations(ops)
     }
 
     /// Stages "op known" and "op builds".
-    fn check_operations(&self) -> Result<(), RecipeErrors> {
+    fn check_operations(&self, ops: &dyn OpLookup) -> Result<(), RecipeErrors> {
         let mut errs = Collector::default();
         for (i, op) in self.operations.iter().enumerate() {
-            if ops::lookup(&op.op).is_none() {
+            // A plugin operation whose plugin is not loaded loads: the step
+            // is kept (marked, never run) until the plugin is back.
+            if ops.op(&op.op).is_none() && ops::plugin_of(&op.op).is_none() {
                 errs.push(RecipeError::UnknownOperation {
                     position: i + 1,
                     id: op.op.clone(),
@@ -211,34 +297,22 @@ impl Recipe {
             }
         }
         errs.finish()?;
-        self.build().map(drop)
+        // Validation: a withheld secret is not an error here (the recipe loads
+        // and is filled in before it is built to run).
+        compile::compile(self, ops, Profile::Workbench, true).map(drop)
     }
 
     /// Builds every operation (off ones too, so a switch never hides a bad
-    /// argument) into a runnable recipe.
-    pub fn build(&self) -> Result<BuiltRecipe, RecipeErrors> {
-        let mut errs = Collector::default();
-        let mut steps = Vec::with_capacity(self.operations.len());
-        for (i, op) in self.operations.iter().enumerate() {
-            let position = i + 1;
-            let Some(spec) = ops::lookup(&op.op) else {
-                errs.push(RecipeError::UnknownOperation {
-                    position,
-                    id: op.op.clone(),
-                });
-                continue;
-            };
-            match (spec.build)(&Value::Object(op.args.clone())) {
-                Ok(built) => steps.push(run::step(spec, built, op.enabled)),
-                Err(error) => errs.push(RecipeError::Arguments {
-                    position,
-                    title: spec.title,
-                    error,
-                }),
-            }
-        }
-        errs.finish()?;
-        Ok(BuiltRecipe::new(steps))
+    /// argument) into a runnable recipe. This is the only way to get one:
+    /// `ops` decides which operations exist here and `profile` what the
+    /// recipe may spend, and neither has a default.
+    ///
+    /// Refused, with the step's position: an operation `ops` does not have,
+    /// arguments the operation refuses, a plugin operation where the profile
+    /// allows none, and an operation whose arguments alone cost more than
+    /// the profile's work or memory budget.
+    pub fn build(&self, ops: &dyn OpLookup, profile: Profile) -> Result<BuiltRecipe, RecipeErrors> {
+        compile::compile(self, ops, profile, false)
     }
 
     /// The recipe file: TOML `[[steps]]` with `op` first in each step table,
@@ -258,7 +332,8 @@ impl Recipe {
             let mut tables = ArrayOfTables::new();
             for op in &self.operations {
                 let mut t = Table::new();
-                t["op"] = value(op.op.as_str());
+                let id = ops::resolve_builtin(&op.op).map_or(op.op.as_str(), |s| s.id);
+                t["op"] = value(id);
                 for (key, v) in &op.args {
                     if let Some(item) = json_to_toml(v) {
                         t[key] = item;
@@ -367,6 +442,14 @@ fn json_to_toml(v: &Value) -> Option<toml_edit::Item> {
     };
     match v {
         Value::Null => None,
+        // A byte or toggle argument with its format: `{ hex = "…" }`.
+        Value::Object(map) => {
+            let mut table = toml_edit::InlineTable::new();
+            for (key, item) in map {
+                table.insert(key, scalar(item)?);
+            }
+            Some(value(table))
+        }
         Value::Array(items) => {
             let mut arr = Array::new();
             for item in items {
@@ -561,9 +644,83 @@ pub enum RecipeError {
         /// 1-based position.
         position: usize,
         /// The operation's title.
-        title: &'static str,
+        title: String,
         /// Why.
         error: ArgsError,
+    },
+    /// A plugin operation in a context that allows none.
+    #[error(
+        "step {position}: plugin_ops_outside_workbench is off ([transmutations] in \
+         config.toml): plugin operation \"{id}\" runs only in the recipe view"
+    )]
+    PluginOperation {
+        /// 1-based position.
+        position: usize,
+        /// The operation's id.
+        id: String,
+    },
+    /// A plugin operation whose plugin is not loaded (or is off): the recipe
+    /// loads with the step kept, and does not build until the plugin is
+    /// back.
+    #[error(
+        "step {position}: plugin {} not loaded or off · load it in Extensions",
+        crate::ops::plugin_of(id).unwrap_or(id)
+    )]
+    PluginNotLoaded {
+        /// 1-based position.
+        position: usize,
+        /// The operation's id as written.
+        id: String,
+    },
+    /// A plugin operation whose plugin a contained panic disabled: the
+    /// step says why until the plugin is enabled or reloaded.
+    #[error(
+        "step {position}: plugin {} {reason} · it is off until you reload it in Extensions",
+        crate::ops::plugin_of(id).unwrap_or(id)
+    )]
+    PluginFaulted {
+        /// 1-based position.
+        position: usize,
+        /// The operation's id as written.
+        id: String,
+        /// What the plugin did (`panicked: …`).
+        reason: String,
+    },
+    /// The operation's arguments alone cost more than this context allows.
+    #[error("step {position} ({title}): {what} {need} is over the limit of {have} here")]
+    TooCostly {
+        /// 1-based position.
+        position: usize,
+        /// The operation's title.
+        title: String,
+        /// Which budget (`work`, `memory`).
+        what: &'static str,
+        /// What the arguments declare.
+        need: u64,
+        /// The context's budget.
+        have: u64,
+    },
+    /// A kind of operation this context admits none of (key derivation or
+    /// brute force where a recipe runs per payload or as a sample).
+    #[error("step {position} ({title}): {what} is not allowed in this context")]
+    NotAllowed {
+        /// 1-based position.
+        position: usize,
+        /// The operation's title.
+        title: String,
+        /// What kind (`key derivation`, `brute force`).
+        what: &'static str,
+    },
+    /// A flow-control step that cannot work as written (an unknown label, a
+    /// reference to a register that is not set, a loop where none is allowed).
+    #[error("step {position} ({title}): {message}")]
+    Flow {
+        /// 1-based position.
+        position: usize,
+        /// The operation's title.
+        title: String,
+        /// What is wrong.
+        message: String,
     },
     /// Fallback for a refusal the schema stage did not foresee.
     #[error("{0}")]
@@ -583,7 +740,13 @@ impl RecipeError {
             Self::StepNotTable { position }
             | Self::OpMissing { position }
             | Self::UnknownOperation { position, .. }
-            | Self::Arguments { position, .. } => Some(*position),
+            | Self::Arguments { position, .. }
+            | Self::PluginOperation { position, .. }
+            | Self::PluginNotLoaded { position, .. }
+            | Self::PluginFaulted { position, .. }
+            | Self::TooCostly { position, .. }
+            | Self::NotAllowed { position, .. }
+            | Self::Flow { position, .. } => Some(*position),
             _ => None,
         }
     }
@@ -667,6 +830,95 @@ impl Collector {
     }
 }
 
+/// The recipe step that is Transmuter transform `t`: the built-in
+/// operation whose build with its defaults (or with one choice or switch
+/// changed) is that transform (`url-encode` with `mode = "all_chars"` for
+/// URL-encode all). `None` when no operation is.
+pub fn op_for_transform(t: crate::transmuter::Transform) -> Option<RecipeOp> {
+    use crate::ops::ArgKind;
+    let is = |spec: &ops::OpSpec, args: &Map<String, Value>| {
+        (spec.build)(&Value::Object(args.clone()))
+            .ok()
+            .and_then(|o| o.transform())
+            == Some(t)
+    };
+    for spec in ops::builtins() {
+        if spec.args.iter().any(|a| a.required) {
+            continue;
+        }
+        let Value::Object(base) = spec.default_args() else {
+            continue;
+        };
+        // Each argument's other values (choices and switches only).
+        let others: Vec<(&str, Vec<Value>)> = spec
+            .args
+            .iter()
+            .map(|arg| {
+                let values = match arg.kind {
+                    ArgKind::Choice { choices, default } => choices
+                        .iter()
+                        .filter(|c| c.value != default)
+                        .map(|c| Value::String(c.value.to_owned()))
+                        .collect(),
+                    ArgKind::Bool { default } => vec![Value::Bool(!default)],
+                    _ => Vec::new(),
+                };
+                (arg.key, values)
+            })
+            .collect();
+        let found = |changes: &[(&str, &Value)]| {
+            let mut args = base.clone();
+            for (k, v) in changes {
+                args.insert((*k).to_owned(), (*v).clone());
+            }
+            is(spec, &args).then(|| {
+                let mut written = Map::new();
+                for (k, v) in changes {
+                    written.insert((*k).to_owned(), (*v).clone());
+                }
+                RecipeOp::new(spec.id).with_args(Value::Object(written))
+            })
+        };
+        if let Some(op) = found(&[]) {
+            return Some(op);
+        }
+        // One argument changed, then two (`form` and `strict`).
+        for (i, (ka, va)) in others.iter().enumerate() {
+            for a in va {
+                if let Some(op) = found(&[(ka, a)]) {
+                    return Some(op);
+                }
+                for (kb, vb) in others.iter().skip(i + 1) {
+                    for b in vb {
+                        if let Some(op) = found(&[(ka, a), (kb, b)]) {
+                            return Some(op);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+impl Recipe {
+    /// A new, untitled recipe with one step per transform of a Transmuter
+    /// panel chain (`transmuter.recipe.from_panels`, TX-T8). A transform no
+    /// operation is becomes a comment naming it, so the step count and the
+    /// order are kept and nothing is silently dropped.
+    pub fn from_chain(chain: &[crate::transmuter::Transform]) -> Recipe {
+        let mut r = Recipe::new(UNTITLED);
+        for t in chain.iter().take(MAX_OPERATIONS) {
+            r.operations.push(op_for_transform(*t).unwrap_or_else(|| {
+                RecipeOp::new("comment").with_args(serde_json::json!({
+                    "text": format!("{} (no operation)", t.title())
+                }))
+            }));
+        }
+        r
+    }
+}
+
 /// A single operation as a one-entry recipe (Transform selection previews).
 pub fn single(op: &str, args: Value) -> Recipe {
     let mut r = Recipe::new(UNTITLED);
@@ -674,15 +926,18 @@ pub fn single(op: &str, args: Value) -> Recipe {
     r
 }
 
-/// Builds one operation directly from its id and arguments.
-pub fn build_op(id: &str, args: &Value) -> Result<Box<dyn Operation>, RecipeError> {
-    let spec = ops::lookup(id).ok_or_else(|| RecipeError::UnknownOperation {
+/// Builds one operation directly from its id and arguments (tests only: a
+/// runnable operation outside a test comes from [`Recipe::build`], which
+/// takes a profile).
+#[cfg(test)]
+pub fn build_op(id: &str, args: &Value) -> Result<Box<dyn ops::Operation>, RecipeError> {
+    let spec = ops::resolve_builtin(id).ok_or_else(|| RecipeError::UnknownOperation {
         position: 1,
         id: id.to_owned(),
     })?;
     (spec.build)(args).map_err(|error| RecipeError::Arguments {
         position: 1,
-        title: spec.title,
+        title: spec.title.to_owned(),
         error,
     })
 }

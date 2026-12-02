@@ -10,7 +10,9 @@ use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
 
 use super::actions::{PanelCmd, PanelView, Picker, TransmuterCmd};
-use super::{size_label, window, Panel, State, Transmuter, Window, SLOT_BAR, SLOT_BODY};
+use super::recipe::cmd::RecipeCmd;
+use super::recipe::RecipeView;
+use super::{size_label, window, Panel, State, Transmuter, TxView, Window, SLOT_BAR, SLOT_BODY};
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::tools::tab::TabId;
@@ -203,7 +205,221 @@ fn empty_text(d: &Transmuter, i: usize, p: &Panel) -> Option<(Style, Vec<String>
     Some((Style::default(), lines))
 }
 
-/// Draws Transmuter into `area`.
+/// The area under the tool's first row (the strip, or the lens context
+/// line's row the app hands over too, `LensData::strip_row`).
+pub fn body(area: Rect) -> Rect {
+    Rect {
+        y: area.y.saturating_add(1),
+        height: area.height.saturating_sub(1),
+        ..area
+    }
+}
+
+/// What the recipe bar shows (the lens context line, the classic strip).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecipeBar {
+    /// `prefs-dark •`, `Untitled •`, `uid-sign • key in file`.
+    pub name: String,
+    /// State chips: text, `warn`, the action a click runs.
+    pub states: Vec<(String, bool, Action)>,
+}
+
+fn rc(c: RecipeCmd) -> Action {
+    Action::Transmuter(TransmuterCmd::Recipe(c))
+}
+
+/// The recipe bar of `v` (§1.1): the name (≤ 24 cells), `•` when unsaved,
+/// `key in file`, then `N to fill in`, `auto-bake off` and the payload
+/// chip.
+pub fn recipe_bar(v: &RecipeView) -> RecipeBar {
+    let r = v.recipe();
+    let mut name = ellipsize(&r.name, 24);
+    if v.dirty() {
+        name.push_str(" •");
+    }
+    if v.saved_file().is_some() && super::recipe::secret_count(r) > 0 {
+        name.push_str(" key in file");
+    }
+    let mut states = Vec::new();
+    let fill = v.problems().to_fill();
+    if fill > 0 {
+        states.push((format!("{fill} to fill in"), true, rc(RecipeCmd::NextError)));
+    }
+    if !v.auto_bake() {
+        states.push(("auto-bake off".to_owned(), true, rc(RecipeCmd::AutoBake)));
+    }
+    if !r.operations.is_empty() {
+        let refused = v.problems().refused.len();
+        if refused == 0 {
+            states.push(("payload-safe".to_owned(), false, rc(RecipeCmd::NextRefused)));
+        } else {
+            states.push((
+                format!("not for payloads · {refused}"),
+                true,
+                rc(RecipeCmd::NextRefused),
+            ));
+        }
+    }
+    RecipeBar { name, states }
+}
+
+/// Draws the tool: the classic strip (row 0; the lens context line takes
+/// that row), then the view shown.
+pub fn render_tool(
+    d: &Transmuter,
+    index: TabId,
+    area: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    cx: &RenderCx,
+) {
+    if area.height < 2 {
+        return;
+    }
+    if !cx.theme.shell.is_lens() {
+        render_strip(d, Rect { height: 1, ..area }, frame, hits, cx);
+    }
+    let body = body(area);
+    match d.view {
+        TxView::Recipe => super::recipe::render_view(&d.recipe, index, body, frame, hits, cx),
+        TxView::Panels => render(d, index, body, frame, hits, cx),
+    }
+}
+
+/// The classic sub-tab strip: `Panels  Recipe`, and in the recipe view the
+/// recipe bar right of the tabs (same give-way as the context line:
+/// buttons first, then the payload chip; the name and the state chips
+/// stay).
+fn render_strip(d: &Transmuter, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
+    let theme = cx.theme;
+    let mut x = area.x;
+    for (label, view, cmd) in [
+        (" Panels ", TxView::Panels, TransmuterCmd::ShowPanels),
+        (" Recipe ", TxView::Recipe, TransmuterCmd::ShowRecipe),
+    ] {
+        let w = width(label).min(area.right().saturating_sub(x));
+        if w == 0 {
+            break;
+        }
+        let style = if d.view == view {
+            theme.active_subtab()
+        } else {
+            theme.muted()
+        };
+        let r = Rect::new(x, area.y, w, 1);
+        frame.render_widget(Paragraph::new(Span::styled(label, style)), r);
+        hits.push(r, HitTarget::Button(Box::new(Action::Transmuter(cmd))));
+        x = x.saturating_add(w);
+    }
+    if d.view != TxView::Recipe {
+        return;
+    }
+    let bar = recipe_bar(&d.recipe);
+    let start = x.saturating_add(2);
+    let end = area.right().saturating_sub(1);
+    let room = end.saturating_sub(start);
+    let buttons = [
+        ("Open…", RecipeCmd::Open),
+        ("Save", RecipeCmd::Save),
+        ("Share…", RecipeCmd::Share),
+    ];
+    // Give-way: Share…, Open…, Save, then the payload chip.
+    let name_w = width(&bar.name);
+    let states_w = |n: usize| -> u16 {
+        bar.states
+            .iter()
+            .take(n)
+            .map(|(t, _, _)| width(t) + 2)
+            .sum()
+    };
+    let mut n_states = bar.states.len();
+    let mut keep = [true, true, true];
+    let buttons_w = |keep: &[bool; 3]| -> u16 {
+        buttons
+            .iter()
+            .zip(keep)
+            .filter(|(_, k)| **k)
+            .map(|((t, _), _)| width(t) + 2)
+            .sum()
+    };
+    for drop in [2usize, 0, 1] {
+        if name_w + 2 + states_w(n_states) + buttons_w(&keep) <= room {
+            break;
+        }
+        keep[drop] = false;
+    }
+    while n_states > 0
+        && name_w + 2 + states_w(n_states) + buttons_w(&keep) > room
+        && bar
+            .states
+            .get(n_states - 1)
+            .is_some_and(|(t, _, _)| t.starts_with("payload") || t.starts_with("not for"))
+    {
+        n_states -= 1;
+    }
+    let name = ellipsize(&bar.name, room);
+    let nr = Rect::new(start, area.y, width(&name), 1);
+    let dirty = d.recipe.dirty();
+    let name_style = if d.recipe.recipe().name == hexe_core::recipe::UNTITLED {
+        theme.muted()
+    } else {
+        Style::default().fg(theme.text).add_modifier(Modifier::BOLD)
+    };
+    let mut spans = Vec::new();
+    match name.split_once(" •") {
+        Some((n, rest)) if dirty => {
+            spans.push(Span::styled(n.to_owned(), name_style));
+            spans.push(Span::styled(
+                " •".to_owned(),
+                Style::default().fg(theme.warn),
+            ));
+            spans.push(Span::styled(rest.to_owned(), theme.muted()));
+        }
+        _ => spans.push(Span::styled(name.clone(), name_style)),
+    }
+    frame.render_widget(Paragraph::new(Line::from(spans)), nr);
+    hits.push(nr, HitTarget::Button(Box::new(rc(RecipeCmd::Details))));
+    // Right-aligned: states, then buttons.
+    let mut right: Vec<(String, Style, Action)> = bar
+        .states
+        .iter()
+        .take(n_states)
+        .map(|(t, warn, a)| {
+            (
+                t.clone(),
+                if *warn {
+                    Style::default().fg(theme.warn)
+                } else {
+                    theme.muted()
+                },
+                a.clone(),
+            )
+        })
+        .collect();
+    for ((label, c), k) in buttons.iter().zip(keep) {
+        if k {
+            right.push((
+                (*label).to_owned(),
+                Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
+                rc(*c),
+            ));
+        }
+    }
+    let total: u16 = right.iter().map(|(t, _, _)| width(t) + 2).sum();
+    let mut rx = end.saturating_sub(total.saturating_sub(2));
+    if rx < nr.right() + 1 {
+        return;
+    }
+    for (t, style, a) in right {
+        let w = width(&t);
+        let r = Rect::new(rx, area.y, w, 1);
+        frame.render_widget(Paragraph::new(Span::styled(t, style)), r);
+        hits.push(r, HitTarget::Button(Box::new(a)));
+        rx = rx.saturating_add(w + 2);
+    }
+}
+
+/// Draws Transmuter's panels view into `area`.
 pub fn render(
     d: &Transmuter,
     index: TabId,

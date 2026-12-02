@@ -13,7 +13,7 @@ use std::time::Duration;
 use hexe_core::ritual::{
     AttackOptions, AttackType, ByteRange, CaseMode, GrepExtract, GrepMatch, NumberBase,
     NumberRange, OracleData, OraclePayloads, PayloadCount, PayloadSet, PayloadSetConfig,
-    PayloadSource, ProcessingRule, MAX_REQUESTS,
+    PayloadSource, ProcessingRule, RecipeRule, MAX_REQUESTS,
 };
 use hexe_core::transmuter::{Base64Variant, HtmlEncodeMode, Transform, UrlEncodeMode};
 
@@ -525,11 +525,13 @@ pub enum RuleKind {
     Sha1,
     /// SHA-256 digest.
     Sha256,
+    /// A saved Transmuter recipe, by library name (TX-T9).
+    Recipe,
 }
 
 impl RuleKind {
     /// Every kind, in cycle order.
-    pub const ALL: [RuleKind; 13] = [
+    pub const ALL: [RuleKind; 14] = [
         Self::Prefix,
         Self::Suffix,
         Self::Replace,
@@ -543,6 +545,7 @@ impl RuleKind {
         Self::Md5,
         Self::Sha1,
         Self::Sha256,
+        Self::Recipe,
     ];
 
     /// Display name.
@@ -561,6 +564,7 @@ impl RuleKind {
             Self::Md5 => "MD5 hash",
             Self::Sha1 => "SHA-1 hash",
             Self::Sha256 => "SHA-256 hash",
+            Self::Recipe => "Saved recipe",
         }
     }
 
@@ -571,6 +575,7 @@ impl RuleKind {
             Self::Suffix => Some("Suffix"),
             Self::Replace => Some("regex => replacement"),
             Self::Skip => Some("Skip regex"),
+            Self::Recipe => Some("Recipe (library name)"),
             _ => None,
         }
     }
@@ -626,8 +631,86 @@ impl RuleKind {
             Self::Md5 => t(Transform::Md5),
             Self::Sha1 => t(Transform::Sha1),
             Self::Sha256 => t(Transform::Sha256),
+            // Read from the library when the attack starts (a name that
+            // is gone, or a recipe payloads refuse, stops the start).
+            Self::Recipe => {
+                let name = value.trim();
+                if name.is_empty() {
+                    return Err("Name a saved recipe".to_owned());
+                }
+                Ok(ProcessingRule::Recipe(RecipeRule::named(name)))
+            }
         }
     }
+}
+
+/// The library name a typed `Saved recipe` value names (TX-T9 U2): a
+/// library name, or a saved recipe's shown name, checked against the
+/// library list when it is there (`shelf`; without it the name is read
+/// when the attack starts). Refused for payloads, or unknown, it is an
+/// error naming what is saved.
+pub fn recipe_stem(
+    text: &str,
+    shelf: Option<&[hexe_core::recipe::ShelfRecipe]>,
+) -> Result<String, String> {
+    let name = text.trim();
+    if name.is_empty() {
+        return Err("Name a saved recipe".to_owned());
+    }
+    let Some(list) = shelf else {
+        return Ok(name.to_owned());
+    };
+    let found = list
+        .iter()
+        .find(|r| r.stem == name)
+        .or_else(|| list.iter().find(|r| r.recipe.name == name));
+    let Some(r) = found else {
+        let saved: Vec<&str> = list.iter().map(|r| r.stem.as_str()).collect();
+        let saved = if saved.is_empty() {
+            "none".to_owned()
+        } else {
+            saved.join(", ")
+        };
+        return Err(format!("No saved recipe \"{name}\" · saved: {saved}"));
+    };
+    if let Some(why) = crate::app::recipe_app::payload_refusal(&r.recipe) {
+        return Err(format!("{}: {why}", r.stem));
+    }
+    Ok(r.stem.clone())
+}
+
+/// The `Saved recipe` menu (TX-T9 U2): one row per saved recipe (its
+/// shown name, the library name in the key column when it differs),
+/// payload refusals disabled with the reason; and the library names by
+/// row, for [`crate::tools::ritual::actions::RitualCmd::AddRecipeRule`].
+pub fn recipe_menu(
+    list: &[hexe_core::recipe::ShelfRecipe],
+) -> (Vec<String>, Vec<crate::menu::Entry>) {
+    use crate::action::Action;
+    use crate::menu::{Entry, Item};
+    use crate::tools::ritual::actions::RitualCmd;
+    let mut stems = Vec::new();
+    let mut entries = Vec::new();
+    for (n, r) in list.iter().enumerate() {
+        stems.push(r.stem.clone());
+        let mut item =
+            Item::new(Action::Ritual(RitualCmd::AddRecipeRule(n))).label(r.recipe.name.clone());
+        if crate::app::recipe_app::stem_differs(r) {
+            item = item.note(r.stem.clone());
+        }
+        if let Some(why) = crate::app::recipe_app::payload_refusal(&r.recipe) {
+            item = item
+                .disabled_because(why.clone())
+                // The toast drops the prefix the menu already says, so the
+                // step and its reason survive the toast's width (QA-TX17-T8).
+                .says(crate::ui::ellipsize(
+                    why.strip_prefix("not for payloads · ").unwrap_or(&why),
+                    48,
+                ));
+        }
+        entries.push(Entry::Item(item));
+    }
+    (stems, entries)
 }
 
 /// One line describing a processing rule (`Add prefix "'"`).
@@ -649,6 +732,7 @@ pub fn rule_label(rule: &ProcessingRule) -> String {
             // goes by its Transmuter title.
             .map_or_else(|| t.title().to_owned(), |k| k.label().to_owned()),
         ProcessingRule::Extension(p) => format!("Extension: {}", p.name()),
+        ProcessingRule::Recipe(r) => format!("Recipe {}", r.name),
         // A newer core rule kind.
         _ => "Rule".to_owned(),
     }

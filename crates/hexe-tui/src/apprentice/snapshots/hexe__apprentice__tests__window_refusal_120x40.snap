@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 293
 expression: app.screen()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
@@ -28,11 +29,11 @@ expression: app.screen()
 │                                                  ┃ ▸ Refused  cook_recipe                                   refused ┃│
 │                                                  ┃   No operation named rot13-encode                                ┃│
 │                                                  ┃   step 3                                                         ┃│
-│                                                  ┃   HEXE has base64-encode, base32-encode, url-encode, hex-encode, ┃│
-│                                                  ┃   html-encode, find-replace, upper-case, lower-case, +15 more    ┃│
-│                                                  ┃   Nothing was changed.                                           ┃│
-│                    No request selected           ┃   [ Dismiss ]                                                    ┃│
-│                Select one in HTTP history        ┃                                                                  ┃│
+│                                                  ┃   HEXE has base64-encode, base32-encode, base58-encode,          ┃│
+│                                                  ┃   base85-encode, url-encode, hex-encode, charcode-encode,        ┃│
+│                                                  ┃   decimal-encode, +138 more                                      ┃│
+│                    No request selected           ┃   Nothing was changed.                                           ┃│
+│                Select one in HTTP history        ┃   [ Dismiss ]                                                    ┃│
 │               Ctrl+R Recast · Alt+I Ritual       ┃                                                                  ┃│
 │                                                  ┃                                                                  ┃│
 │                                                  ┃                                                                  ┃│

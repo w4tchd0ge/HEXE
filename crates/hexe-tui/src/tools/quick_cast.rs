@@ -88,6 +88,9 @@ pub struct AskBlocked {
 /// `flat` (the tutorial's Scan step, whose callout keeps the room at 80×24
 /// and whose steps name a check row): a point's dropdown keeps its checks
 /// flat at the top as `Quick scan for …` rows and nothing else.
+/// The Quick Cast menu's last row (TX-T9).
+pub const RECIPE_LABEL: &str = "Transmute with recipe…";
+
 pub fn menu(
     at: At<'_>,
     checks: &[Check],
@@ -176,6 +179,14 @@ pub fn menu(
     } else if point {
         entries.push(Entry::Separator);
         entries.push(no_checks());
+    }
+    // TX-T9: a saved recipe over the selection, previewed before anything
+    // is replaced (the selection verb `transmuter.recipe.on_selection`).
+    if !point {
+        entries.push(Entry::Separator);
+        entries.push(Entry::Item(
+            Item::new(crate::verbs::Verb::Recipe.action()).label(RECIPE_LABEL),
+        ));
     }
     let mut menu = Menu::new(entries);
     menu.title = Some(match at {
@@ -467,8 +478,14 @@ mod tests {
             assert_eq!(e[after + 2].label(), "New Cast…");
             assert_eq!(e[after + 3].label(), ASK_LABEL);
             let (at_row, sub) = checks_row(&m);
-            assert_eq!(at_row, after + 5, "after a separator, last");
-            assert_eq!(e.len(), after + 6);
+            assert_eq!(at_row, after + 5, "after a separator");
+            // TX-T9: a selection's menu ends with Transmute with recipe…
+            // after a separator; the insertion dropdown's checks are last.
+            let selection = matches!(at, At::Selection(_));
+            assert_eq!(e.len(), after + if selection { 8 } else { 6 });
+            if selection {
+                assert_eq!(e[after + 7].label(), RECIPE_LABEL);
+            }
             assert_eq!(sub.label, "Checks for param.value · 2");
             assert_eq!(sub.entries.len(), 2);
             assert!(sub
@@ -580,7 +597,9 @@ mod tests {
         // With no checks the "new" rows close the menu, after a separator;
         // the Apprentice row is last and, when blocked, says why and the
         // fix (U7) but stays reachable.
-        let n = m.entries().len();
+        // TX-T9: then a separator and Transmute with recipe….
+        let n = m.entries().len() - 2;
+        assert_eq!(m.entries()[n + 1].label(), RECIPE_LABEL);
         assert_eq!(m.entries()[n - 3].label(), "New Cast from file…");
         assert_eq!(m.entries()[n - 2].label(), "New Cast…");
         assert_eq!(m.entries()[n - 4], Entry::Separator);

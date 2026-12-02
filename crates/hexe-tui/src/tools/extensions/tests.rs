@@ -30,6 +30,8 @@ fn row(
         description: format!("{name} sample"),
         surfaces,
         fault: fault.map(ToString::to_string),
+        operations: Vec::new(),
+        refused_operations: Vec::new(),
     }
 }
 
@@ -482,4 +484,123 @@ fn the_loading_row_and_the_row_menu_at_60x16_and_without_colour() {
     assert!(screen.contains("~ LOADING"), "{screen}");
     assert!(!screen.contains('◌'), "{screen}");
     assert_screen!(app, "extensions_loading_row_plain");
+}
+
+/// TX-T10: the detail pane's `ops` block lists the plugin's operations by
+/// id and the ones refused, with why; the surfaces line names `operation`.
+#[test]
+fn the_detail_pane_lists_a_plugins_operations_and_refusals() {
+    let mut demo = row(
+        "hexe.demo",
+        "Demo",
+        "native",
+        "ENABLED",
+        vec!["context menu", "operation"],
+        None,
+    );
+    demo.operations = vec!["plugin.hexe.demo.rot-n".to_owned()];
+    demo.refused_operations = vec![(
+        "Bad_Name".to_owned(),
+        "the name must be lower-case words joined by - (no dots)".to_owned(),
+    )];
+    let app = listed(100, 24, false, vec![demo.clone()], 0);
+    let screen = app.screen();
+    assert!(screen.contains("operation"), "{screen}");
+    assert!(screen.contains("◇ plugin.hexe.demo.rot-n"), "{screen}");
+    assert!(screen.contains("✗ Bad_Name refused · the name"), "{screen}");
+    assert_screen!(app, "extensions_plugin_operations");
+    // UX U5: a wrapped reason hangs under the mark, never at column 0.
+    let app = listed(80, 24, false, vec![demo], 0);
+    let screen = app.screen();
+    let below = screen
+        .lines()
+        .skip_while(|l| !l.contains("✗ Bad_Name"))
+        .nth(1)
+        .unwrap_or_default();
+    let detail = below.rsplit('│').nth(1).unwrap_or_default();
+    assert!(detail.starts_with("           "), "{screen}");
+    assert!(
+        detail.trim_start().starts_with(char::is_alphabetic),
+        "{screen}"
+    );
+    assert_screen!(app, "extensions_plugin_operations");
+}
+
+/// TX-T10: the demo plugins through the engine's Extensions lifecycle: the
+/// ROT-n operation is in the engine's live registry while the plugin is
+/// loaded and enabled, and gone while it is disabled or unloaded.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_demo_operation_follows_the_extensions_lifecycle() {
+    use hexe_core::plugin::demo::DEMO_ROT_N_ID;
+    let mut rig = crate::testkit::RealEngine::start().await;
+    let engine = rig.engine.handle();
+    let ops = engine.ops();
+    assert!(ops.lookup(DEMO_ROT_N_ID).is_none());
+    let wait_for = |want: bool| {
+        let ops = ops.clone();
+        async move {
+            for _ in 0..200 {
+                if ops.lookup(DEMO_ROT_N_ID).is_some() == want {
+                    return true;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+            false
+        }
+    };
+    engine.plugins().load();
+    assert!(wait_for(true).await, "loaded: listed");
+    engine.plugins().disable("hexe.demo".to_owned());
+    assert!(wait_for(false).await, "disabled: gone");
+    engine.plugins().enable("hexe.demo".to_owned());
+    assert!(wait_for(true).await, "enabled: back");
+    engine.plugins().reload("hexe.demo".to_owned());
+    assert!(wait_for(true).await, "reloaded: listed");
+    engine.plugins().unload("hexe.demo".to_owned());
+    assert!(wait_for(false).await, "unloaded: gone");
+
+    // The faulty demo's operation: a panic fails the step and faults the
+    // plugin (its operation leaves the registry); a reload brings it back.
+    use hexe_core::plugin::faulty::{faulty_demo_plugin_with, FAULTY_ID, FAULTY_OP_ID};
+    use hexe_core::recipe::{Profile, Recipe, RecipeOp, RunLimits, RunStatus};
+    let short = std::time::Duration::from_millis(1);
+    engine
+        .plugins()
+        .load_plugin(faulty_demo_plugin_with(short, short));
+    let listed = |want: bool| {
+        let ops = ops.clone();
+        async move {
+            for _ in 0..200 {
+                if ops.lookup(FAULTY_OP_ID).is_some() == want {
+                    return true;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+            false
+        }
+    };
+    assert!(listed(true).await, "faulty loaded");
+    let mut recipe = Recipe::new("f");
+    recipe.operations.push(RecipeOp::new(FAULTY_OP_ID));
+    let built = recipe.build(&ops, Profile::Workbench).expect("builds");
+    let out = tokio::task::spawn_blocking(move || built.run(b"x", &RunLimits::default()))
+        .await
+        .expect("no panic escapes");
+    assert!(
+        matches!(out.status, RunStatus::Failed { .. }),
+        "{:?}",
+        out.status
+    );
+    assert!(listed(false).await, "faulted: gone");
+    // QA-TX10-T1: the Extensions rows say FAULTED, with the panic.
+    rig.wait_for("a FAULTED row", |n| {
+        matches!(n, EngineNotice::PluginsChanged(rows) if rows.iter().any(|r| {
+            r.id == FAULTY_ID
+                && r.state == "FAULTED"
+                && r.fault.as_deref().is_some_and(|f| f.contains("misbehave operation"))
+        }))
+    })
+    .await;
+    engine.plugins().reload(FAULTY_ID.to_owned());
+    assert!(listed(true).await, "reloaded: back");
 }

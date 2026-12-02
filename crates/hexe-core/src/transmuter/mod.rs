@@ -373,6 +373,21 @@ impl Transform {
             T::Sha512 => hash::sha512(input),
         })
     }
+
+    /// [`apply`](Self::apply) for a decompressor, never inflating past
+    /// `limit` bytes (so a small cap also bounds the memory used); `None`
+    /// for every other transform.
+    pub fn decompress_within(
+        &self,
+        input: &[u8],
+        limit: u64,
+    ) -> Option<Result<Vec<u8>, DecodeError>> {
+        match *self {
+            Transform::GzipDecode => Some(compress::gunzip_within(input, limit)),
+            Transform::DeflateDecode => Some(compress::inflate_within(input, limit)),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for Transform {

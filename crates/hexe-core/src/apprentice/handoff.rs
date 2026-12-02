@@ -1845,6 +1845,17 @@ fn unsampled_card(share: &str) -> Result<(RecipePayload, Recipe), RefusalPayload
 }
 
 fn step_view(op: &recipe::RecipeOp) -> StepView {
+    // A secret argument (a key, a passphrase) is never shown on a card.
+    let def = crate::ops::OpRegistry::installed().resolve(&op.op);
+    // A plugin operation that is not loaded may have secrets nobody can
+    // see: every value of it is masked.
+    let unknown_plugin = def.is_none() && crate::ops::plugin_of(&op.op).is_some();
+    let secret = |key: &str| {
+        unknown_plugin
+            || def
+                .as_ref()
+                .is_some_and(|d| d.meta().args.iter().any(|a| a.secret && a.key == key))
+    };
     StepView {
         op: clamp(&op.op, MAX_NAME),
         args: op
@@ -1855,6 +1866,7 @@ fn step_view(op: &recipe::RecipeOp) -> StepView {
                 key: clamp(k, MAX_NAME),
                 value: clamp(
                     &match v {
+                        _ if secret(k) => crate::redact::REDACTED.to_owned(),
                         Value::String(s) => s.clone(),
                         other => other.to_string(),
                     },
@@ -1868,7 +1880,10 @@ fn step_view(op: &recipe::RecipeOp) -> StepView {
 
 /// Runs [`SAMPLE`] through `recipe` with the real engine, bounded.
 pub fn run_sample(recipe: &Recipe) -> SampleResult {
-    let built = match recipe.build() {
+    let built = match recipe.build(
+        &crate::ops::OpRegistry::installed(),
+        recipe::Profile::Sample,
+    ) {
         Ok(b) => b,
         Err(e) => {
             let first = e.first();
@@ -1883,8 +1898,7 @@ pub fn run_sample(recipe: &Recipe) -> SampleResult {
     let limits = recipe::RunLimits {
         max_output: SAMPLE_RUN_CAP,
         deadline: std::time::Instant::now().checked_add(SAMPLE_RUN_BUDGET),
-        cancel: None,
-        stop_after: None,
+        ..recipe::RunLimits::default()
     };
     let out = built.run(SAMPLE.as_bytes(), &limits);
     match out.status {
@@ -1939,9 +1953,17 @@ fn list_names<'a>(names: impl Iterator<Item = &'a str>) -> String {
 pub fn existing_operations(unknown: &str) -> String {
     let suffix = unknown.rsplit('-').next().unwrap_or("");
     let matches = |id: &str| !suffix.is_empty() && id.ends_with(&format!("-{suffix}"));
-    let near = crate::ops::REGISTRY.iter().filter(|s| matches(s.id));
-    let rest = crate::ops::REGISTRY.iter().filter(|s| !matches(s.id));
-    format!("HEXE has {}", list_names(near.chain(rest).map(|s| s.id)))
+    let ids: Vec<String> = crate::ops::OpRegistry::installed()
+        .catalog()
+        .into_iter()
+        .map(|e| e.id)
+        .collect();
+    let near = ids.iter().filter(|id| matches(id));
+    let rest = ids.iter().filter(|id| !matches(id));
+    format!(
+        "HEXE has {}",
+        list_names(near.chain(rest).map(String::as_str))
+    )
 }
 
 /// The refusal for a tool call that returned `err`, in HEXE's words.

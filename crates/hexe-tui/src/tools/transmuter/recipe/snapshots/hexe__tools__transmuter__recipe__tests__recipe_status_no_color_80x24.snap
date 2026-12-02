@@ -1,0 +1,52 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
+expression: text
+---
+‹  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings     ›
+    · 0-3 accent@surface b | 3-35 text_muted@surface | 35-36 @surface r | 36-47 accent@surface br | 47-48 @surface | 48-79 text_muted@surface | 79-80 accent@surface b
+ Panels  Recipe   Untitled •    1 to fill in  payload-safe  Open…  Save  Share…
+    · 1-7 text_muted | 9-15 text bu | 18-26 text_muted | 27-44 warn | 46-58 text_muted | 60-79 text b
+┏ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━┓┌ Input · 2 B ─────────────────────────┐
+    · 0-1 border_focus | 2-20 accent b | 21-40 border_focus | 40-41 border | 42-53 text | 54-80 border
+┃ ≡ 1 [x] · Hex decode       not run   ┃│ zz                                   │
+    · 0-1 border_focus | 2-3 border | 4-5 text_muted | 6-9 key | 10-11 text_muted | 12-22 text | 29-36 text_muted | 39-40 border_focus | 40-41 border | 42-44 plain | 79-80 border
+┃ ≡ 2 [ ] ○ MD5                  off   ┃│                                      │
+    · 0-1 border_focus | 2-3 border | 4-5 text_muted | 6-9 key | 10-15 text_disabled | 33-36 text_muted | 39-40 border_focus | 40-80 border
+┃▸≡ 3 [x] ? HMAC             fill in ✕ ┃│                                      │
+    · 0-1 border_focus | 1-2 accent br | 2-4 border r | 4-6 text_muted r | 6-10 key r | 10-12 warn r | 12-29 text r | 29-39 text_muted r | 39-40 border_focus | 40-80 border
+┃           Key     hex ▾ fill in      ┃│                                      │
+    · 0-1 border_focus | 12-25 text_muted | 26-33 warn i | 39-40 border_focus | 40-80 border
+┃           Hash    ‹ SHA-256 ›        ┃│                                      │
+    · 0-1 border_focus | 12-21 text_muted | 22-29 text@surface | 30-31 text_muted | 39-40 border_focus | 40-80 border
+┃           Output  ‹ Hex › 1 of 2     ┃└──────────────────────────────────────┘
+    · 0-1 border_focus | 12-21 text_muted | 22-25 text@surface | 26-34 text_muted | 39-40 border_focus | 40-80 border
+┃           The secret key (hex unless…┃┌ Output ────────────────── Text  Hex ─┐
+    · 0-1 border_focus | 12-39 text_muted | 39-40 border_focus | 40-41 border | 42-48 text | 49-67 border | 68-72 accent b | 74-77 text_muted | 78-80 border
+┃           ? key: fill in             ┃│                                      │
+    · 0-1 border_focus | 12-26 warn | 39-40 border_focus | 40-80 border
+┃                                      ┃│                                      │
+    · 0-40 border_focus | 40-80 border
+┃                                      ┃│                                      │
+    · 0-40 border_focus | 40-80 border
+┃                                      ┃│                                      │
+    · 0-40 border_focus | 40-80 border
+┃                                      ┃│      Fill in 1 argument to bake      │
+    · 0-40 border_focus | 40-41 border | 47-73 text b | 79-80 border
+┃                                      ┃│          Step 3 · HMAC: key          │
+    · 0-40 border_focus | 40-41 border | 51-69 text_muted | 79-80 border
+┃                                      ┃│   Ctrl+P › Go to next problem step   │
+    · 0-40 border_focus | 40-41 border | 44-50 key b | 51-76 text_muted | 79-80 border
+┃                                      ┃│     (error or fill in) goes there    │
+    · 0-40 border_focus | 40-41 border | 46-75 text_muted | 79-80 border
+┃                                      ┃│                                      │
+    · 0-40 border_focus | 40-80 border
+┃                                      ┃│                                      │
+    · 0-40 border_focus | 40-80 border
+┃                                      ┃│                                      │
+    · 0-40 border_focus | 40-80 border
+┃                                      ┃│                                      │
+    · 0-40 border_focus | 40-80 border
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
+    · 0-40 border_focus | 40-80 border
+ Transmuter │ Intercept off                   ✓ Sent 2 B to Transmuter › recipe
+    · 0-1 @surface | 1-12 accent@surface b | 12-46 text_muted@surface | 46-80 ok@surface b

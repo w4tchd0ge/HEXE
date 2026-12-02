@@ -1,0 +1,162 @@
+# Input / expected-output pairs quoted as DATA from CyberChef's own tests.
+#
+# Source:  https://github.com/gchq/CyberChef
+#          tests/operations/tests/PEMtoHex.mjs (author cplussharp, Apache-2.0)
+#          tests/node/tests/operations.mjs ("Hex to PEM", "Parse ASN.1 Hex string";
+#          Crown Copyright 2018)
+# Commit:  2d82ad577c8a99a279b65deb7c601e614f655d60 (master, read 2026-12-01)
+# Licence: Apache License 2.0 (see THIRD_PARTY_NOTICES.md)
+#
+# Quoted from upstream: each case's `name`, `input` and `expected`. No code is
+# copied. `steps` is hexe's own translation of the upstream recipe into its
+# step grammar. `expected_error` is upstream's expected output where that is
+# an error message (hexe's error text starts with it). A case hexe
+# deliberately answers differently carries `run_error` (what hexe says
+# instead) and `why`.
+#
+# Not quoted: upstream's four private-key cases ("EC P-256 Private Key",
+# "EC P-256 Private Key PKCS8", "RSA Private Key PKCS1", "RSA Private Key
+# PKCS8"): hexe's tree commits no private key, test or not. "No footer" cuts
+# one of those keys upstream; here it cuts the RSA public key the same way
+# (first 200 characters), which is what the case is about.
+# CyberChef has no test for "Parse X.509 certificate"; hexe's report layout
+# is its own and is tested field by field in `pubkey/tests.rs`.
+
+[[case]]
+name = "PEMtoHex: Nothing"
+input = ""
+expected = ""
+[[case.steps]]
+op = "pem-to-hex"
+
+[[case]]
+name = "PEMtoHex: No footer"
+input = '''
+-----BEGIN RSA PUBLIC KEY-----
+MIIBCgKCAQEA5WykLKHiBAhmZh5WhocgpQQqZjdrApuRxRT21SJZx6Ce+Oz2V17/
+heozu5LEz63jCxW1NrBckzl/Ys8p9LeqYTu6x/LbKloTjfEWxlzXnzUSqn9JHIxm
+mJQzjXp9X1D99Tj+NWpRGEIiCFE7JfDhe2KnMGV'''
+expected_error = "PEM footer '-----END RSA PUBLIC KEY-----' not found"
+[[case.steps]]
+op = "pem-to-hex"
+
+[[case]]
+name = "PEMtoHex: Multiple PEMs"
+input = '''
+-----BEGIN FOO-----
+Rk9P
+-----END FOO-----
+-----BEGIN BAR-----
+QkFS
+-----END BAR-----'''
+expected = "FOOBAR"
+[[case.steps]]
+op = "pem-to-hex"
+[[case.steps]]
+op = "hex-decode"
+mode = "auto"
+
+[[case]]
+name = "PEMtoHex: Single line PEM"
+input = "-----BEGIN FOO-----Rk9P-----END FOO-----"
+expected = "FOO"
+[[case.steps]]
+op = "pem-to-hex"
+[[case.steps]]
+op = "hex-decode"
+
+[[case]]
+name = "PEMtoHex: EC P-256 Public Key"
+input = '''
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEFLQcBbzDweo6af4k3k0gKWMNWOZV
+n8+9hH2rv4DKKYZ7E1z64LBtPnB1gMz++HDKySr2ozD3/46dIbQMXUZKpw==
+-----END PUBLIC KEY-----'''
+expected = "3059301306072a8648ce3d020106082a8648ce3d0301070342000414b41c05bcc3c1ea3a69fe24de4d2029630d58e6559fcfbd847dabbf80ca29867b135cfae0b06d3e707580ccfef870cac92af6a330f7ff8e9d21b40c5d464aa7"
+[[case.steps]]
+op = "pem-to-hex"
+
+[[case]]
+name = "PEMtoHex: RSA Public Key PKCS1"
+input = '''
+-----BEGIN RSA PUBLIC KEY-----
+MIIBCgKCAQEA5WykLKHiBAhmZh5WhocgpQQqZjdrApuRxRT21SJZx6Ce+Oz2V17/
+heozu5LEz63jCxW1NrBckzl/Ys8p9LeqYTu6x/LbKloTjfEWxlzXnzUSqn9JHIxm
+mJQzjXp9X1D99Tj+NWpRGEIiCFE7JfDhe2KnMGVDDg6kfCLokDdLo256LeQ4CEkV
+iwY6d+at4xDlIHwvZZmG4Smk56eHhvQE3I8sSAzgoLMBamQ5m3MbiULAYtxskCpC
+fjFxrL6Ziaaj7HZoneF40R30KCI9ygF8vkzxLwe3t5Y4XgHL9TYQm1+BDninupIB
+/zTeO1ygBGA66m6zpmkmuG7d8HXIducz+wIDAQAB
+-----END RSA PUBLIC KEY-----'''
+expected = "5fc3f1f6c5d5806760b12eaad0c0292c"
+[[case.steps]]
+op = "pem-to-hex"
+[[case.steps]]
+op = "md5"
+
+[[case]]
+name = "PEMtoHex: RSA Public Key PKCS8"
+input = '''
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5WykLKHiBAhmZh5Whocg
+pQQqZjdrApuRxRT21SJZx6Ce+Oz2V17/heozu5LEz63jCxW1NrBckzl/Ys8p9Leq
+YTu6x/LbKloTjfEWxlzXnzUSqn9JHIxmmJQzjXp9X1D99Tj+NWpRGEIiCFE7JfDh
+e2KnMGVDDg6kfCLokDdLo256LeQ4CEkViwY6d+at4xDlIHwvZZmG4Smk56eHhvQE
+3I8sSAzgoLMBamQ5m3MbiULAYtxskCpCfjFxrL6Ziaaj7HZoneF40R30KCI9ygF8
+vkzxLwe3t5Y4XgHL9TYQm1+BDninupIB/zTeO1ygBGA66m6zpmkmuG7d8HXIducz
++wIDAQAB
+-----END PUBLIC KEY-----'''
+expected = "30fbe8e9495d591232affebdd6206ea6"
+[[case.steps]]
+op = "pem-to-hex"
+[[case.steps]]
+op = "md5"
+
+[[case]]
+name = "PEMtoHex: Certificate"
+input = '''
+-----BEGIN CERTIFICATE-----
+MIIDGzCCAgOgAwIBAgIUROs52CB3BsvEVLOCtALalnJG8tEwDQYJKoZIhvcNAQEL
+BQAwHTEbMBkGA1UEAwwSUlNBIDIwNDggUHVibGljS2V5MB4XDTIxMDQxMzIxMDE0
+OVoXDTMxMDQxMTIxMDE0OVowHTEbMBkGA1UEAwwSUlNBIDIwNDggUHVibGljS2V5
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5WykLKHiBAhmZh5Whocg
+pQQqZjdrApuRxRT21SJZx6Ce+Oz2V17/heozu5LEz63jCxW1NrBckzl/Ys8p9Leq
+YTu6x/LbKloTjfEWxlzXnzUSqn9JHIxmmJQzjXp9X1D99Tj+NWpRGEIiCFE7JfDh
+e2KnMGVDDg6kfCLokDdLo256LeQ4CEkViwY6d+at4xDlIHwvZZmG4Smk56eHhvQE
+3I8sSAzgoLMBamQ5m3MbiULAYtxskCpCfjFxrL6Ziaaj7HZoneF40R30KCI9ygF8
+vkzxLwe3t5Y4XgHL9TYQm1+BDninupIB/zTeO1ygBGA66m6zpmkmuG7d8HXIducz
++wIDAQABo1MwUTAdBgNVHQ4EFgQUcRhRB6H5JqlDHbymwqydW2/EAt8wHwYDVR0j
+BBgwFoAUcRhRB6H5JqlDHbymwqydW2/EAt8wDwYDVR0TAQH/BAUwAwEB/zANBgkq
+hkiG9w0BAQsFAAOCAQEALXBmDizTp/Uz4M2A4nCl0AVclrXEk+YjAKqZnvtj44Gs
+CUcpxtcXu64ppsSYCwawvzIm6B2Mdmib422aInH0e0oNrn8cRzC144Hjnzxguamj
+LyZXnH/0wN9SAjqCKt++urH9wbRMIl0v+g4CWjGyY+eYkMmd1UMQvdCCCv6RVm56
+7dBCijJIHg23JbgPJD72JCluXtTYWllv3duSwuWeYHo5EftU456pDcztkgn9XwFk
+PFGnHLmbjpSzjE7u29qCjwHl3CiUsjfUlYFl/mf27oDXPqaWqPYv3fWH3H3ymiZQ
+cqptUF4hDtPkaNkKWFmlljChN92o8g/jrv4DVDgJzQ==
+-----END CERTIFICATE-----'''
+expected = "6694d8ca4a0ceb84c3951d25dc05ec6e"
+[[case.steps]]
+op = "pem-to-hex"
+[[case.steps]]
+op = "md5"
+
+[[case]]
+name = "Hex to PEM"
+input = "Yada Yada"
+expected = "-----BEGIN CERTIFICATE-----\r\nWWFkYSBZYWRh\r\n-----END CERTIFICATE-----\r\n"
+[[case.steps]]
+op = "hex-encode"
+delimiter = " "
+[[case.steps]]
+op = "hex-to-pem"
+
+[[case]]
+name = "Parse ASN.1 Hex string"
+input = "Mouth-watering"
+expected = "UNKNOWN(77) 7574682d7761746572696e67\n"
+run_error = "element claims 111 bytes of content and 12 follow at byte 0"
+why = "The input is not DER: its first element (tag 0x4d) claims 111 bytes of content and 12 follow. jsrsasign prints what is there; hexe refuses a truncated element rather than show a tree that is not in the input."
+[[case.steps]]
+op = "hex-encode"
+delimiter = " "
+[[case.steps]]
+op = "asn1-parse"

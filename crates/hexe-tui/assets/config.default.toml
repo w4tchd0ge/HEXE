@@ -351,6 +351,15 @@ block_out_of_scope = true
 # account. Off by default; the Apprentice agent can never run one.
 intrusive_checks = false
 
+[transmutations]
+# Transmutation recipes (the Transmuter's recipe view, scanner checks, Ritual,
+# Casts, the Apprentice's sample run). Plugin operations always
+# run in the Transmuter's own recipe view. Where a recipe runs unattended (per
+# payload, or as the Apprentice's sample) they are refused unless this is on;
+# then each such run may spend 250 ms in plugin operations. Only this file can
+# turn it on: a recipe, a check or a share string never can.
+# plugin_ops_outside_workbench = false
+
 [clipboard]
 # Where Copy, Cut, Copy URL, Copy as curl and the like put text.
 #   "auto"      OSC 52 (the terminal sets your clipboard; works over SSH)

@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/quick_cast_qc2_tests.rs
+assertion_line: 85
 expression: app.screen()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
@@ -20,9 +21,9 @@ expression: app.screen()
 │               ┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃              │
 │               ┃───────────────────────────────────────────────┃              │
 │               ┃  Checks for param.value · 11                ▸ ┃              │
+│               ┃───────────────────────────────────────────────┃              │
+│               ┃  Transmute with recipe…                       ┃              │
 │               ┗ Enter starts at once · scope checked ━━━━━━━━━┛              │
-│                                      ││                                      │
-│                                      ││                                      │
 │                                      ││                                      │
 └─ 1:12 · 11/38 B · 3 B sel ─ No body ─┘└──────────────────────────────────────┘
  Recast › Menu │ Intercept off               Enter run · Esc close · ^P palette

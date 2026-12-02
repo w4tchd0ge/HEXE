@@ -74,7 +74,7 @@ fn every_tab_answers_the_resize_questions_as_before() {
         r#"Ritual views=["positions", "results"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[60, 40, 50, 50] horiz0=false why="one pane here""#,
         r#"Target views=["services", "map"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[25, 25, 25, 25] horiz0=false why="one pane here""#,
         r#"Scanner views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0, 0, 0] horiz0=true why="one pane here""#,
-        r#"Transmuter views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=true why="one pane here""#,
+        r#"Transmuter views=["main", "recipe", "recipe_two_ops", "recipe_two"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=true ratio=[0, 0] horiz0=true why="one pane here""#,
         r#"Comparer views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[35] horiz0=true why="one pane here""#,
         r#"Logger views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[55, 50, 0] horiz0=true why="one pane here""#,
         r#"Findings views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[50, 55] horiz0=false why="one pane here""#,

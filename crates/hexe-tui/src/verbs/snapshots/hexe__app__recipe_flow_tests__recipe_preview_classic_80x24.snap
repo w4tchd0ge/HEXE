@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/verbs/recipe_tests.rs
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ 1 GET /  +                                                                     
+ Target http://127.0.0.1:80                                             ^L edit 
+┌ Request ─────────────────────────────┐┌ Response ────────────────────────────┐
+│  1 GET /?q=hello HTTP/1.1            ││                                      │
+│  2 Host: 127.0.0.1:80                ││                                      │
+│  3       ┏ Recipe prefs-dark · 5 B → 5 B ━━━━━━━━━━━━━━━━━━━━━━━━━┓          │
+│  4       ┃                                                        ┃          │
+│          ┃  Selection · 5 B                                       ┃          │
+│          ┃  hello                                                 ┃          │
+│          ┃                                                        ┃          │
+│          ┃  Result · 5 B                                          ┃          │
+│          ┃  HELLO                                                 ┃          │
+│          ┃        Enter replaces the selection · Esc closes       ┃ request  │
+│          ┃                                                        ┃          │
+│          ┃ [ Replace ]   [ Copy ]   [ To Transmuter ]   [ Close ] ┃          │
+│          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└─ 1:14 · 13/46 B · 5 B sel ─ No body ─┘└──────────────────────────────────────┘
+ Recast › Recipe prefs-dark · 5 B → 5 B │ Intercept off

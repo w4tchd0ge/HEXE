@@ -1,0 +1,118 @@
+# Input / expected-output pairs quoted as DATA from CyberChef's own tests.
+#
+# Source:  https://github.com/gchq/CyberChef
+#          tests/operations/tests/{DateTime,TranslateDateTimeFormat}.mjs and
+#          tests/node/tests/operations.mjs
+# Commit:  2d82ad577c8a99a279b65deb7c601e614f655d60 (master, read 2026-12-01)
+# Licence: Crown Copyright 2017-2018, Apache License 2.0 (see THIRD_PARTY_NOTICES.md)
+#
+# Quoted from upstream: each case's `name`, `input` and `expected`. No code is
+# copied. `steps` is hexe's own translation of the upstream recipe. A case hexe
+# deliberately answers differently carries hexe's answer (`expected` or
+# `error`), upstream's answer as `cyberchef`, and `why`.
+#
+# Upstream has no test file for From / To UNIX Timestamp; its node API tests
+# (operations.mjs) hold one pair each, quoted here.
+
+# ---- tests/node/tests/operations.mjs ---------------------------------------
+
+[[case]]
+name = "From unix timestamp"
+input = "978346800"
+expected = "Mon 1 January 2001 11:00:00 UTC"
+[[case.steps]]
+op = "unix-to-datetime"
+
+[[case]]
+name = "to unix timestamp"
+input = "2001-04-01"
+expected = "986083200 (Sun 1 April 2001 00:00:00 UTC)"
+[[case.steps]]
+op = "datetime-to-unix"
+
+[[case]]
+name = "Translate DateTime format"
+input = "01/04/1999 22:33:01"
+expected = "Thursday 1st April 1999 22:33:01 +00:00 UTC"
+[[case.steps]]
+op = "translate-datetime"
+
+# ---- tests/operations/tests/TranslateDateTimeFormat.mjs --------------------
+
+[[case]]
+name = "Translate DateTime Format"
+input = "01/04/1999 22:33:01"
+expected = "Thursday 1st April 1999 22:33:01 +00:00 UTC"
+[[case.steps]]
+op = "translate-datetime"
+input_format = "standard"
+input_offset = "UTC"
+output_format = "verbose"
+output_offset = "UTC"
+
+[[case]]
+name = "Translate DateTime Format: invalid input"
+input = "1234567890"
+error = "not a date as DD/MM/YYYY HH:mm:ss: it does not fit the layout"
+cyberchef = "Invalid format."
+why = "hexe fails the step with the reason instead of returning upstream's message as output text"
+[[case.steps]]
+op = "translate-datetime"
+input_format = "standard"
+input_offset = "UTC"
+output_format = "verbose"
+output_offset = "UTC"
+
+[[case]]
+name = "Translate DateTime Format: timezone conversion"
+input = "01/04/1999 22:33:01"
+expected = "Thursday 1st April 1999 17:33:01 -05:00"
+cyberchef = "Thursday 1st April 1999 17:33:01 -05:00 EST"
+why = "no named time zones (time 0.3 without chrono, TX-T2P): US/Eastern on that date is the fixed offset -05:00, and a fixed offset has no abbreviation to write"
+[[case.steps]]
+op = "translate-datetime"
+input_format = "standard"
+input_offset = "UTC"
+output_format = "verbose"
+output_offset = "-05:00"
+
+[[case]]
+name = "Translate DateTime Format: automatic input format"
+input = "1999-04-01 22:33:01"
+expected = "Thursday 1st April 1999 22:33:01 +00:00 UTC"
+[[case.steps]]
+op = "translate-datetime"
+input_format = "auto"
+input_offset = "UTC"
+output_format = "verbose"
+output_offset = "UTC"
+
+# ---- tests/operations/tests/DateTime.mjs -----------------------------------
+# (its DateTime Delta pairs are for an operation hexe does not build)
+
+[[case]]
+name = "Filetime to Unix"
+input = "129207366395297693"
+expected = "1276263039529769300"
+[[case.steps]]
+op = "filetime-to-unix"
+units = "ns"
+input_format = "decimal"
+
+[[case]]
+name = "Unix to Filetime"
+input = "1276263039529769300"
+expected = "129207366395297693"
+[[case.steps]]
+op = "unix-to-filetime"
+units = "ns"
+output_format = "decimal"
+
+# ---- tests/node/tests/operations.mjs (continued) ----------------------------
+
+[[case]]
+name = "UNIX Timestamp to Windows Filetime"
+input = "2020735"
+expected = "116464943350000000"
+[[case.steps]]
+op = "unix-to-filetime"

@@ -74,7 +74,7 @@ use hexe_core::insertion::{
     DEFAULT_URL_ENCODE_CHARS,
 };
 use hexe_core::net::Target;
-use hexe_core::ritual::{AttackConfig, AttackEnd, AttackProgress};
+use hexe_core::ritual::{AttackConfig, AttackEnd, AttackProgress, ProcessingRule, RecipeRule};
 
 use self::actions::{RitualCmd, RitualView};
 use self::form::{Activation, Field, Form, FormState, Row};
@@ -342,6 +342,14 @@ pub struct Tab {
     set: usize,
     /// Kind `+ Add rule` adds.
     rule_kind: RuleKind,
+    /// The library names the open `Saved recipe` menu listed, by row
+    /// (TX-T9).
+    recipe_rows: Vec<String>,
+    /// The library read a `Saved recipe` field asked for, in flight.
+    recipe_ask: Option<RequestId>,
+    /// The library list as read when the field opened (`None`: no list,
+    /// the name is checked when the attack starts).
+    recipe_list: Option<Vec<hexe_core::recipe::ShelfRecipe>>,
     /// The sub-view shown.
     view: RitualView,
     /// Payloads and Options form state.
@@ -409,6 +417,9 @@ impl Tab {
             setup: AttackSetup::default(),
             set: 0,
             rule_kind: RuleKind::Prefix,
+            recipe_rows: Vec::new(),
+            recipe_ask: None,
+            recipe_list: None,
             view: RitualView::Positions,
             forms: [FormState::default(), FormState::default()],
             attack: AttackState::Idle,
@@ -1830,7 +1841,7 @@ impl Ritual {
         match outcome {
             // Enter on an empty `+ Add item` field ends adding.
             InputOutcome::Commit if field == Field::ItemAdd && text.is_empty() => {}
-            InputOutcome::Commit => match t.form().commit(field, &text) {
+            InputOutcome::Commit => match Self::commit_field(t, field, &text, cx) {
                 Ok(()) => {
                     // CQ-7: a valid value takes the field's error away.
                     if let Some(shown) = t.field_error.take() {
@@ -1866,7 +1877,7 @@ impl Ritual {
             InputOutcome::Edited => keep(t, input),
             InputOutcome::Ignored => {
                 // Anything else commits first, then runs.
-                match t.form().commit(field, &text) {
+                match Self::commit_field(t, field, &text, cx) {
                     Err(e) => cx.toast(fit(&clean(&e), TOAST_CELLS), ToastLevel::Warn),
                     Ok(()) => {
                         if let Some(shown) = t.field_error.take() {
@@ -1900,6 +1911,66 @@ impl Ritual {
 
     // ---- forms --------------------------------------------------------------
 
+    /// Commits a typed value; a `Saved recipe` name is checked against the
+    /// library list first (TX-T9 U2: a typo is said at once, and a recipe's
+    /// shown name is taken for its library name).
+    fn commit_field(t: &mut Tab, field: Field, text: &str, _cx: &ToolCx) -> Result<(), String> {
+        if field == Field::RuleAdd && t.rule_kind == RuleKind::Recipe {
+            // QA-TX9-T2: checked against the list read when the field
+            // opened, never an older one.
+            let stem = setup::recipe_stem(text, t.recipe_list.as_deref())?;
+            return t.form().commit(field, &stem);
+        }
+        t.form().commit(field, text)
+    }
+
+    /// The library list a `Saved recipe` field asked for landed
+    /// (QA-TX9-T2): the menu of recipes opens, or (none, or unreadable)
+    /// the typed-name field, checked against this list.
+    fn recipe_list_landed(
+        &mut self,
+        request: RequestId,
+        reply: &crate::engine::recipe_run::LibraryReply,
+        cx: &mut ToolCx,
+    ) {
+        let crate::engine::recipe_run::LibraryReply::Shelf(list) = reply else {
+            return;
+        };
+        let active = self.active;
+        let Some((i, t)) = self
+            .tabs
+            .iter_mut()
+            .enumerate()
+            .find(|(_, t)| t.recipe_ask == Some(request))
+        else {
+            return;
+        };
+        t.recipe_ask = None;
+        if i != active {
+            return;
+        }
+        match list {
+            Ok(list) if !list.is_empty() => {
+                t.recipe_list = Some(list.clone());
+                let (stems, entries) = setup::recipe_menu(list);
+                t.recipe_rows = stems;
+                cx.request(AppRequest::OpenMenu(entries));
+                return;
+            }
+            Ok(list) => t.recipe_list = Some(list.clone()),
+            Err(e) => {
+                t.recipe_list = None;
+                cx.toast(
+                    fit(&format!("Recipe library · {}", clean(e)), TOAST_CELLS),
+                    ToastLevel::Warn,
+                );
+            }
+        }
+        if let Some(s) = t.form_state() {
+            s.edit = Some((Field::RuleAdd, LineInput::new("")));
+        }
+    }
+
     fn handle_form(&mut self, action: &Action, cx: &mut ToolCx) -> Handled {
         let page = self.page;
         let Some(t) = self.tabs.get_mut(self.active) else {
@@ -1917,18 +1988,33 @@ impl Ritual {
                 s.step(&rows, d, page);
             }
         };
-        let activate = |t: &mut Tab, field: Field, cx: &mut ToolCx| match t.form().activate(field) {
-            Activation::Edit(text) => {
-                if let Some(s) = t.form_state() {
-                    s.edit = Some((field, LineInput::selected(&text)));
+        let activate = |t: &mut Tab, field: Field, cx: &mut ToolCx| {
+            // TX-T9 (U2): `Saved recipe` offers the library's recipes as a
+            // menu when the list is there; the typed name stays the way in
+            // otherwise.
+            // QA-TX9-T2: the list is read now, off the UI thread; the menu
+            // (or the typed-name field) opens when it lands.
+            if field == Field::RuleAdd && t.rule_kind == RuleKind::Recipe {
+                if let Some(engine) = cx.engine() {
+                    t.recipe_ask =
+                        Some(engine.recipe_library(crate::engine::recipe_run::LibraryOp::Shelf));
+                    return;
                 }
+                t.recipe_list = None;
             }
-            Activation::Done => {
-                if field == Field::Type {
-                    Self::check_path(t, cx);
+            match t.form().activate(field) {
+                Activation::Edit(text) => {
+                    if let Some(s) = t.form_state() {
+                        s.edit = Some((field, LineInput::selected(&text)));
+                    }
                 }
+                Activation::Done => {
+                    if field == Field::Type {
+                        Self::check_path(t, cx);
+                    }
+                }
+                Activation::Nothing => {}
             }
-            Activation::Nothing => {}
         };
         let page_i = i64::try_from(page).unwrap_or(10);
         match action {
@@ -2536,6 +2622,16 @@ impl Ritual {
             }
             RitualCmd::ShowInteractions => self.show_interactions(None, cx),
             RitualCmd::ShowInteractionsAt(pos) => self.show_interactions(Some(pos), cx),
+            RitualCmd::AddRecipeRule(n) => {
+                let Some(t) = self.tab_mut() else {
+                    return Handled::Yes;
+                };
+                if let Some(stem) = t.recipe_rows.get(n).cloned() {
+                    t.form()
+                        .add_rule(ProcessingRule::Recipe(RecipeRule::named(stem.clone())));
+                    cx.toast(format!("Added rule Recipe {stem}"), ToastLevel::Success);
+                }
+            }
             RitualCmd::ShowInteractionsOf(k) => {
                 let id = self.tab().and_then(|t| {
                     let row = t.results.selected_row()?;
@@ -3118,6 +3214,9 @@ impl ToolView for Ritual {
                 self.on_record(*request, result, cx);
             }
             EngineNotice::RitualFile { request, result } => self.on_file(*request, result),
+            EngineNotice::RecipeLibrary { request, reply } => {
+                self.recipe_list_landed(*request, reply, cx);
+            }
             EngineNotice::OastInteraction(_)
             | EngineNotice::OastResync { .. }
             | EngineNotice::OastHits { .. }

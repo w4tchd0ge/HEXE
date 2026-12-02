@@ -363,6 +363,17 @@ pub enum AppRequest {
         /// The transforms, in order (at most the panels allow).
         steps: Vec<hexe_core::transmuter::Transform>,
     },
+    /// Show Transmuter's recipe view with `input` as its Input and, when
+    /// given, `recipe` as its recipe (TX-T9, To Transmuter): both undoable
+    /// there; nothing runs anywhere but the view's own bake.
+    OpenRecipe {
+        /// The saved recipe to open, as itself (its file and stamp: clean
+        /// until edited, Save writes back to it); `None` keeps the working
+        /// one.
+        recipe: Option<Box<hexe_core::recipe::ShelfRecipe>>,
+        /// The Input bytes.
+        input: Vec<u8>,
+    },
     /// Add these bytes to Comparer's items (H3; never compares by itself).
     SendToComparer(CompareSource),
     /// Open the Scry overlay comparing `a` (left) with `b` (right), over
@@ -1707,6 +1718,12 @@ pub trait ToolView: fmt::Debug {
         false
     }
 
+    /// Transmuter's working recipe (TX-T9, the `Current recipe` row of
+    /// Transmute with recipe…); `None` for every other tool.
+    fn working_recipe(&self) -> Option<&hexe_core::recipe::Recipe> {
+        None
+    }
+
     /// The number the item taken last by [`ToolView::receive`] got
     /// (Comparer's `#N`), so a caller can name it. Default: none.
     fn received_id(&self) -> Option<u32> {
@@ -2328,6 +2345,13 @@ pub trait TutorialFacts {
     /// requests and no tags (EG5b, the tags live tip). Read after a state
     /// change, never in render.
     fn untagged_busy_host_on_screen(&self) -> bool {
+        false
+    }
+
+    /// True while the Transmuter's recipe view shows an empty recipe over
+    /// some input (TX-T17, the Suggest live tip). Read after a state
+    /// change, never in render.
+    fn empty_recipe_over_input(&self) -> bool {
         false
     }
 }
@@ -3024,7 +3048,12 @@ pub fn fill_toast(text: &str, chain: &[Context], labels: &Labeler, values: &Valu
 
 /// True when `text` names an `{action.id}` with no key under `chain` (a
 /// value placeholder or an unknown name never counts).
-fn names_unbound(text: &str, chain: &[Context], labels: &Labeler, values: &Values) -> bool {
+pub(crate) fn names_unbound(
+    text: &str,
+    chain: &[Context],
+    labels: &Labeler,
+    values: &Values,
+) -> bool {
     let mut rest = text;
     while let Some(open) = rest.find('{') {
         let after = rest.get(open + 1..).unwrap_or_default();

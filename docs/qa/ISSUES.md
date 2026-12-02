@@ -4767,3 +4767,221 @@ Actual: `Proxy not started: port in use` (still the old 127.0.0.1:28084). Only q
 Item: CQ-5   Build: 93972f2c
 Steps: `curl -m 1 -x ... http://127.0.0.1:29441/d5abort` (server answers after 5 s).
 Actual: exactly one row, no pending left, but it completes as `200` with the response (client left, upstream finished). Fine for evidence; differs from "ending as an error" in the brief. Quit dialog does not mention requests still in flight.
+
+## TX-T8 recipe view: real-app test (qa-tester, 2026-11-30, build e8a5075d)
+
+Env for all: tmux 3.x private server, xterm-256color (also TERM=xterm + NO_COLOR=1), Linux, lens and classic, 160x45 / 120x40 / 80x24 / 70x24 / 60x16 / 300x80. Helpers: `scripts/qa/tx8t.sh`, `scripts/qa/tx8t_garbage.sh`.
+
+### QA-TX8-T1: first-visit tour card drops the end of its sentence ("keeps it.")   [fixed: the card is two facts (add, save) and fits its three lines; spec §13 and the checklist updated]  severity: minor
+Item: TX-T8 tutorial   Build: e8a5075d   Env: lens, 80x24 / 120x40 / 160x45 (fresh scratch root)
+Steps: 1. Fresh root, open Transmuter › recipe the first time.
+Expected: the whole card text, or an ellipsis.
+Actual: three lines end `... palette › Save recipe`, then `any key carries on`; the words `keeps it.` are silently cut (`draw_tour` truncates to TOUR_LINES; the unbound placeholders expand to `palette › …` routes). The tutorial test does not catch it. Also: the Enter that dismisses the card runs in the Recipe pane (`Select a step first`).
+
+### QA-TX8-T2: the expanded argument form stays on an old step index after undo / Recipe from panels   [fixed: undo, redo, New, Open, Import and Recipe from panels collapse the form; test]  severity: minor
+Item: TX-T8 §3.4 (UX "form collapses")   Build: e8a5075d   Env: lens 80x24 and 120x40
+Steps: 1. Steps Base64 decode, URL decode, Find & replace (expanded), Base64 encode. 2. Drag Find & replace to the end. 3. Undo twice. Or: with a form open, run palette `Recipe from panels`.
+Expected: the form collapses or follows its step.
+Actual: step 3 (Find & replace) is selected but `Alphabet ‹ Standard ›` / `Padding [x]` (Base64 encode's form) is drawn under step 4; after Recipe from panels the URL encode form shows under step 2 while step 1 is selected. Clicks on that form edit the step it is drawn under.
+
+### QA-TX8-T3: secret byte arguments never show their format; cramped fields at 160 cols   [fixed: the format chip stays while the value keeps 4 cells, a format that needs control characters is passed over, the label column is at most a third of the row and the button reads `random`, so PBKDF2 Salt and random fit at 80; tests]  severity: minor
+Item: TX-T8 §3.4   Build: e8a5075d   Env: lens 80x24 and 160x45
+Steps: 1. Add HMAC, type key `0011223344`. 2. Palette `Change byte format` repeatedly.
+Expected: `hex ▾` chip shows the current format.
+Actual: once the key has a value the chip is gone at every common width (`chip_fits` needs 18 cells after an 8-cell reserve; the Recipe column is ≤ 43 below ~180 cols), so formats cycle blind: `ABEiM0Q=` → `"3D` (utf8 with raw control bytes \x00 \x11 drawn invisibly) → ` 17 34 51 68` → hex. PBKDF2 at 160x45: `Salt  fil… [ rando` (button cut), a random salt shows 3 cells (` 32`).
+
+### QA-TX8-T4: preview does not follow the cursor: the rule says "after step N", the bytes are another step's   [fixed: the preview follows the selection with a bake; while it bakes the Output says `Baking the output after step N…`, never another step's bytes, and the rule names the step of the bytes shown; tests by keys, mouse and off-thread]  severity: major
+Item: TX-T8 §4   Build: e8a5075d   Env: lens 160x45
+Steps: 1. Recipe Base64 decode, Find & replace, HMAC, Split, Head, Count. Input `eyJ0aGVtZSI6ImxpZ2h0In0=`. 2. Select step 3, palette `Preview step output` (`after step 3 of 6 · 64 B`, HMAC hex). 3. Up, Up (or click row 1).
+Expected: Output shows the bytes after step 2 / step 1 (`{"theme":"light"}`, 17 B).
+Actual: rule reads `Output · after step 2 of 6 · 64 B` / `after step 1 of 6 · 64 B` but still shows the HMAC hex; rows below stay `– skipped`. Waiting does not help. Turning preview off and on bakes the right bytes. Cause: `RecipeView::select` (mod.rs ~1170) sets `self.preview` without a re-bake.
+
+### QA-TX8-T5: Esc does not cancel a step drag   [fixed: Esc ends the drag, its release moves nothing; test]  severity: minor
+Item: TX-T8 §7.3   Build: e8a5075d   Env: lens 160x45
+Steps: 1. Press on a step's `≡`, drag down (drop line shows). 2. Esc. 3. Release.
+Expected: drag cancelled (spec: `nav.cancel` cancels).
+Actual: the step moves to the drop line on release.
+
+### QA-TX8-T6: Open picker: a filter with no match says "No saved recipes yet · Save one with (unbound)"   [fixed in part: `No recipe matches "zzz"` / `Backspace edits the filter`, the palette route instead of `(unbound)`, Enter on an unreadable row says why in the help line; deferred: symlinks, subfolders and non-UTF-8 names stay out of the list (the library scan rules of cauldron.md §3.5), recorded in spec §13]  severity: minor
+Item: TX-T8 §6, §8   Build: e8a5075d   Env: lens 160x45
+Steps: 1. Library with 4 recipes. 2. Open recipe from library, type `zzz`.
+Expected: "No recipe matches "zzz"" (and a live key or palette route, never `(unbound)`).
+Actual: `No saved recipes yet` / `Save one with (unbound)` over `3 recipes, 4 unreadable`. Also: Enter on an unreadable (`!`) row does nothing, no message; a non-UTF-8 file name, symlinks and a `dir.toml` directory are left out silently (spec: unreadable files listed disabled with a reason). No panic, the FIFO does not hang, 10 MB / binary / 0-byte files listed with reasons.
+
+### QA-TX8-T7: the bake timer stays "↻ baking 0.0 s"   [fixed: the timer's deadline counts from the bake's start (it was `now + tick`, never due), so it advances; `Baking …` shows on an empty Output; test]  severity: minor
+Item: TX-T8 §5   Build: e8a5075d   Env: lens 160x45
+Steps: 1. 5 MB Input (tmux paste-buffer), recipe … PBKDF2 8,000,000 iterations. 2. Watch the Output rule (~8 s bake).
+Expected: `↻ baking 1.4 s` advancing; empty Output shows `Baking 5.0 MiB…`.
+Actual: `0.0 s` for the whole bake; empty Output is blank. Cancel (rule button) works: `cancelled · last bake shown`, toast `Bake cancelled`.
+
+### QA-TX8-T8: no Enter/Esc hint on an empty recipe or during a bake; Enter on an empty recipe is a dead end   [fixed: Enter on an empty recipe opens the picker (`Enter add step` hint); Esc in Recipe or Output cancels a bake (`Esc cancel bake` hint); test]  severity: minor
+Item: TX-T8 §11 (UX U1)   Build: e8a5075d   Env: lens 80x24, classic 120x40
+Steps: 1. Recipe view, no steps, Recipe focused. 2. Look at the status line; press Enter. 3. Start a long bake.
+Expected: at least Enter/Esc hints in every recipe pane.
+Actual: `^G go to · F8 mode · ^P palette · Space menu` only (HINTS_EMPTY, HINTS_BAKING, HINTS_SLOW hold only unbound actions); Enter toasts `Select a step first` instead of opening the picker.
+
+### QA-TX8-T9: Export onto an existing file gives no reason   [fixed: `Not exported · the file already exists · give another name`; test]  severity: minor
+Item: TX-T8 §6   Build: e8a5075d   Env: lens 160x45
+Steps: Export to `~/hmacy.toml` twice.
+Actual: `Not exported · /…/home/hmacy.toml` (the "already exists" part is missing).
+
+### QA-TX8-T10: a withheld secret shows a "secret ▾" format chip, not "withheld · fill in"   [fixed: a withheld secret shows `withheld · fill in` and its default format chip; test]  severity: minor
+Item: TX-T8 §3.4, §6 fill-in   Build: e8a5075d   Env: lens 160x45
+Steps: Import a share string with the HMAC key withheld; click `1 to fill in`.
+Actual: field reads `Key  secret ▾` (blank value), help line `Key`; the flow works (typing a key bakes, chip count drops). Spec: `withheld · fill in` (warn).
+
+### QA-TX8-T11: picker opens with the highlighted operation scrolled out of view after a resize   [fixed: opening the picker brings the highlight on screen; test]  severity: minor
+Item: TX-T8 §2   Build: e8a5075d   Env: lens 160x45 → 70x24 / 80x24
+Steps: 1. At 160 select HMAC in Operations. 2. Resize to 70x24, open Add step….
+Actual: list shows HTML encode … Fang URL, footer describes HMAC, no `▸` on screen until Down.
+
+### QA-TX8-T12: right-click on empty Recipe space opens the step menu once steps exist   [fixed: right-click below the steps is the recipe menu; the keyboard menu stays the selected step's; test]  severity: minor
+Item: TX-T8 §7.4   Build: e8a5075d   Env: lens 120x40
+Steps: recipe with 3 steps, right-click below the last row.
+Expected: the recipe menu (Add step…, New, Open…, Save, Save as…, Details…, Share…, Import…, Export…).
+Actual: the selected step's menu; New / Import / Export have no mouse route once there are steps (empty recipe: correct menu).
+
+### QA-TX8-T13: small copy and polish items   [fixed in part: 1 the recipe view ranks Transmuter rows first for a query (test); 5 `Name is over 80 characters` (test). Deferred: 1 `from-base64` alias spelling (core search matcher), 2 a row menu opens on its first row app-wide (opening it on the ticked row changed the Recast group chip menu; left as is), 3 and 4 fork/loop meta (core BranchStats and summed sizes, design §5), 6 lens chip give-way order (the shell drops rightmost first), 7 help lists bound keys only (the palette lists every action), 8 not reproduced: the row is disabled for an operation with no arguments (operations with optional arguments enable it)]  severity: trivial
+Item: TX-T8   Build: e8a5075d
+1. Palette: `import recipe` and `copy recipe share` rank the Apprentice rows first even inside the recipe view (running the top row opens the Apprentice window). `from-base64` matches nothing (alias is `From Base64`; `from base64` works).
+2. Choice menu opens with the cursor on the first item, not on the current (✓) one.
+3. A Fork whose branch failed shows `· not run` (spec `✗ … 1 of 3 failed`); the failing branch step shows `error`, not `1 of 3 failed`.
+4. Jump-loop rows sum sizes over runs: `URL en…×10001  190.8 MiB` for a 39.1 KiB output. Titles cut below 6 cells (`Jum…`) at 80 cols.
+5. Details with a 120-char name: `"id" is over 80 characters` (the field is Name).
+6. 80-col lens context line: `… payload-safe  open` (save/share gone; spec drops share and open before save).
+7. Help overlay (F1, filter `recipe`/`preview`) lists no `transmuter.recipe.*` action (all unbound); the tutorial checklist says help lists every one.
+8. Edit arguments is enabled in the step menu for steps with no arguments (spec: `no arguments`).
+
+### QA-TX9-T1: insertion-mode check with a gone/refused armed recipe fails silently (toast hidden by the INSERTION status line)   [fixed: a toast (Success/Warn/Error) shows in the INSERTION bar beside `Esc leave`; the refusal toast is short and whole (`Not scanned · recipe "upper" is gone`), the full reason in the insertion legend and the log (test an_insertion_refusal_is_visible_in_the_mode)]  severity: major
+Item: TX-T9   Build: 2e66bb67   Env: tmux, 120x40, Linux, lens shell
+Steps: 1. Recast tab, F8 › Insertion points, Tab to `param.value user=alice`, Enter › `Checks with recipe ▸` › `upper` (legend reads `· recipe upper`). 2. Fire `Reflected input` once (4 requests, payload `HEXER3FL3CT0RZ9`, fine). 3. Delete `recipes/upper.toml`. 4. Press `s` (or fire from the dropdown, keyboard or mouse).
+Expected: `Not scanned · recipe upper: no saved recipe "upper" … (renamed or deleted?)` visible; nothing sent.
+Actual: nothing sent (server log 420 → 420), but the status line keeps `INSERTION 2/8 param.value  Tab next · Enter checks …`; no feedback at all while the user stays in the mode. Only after Esc does `! Not scanned · recipe upper: no saved recipe "up…` show, cut at 48 cells (`ellipsize(&why, 48)` in `armed_resolved`), so `(renamed or deleted?)` is never readable. The success toast (watch the Scanner tab) is hidden the same way. The user sees "press s, nothing happens" and may think the scan ran.
+
+### QA-TX9-T2: Ritual / insertion recipe lists never re-read the library (stale shelf); a typed name that exists is refused   [fixed: Ritual's `Saved recipe` and the insertion dropdown read the library when they open (off the UI thread; an open dropdown re-shows with the new list); a typed name is checked against that read; the empty field shows `Recipe (library name)` (test the_saved_recipe_field_uses_a_fresh_library_read)]  severity: minor
+Item: TX-T9   Build: 2e66bb67   Env: tmux, 120x40, Linux, lens
+Steps: A. With hexe running, create `recipes/fresh.toml`; Ritual › Payloads › `+ ‹ Saved recipe ›` Enter, and the insertion dropdown's `Checks with recipe ▸`: `fresh` missing from both (the Transmute-with picker re-reads and lists it). B. Move every recipe out, open Transmute with recipe… (shows `No saved recipes`), move them back; Ritual `Saved recipe` Enter now asks for a name; type `upper`.
+Expected: §14.1: the list is read again when a picker opens; an existing recipe is accepted.
+Actual: A: stale list until some Transmuter picker runs. B: `! No saved recipe "upper" · saved: none` although `upper.toml` is on disk; the rule cannot be added until another picker refreshes the shelf. Also the typed-name field shows no `Recipe (library name)` label (an empty row with `▸`).
+
+### QA-TX9-T3: review dialog offers Replace on a read-only binary (hex view) body   [fixed: a selection in a hex-view body is not editable for the verbs, so no Replace (test a_hex_view_body_is_not_editable)]  severity: minor
+Item: TX-T9   Build: 2e66bb67   Env: tmux, 120x40 and 80x24, Linux, lens
+Steps: 1. Proxy an 8 MiB `application/octet-stream` POST, send it to Recast (body shows as read-only hex, status `Binary body · read-only hex`). 2. Click body, Ctrl+A, palette › Transmute with recipe… › `upper`.
+Expected: read-only buffer row of the §14.2 table (no Replace; `Read-only here · Enter copies`).
+Actual: `[ Replace ]` default and `Enter replaces the selection`; pressing r toasts `The hex view is read-only` (nothing changed). Rest fine: preview shows escaped lines and `… 32828 more lines`, bake ~2 s, UI responsive meanwhile, RSS ≈ 229 MB.
+
+### QA-TX9-T4: Space menu Act group does not list Transmute with recipe…   [spec fixed: the Act group is a fixed, lettered set (every row needs a letter, and letters are the user's keymap call); the verb stays in the editor menus' `Selection ▸`, Quick Cast and the palette; §14.2/§14.4 say so (test the_space_act_group_keeps_its_lettered_set)]  severity: minor
+Item: TX-T9   Build: 2e66bb67   Env: tmux, 120x40, lens
+Steps: Traffic, select row 1, Space.
+Expected: §14.2: "it is a selection verb, so the Space menu's Act group lists it too" (like `v pipe…  on text`).
+Actual: Act has `recast, ritual, pick scan points…, z cast check, d compare with…, x transmute…, v pipe…, copy as…, make a finding`; no recipe row. `space_act_rows()` in `shell/quick_menu.rs` has no `transmuter.recipe.on_selection`.
+
+### QA-TX9-T5: To Transmuter / "N to fill in" open a saved recipe as an unsaved copy   [fixed: To Transmuter / `N to fill in` open the saved recipe with its file and stamp: clean until edited, Save writes back to the same file (test to_transmuter_opens_the_saved_recipe_as_itself)]  severity: minor
+Item: TX-T9   Build: 2e66bb67   Env: tmux, 120x40 lens and 80x24 classic
+Steps: Recast, select `alice`, Transmute with recipe… › `Hex It` (file `hexit.toml`) › `t`; then palette › Save recipe.
+Expected: the saved recipe opened as itself (Open from library shows `recipe · Hex It` with no `•`, and Save writes `hexit.toml`).
+Actual: title `recipe · Hex It •` (dirty with no change) and Save opens `Save recipe as` proposing `hex-it.toml`, a duplicate next to `hexit.toml`. Same `•` after picking `prefs-dark  2 to fill in`.
+
+### QA-TX9-T6: menu label cells cut while the menu has room; disabled reasons unreadable   [fixed: a list with run-time reasons may grow to 96 cells, the reason gives way before the label, those disabled rows can be highlighted and the status line shows the whole reason (test long_reasons_widen_the_menu_and_show_whole_in_the_status_line)]  severity: minor
+Item: TX-T9   Build: 2e66bb67   Env: tmux, 120x40 lens
+Steps: Transmute with recipe… with a working recipe needing values / with `recipes/` chmod 000; Ritual `Saved recipe` menu; insertion `Checks with recipe ▸`.
+Actual: `Current recipe ·…  step 1 (AES encrypt): fill in k…` (the recipe name gone), `Recipe library un…  Permission denied (os error 13)`, `brute  not for payloads · step 2: key …`, `prefs-dark  step 1 (AES encrypt): fill in k…` in a 48-cell menu on a 120-col screen; disabled rows are skipped by the cursor, so the full reason is never shown anywhere.
+Expected: the label kept whole (the menu widens, or the reason is cut first), full reason reachable (help line on the row).
+
+### QA-TX9-T7: review dialog bottom border drawn over the status line   [fixed: the recipe preview leaves the status line, the `Transmuting…` toast is cleared when it opens, lines are cut between escapes with `…`, timeouts and cancels read `Step N · <title>: …` (tests a_timed_out_bake_names_the_step, shown_cut_…)]  severity: trivial
+Item: TX-T9   Build: 2e66bb67   Env: tmux, 120x40 (8 MiB binary result) and 80x24 (187 B selection)
+Actual: the dialog's `┗━━┛` lands on the last row, over the status bar, leaving the stale `…ransmuting 8.0 MiB with upper…` toast visible beside it. Also a cut escape at the 200-cell line cut reads `\xd` (half of `\xd8`) with no cut mark; failed-bake banners differ (`! Step 30: timed out` has no op name, `! Step 3 · Hex encode: output exceeds 64 MiB` does).
+
+### QA-TX10-T1: an operation panic disables the plugin but Extensions keeps showing ENABLED; the panic reason is never shown   [fixed: TX-T10 last round; op faults wake the engine (FAULTED row with the reason), steps read `plugin <id> panicked: …`]  severity: major
+Item: TX-T10   Build: 3ecfd93b   Env: tmux 120x40, lens shell, Linux, `HEXE_DEMO_PLUGINS=faulty`
+Steps: 1. Load plugins. 2. Recipe view, input `abc`, add `Misbehave (test aid)` (default mode Panic). 3. Open Extensions, select `Demo faults (HEXE_DEMO_PLUGINS)`.
+Expected (EXTENSIONS.md "Containment"): the step fails with `plugin hexe.demo.faulty: panicked: …`; the plugin reads FAULTED (surface `operation`) with its reason in Extensions.
+Actual: the log has `contained panic … plugin hook panicked; plugin disabled plugin="hexe.demo.faulty" surface=Operation`, the op leaves the picker (`0 of 98`), and the step at once reads `✗ plugin hexe.demo.faulty not loaded or off · load it in Extensions`: the panic text is never on screen. Extensions still shows `● ENABLED`, `state ENABLED`, `ops ◇ plugin.hexe.demo.faulty.misbehave`, after re-entering the tab, re-selecting and waiting 10 s. `e` and `r` clear it silently and the recipe bakes again and re-panics (3 panics in the log, never a FAULTED row). Cause (read, not changed): the op fault path (`registry_ops.rs` `FaultSink::record` → `ops.touch()`) never reaches `host.poll_faults()` + `EngineNotice::PluginsChanged`, which only the hook dispatcher, the graph notifier and `rows()` call.
+
+### QA-TX10-T2: the workbench reports an over-time or over-operations plugin step as "needs N work units, the workbench allows 268 M"   [fixed: TX-T10 last round; only work-unit costs use the workbench wording]  severity: minor
+Item: TX-T10   Build: 3ecfd93b   Env: tmux 120x40/250x40 and 80x24 classic
+Steps: 1. Recipe view, step `Misbehave (test aid)` mode `Spin past the time budget` (or a Rhai op `loop { }`), any input.
+Expected: what payload runs already say, e.g. `plugin time (ms): 5003 is over the budget of 5000` / `plugin operations: 500001 is over the budget of 500000`.
+Actual: native spin: `✗ Step 1 · Misbehave (test aid): needs 5005 work units, the workbench allows 268 M`; Rhai infinite loop: `needs 500 k work units, the workbench allows 268 M`. It contradicts itself (5005 < 268 M) and does not say time or plugin. The same recipe in Ritual (opt-in on) reads correctly: `plugin time (ms): 253 is over the budget of 250` and `plugin operations: 500001 is over the budget of 500000`. Containment itself is fine (the bake ends, `cancel` works, the UI keeps up).
+
+### QA-TX10-T3: the payload refusal cuts off the config key name it is meant to show   [fixed: TX-T10 last round; the key leads every refusal text (toasts at 48 cells still cut the tail)]  severity: minor
+Item: TX-T10 (UX fix "refusals name the config key")   Build: 3ecfd93b   Env: tmux 80x24, 120x40, 160x45, 250x40
+Steps: 1. Save a recipe with a plugin op (key unset/false). 2. Ritual: `Saved recipe` rule with it (or arm it in insertion mode `Checks with recipe ▸`), F4 / fire a check.
+Expected: `[transmutations] plugin_ops_outside_workbench` readable somewhere.
+Actual: Ritual Results: `… is off outside the recipe view · set [transmutations] plugin_ops_out…` (even at 250 cols: a fixed cut), 80x24 `[transmutations] plugin_…`; status toast `✗ Not started · payload set 1: rule 1 (recipe…`; Ritual's recipe picker status `… config.toml [transmutations] plugin_ops_outside_workbe` at 160; insertion legend `! Not scanne` at 120 and `… [transmutations] plu` at 250. The recipe view's step detail is cut too (`⊘ plugin ops off in payloads · …` at 120x40, the Recipe column is 43 wide). Refusal and request count are right (0 requests).
+
+### QA-TX10-T4: a Rhai argument's `secret: true` is silently ignored: shown in clear and written into share strings   [fixed: TX-T10 last round; `secret`/`required`/`names`/`keywords` honoured, unknown keys refused]  severity: major (raised)
+Item: TX-T10   Build: 3ecfd93b   Env: tmux 120x40
+Steps: 1. Rhai op arg `#{ key: "tok", label: "Token", help: "A secret", kind: "text", max: 100, "default": "hunter2", secret: true }`. 2. Add the step, set Token to `s3cr3tTOKEN`. 3. Copy recipe share string.
+Expected: masked in the row and withheld from share/export (EXTENSIONS.md "Registration": "An argument with `secret: true` is shown masked … and withheld from share strings"), or the declaration refused.
+Actual: the row shows `Token   s3cr3tTOKEN`; the share string decodes to `tok = "s3cr3tTOKEN"`. `rhai_ops.rs` `arg_spec` hard-codes `secret: false` (and `required: false`). The Rhai argument-map paragraph does not list `secret`, but nothing refuses or warns about it, so a plugin author following the general paragraph leaks the value.
+
+### QA-TX10-T5: a recipe whose plugin steps are not loaded is badged `payload-safe`   [fixed: TX-T10 last round; not-loaded or faulted steps count as not for payloads]  severity: trivial
+Item: TX-T10   Build: 3ecfd93b   Env: tmux 120x40, fresh session, no plugins loaded
+Steps: import a recipe of two plugin steps without loading plugins.
+Expected: `not for payloads · 2` (as once loaded), or no badge.
+Actual: the bar reads `payload-safe` while both steps show `✗ plugin … not loaded or off`; after `Load plugins` it flips to `not for payloads · 2`.
+
+## TX-T17 Magic, real-app test (qa-tester on 5c30d948, 2026-12-02)
+
+Fixed in the TX-T17 final round, each with a regression test: T1 a right
+press on a step selects it first (`RecipeView::point_at` also reads the
+step-row buttons); T2 the app routes the wheel to a tool's open modal
+overlay; T3 a candidate with a brute-force step is kept only when clearly
+readable (a language, a file type or the crib), so junk XOR keys never evict
+a real decode (§16 updated: Intensive runs at the root too); T4 the
+placeholder reads `‹…›` in italic and tags start with `·` two cells after the
+steps; T5 one size wording (`ops::magic::size_text`) and `next:` lists
+display names; T6 an empty Input toasts `Nothing to examine · the Input is
+empty` and the report says `Nothing to examine`; T7 `N results over 4 MiB not
+kept` in the report and the overlay; T8 Magic's refusal is `Magic runs in
+the recipe view only` and a payload picker's toast drops the `not for
+payloads ·` prefix.
+
+### QA-TX17-T1: right-click on a step that is not selected opens that step's menu, but its items act on the selected step   [fixed, TX-T17 final round]  severity: major
+Item: TX-T17 (inherited from TX-T8)   Build: 5c30d948   Env: tmux 120x40, lens shell, Linux
+Steps: 1. Recipe `Hex decode`, `XOR` with step 2 selected. 2. Right-click step 1: the menu shows `Move up  already first` (step 1's menu). 3. Pick `Suggest steps after…`; again, pick `Delete`.
+Expected: the right-clicked step is selected first (as `point_at`'s doc says) and the items act on it: title `after step 1`; step 1 deleted.
+Actual: the overlay title reads `Suggest recipe · after step 2`, and `Delete` deletes step 2 (`Deleted XOR`). `RecipeView::point_at` selects only on `HitTarget::Row { pane: RECIPE }`, but step rows are hit as `HitTarget::Button(Click::Step)` (the arm `context_menu` handles), so nothing is selected. Undo recovers.
+
+### QA-TX17-T2: the mouse wheel does not move the Suggest highlight; it scrolls the pane behind the overlay   [fixed, TX-T17 final round]  severity: minor
+Item: TX-T17   Build: 5c30d948   Env: tmux 80x24 classic and 120x40 lens
+Steps: open Suggest with two or more rows; wheel down over the rows.
+Expected: the highlight moves (UX §16 "↑↓ / PgUp PgDn / wheel choose").
+Actual: the highlight stays; ↓ moves it. `Transmuter::scroll_pane` passes the wheel to `RecipeView::scroll` (recipe/catalog/input/output panes) and never to `suggest_action`'s `ScrollUp`/`ScrollDown` arms, so the hidden pane under the modal scrolls instead.
+
+### QA-TX17-T3: with Intensive on, junk 1-byte XOR rows push the right answer off the list   [fixed, TX-T17 final round]  severity: minor
+Item: TX-T17   Build: 5c30d948   Env: tmux 120x40 lens
+Steps: Input 900 KiB of space-separated decimals (`51 74 81 47 …`). Suggest: `Decimal decode 17.3` is the only row. Turn Intensive on.
+Expected: Decimal decode stays in the list (ideally near the top); a key that only maps printable text to printable text with no language gain ranks below a real decode.
+Actual: `XOR (Key 01)` … `XOR (Key 08)` all `UTF-8 30.7` lead, then `XOR (Key 05) → URL decode → …`, `Decimal decode → XOR (Key 69)`…; plain `Decimal decode` is not among the 20 rows. Same on hex-of-hex text (XOR 01–08 at 35.1 above `Hex decode` 33.8) and on plain ROT13 text (eight XOR rows, all junk). XOR of printable text with keys 1–8 keeps it printable and its entropy unchanged, so it scores like the input. Also: §16 says brute force runs "per node reached by a check", but the root node gets XOR children too.
+
+### QA-TX17-T4: under NO_COLOR the crib placeholder reads like a typed crib, and row tags run into step names   [fixed, TX-T17 final round]  severity: minor
+Item: TX-T17   Build: 5c30d948   Env: tmux 80x24 classic, NO_COLOR=1; also 60x16
+Steps: 1. NO_COLOR=1; open Suggest, Tab off the crib. 2. Use a crib with a three-step candidate, or narrow to 60 columns.
+Expected: the placeholder is set apart from a value (e.g. brackets or `…`), and tags are kept apart from the steps.
+Actual: 1. `Crib  text the result holds · any case, not a regex` with no attribute (capture -e: plain), the same as a real crib `Crib  quick`. 2. `Base64 decode → Gzip decompress → Hex decode crib ✓ · English …` (120x40) and `LZMA decompress (.xz) crib ✓…` (60x16): one space between the last step and the tags, which reads as a step named `Hex decode crib`.
+
+### QA-TX17-T5: the "first 1 MiB examined" note and the `next:` list use different words in the overlay and the `magic` report   [fixed, TX-T17 final round]  severity: trivial
+Item: TX-T17   Build: 5c30d948   Env: tmux 120x40 lens
+Steps: Input 1.3 MiB of base64 (random bytes). Open Suggest; also add a `magic` step.
+Expected: one wording (UX §16: `first 1 MiB examined`).
+Actual: overlay `first 1.0 MiB examined`; report `Only the first 1048576 of 1398104 bytes were examined.`. Both list `next: base64-decode, base85-decode, hex-decode` as operation ids while rows and steps use display names (`Base64 decode`). The report also puts `(the input as it is) score 34.8` last, below candidate 3 at 27.4, without saying why.
+
+### QA-TX17-T6: on an empty Input Suggest says "Try intensive mode, or a crib"   [fixed, TX-T17 final round]  severity: trivial
+Item: TX-T17   Build: 5c30d948   Env: tmux 120x40 classic
+Steps: New recipe, Clear input, palette › Suggest recipe (Magic)….
+Expected: `Nothing to examine · the Input is empty` (or the action disabled with that reason).
+Actual: `Nothing of interest found` / `Try intensive mode, or a crib you expect in the result`.
+
+### QA-TX17-T7: the gzip bomb's decompress child disappears without a reason   [fixed, TX-T17 final round]  severity: trivial
+Item: TX-T17   Build: 5c30d948   Env: tmux 120x40 lens
+Steps: Input = base64 (265 KiB) or hex (398 KiB) of gzip(200 MiB of zeros). Suggest.
+Expected: the candidate list or the help row says the decompress went over the 4 MiB inner cap (as `N calls skipped · over the budget` does for skipped calls).
+Actual: only `Base64 decode  file GZIP`, properties `next: gzip-decode`; no row and no note for Gzip decompress. Memory stays sane (143 MB), so the cap works; the user just isn't told why.
+
+### QA-TX17-T8: the payload refusal is never readable in full   [fixed, TX-T17 final round]  severity: trivial
+Item: TX-T17   Build: 5c30d948   Env: tmux 120x40 and 200x40 lens
+Steps: save a recipe with a `magic` step; Ritual › Payloads › Processing › `‹ Saved recipe ›` › Enter on it.
+Expected: the whole reason, `step 1: Magic only suggests, in the recipe view`.
+Actual: picker row `not for payloads · step 1: Magic only suggests, in the reci…`; the toast `not for payloads · step 1: Magic only suggests,…` at 120 and at 200 columns (the toast width is fixed). The step is named, which is the important part.

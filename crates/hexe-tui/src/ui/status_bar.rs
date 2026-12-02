@@ -1206,8 +1206,15 @@ fn render_insertion_bar(
         // Esc leaves (global Cancel, routed to leave-mode first).
         (Action::Cancel, "leave", false),
     ];
+    // QA-TX9-T1: a toast (a fire-time refusal, `watch the Scanner tab`)
+    // shows in the mode's own bar, which keeps only `leave` beside it.
+    // Info toasts (the mode's own opening line) leave the hints alone.
+    let toast = state.toast.as_ref().filter(|t| t.level != ToastLevel::Info);
     let mut hints: Vec<InsertionHint> = Vec::new();
     for (action, verb, droppable) in wants {
+        if toast.is_some() && action != Action::Cancel {
+            continue;
+        }
         if let Some(key) = labels.compact_preferring(&action, &chain, None) {
             hints.push(InsertionHint {
                 key,
@@ -1262,7 +1269,26 @@ fn render_insertion_bar(
         .saturating_sub(used)
         .saturating_sub(hints_total)
         .saturating_sub(2);
-    if summary_room > 0 && !summary.is_empty() {
+    if let (Some(toast), true) = (toast, summary_room > 0) {
+        let color = match toast.level {
+            ToastLevel::Info => theme.text,
+            ToastLevel::Success => theme.ok,
+            ToastLevel::Warn => theme.warn,
+            ToastLevel::Error => theme.danger,
+        };
+        let text = ellipsize(
+            &format!(" {}{}", toast.level.glyph(), toast.text),
+            summary_room,
+        );
+        frame.render_widget(
+            Paragraph::new(Span::styled(
+                text,
+                Style::default().fg(color).add_modifier(Modifier::BOLD),
+            ))
+            .style(bar),
+            Rect::new(area.x.saturating_add(used), area.y, summary_room, 1),
+        );
+    } else if summary_room > 0 && !summary.is_empty() {
         let text = ellipsize(&summary, summary_room);
         frame.render_widget(
             Paragraph::new(Span::styled(text, theme.muted())).style(bar),
@@ -2129,7 +2155,17 @@ pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap
         frame.render_widget(Paragraph::new(line).style(bar), area);
         return;
     }
-    let toast = state.toast.as_ref();
+    // QA-TX9-T6: the highlighted menu row's reason, whole, where a toast
+    // goes (a toast still wins).
+    let reason = match (&state.overlay, &state.toast) {
+        (Some(Overlay::Menu(m)), None) => m.selected_reason().map(|text| crate::toast::Toast {
+            text,
+            level: ToastLevel::Info,
+            expires: state.now(),
+        }),
+        _ => None,
+    };
+    let toast = state.toast.as_ref().or(reason.as_ref());
     // Under a modal the bar is informational only: muted, not clickable.
     // The Apprentice window leaves the status line live: its hints are its
     // keys and click targets (AP2, §10).

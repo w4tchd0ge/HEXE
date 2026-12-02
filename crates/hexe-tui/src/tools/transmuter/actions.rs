@@ -7,6 +7,7 @@ use std::sync::LazyLock;
 
 use hexe_core::transmuter::{Direction, Transform};
 
+use super::recipe::cmd::RecipeCmd;
 use crate::action::Category;
 
 /// Which transform list a picker shows (the three transform buttons).
@@ -107,6 +108,12 @@ pub enum TransmuterCmd {
     RemoveStep,
     /// Empty the input and remove every transform.
     Clear,
+    /// Show the recipe view (TX-T8).
+    ShowRecipe,
+    /// Show the panels view.
+    ShowPanels,
+    /// A recipe-view command (`transmuter.recipe.*`).
+    Recipe(RecipeCmd),
     /// A click on panel `panel`'s bar (not bindable).
     On {
         /// Panel index, input first.
@@ -147,7 +154,17 @@ impl TransmuterCmd {
             Self::Clear,
         ];
         v.extend(Transform::CATALOG.iter().copied().map(Self::Apply));
+        v.extend([Self::ShowRecipe, Self::ShowPanels]);
+        v.extend(RecipeCmd::all().into_iter().map(Self::Recipe));
         v
+    }
+
+    /// True for the commands that work from any tool: they show
+    /// Transmuter first (the view switch and every recipe command).
+    pub fn shows_tool(self) -> bool {
+        // Every recipe command from another tool (the palette) shows the
+        // recipe view and runs there.
+        matches!(self, Self::ShowRecipe | Self::ShowPanels | Self::Recipe(_))
     }
 
     /// Keymap id, palette title and category.
@@ -170,6 +187,9 @@ impl TransmuterCmd {
                 .map_or(("transmuter.apply", "Apply transform"), |(_, id, title)| {
                     (*id, *title)
                 }),
+            Self::ShowRecipe => ("transmuter.show_recipe", "Recipe view"),
+            Self::ShowPanels => ("transmuter.show_panels", "Panels view"),
+            Self::Recipe(c) => return c.meta(),
             Self::On { .. } => {
                 return (
                     "mouse.transmuter_panel",

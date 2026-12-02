@@ -1,4 +1,4 @@
- ◆               │ Transmuter
+ ◆               │ Transmuter  │ panels  recipe
                  │━ ▸ Input · 124 B · JWT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │ Text  Hex  JWT   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
   Held         0 │ Header · alg HS256 · typ JWT

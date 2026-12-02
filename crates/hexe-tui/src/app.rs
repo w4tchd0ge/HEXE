@@ -865,6 +865,13 @@ pub struct AppState {
     /// The pipe-to-shell run in hand (P0.4): what is piped, the command
     /// while it runs, and its output while the result dialog is open.
     pub(crate) pipe: Option<verbs_app::PipeJob>,
+    /// The `Transmute with recipe…` run in hand (TX-T9).
+    pub(crate) recipe_sel: Option<recipe_app::RecipeSel>,
+    /// An insertion quick scan waiting for its armed recipe's library
+    /// read (TX-T9).
+    pub(crate) armed_fire: Option<recipe_app::ArmedFire>,
+    /// The saved recipes as last read, for the recipe pickers (TX-T9).
+    pub(crate) shelf: recipe_app::Shelf,
     /// The command line piped to last, offered again in the next prompt.
     pub(crate) last_pipe: Option<String>,
     /// The selected text waiting for its variable name (P0.2).
@@ -1135,6 +1142,9 @@ impl AppState {
             insertion: None,
             last_cast: None,
             pipe: None,
+            recipe_sel: None,
+            armed_fire: None,
+            shelf: recipe_app::Shelf::default(),
             last_pipe: None,
             var_value: None,
             vars_withheld_said: false,
@@ -1229,6 +1239,10 @@ impl AppState {
         // block_out_of_scope changes at once.
         if let Some(e) = &self.engine {
             e.browser_configure(config.settings.browser.to_core());
+            // `[transmutations]` (TX-T10): the operator's plugin opt-in.
+            e.ops().set_plugins_outside_workbench(
+                config.settings.transmutations.plugin_ops_outside_workbench,
+            );
         }
         self.config = Some(config);
     }
@@ -2443,6 +2457,19 @@ impl AppState {
                 self.run_verb(crate::verbs::Verb::QuickCast);
                 return;
             }
+            Action::InsertionRecipe { recipe } => {
+                let recipe = recipe.clone();
+                if let Some(v) = self.insertion.as_mut() {
+                    v.set_recipe(recipe);
+                }
+                self.open_insertion_dropdown();
+                return;
+            }
+            Action::TransmuteWith(pick) => {
+                let pick = pick.clone();
+                self.transmute_with(&pick);
+                return;
+            }
             Action::QuickCastRun { cast } => {
                 let id = cast.clone();
                 self.run_quick_cast(&id);
@@ -2623,6 +2650,9 @@ impl AppState {
                         if purpose == dialog::Purpose::Pipe {
                             self.pipe_answer(verbs_app::PipeAnswer::Extra(n));
                         }
+                        if purpose == dialog::Purpose::TransmuteRecipe {
+                            self.recipe_answer(recipe_app::RecipeAnswer::Extra(n));
+                        }
                         if purpose == (dialog::Purpose::Example { tutorial: true }) {
                             self.walk_forget();
                             self.example_here();
@@ -2657,6 +2687,9 @@ impl AppState {
                                 self.pipe_answer(verbs_app::PipeAnswer::Close);
                             }
                             dialog::Purpose::Vars => {}
+                            dialog::Purpose::TransmuteRecipe => {
+                                self.recipe_answer(recipe_app::RecipeAnswer::Close);
+                            }
                         }
                     }
                     dialog::Outcome::Confirmed(dialog::Purpose::Quit) => {
@@ -2707,6 +2740,10 @@ impl AppState {
                     dialog::Outcome::Confirmed(dialog::Purpose::Vars) => {
                         self.overlay = None;
                         self.vars_reload();
+                    }
+                    dialog::Outcome::Confirmed(dialog::Purpose::TransmuteRecipe) => {
+                        self.overlay = None;
+                        self.recipe_answer(recipe_app::RecipeAnswer::Confirm);
                     }
                     dialog::Outcome::Confirmed(dialog::Purpose::Pipe) => {
                         self.overlay = None;
@@ -3648,6 +3685,18 @@ impl AppState {
 
     /// Opens the checks∩context dropdown at the hot point (§4.5).
     fn open_insertion_dropdown(&mut self) {
+        // TX-T9: the recipe row's list is read again; the dropdown shows
+        // it once it lands (`shelf_landed`).
+        if self.tutorial.running() {
+            self.show_insertion_dropdown();
+            return;
+        }
+        self.refresh_shelf();
+        self.show_insertion_dropdown();
+    }
+
+    /// Builds and shows the dropdown (without reading the library).
+    pub(crate) fn show_insertion_dropdown(&mut self) {
         let Some(point) = self.insertion.as_ref().and_then(|v| v.hot_point()).cloned() else {
             return;
         };
@@ -3695,6 +3744,18 @@ impl AppState {
         let ask = self.cast_ask_row();
         let mut menu =
             crate::tools::quick_cast::menu(at, &checks, false, &casts, &dir, ask.as_ref(), flat);
+        // TX-T9: a saved recipe for the check rows (not while the tutorial
+        // lists the checks flat, and not when no check matches: U3).
+        if !flat && !checks.is_empty() {
+            let armed = self
+                .insertion
+                .as_ref()
+                .and_then(|v| v.recipe().map(str::to_owned));
+            menu.append(vec![
+                crate::menu::Entry::Separator,
+                self.insertion_recipe_row(armed.as_deref()),
+            ]);
+        }
         menu.chain = self.chain();
         menu.anchor = self.insertion_hot_cell();
         menu.select_first();
@@ -3742,7 +3803,7 @@ impl AppState {
         let Some(check) = checks.into_iter().nth(check_index) else {
             return;
         };
-        self.fire_scan(point, check);
+        self.fire_scan_armed(point, check);
     }
 
     /// Runs the check with id `id` on the hot point (quick-scan repeat).
@@ -3755,8 +3816,78 @@ impl AppState {
             .as_ref()
             .and_then(|e| e.scanner_registry().get(id).cloned());
         match check {
-            Some(check) => self.fire_scan(point, check),
+            Some(check) => self.fire_scan_armed(point, check),
             None => self.toast("That check is no longer loaded", ToastLevel::Info),
+        }
+    }
+
+    /// Fires `check` at `point` with the insertion view's armed recipe, if
+    /// any (TX-T9): a recipe that is gone or that payloads refuse fires
+    /// nothing and says why.
+    fn fire_scan_armed(
+        &mut self,
+        point: hexe_core::insertion::InsertionPoint,
+        check: hexe_core::scanner::Check,
+    ) {
+        let armed = self
+            .insertion
+            .as_ref()
+            .and_then(|v| v.recipe().map(str::to_owned));
+        let Some(name) = armed else {
+            self.fire_scan(point, check);
+            return;
+        };
+        // QA TX-T9 #5: the recipe is read from the library now, off the UI
+        // thread; the check fires when it lands (`armed_resolved`).
+        let Some(engine) = self.engine.as_ref() else {
+            self.toast("The engine is still starting", ToastLevel::Info);
+            return;
+        };
+        let request = engine
+            .recipe_library(crate::engine::recipe_run::LibraryOp::Resolve { name: name.clone() });
+        self.armed_fire = Some(recipe_app::ArmedFire {
+            request,
+            point,
+            check: Box::new(check),
+            name,
+        });
+    }
+
+    /// The library's answer for an armed insertion recipe: the check fires
+    /// with it, if the same point is still the hot one; else nothing is
+    /// sent and the toast says why.
+    pub(crate) fn armed_resolved(
+        &mut self,
+        request: crate::engine::RequestId,
+        resolved: Result<hexe_core::recipe::Recipe, String>,
+    ) {
+        let Some(fire) = self.armed_fire.take_if(|f| f.request == request) else {
+            return;
+        };
+        let hot = self.insertion.as_ref().and_then(|v| v.hot_point());
+        if hot != Some(&fire.point) {
+            self.toast(
+                "Not scanned · the insertion point changed",
+                ToastLevel::Warn,
+            );
+            return;
+        }
+        match recipe_app::armed_check(*fire.check, &fire.name, resolved) {
+            Ok(check) => {
+                if let Some(v) = self.insertion.as_mut() {
+                    v.set_notice(None);
+                }
+                self.fire_scan(fire.point, check);
+            }
+            // QA-TX9-T1: a short toast (shown in the insertion bar) and
+            // the whole reason in the legend under the pane and the log.
+            Err(refusal) => {
+                tracing::warn!(reason = %refusal.full, "insertion scan not sent");
+                if let Some(v) = self.insertion.as_mut() {
+                    v.set_notice(Some(refusal.full));
+                }
+                self.toast(refusal.toast, ToastLevel::Warn);
+            }
         }
     }
 
@@ -5063,7 +5194,16 @@ impl AppState {
                 Handled::Yes
             }
             Action::Scroll { at, dir } => {
-                if let Some((tool, pane)) = pane_of(&at.target) {
+                // Over a tool's own modal overlay (its rows are buttons,
+                // not panes) the wheel goes to the overlay, never to the
+                // pane behind it (QA-TX17-T2).
+                let overlay = || {
+                    self.active_tool()
+                        .and_then(|t| t.modal())
+                        .is_some_and(|m| m.modal_open())
+                        .then_some((self.active, 0))
+                };
+                if let Some((tool, pane)) = pane_of(&at.target).or_else(overlay) {
                     let delta = tools::wheel_delta(*dir, self.mouse.scroll_lines);
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     if let Some(t) = self.tools.view_mut(tool) {
@@ -5443,11 +5583,32 @@ impl AppState {
                     .map(Action::id)
                     .collect();
                 let unbound = away.iter().map(Action::id).collect();
+                let in_recipe = self.active_tool().and_then(|t| t.tool_context())
+                    == Some(crate::keymap::Context::TransmuterRecipe);
+                let mut runtime = self.plugin_palette_rows();
+                // TX-T10: the loaded plugins' `Add step: …` rows (only for a
+                // query in the recipe view, like the built-ins').
+                if let (true, Some(engine)) = (in_recipe, &self.engine) {
+                    runtime.extend(
+                        crate::tools::transmuter::recipe::cmd::plugin_adds(
+                            &engine.ops(),
+                            crate::tools::plugin_tab::marker(&self.theme),
+                        )
+                        .into_iter()
+                        .map(|(c, label)| {
+                            (
+                                Action::Transmuter(crate::action::TransmuterCmd::Recipe(c)),
+                                label,
+                            )
+                        }),
+                    );
+                }
                 self.overlay = Some(Overlay::Palette(
                     Palette::for_tool(home)
                         .with_unbound_here(unbound)
                         .with_bound_elsewhere(elsewhere)
-                        .with_runtime(self.plugin_palette_rows()),
+                        .with_recipe_adds(in_recipe)
+                        .with_runtime(runtime),
                 ));
             }
             Action::GoLens(lens) => self.apply_global(lens.opens()),
@@ -5529,6 +5690,17 @@ impl AppState {
                     self.run_in(ToolId::Oast, &action);
                 }
             },
+            // TX-T8: the view switch, `from_panels` and `on_selection` work
+            // from any tool: Transmuter shows first.
+            // TX-T9: `on_selection` is a selection verb: the menu of
+            // recipes over the focused surface's selection, from any tool.
+            Action::Transmuter(crate::action::TransmuterCmd::Recipe(
+                crate::tools::transmuter::recipe::cmd::RecipeCmd::OnSelection,
+            )) => self.run_verb(crate::verbs::Verb::Recipe),
+            Action::Transmuter(cmd) if cmd.shows_tool() => {
+                self.run_in(ToolId::Transmuter, &action);
+                self.select_tool(ToolId::Transmuter.tab());
+            }
             Action::Canary(cmd) => match cmd {
                 crate::action::CanaryCmd::Show => self.select_tool(ToolId::Canary.tab()),
                 c if c.shows_tool() => {
@@ -6718,6 +6890,9 @@ impl AppState {
         engine.configure_render(self.render.settings.clone(), self.graphics.env());
         if let Some(c) = &self.config {
             engine.browser_configure(c.settings.browser.to_core());
+            engine.ops().set_plugins_outside_workbench(
+                c.settings.transmutations.plugin_ops_outside_workbench,
+            );
         }
         self.plugin_registry = Some(engine.plugin_registry());
         self.engine = Some(engine);
@@ -6742,11 +6917,25 @@ impl AppState {
         if let (Some(scry), Some(engine)) = (self.scry.as_mut(), self.engine.as_ref()) {
             scry.dispatch(Some(&crate::scry::ScryLane(engine)));
         }
+        // TX-T9: the recipe pickers' library list, read once now so the
+        // first picker opens with it.
+        self.refresh_shelf();
     }
 
     /// Applies an engine notice to state, then shows it to every tool.
     pub fn handle_notice(&mut self, notice: EngineNotice) {
         self.dirty = true;
+        // TX-T9 (QA #2): the bake of `Transmute with recipe…` is taken by
+        // value (its output moves into the preview, never copied); no tool
+        // owns that id.
+        if let EngineNotice::RecipeBaked { request, .. } = &notice {
+            if self.owns_recipe_bake(*request) {
+                if let EngineNotice::RecipeBaked { request, result } = notice {
+                    self.recipe_baked(request, result);
+                }
+                return;
+            }
+        }
         // QC2: the from-file prompt's check (Ritual's own checks carry
         // other ids, and the tools still see the notice below).
         if let EngineNotice::RitualFile { request, result } = &notice {
@@ -7021,6 +7210,10 @@ impl AppState {
             // drawer's stored snapshot so rendering stays a pure read.
             // P0.4: a piped command ended; show what it printed.
             EngineNotice::Piped { request, result } => self.on_piped(*request, result.clone()),
+            // TX-T9: a `Transmute with recipe…` bake and the library list
+            // (the recipe view takes its own replies through the forward).
+            EngineNotice::RecipeBaked { .. } | EngineNotice::MagicSuggested { .. } => {}
+            EngineNotice::RecipeLibrary { request, reply } => self.shelf_landed(*request, reply),
             // P0.2: a reload asked from the Variables view shows it again.
             EngineNotice::VarsChanged => self.vars_changed(),
             // P0.3: a reload asked from the Hooks menu shows it again.
@@ -7341,7 +7534,9 @@ impl AppState {
                         self.toast("Findings: not available", ToastLevel::Info);
                     }
                 }
-                AppRequest::SendToTransmuter { .. } | AppRequest::LoadTransmuterChain { .. } => {
+                AppRequest::SendToTransmuter { .. }
+                | AppRequest::LoadTransmuterChain { .. }
+                | AppRequest::OpenRecipe { .. } => {
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     let taken = self
                         .tools
@@ -8639,6 +8834,15 @@ mod rail_app;
 /// subject and running a verb on it.
 #[path = "verbs/app.rs"]
 pub(crate) mod verbs_app;
+
+/// Transmute with recipe… and the library list the recipe pickers read
+/// (TX-T9).
+#[path = "verbs/recipe_app.rs"]
+pub(crate) mod recipe_app;
+
+#[cfg(test)]
+#[path = "verbs/recipe_tests.rs"]
+mod recipe_flow_tests;
 
 /// The Hooks menu's app-side handling (P0.3): the toggles, the reload
 /// and a hook's flag.

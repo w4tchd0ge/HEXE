@@ -712,6 +712,11 @@ async fn tours_and_hints_resolve_at(w: u16, h: u16) -> (Vec<String>, Vec<AnchorK
             model::TourWhen::Transmuter => {
                 Action::SelectTab(crate::tools::ToolId::Transmuter.tab())
             }
+            // Its moment: the recipe view shown (TX-T8).
+            model::TourWhen::TransmuterRecipe => {
+                app.act(Action::SelectTab(crate::tools::ToolId::Transmuter.tab()));
+                Action::Transmuter(crate::action::TransmuterCmd::ShowRecipe)
+            }
             // Its moment: a plugin's tab with its view in it (TV4). The
             // built-in demo plugin's, loaded as the user would load it.
             model::TourWhen::PluginTab => {
@@ -2289,5 +2294,62 @@ async fn tagging_a_host_ticks_its_practice_task_by_mouse_and_by_key() {
     assert!(app.screen().contains("keep"), "{}", app.screen());
     app.keys("esc");
     assert!(app.state.overlay.is_none());
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+/// TX-T8 (`transmuter-recipe.md` tutorial checklist): in the example
+/// project the practice task `Turn the prefs cookie dark with a recipe`
+/// ticks itself off on `recipe output is`, played by mouse: the cookie sent
+/// to the recipe view, three operations added by double clicks in the
+/// Operations pane, Find and Replace typed, the final bake checked.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_prefs_cookie_recipe_ticks_its_practice_task_by_mouse() {
+    use crate::action::TransmuterCmd;
+    let (mut app, mut rig) = fixture_with(160, 45, None).await;
+    assert!(!app.state.tutorial.progress.practiced("recipe-dark"));
+    app.state.tutorial.quiet_until = None;
+    app.act(Action::SelectTab(crate::tools::ToolId::Transmuter.tab()));
+    app.act(Action::Transmuter(TransmuterCmd::ShowRecipe));
+    settle(&mut app, &mut rig).await;
+    app.state.tutorial.tour = None;
+    app.state.tutorial.tip = None;
+    app.request(crate::tools::AppRequest::SendToTransmuter {
+        bytes: b"eyJ0aGVtZSI6ImxpZ2h0In0=".to_vec(),
+        from_transmuter: false,
+    });
+    app.settle();
+    // Each operation: search, then a double click on its row.
+    for (query, title) in [
+        ("base64 dec", "Base64 decode"),
+        ("find", "Find & replace"),
+        ("base64 enc", "Base64 encode"),
+    ] {
+        let (x, y) = app.find_text(" › ");
+        app.click(x + 1, y);
+        app.keys("ctrl+u");
+        app.type_text(query);
+        let (x, y) = app.find_text(title);
+        app.dbl(x, y);
+        if title == "Find & replace" {
+            // Its form: Find, then Replace, done.
+            app.act(Action::Transmuter(TransmuterCmd::Recipe(
+                crate::tools::transmuter::recipe::cmd::RecipeCmd::EditArg,
+            )));
+            app.type_text("light");
+            app.keys("tab");
+            app.type_text("dark");
+            app.keys("enter");
+        }
+    }
+    settle(&mut app, &mut rig).await;
+    assert!(
+        app.screen().contains("eyJ0aGVtZSI6ImRhcmsifQ=="),
+        "{}",
+        app.screen()
+    );
+    assert!(
+        app.state.tutorial.progress.practiced("recipe-dark"),
+        "{}",
+        app.screen()
+    );
     rig.shutdown(Duration::from_secs(3)).await;
 }

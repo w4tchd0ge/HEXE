@@ -190,6 +190,11 @@ typing keys (letters, `?`, Enter, arrows) for the widget.
 | Target › Services › URLs, filter field open | `global > target > services > list > text_input` |
 | Target, rule form or import / export prompt open | `global > target > text_input` |
 | Transmuter panel (input or an output) | `global > transmuter > editor` |
+| Transmuter › recipe view, step rows | `global > transmuter_recipe > transmuter_steps > list` |
+| Transmuter › recipe view, an expanded step's arguments | `global > transmuter_recipe > transmuter_args` |
+| Transmuter › recipe view, Operations (pane or picker) | `global > transmuter_recipe > transmuter_catalog` |
+| Transmuter › recipe view, Input / Output | `global > transmuter_recipe > editor` |
+| Transmuter › recipe view, a dialog open | `global > transmuter_recipe > text_input` |
 | Comparer › Item 1 / Item 2 lists | `global > comparer > list` |
 | Comparer › Item 1 diff / Item 2 diff | `global > comparer > editor` |
 | Findings › Findings list | `global > findings > finding_list > list` |
@@ -985,6 +990,32 @@ panels scrolled out of view.
 | Where | Menu |
 |---|---|
 | Transmuter panel | Decode as ▸, Encode as ▸, Hash with ▸, Smart decode · View ▸, Remove transform · Cut, Copy, Paste, Select all · Line wrap, Clear Transmuter |
+
+### Transmuter recipe view (`[transmuter_recipe]`, TX-T8)
+
+See [`docs/ux/transmuter-recipe.md`](ux/transmuter-recipe.md). The view is
+switched by `transmuter.show_recipe` / `transmuter.show_panels` (the lens
+context line, the classic strip, the palette). **No `transmuter.recipe.*`
+action has a default key** (the user decides the layout; suggestions in
+`docs/ux/keybindings.md` §3.11): each is in the palette as `Transmuter: …`,
+in the menus and on screen. One palette action per operation adds it after
+the selected step (`Transmuter: Add step: Base64 decode`,
+`transmuter.recipe.add.<op-id>`). Built in, not rebindable: in an argument
+field typing edits it live, `Enter` is done, `Esc` reverts, `Tab` /
+`Shift+Tab` move between fields, `Space` toggles a checkbox, `←` / `→` cycle
+a choice, `↑` / `↓` step a whole number. Operations: typing searches,
+`Enter` adds, `↑` / `↓` move (`[transmuter_catalog]`). Steps: `Enter` opens
+the arguments, `Esc` closes them or ends a preview, the `[list]` keys move.
+Mouse: click a row to select, its title (or a double click) to expand,
+`[x]` to switch, `✕` (on release) to delete, drag `≡` to move (an `accent`
+drop line; one undo step); double click or drag an operation to add it.
+
+| Where | Menu |
+|---|---|
+| Recipe step | Edit arguments, Turn off / on, Preview output after this step, Move up, Move down, Duplicate, Delete · Add step after… · Undo, Redo · Describe operation |
+| Recipe, empty area | Add step… · New, Open…, Save, Save as…, Details…, Share…, Import…, Export… |
+| Operations row | Add after step N, Add at the end · Describe operation · Clear search |
+| Output | Copy, Select all · Copy output, Use output as input, Send to Comparer · Show final output (previewing) · View ▸ Text, Hex |
 
 ### Comparer (`[comparer]`)
 

@@ -1,0 +1,199 @@
+# Input / expected-output pairs quoted as DATA from CyberChef's own tests.
+#
+# Source:  https://github.com/gchq/CyberChef
+#          tests/operations/tests/{BitwiseOp,Rotate}.mjs (every Bit shift and
+#          Rotate case there) and tests/node/tests/operations.mjs (its ADD,
+#          AND, bit shift left and bitShiftRight cases; upstream has no test
+#          pair for SUB, OR or NOT, checked 2026-12-01)
+# Commit:  2d82ad577c8a99a279b65deb7c601e614f655d60 (master, read 2026-12-01)
+# Licence: Crown Copyright 2016-2018, Apache License 2.0 (see THIRD_PARTY_NOTICES.md)
+#
+# Quoted from upstream: each case's `name`, `input` and `expected`, and the
+# key its recipe was given. No code is copied. Where upstream's data is
+# binary (bytes 0x80-0xFF, written there as \xNN escapes or as Latin-1
+# characters of a JavaScript string) it is given here as `input_hex` /
+# `expected_hex`. `steps` is hexe's own translation of the upstream recipe:
+# CyberChef's `From Hex` / `To Hex` with the `Space` delimiter are
+# `hex-decode` / `hex-encode` with `delimiter = " "`, its `From Binary` /
+# `To Binary` with `Space` are `binary-decode` / `binary-encode`. A case hexe
+# deliberately answers differently carries hexe's answer (`expected` or
+# `build_error`), upstream's answer as `cyberchef`, and `why`.
+
+# ---- BitwiseOp.mjs ---------------------------------------------------------
+
+[[case]]
+name = "Bit shift left"
+input = "01010101 10101010 11111111 00000000 11110000 00001111 00110011 11001100"
+expected = "10101010 01010100 11111110 00000000 11100000 00011110 01100110 10011000"
+[[case.steps]]
+op = "binary-decode"
+[[case.steps]]
+op = "shift-left"
+amount = 1
+[[case.steps]]
+op = "binary-encode"
+
+[[case]]
+name = "Bit shift right: Logical shift"
+input = "01010101 10101010 11111111 00000000 11110000 00001111 00110011 11001100"
+expected = "00101010 01010101 01111111 00000000 01111000 00000111 00011001 01100110"
+[[case.steps]]
+op = "binary-decode"
+[[case.steps]]
+op = "shift-right"
+amount = 1
+mode = "logical"
+[[case.steps]]
+op = "binary-encode"
+
+[[case]]
+name = "Bit shift right: Arithmetic shift"
+input = "01010101 10101010 11111111 00000000 11110000 00001111 00110011 11001100"
+expected = "00101010 11010101 11111111 00000000 11111000 00000111 00011001 11100110"
+[[case.steps]]
+op = "binary-decode"
+[[case.steps]]
+op = "shift-right"
+amount = 1
+mode = "arithmetic"
+[[case.steps]]
+op = "binary-encode"
+
+# ---- Rotate.mjs ------------------------------------------------------------
+
+[[case]]
+name = "Rotate left: nothing"
+input = ""
+expected = ""
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "rotate-left"
+amount = 1
+carry = false
+[[case.steps]]
+op = "hex-encode"
+delimiter = " "
+
+[[case]]
+name = "Rotate left: normal"
+input = "61 62 63 31 32 33"
+expected = "c2 c4 c6 62 64 66"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "rotate-left"
+amount = 1
+carry = false
+[[case.steps]]
+op = "hex-encode"
+delimiter = " "
+
+[[case]]
+name = "Rotate left: carry"
+input = "61 62 63 31 32 33"
+expected = "85 89 8c c4 c8 cd"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "rotate-left"
+amount = 2
+carry = true
+[[case.steps]]
+op = "hex-encode"
+delimiter = " "
+
+[[case]]
+name = "Rotate right: nothing"
+input = ""
+expected = ""
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "rotate-right"
+amount = 1
+carry = false
+[[case.steps]]
+op = "hex-encode"
+delimiter = " "
+
+[[case]]
+name = "Rotate right: normal"
+input = "61 62 63 31 32 33"
+expected = "b0 31 b1 98 19 99"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "rotate-right"
+amount = 1
+carry = false
+[[case.steps]]
+op = "hex-encode"
+delimiter = " "
+
+[[case]]
+name = "Rotate right: carry"
+input = "61 62 63 31 32 33"
+expected = "d8 58 98 cc 4c 8c"
+[[case.steps]]
+op = "hex-decode"
+[[case.steps]]
+op = "rotate-right"
+amount = 2
+carry = true
+[[case.steps]]
+op = "hex-encode"
+delimiter = " "
+
+# ---- tests/node/tests/operations.mjs ---------------------------------------
+
+[[case]]
+name = "ADD: toggleString argument"
+input = "sample input"
+expected_hex = "e6d0dad58cd085e2e1dfe2d9"
+[[case.steps]]
+op = "add"
+key = { utf8 = "some key" }
+
+[[case]]
+name = "ADD: default option toggleString argument"
+input = "3"
+expected = "7"
+[[case.steps]]
+op = "add"
+key = "04"
+# Upstream writes the hex key as "4"; see the case below.
+
+[[case]]
+name = "ADD: default option toggleString argument (odd hex key)"
+input = "3"
+cyberchef = "7"
+build_error = "key: hex: odd number of digits"
+why = "A hex byte value in hexe is whole bytes, two digits each: an odd digit count is refused when the recipe is built rather than read as a byte of its own, so a typo in a key is caught instead of guessed"
+[[case.steps]]
+op = "add"
+key = "4"
+
+[[case]]
+name = "AND"
+input = "Scot-free"
+expected = "Raid)fb A"
+[[case.steps]]
+op = "and"
+key = { utf8 = "Raining Cats and Dogs" }
+
+[[case]]
+name = "bit shift left"
+input = "Keep Your Eyes Peeled"
+expected_hex = "96cacae040b2deeae4408af2cae640a0cacad8cac8"
+[[case.steps]]
+op = "shift-left"
+
+[[case]]
+name = "bitShiftRight: number and option"
+input = "some bits to shift"
+expected = "9762\u001014:9\u0010:7\u00109443:"
+[[case.steps]]
+op = "shift-right"
+mode = "arithmetic"
+amount = 1

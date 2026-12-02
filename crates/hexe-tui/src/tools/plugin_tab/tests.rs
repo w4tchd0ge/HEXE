@@ -1205,6 +1205,8 @@ fn refused_views_are_said_once() {
             description: "Notes per host".to_owned(),
             surfaces: vec!["view"],
             fault: None,
+            operations: Vec::new(),
+            refused_operations: Vec::new(),
         },
     ]));
     app.act(Action::SelectTab(ToolId::Extensions.tab()))
@@ -1231,6 +1233,8 @@ fn enabled_row(id: &str, name: &str) -> crate::engine::plugins::PluginRow {
         description: String::new(),
         surfaces: vec!["view"],
         fault: None,
+        operations: Vec::new(),
+        refused_operations: Vec::new(),
     }
 }
 
@@ -2534,6 +2538,8 @@ fn hostile_text_in_menus_the_palette_extensions_and_the_error_pane_is_escaped() 
                 description: title.clone(),
                 surfaces: vec!["view"],
                 fault: faulted.fault.clone(),
+                operations: Vec::new(),
+                refused_operations: Vec::new(),
             },
         ]));
         app.act(Action::SelectTab(id)).settle();
@@ -2643,6 +2649,8 @@ fn plugin_row() -> crate::engine::plugins::PluginRow {
         description: "Notes per host".to_owned(),
         surfaces: vec!["view"],
         fault: None,
+        operations: Vec::new(),
+        refused_operations: Vec::new(),
     }
 }
 
@@ -2837,6 +2845,8 @@ fn the_actions_menu_lists_every_action_and_runs_the_chosen_one() {
                 description: String::new(),
                 surfaces: Vec::new(),
                 fault: None,
+                operations: Vec::new(),
+                refused_operations: Vec::new(),
             },
         ]));
         app.act(Action::SelectTab(ToolId::Extensions.tab()))

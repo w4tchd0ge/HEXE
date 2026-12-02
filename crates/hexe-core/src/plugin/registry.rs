@@ -15,6 +15,7 @@ use crate::contain::contained;
 use crate::http::{HttpMessage, Span};
 use crate::insertion::{validate, DiscoverOptions, InsertionPoint};
 use crate::matcher::{MatchCtx, Matcher, Verdict};
+use crate::ops::OpRegistry;
 
 use super::scanner::InsertionDetector;
 use super::surface::{
@@ -29,8 +30,14 @@ use super::{ApiVersion, PluginContext, PluginError};
 
 #[path = "registry_graph.rs"]
 mod graph;
+#[path = "registry_ops.rs"]
+mod ops;
 
 pub use graph::{GraphStats, GraphSystemEntry, GraphWake, PluginPivots};
+pub use ops::{
+    op_namespace, RefusedOperation, RegisteredOperation, MAX_OP_NAME, MAX_PLUGIN_OPERATIONS,
+    PLUGIN_UNLOADED,
+};
 
 /// Most refused views remembered per registration (a plugin may offer any
 /// number; the rest are only counted).
@@ -62,6 +69,8 @@ pub enum Surface {
     GraphSystem,
     /// An entity-graph pivot provider (EG6).
     GraphPivot,
+    /// A transmutation operation (TX-T10).
+    Operation,
     /// The plugin's own `register` (a reload or an enable that failed);
     /// no handler is ever registered under it.
     Register,
@@ -81,6 +90,7 @@ impl Surface {
             Surface::GraphRelation => "graph relation",
             Surface::GraphSystem => "graph system",
             Surface::GraphPivot => "graph pivot",
+            Surface::Operation => "operation",
             Surface::Register => "register",
         }
     }
@@ -170,20 +180,39 @@ struct Inner {
     view_waker: Option<ViewWaker>,
     /// The entity-graph surfaces (EG6).
     graph: graph::GraphSlots,
+    /// Transmutation operations (TX-T10).
+    ops: Vec<Slot<ops::OpSlot>>,
+    /// Operations refused at registration, with why.
+    op_refusals: Vec<RefusedOperation>,
     /// Plugins disabled by a contained panic.
     disabled: HashSet<String>,
     /// Faults recorded since the last drain.
     faults: Vec<PluginFault>,
+    /// Called when a plugin operation's panic disabled its plugin.
+    fault_waker: Option<Arc<dyn Fn() + Send + Sync>>,
 }
 
 /// The shared registry of plugin handlers (rule 8). Cheap to clone (shares one
 /// inner store); the engine holds one and dispatches hooks through it.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct PluginRegistry {
     inner: Arc<Mutex<Inner>>,
     /// How many graph systems are registered, readable without the lock
     /// (the world task asks on every batch).
     graph_live: Arc<AtomicUsize>,
+    /// The live operation registry plugin operations are filed in
+    /// (TX-T10): the built-ins plus every enabled plugin's operations.
+    ops: OpRegistry,
+}
+
+impl Default for PluginRegistry {
+    fn default() -> Self {
+        Self {
+            inner: Arc::default(),
+            graph_live: Arc::default(),
+            ops: OpRegistry::live(),
+        }
+    }
 }
 
 impl fmt::Debug for PluginRegistry {
@@ -197,6 +226,7 @@ impl fmt::Debug for PluginRegistry {
             .field("matcher", &inner.matcher.len())
             .field("views", &inner.views.len())
             .field("graph_systems", &inner.graph.system_count())
+            .field("operations", &inner.ops.len())
             .field("disabled", &inner.disabled.len())
             .field("faults", &inner.faults.len())
             .finish()
@@ -526,6 +556,7 @@ impl PluginRegistry {
                 Surface::InsertionDetector => guard.insertion.retain(|s| s.slot_id != slot_id),
                 Surface::Matcher => guard.matcher.retain(|s| s.slot_id != slot_id),
                 Surface::View => guard.views.retain(|s| s.slot_id != slot_id),
+                Surface::Operation => guard.ops.retain(|s| s.slot_id != slot_id),
                 Surface::GraphComponent
                 | Surface::GraphRelation
                 | Surface::GraphSystem
@@ -539,18 +570,20 @@ impl PluginRegistry {
     }
 
     fn record_fault(&self, plugin_id: &str, surface: Surface, message: String) {
-        let mut inner = self.lock();
-        inner.disabled.insert(plugin_id.to_owned());
-        inner.faults.push(PluginFault {
-            plugin_id: plugin_id.to_owned(),
-            surface,
-            message,
-        });
-        tracing::warn!(
-            plugin = plugin_id,
-            ?surface,
-            "plugin hook panicked; plugin disabled"
-        );
+        let why = ops::fault_text(surface, &message);
+        ops::fault_in(&mut self.lock(), plugin_id, surface, message);
+        // Its operations are not listed any more, and a step of theirs says
+        // why.
+        self.ops.set_plugin_fault(plugin_id, Some(why));
+        self.ops.touch();
+    }
+
+    /// Sets what is called (outside the lock, on the thread of the failing
+    /// call) when a plugin operation's contained panic disabled its plugin:
+    /// the engine settles the fault and refreshes the plugin rows. It must
+    /// return at once.
+    pub fn set_fault_waker(&self, waker: Option<Arc<dyn Fn() + Send + Sync>>) {
+        self.lock().fault_waker = waker;
     }
 
     /// Drains the faults recorded since the last call (for the Extensions tab).
@@ -562,7 +595,12 @@ impl PluginRegistry {
     /// host's record of a `register` that failed on a reload or an enable
     /// (the host keeps the reason).
     pub(super) fn mark_faulted(&self, plugin_id: &str) {
-        self.lock().disabled.insert(plugin_id.to_owned());
+        {
+            let mut inner = self.lock();
+            inner.disabled.insert(plugin_id.to_owned());
+            ops::set_alive(&inner, plugin_id, false);
+        }
+        self.ops.touch();
     }
 
     /// True if `plugin_id` was disabled by a contained panic.
@@ -577,8 +615,15 @@ impl PluginRegistry {
         let (cleared, waker) = {
             let mut inner = self.lock();
             inner.graph.forgive(plugin_id);
-            (inner.disabled.remove(plugin_id), inner.graph.waker())
+            let cleared = inner.disabled.remove(plugin_id);
+            // Its operations still registered run again.
+            ops::set_alive(&inner, plugin_id, true);
+            (cleared, inner.graph.waker())
         };
+        if cleared {
+            self.ops.set_plugin_fault(plugin_id, None);
+            self.ops.touch();
+        }
         // A re-enabled plugin's graph systems run again: the runtime looks.
         if cleared {
             if let Some(wake) = waker {
@@ -959,6 +1004,8 @@ pub struct Registrar<'a> {
 
 impl<'a> Registrar<'a> {
     pub(super) fn new(registry: &'a PluginRegistry, plugin_id: String) -> Self {
+        // A plugin that registers again starts with no refused operations.
+        registry.clear_op_refusals(&plugin_id);
         Self {
             registry,
             plugin_id,

@@ -457,8 +457,9 @@ fn views_report_source_surfaces_and_state() {
     let native = &views[0];
     assert_eq!(native.meta.id, "hexe.demo");
     assert_eq!(native.source, super::PluginSource::Native);
-    // HTTP handler, passive check, context menu and (TV3) the view.
-    assert_eq!(native.surfaces.len(), 4);
+    // HTTP handler, passive check, context menu, (TV3) the view and
+    // (TX-T10) the ROT-n operation.
+    assert_eq!(native.surfaces.len(), 5);
     assert_eq!(native.state, super::PluginState::Enabled);
 
     let rhai = &views[1];

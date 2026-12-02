@@ -16,7 +16,14 @@ use std::sync::Arc;
 
 use regex::bytes::{Regex, RegexBuilder};
 
+use super::ordinal;
+use crate::ops::OpRegistry;
+use crate::recipe::{BuiltRecipe, Profile, Recipe, RunFailure, RunLimits};
+use crate::scanner::RecipeResolver;
 use crate::transmuter::{DecodeError, Transform};
+
+/// Most bytes a recipe rule's output may grow to (as a check's recipe).
+const RECIPE_OUTPUT_CAP: usize = 1 << 20;
 
 /// Size limit for compiled processing and grep regexes (bytes of program).
 pub const REGEX_SIZE_LIMIT: usize = 1 << 20;
@@ -79,6 +86,53 @@ pub enum ProcessingRule {
     },
     /// An extension's processor.
     Extension(Arc<dyn PayloadProcessor>),
+    /// A saved Transmuter recipe, named by its library name and built with
+    /// [`Profile::Payload`] when the rules compile (TX-T9).
+    Recipe(RecipeRule),
+}
+
+/// A processing rule's saved recipe: the library name it was configured
+/// with and, once [`resolve_recipes`] has read the library, the recipe.
+/// A rule never resolved does not compile, so a recipe renamed or deleted
+/// since the rule was written is an error at use, never a silent no-op.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RecipeRule {
+    /// The library name (file stem, `prefs-dark`).
+    pub name: String,
+    /// The recipe as resolved (`None` until [`resolve_recipes`] ran).
+    pub recipe: Option<Recipe>,
+}
+
+impl RecipeRule {
+    /// A rule naming the library recipe `name`, not yet resolved.
+    pub fn named(name: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            recipe: None,
+        }
+    }
+}
+
+/// Reads every [`ProcessingRule::Recipe`] of `rules` from `resolver` (the
+/// recipe library), so the rules compile. Fails with the first rule whose
+/// recipe cannot be resolved, naming it.
+pub fn resolve_recipes(
+    rules: &mut [ProcessingRule],
+    resolver: &dyn RecipeResolver,
+) -> Result<(), ProcessingError> {
+    for (rule, r) in rules.iter_mut().enumerate() {
+        if let ProcessingRule::Recipe(r) = r {
+            let recipe = resolver
+                .resolve(&r.name)
+                .map_err(|message| ProcessingError::Recipe {
+                    rule,
+                    name: r.name.clone(),
+                    message,
+                })?;
+            r.recipe = Some(recipe);
+        }
+    }
+    Ok(())
 }
 
 impl fmt::Debug for ProcessingRule {
@@ -112,6 +166,7 @@ impl fmt::Debug for ProcessingRule {
                 .field("case_insensitive", case_insensitive)
                 .finish(),
             Self::Extension(p) => f.debug_tuple("Extension").field(&p.name()).finish(),
+            Self::Recipe(r) => f.debug_tuple("Recipe").field(&r.name).finish(),
         }
     }
 }
@@ -121,7 +176,7 @@ impl fmt::Debug for ProcessingRule {
 #[non_exhaustive]
 pub enum ProcessingError {
     /// A rule's regex does not compile (or is too large).
-    #[error("rule {rule}: invalid regex: {message}")]
+    #[error("rule {}: invalid regex: {message}", ordinal(.rule))]
     BadRegex {
         /// 0-based rule index.
         rule: usize,
@@ -129,7 +184,7 @@ pub enum ProcessingError {
         message: String,
     },
     /// A decode transform rejected the payload.
-    #[error("rule {rule} ({transform}): {source}")]
+    #[error("rule {} ({transform}): {source}", ordinal(.rule))]
     Decode {
         /// 0-based rule index.
         rule: usize,
@@ -140,13 +195,34 @@ pub enum ProcessingError {
         source: DecodeError,
     },
     /// An extension processor failed.
-    #[error("rule {rule} ({name}): {message}")]
+    #[error("rule {} ({name}): {message}", ordinal(.rule))]
     Extension {
         /// 0-based rule index.
         rule: usize,
         /// Processor name.
         name: String,
         /// Its error.
+        message: String,
+    },
+    /// A recipe rule's recipe could not be resolved, or `Profile::Payload`
+    /// refuses it (the message names the step).
+    #[error("rule {} (recipe {name}): {message}", ordinal(.rule))]
+    Recipe {
+        /// 0-based rule index.
+        rule: usize,
+        /// The library name.
+        name: String,
+        /// Why.
+        message: String,
+    },
+    /// A recipe rule's recipe failed on this payload (it is not sent).
+    #[error("rule {} (recipe {name}): {message}", ordinal(.rule))]
+    RecipeFailed {
+        /// 0-based rule index.
+        rule: usize,
+        /// The library name.
+        name: String,
+        /// Why (the failing step).
         message: String,
     },
 }
@@ -168,6 +244,7 @@ enum Compiled {
     Transform(Transform),
     Skip(Regex),
     Extension(Arc<dyn PayloadProcessor>),
+    Recipe(String, Arc<BuiltRecipe>),
 }
 
 /// A compiled rule list. Cheap to clone.
@@ -211,6 +288,21 @@ impl Processor {
                     case_insensitive,
                 } => Compiled::Skip(compile(pattern, *case_insensitive).map_err(|e| bad(i, e))?),
                 ProcessingRule::Extension(p) => Compiled::Extension(p.clone()),
+                ProcessingRule::Recipe(r) => {
+                    let refused = |message: String| ProcessingError::Recipe {
+                        rule: i,
+                        name: r.name.clone(),
+                        message,
+                    };
+                    let recipe = r
+                        .recipe
+                        .as_ref()
+                        .ok_or_else(|| refused("not read from the library".to_owned()))?;
+                    let built = recipe
+                        .build(&OpRegistry::installed(), Profile::Payload)
+                        .map_err(|e| refused(e.first().to_string()))?;
+                    Compiled::Recipe(r.name.clone(), Arc::new(built))
+                }
             });
         }
         Ok(Self {
@@ -268,6 +360,19 @@ impl Processor {
                         ProcessorOutcome::Use(v) => v,
                         ProcessorOutcome::Skip => return Ok(Processed::Skip),
                     }
+                }
+                // Never a half-transformed payload: a failed run yields no
+                // bytes, and the caller does not send this one.
+                Compiled::Recipe(name, built) => {
+                    let out = built.run(&cur, &RunLimits::with_max_output(RECIPE_OUTPUT_CAP));
+                    if !out.status.is_complete() {
+                        return Err(ProcessingError::RecipeFailed {
+                            rule,
+                            name: name.clone(),
+                            message: RunFailure(out.status).to_string(),
+                        });
+                    }
+                    out.output
                 }
             };
         }
@@ -394,6 +499,107 @@ mod tests {
         assert!(matches!(
             Processor::new(&only).unwrap().process(b"fail", b""),
             Err(ProcessingError::Extension { .. })
+        ));
+    }
+
+    struct Library(Vec<Recipe>);
+    impl RecipeResolver for Library {
+        fn resolve(&self, name: &str) -> Result<Recipe, String> {
+            self.0
+                .iter()
+                .find(|r| r.name == name)
+                .cloned()
+                .ok_or_else(|| crate::recipe::missing_reference(name))
+        }
+    }
+
+    fn hex_decode() -> Recipe {
+        let mut r = Recipe::new("hexdec");
+        r.operations
+            .push(crate::recipe::RecipeOp::new("upper-case"));
+        r.operations
+            .push(crate::recipe::RecipeOp::new("hex-decode"));
+        r
+    }
+
+    /// TX-T9: a recipe rule runs the saved recipe; a payload it fails on
+    /// is an error for that payload alone (the runner does not send it),
+    /// never half-transformed bytes.
+    #[test]
+    fn a_recipe_rule_fails_only_the_payload_it_cannot_transform() {
+        let mut rules = vec![
+            ProcessingRule::AddSuffix(b"6b".to_vec()),
+            ProcessingRule::Recipe(RecipeRule::named("hexdec")),
+        ];
+        resolve_recipes(&mut rules, &Library(vec![hex_decode()])).unwrap();
+        let p = Processor::new(&rules).unwrap();
+        assert_eq!(p.process(b"6a", b"").unwrap(), used("jk"));
+        let err = p.process(b"zz", b"").unwrap_err();
+        assert!(
+            matches!(&err, ProcessingError::RecipeFailed { rule: 1, name, .. } if name == "hexdec"),
+            "{err:?}"
+        );
+        assert!(err.to_string().contains("step 2 (Hex decode)"), "{err}");
+        assert_eq!(p.process(b"6c", b"").unwrap(), used("lk"));
+    }
+
+    /// TX-T9: `Profile::Payload` refuses a loop (or key derivation) when the
+    /// rules compile, before any payload, naming the step.
+    #[test]
+    fn a_recipe_rule_with_a_loop_is_refused_naming_the_step() {
+        let mut looping = Recipe::new("loop");
+        looping.operations.push(crate::recipe::RecipeOp::new("md5"));
+        looping
+            .operations
+            .push(crate::recipe::RecipeOp::new("jump"));
+        let mut rules = vec![ProcessingRule::Recipe(RecipeRule::named("loop"))];
+        resolve_recipes(&mut rules, &Library(vec![looping])).unwrap();
+        let err = Processor::new(&rules).unwrap_err();
+        let text = err.to_string();
+        assert!(text.starts_with("rule 1 (recipe loop): step 2"), "{text}");
+        assert!(text.contains("loops are not allowed"), "{text}");
+    }
+
+    /// TX-T9 review U1: every Ritual message numbers sets and rules from 1.
+    #[test]
+    fn messages_number_sets_and_rules_from_one() {
+        let bad = Processor::new(&[
+            ProcessingRule::AddPrefix(vec![]),
+            ProcessingRule::SkipIfMatches {
+                pattern: "(".into(),
+                case_insensitive: false,
+            },
+        ])
+        .unwrap_err();
+        assert!(
+            bad.to_string().starts_with("rule 2: invalid regex"),
+            "{bad}"
+        );
+        let e = crate::ritual::AttackError::Processing {
+            set: 0,
+            source: bad,
+        };
+        assert!(e.to_string().starts_with("payload set 1: rule 2:"), "{e}");
+        let p = Processor::new(&[ProcessingRule::Transform(Transform::HexDecode)]).unwrap();
+        let e = p.process(b"zz", b"").unwrap_err();
+        assert!(e.to_string().starts_with("rule 1 ("), "{e}");
+        assert_eq!(crate::ritual::ordinal(&0), 1);
+    }
+
+    /// TX-T9: a rule naming a recipe that was renamed or deleted is an
+    /// error at use, never a silent no-op; an unresolved rule never
+    /// compiles.
+    #[test]
+    fn a_recipe_rule_whose_recipe_is_gone_is_a_clear_error() {
+        let mut rules = vec![ProcessingRule::Recipe(RecipeRule::named("gone"))];
+        let err = resolve_recipes(&mut rules, &Library(Vec::new())).unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "rule 1 (recipe gone): no saved recipe \"gone\" in the library (renamed or deleted?)"
+        );
+        assert!(matches!(
+            Processor::new(&rules),
+            Err(ProcessingError::Recipe { rule: 0, .. })
         ));
     }
 }

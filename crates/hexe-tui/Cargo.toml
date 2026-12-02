@@ -75,6 +75,10 @@ flate2 = { version = "1.1.10", default-features = false, features = ["rust_backe
 # queries are ever made (the picker is built from the probe's cell size).
 ratatui-image = { version = "11.1", default-features = false, features = ["crossterm"], optional = true }
 serde = { version = "1.0.229", features = ["derive"] }
+# The recipe view (TX-T8) edits a recipe step's arguments, which core keeps
+# as JSON values (`RecipeOp::args`); already in the tree via core (same
+# version), formerly a dev-dependency here (Recast tab round-trips, D1).
+serde_json = "1.0.154"
 # Unknown config keys become warnings, not errors (A5).
 serde_ignored = "0.1.14"
 # "Save renderer as default for <category>" (R2) edits config.toml in place,
@@ -110,8 +114,6 @@ workspace = true
 [dev-dependencies]
 insta = "1.49.0"
 proptest = "1.12.0"
-# Recast tabs round-trip through the project-file format (D1).
-serde_json = "1.0.154"
 # The mock interactsh server for the Oracle engine tests (K4).
 hexe-core = { workspace = true, features = ["test-support"] }
 # Engine wiring tests (W1): hold the history database locked from outside.

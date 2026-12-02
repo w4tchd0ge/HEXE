@@ -19,6 +19,9 @@
 //!   and an optional `fn on_view_event(id, ev)` → a response map — a
 //!   [`ViewProvider`](super::view::ViewProvider): the script's tabs (TV5,
 //!   the maps are described in `rhai_views`).
+//! - `fn operations()` → an array of operation maps, with
+//!   `fn run_operation(name, input, args)` → a blob: transmutation
+//!   operations for the Transmuter's recipes (TX-T10, see `rhai_ops`).
 //!
 //! A script's functions keep nothing between two calls: each call runs in a
 //! fresh engine. What a script must remember (the hosts it has seen, the
@@ -471,7 +474,16 @@ pub fn load_rhai(
     };
     let has_views = has_fn("views", 0);
     let has_view_event = has_fn("on_view_event", 2);
-    if !(has_inspect
+    let has_operations = has_fn("operations", 0);
+    if has_operations && !has_fn("run_operation", 3) {
+        return Err(PluginError::Script {
+            id: meta.id,
+            reason: "script defines operations() but no run_operation(name, input, args)"
+                .to_owned(),
+        });
+    }
+    if !(has_operations
+        || has_inspect
         || has_on_request
         || has_on_response
         || has_context_menu
@@ -483,7 +495,8 @@ pub fn load_rhai(
             id: meta.id,
             reason: "script defines none of inspect(msg) / on_request(req) / \
                      on_response(req, resp) / context_menu(cx) / detect(req) / \
-                     graph() / on_graph_change(changes) / graph_pivots(entity) / views()"
+                     graph() / on_graph_change(changes) / graph_pivots(entity) / views() / \
+                     operations()"
                 .to_owned(),
         });
     }
@@ -504,6 +517,7 @@ pub fn load_rhai(
         has_context_menu,
         has_invoke,
         has_detect,
+        has_operations,
         graph,
     }))
 }
@@ -519,6 +533,8 @@ struct RhaiPlugin {
     has_context_menu: bool,
     has_invoke: bool,
     has_detect: bool,
+    /// `operations()` and `run_operation(name, input, args)` (TX-T10).
+    has_operations: bool,
     graph: super::rhai_graph::GraphFns,
 }
 
@@ -583,6 +599,9 @@ impl Plugin for RhaiPlugin {
             ));
             let notifier = registrar.view(provider.clone())?;
             self.script.link_views(notifier, provider.view_ids());
+        }
+        if self.has_operations {
+            super::rhai_ops::register(registrar, &self.script.ast, self.script.budget);
         }
         Ok(())
     }

@@ -1245,3 +1245,68 @@ fn the_first_withheld_cast_brings_its_tip_once() {
     off.state.live_notice(&withheld_notice(&["token"]), false);
     assert_eq!(tip_id(&off), None, "mode off");
 }
+/// TX-T8: each Transmuter view has its own first-visit card (the panels
+/// card names panel keys, so the recipe view never shows it), and the
+/// panels chain reaching three transforms brings the from-panels tip once.
+#[test]
+fn the_recipe_view_has_its_own_card_and_the_chain_tip_comes_at_three() {
+    use crate::action::TransmuterCmd;
+    let (mut app, _dir) = app_with(100, 30, "");
+    app.act(Action::Transmuter(TransmuterCmd::ShowRecipe));
+    app.settle();
+    assert_eq!(tour_id(&app), Some("transmuter-recipe"));
+    app.keys("esc");
+    // The panels view: its own card, then the chain.
+    app.act(Action::Transmuter(TransmuterCmd::ShowPanels));
+    app.settle();
+    assert_eq!(tour_id(&app), Some("transmuter"));
+    app.keys("esc");
+    app.type_text("aGk=");
+    for t in [
+        hexe_core::transmuter::Transform::Base64Decode,
+        hexe_core::transmuter::Transform::HexEncode,
+    ] {
+        app.act(Action::Transmuter(TransmuterCmd::Apply(t)));
+        assert_eq!(tip_id(&app), None, "not before three");
+    }
+    app.act(Action::Transmuter(TransmuterCmd::Apply(
+        hexe_core::transmuter::Transform::HexEncode,
+    )));
+    assert_eq!(tip_id(&app), Some("transmuter-chain"));
+    let line = app.state.live_fill(
+        &crate::tutorial::model::tips()
+            .iter()
+            .find(|t| t.id == "transmuter-chain")
+            .expect("the tip")
+            .text,
+    );
+    assert!(line.contains("Recipe from panels"), "{line}");
+}
+
+/// TX-T17: an empty recipe over some input in the recipe view brings the
+/// Suggest tip once (a rising edge); its key reads as the palette route
+/// while it is unbound.
+#[test]
+fn an_empty_recipe_over_input_brings_the_suggest_tip() {
+    use crate::action::TransmuterCmd;
+    use crate::tools::AppRequest;
+    let (mut app, _dir) = app_with(100, 30, "");
+    app.act(Action::Transmuter(TransmuterCmd::ShowRecipe));
+    app.settle();
+    app.keys("esc");
+    assert_eq!(tip_id(&app), None, "no input yet");
+    app.request(AppRequest::SendToTransmuter {
+        bytes: b"aGVsbG8=".to_vec(),
+        from_transmuter: false,
+    });
+    app.act(Action::Transmuter(TransmuterCmd::ShowRecipe));
+    assert_eq!(tip_id(&app), Some("transmuter-suggest"));
+    let line = app.state.live_fill(
+        &crate::tutorial::model::tips()
+            .iter()
+            .find(|t| t.id == "transmuter-suggest")
+            .expect("the tip")
+            .text,
+    );
+    assert!(line.contains("Suggest recipe"), "{line}");
+}

@@ -20,8 +20,9 @@ use crate::matcher::builtins::{
     SignatureMatcher, TimeMatcher,
 };
 use crate::matcher::{Matcher, MatcherExpr, Mode, OobChannel, WeightedMatcher};
+use crate::ops::OpRegistry;
 use crate::plugin::scanner::ScanClass;
-use crate::recipe::{self, BuiltRecipe, Recipe, RunLimits};
+use crate::recipe::{self, BuiltRecipe, Profile, Recipe, RunLimits};
 use crate::send::{Capture, CaptureSource, CaptureVia, PointLabel, Rewrite, StepSource, Sync};
 
 use super::error::CheckLoadError;
@@ -120,9 +121,13 @@ impl RecipeResolver for DirRecipeResolver {
             return Err(format!("`{name}` is not a valid recipe name"));
         }
         let path: &Path = &self.dir.join(format!("{name}.toml"));
-        recipe::load(path)
-            .map(|(r, _)| r)
-            .map_err(|e| e.to_string())
+        match recipe::load(path) {
+            Ok((r, _)) => Ok(r),
+            // Renamed or deleted since the reference was written (TX-T9):
+            // said plainly, never a silent no-op.
+            Err(recipe::LibraryError::NotFound(_)) => Err(recipe::missing_reference(name)),
+            Err(e) => Err(e.to_string()),
+        }
     }
 }
 
@@ -799,10 +804,12 @@ impl Check {
                 check.recipe_src = None;
             }
             Some(recipe) => {
-                let built = recipe.build().map_err(|e| CheckLoadError::Recipe {
-                    id: self.id.clone(),
-                    message: e.first().to_string(),
-                })?;
+                let built = recipe
+                    .build(&OpRegistry::installed(), Profile::Payload)
+                    .map_err(|e| CheckLoadError::Recipe {
+                        id: self.id.clone(),
+                        message: e.first().to_string(),
+                    })?;
                 check.recipe = Some(Arc::new(built));
                 check.recipe_src = Some(Arc::new(recipe));
             }
@@ -881,15 +888,20 @@ impl Check {
     }
 
     /// Applies the recipe (if any) to a dumb payload, producing the transformed
-    /// (as-sent, pre-point-encoding) form. Bounded; a recipe runtime failure
-    /// leaves the payload unchanged (never panics).
-    pub fn transform(&self, raw: &[u8]) -> Vec<u8> {
+    /// (as-sent, pre-point-encoding) form. Bounded, never panics. A recipe
+    /// that fails on this payload yields the reason and **no bytes**: the
+    /// caller skips the payload rather than send a half-transformed one.
+    pub fn transform(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
         match &self.recipe {
             Some(built) => {
                 let out = built.run(raw, &RunLimits::with_max_output(RECIPE_OUTPUT_CAP));
-                out.output
+                if out.status.is_complete() {
+                    Ok(out.output)
+                } else {
+                    Err(recipe::RunFailure(out.status).to_string())
+                }
             }
-            None => raw.to_vec(),
+            None => Ok(raw.to_vec()),
         }
     }
 }
@@ -955,10 +967,12 @@ fn build_recipe(
             recipe
         }
     };
-    let built = recipe.build().map_err(|e| CheckLoadError::Recipe {
-        id: id.to_owned(),
-        message: e.first().to_string(),
-    })?;
+    let built = recipe
+        .build(&OpRegistry::installed(), Profile::Payload)
+        .map_err(|e| CheckLoadError::Recipe {
+            id: id.to_owned(),
+            message: e.first().to_string(),
+        })?;
     Ok(Some((recipe, Arc::new(built))))
 }
 

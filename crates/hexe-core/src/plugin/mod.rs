@@ -44,6 +44,7 @@ use std::fmt;
 pub mod graph;
 pub mod graph_driver;
 mod host;
+mod intern;
 mod registry;
 pub mod rhai_bridge;
 mod rhai_graph;
@@ -53,10 +54,13 @@ pub mod view;
 
 pub mod demo;
 pub mod faulty;
+mod rhai_ops;
 mod rhai_views;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_ops;
 #[cfg(test)]
 mod tests_tv5;
 
@@ -66,9 +70,11 @@ pub use graph::{
 };
 pub use graph_driver::{GraphDriver, GraphOrigin, Submission};
 pub use host::{LoadedPlugin, PendingRegister, PluginHost, PluginState, PluginView, Registered};
+pub use registry::op_namespace;
 pub use registry::{
     GraphStats, GraphSystemEntry, GraphWake, PluginFault, PluginPivots, PluginRegistry,
-    RefusedView, RegisteredView, Registrar, Registration, Surface, ViewCallError, ViewNotifier,
+    RefusedOperation, RefusedView, RegisteredOperation, RegisteredView, Registrar, Registration,
+    Surface, ViewCallError, ViewNotifier, MAX_OP_NAME, MAX_PLUGIN_OPERATIONS, PLUGIN_UNLOADED,
 };
 pub use scanner::{
     BuiltinInsertionDetector, DetectedPoint, InsertionDetector, InsertionDetectorMeta,
@@ -89,10 +95,12 @@ pub use surface::{
 /// Bumped **only** when the boundary types change, independently of the crate
 /// version. 1.1 (EG6) added the entity-graph surfaces ([`graph`]); the TV5
 /// plugin lifecycle and Rhai views kept 1.0 (defaulted additions), so the
-/// merged boundary is one value, 1.1. Bump the major on a breaking change (a
+/// merged boundary is one value, 1.1. 1.2 (TX-T10) added transmutation
+/// operations ([`Registrar::operation`], [`Surface::Operation`]): additive,
+/// so a 1.0 or 1.1 plugin still loads. Bump the major on a breaking change (a
 /// trait method added/removed, a boundary type reshaped); bump the minor on a
 /// purely additive change.
-pub const API_VERSION: ApiVersion = ApiVersion { major: 1, minor: 1 };
+pub const API_VERSION: ApiVersion = ApiVersion { major: 1, minor: 2 };
 
 /// A plugin-boundary version: `major.minor`, independent of the crate semver.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

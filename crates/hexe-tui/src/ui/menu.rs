@@ -31,6 +31,19 @@ use crate::tools::FOCUS_MARKER;
 
 /// Widest a menu list gets (border included).
 pub const MAX_WIDTH: u16 = 56;
+/// Widest a list with run-time reasons gets (QA-TX9-T6: a recipe picker's
+/// `not for payloads · step 2: …`), screen allowing.
+pub const WIDE_MAX_WIDTH: u16 = 96;
+/// Cells of a run-time reason in a list of [`MAX_WIDTH`] / [`WIDE_MAX_WIDTH`].
+const WHY_CELLS: (u16, u16) = (32, 60);
+
+/// True when a list shows run-time reasons ([`crate::menu::Item::why`]):
+/// it may then grow to [`WIDE_MAX_WIDTH`].
+fn wide(entries: &[Entry]) -> bool {
+    entries
+        .iter()
+        .any(|e| matches!(e, Entry::Item(i) if i.why.is_some()))
+}
 /// Cells between a label and its key.
 const GAP: u16 = 3;
 /// Check-mark column (`✓ `), only in lists with a toggle.
@@ -47,7 +60,8 @@ struct RowText {
     noted: bool,
 }
 
-fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context]) -> RowText {
+fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context], wide: bool) -> RowText {
+    let why_cells = if wide { WHY_CELLS.1 } else { WHY_CELLS.0 };
     match entry {
         Entry::Item(i) => RowText {
             label: i.label.clone(),
@@ -58,7 +72,7 @@ fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context]) -> RowText {
                 // reason.
                 (Some(reason), _, note) => i.why.as_ref().map_or_else(
                     || note.unwrap_or(reason).to_owned(),
-                    |why| crate::ui::ellipsize(why, 32),
+                    |why| crate::ui::ellipsize(why, why_cells),
                 ),
                 (None, Some(tag), _) => tag.to_owned(),
                 (None, None, Some(note)) => note.to_owned(),
@@ -70,10 +84,14 @@ fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context]) -> RowText {
         },
         Entry::Submenu(s) => RowText {
             label: s.label.clone(),
-            right: s.disabled.map_or_else(|| "▸".to_owned(), str::to_owned),
+            right: match (s.disabled, s.note.as_deref()) {
+                (Some(reason), _) => reason.to_owned(),
+                (None, Some(note)) => format!("{note}  ▸"),
+                (None, None) => "▸".to_owned(),
+            },
             checked: None,
             tagged: false,
-            noted: false,
+            noted: s.disabled.is_none() && s.note.is_some(),
         },
         Entry::Header(h) => RowText {
             label: h.clone(),
@@ -99,11 +117,13 @@ fn size(level: &Level, labels: &Labeler, chain: &[Context]) -> (u16, u16) {
         .iter()
         .any(|e| matches!(e, Entry::Item(i) if i.checked.is_some()));
     let check_w = if checks { width(CHECK) } else { 0 };
+    let wide = wide(&level.entries);
+    let cap = if wide { WIDE_MAX_WIDTH } else { MAX_WIDTH };
     let inner = level
         .entries
         .iter()
         .map(|e| {
-            let t = row_text(e, labels, chain);
+            let t = row_text(e, labels, chain, wide);
             let right = width(&t.right);
             let gap = if right > 0 { GAP } else { 0 };
             width(FOCUS_MARKER)
@@ -116,10 +136,7 @@ fn size(level: &Level, labels: &Labeler, chain: &[Context]) -> (u16, u16) {
         .max()
         .unwrap_or(0);
     let rows = u16::try_from(level.entries.len()).unwrap_or(u16::MAX);
-    (
-        inner.saturating_add(2).min(MAX_WIDTH),
-        rows.saturating_add(2),
-    )
+    (inner.saturating_add(2).min(cap), rows.saturating_add(2))
 }
 
 /// Where a pointer-opened root list goes (QA-2170): its row `row` under
@@ -449,7 +466,7 @@ pub fn render(state: &AppState, menu: &Menu, area: Rect, frame: &mut Frame, hits
                 (false, true) => Style::default().fg(theme.text),
                 (false, false) => Style::default().fg(theme.text_disabled),
             };
-            let t = row_text(entry, &labels, &menu.chain);
+            let t = row_text(entry, &labels, &menu.chain, wide(&level.entries));
             let right_style = if t.tagged {
                 Style::default()
                     .fg(theme.danger)
@@ -461,7 +478,27 @@ pub fn render(state: &AppState, menu: &Menu, area: Rect, frame: &mut Frame, hits
             } else {
                 Style::default().fg(theme.text_disabled)
             };
-            let right_w = width(&t.right).min(inner.width.saturating_sub(1));
+            // QA-TX9-T6: the reason gives way before the label does (down
+            // to 8 cells); the status line shows it whole when highlighted.
+            let lead = width(FOCUS_MARKER).saturating_add(if checks { width(CHECK) } else { 0 });
+            let label_need = lead
+                .saturating_add(width(&t.label))
+                .saturating_add(GAP.min(2))
+                .saturating_add(1);
+            let right_full = width(&t.right);
+            // Only in a list with run-time reasons; other lists keep their
+            // reasons whole and cut the label (QA-1155).
+            let right_w = if wide(&level.entries) {
+                right_full.min(
+                    inner
+                        .width
+                        .saturating_sub(label_need)
+                        .max(right_full.min(8)),
+                )
+            } else {
+                right_full
+            }
+            .min(inner.width.saturating_sub(1));
             let right = ellipsize(&t.right, right_w);
             let mut left = vec![if selected {
                 // `▸` in `accent`; in reverse video the row's one colour.

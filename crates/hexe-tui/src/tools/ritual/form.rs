@@ -683,6 +683,12 @@ impl Form<'_> {
         &mut self.setup.sets[i.min(n - 1)]
     }
 
+    /// Appends `rule` to the shown set's processing rules (the `Saved
+    /// recipe` menu's rows, TX-T9).
+    pub fn add_rule(&mut self, rule: hexe_core::ritual::ProcessingRule) {
+        self.set_mut().rules.push(rule);
+    }
+
     /// Enter / Space / double click on `field`.
     pub fn activate(&mut self, field: Field) -> Activation {
         let o = &mut self.setup.options;
@@ -1217,6 +1223,9 @@ mod tests {
         assert_eq!(f.activate(Field::RuleAdd), Activation::Edit(String::new()));
         assert_eq!(f.commit(Field::RuleAdd, "'"), Ok(()));
         assert!(f.cycle(Field::RuleAdd, -1), "wraps to the last kind");
+        // TX-T9: the saved recipe is the last kind.
+        assert_eq!(*f.rule_kind, RuleKind::Recipe);
+        assert!(f.cycle(Field::RuleAdd, -1));
         assert_eq!(*f.rule_kind, RuleKind::Sha256);
         assert_eq!(f.activate(Field::RuleAdd), Activation::Done, "no value");
         assert_eq!(f.reorder(Field::Rule(1), -1), Some(Field::Rule(0)));

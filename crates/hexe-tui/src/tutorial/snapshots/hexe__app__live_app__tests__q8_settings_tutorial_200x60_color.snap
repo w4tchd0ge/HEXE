@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 681
 expression: app.styled_at(depth)
 ---
  ◆               │ Settings  / filter…
@@ -44,20 +45,20 @@ expression: app.styled_at(depth)
     · 17-45 border | 48-106 text | 187-199 text_muted
                  │   Editors                │   [x] Click Tags, or palette › Add a tag…, to tag it.                                                                                        shown 0 of 3
     · 17-18 border | 21-28 text | 44-45 border | 48-99 text | 187-199 text_muted
-                 │     Tools                │
-    · 17-18 border | 23-28 text | 44-45 border
-                 │     Actions              │   [ Start the tutorial ]
-    · 17-18 border | 23-30 text | 44-45 border | 48-70 accent
-                 │     Project              │   [ Open example project ]
-    · 17-18 border | 23-30 text | 44-45 border | 48-72 accent
-                 │   Files                  │   [ Practice tasks ]
-    · 17-18 border | 21-26 text | 44-45 border | 48-66 accent
+                 │     Tools                │   [x] Make it a recipe: palette › Recipe from panels.                                                                                        shown 0 of 3
+    · 17-18 border | 23-28 text | 44-45 border | 48-99 text | 187-199 text_muted
+                 │     Actions              │   [x] Guess the layers: palette › Suggest recipe (Magic)…                                                                                    shown 0 of 3
+    · 17-18 border | 23-30 text | 44-45 border | 48-103 text | 187-199 text_muted
+                 │     Project              │
+    · 17-18 border | 23-30 text | 44-45 border
+                 │   Files                  │   [ Start the tutorial ]
+    · 17-18 border | 21-26 text | 44-45 border | 48-70 accent
+                 │                          │   [ Open example project ]
+    · 17-45 border | 48-72 accent
+                 │                          │   [ Practice tasks ]
+    · 17-45 border | 48-66 accent
                  │                          │   [ Reset tutorial progress ]
     · 17-45 border | 48-75 accent
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
                  │                          │
     · 17-45 border
                  │                          │

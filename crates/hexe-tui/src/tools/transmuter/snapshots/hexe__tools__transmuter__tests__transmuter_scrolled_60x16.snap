@@ -3,11 +3,11 @@ source: crates/hexe-tui/src/tools/transmuter/tests.rs
 expression: app.screen()
 ---
 ‹  Ritual  Target  Scanner  Transmuter  Comparer  Logger   ›
+ Panels  Recipe                                             
  ▲ 3 more above                                             
 ┌ Output 3 · Hex encode · 8 B ────────────────────────── ✕ ┐
 │ Text  Hex   Decode ▾  Encode ▾  Hash ▾  Smart            │
 │ 33373338                                                 │
-│                                                          │
 │                                                          │
 │                                                          │
 └──────────────────────────────────────────────────────────┘

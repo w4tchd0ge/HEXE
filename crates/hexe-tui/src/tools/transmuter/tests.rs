@@ -857,7 +857,9 @@ fn panels_scroll_into_view_at_60x16() {
     app.click(x, y);
     let screen = app.screen();
     assert!(screen.contains("▸ Output 2"), "{screen}");
-    assert!(screen.contains("▼ 1 more below"), "{screen}");
+    // The classic strip row (TX-T8) leaves room for one panel between
+    // the two arrows.
+    assert!(screen.contains("▼ 2 more below"), "{screen}");
     // Tab past the last panel wraps to the input.
     app.keys("tab tab tab");
     assert!(app.screen().contains("▸ Input"), "{}", app.screen());

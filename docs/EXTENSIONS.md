@@ -11,7 +11,7 @@
 > scanner **Detector** and active-check surfaces are *reserved* (metadata
 > defined, engine post-launch). Sections below mark what is **built** versus
 > **reserved/not yet implemented**. The boundary is versioned ([`ApiVersion`],
-> current `1.1`) and meant to stay small and additive.
+> current `1.2`) and meant to stay small and additive.
 
 ## The Extensions tab (I2)
 
@@ -152,7 +152,7 @@ takes down the app. A misbehaving plugin disables its failing hook, not the
 workbench.
 
 **Versioning.** The boundary carries an `ApiVersion` (`plugin::API_VERSION`,
-currently **`1.1`**) that is **independent of the crate semver** — it is bumped
+currently **`1.2`**) that is **independent of the crate semver** — it is bumped
 only when the boundary types change (major on a breaking change, minor on an
 additive one). The host refuses a plugin whose required major differs, or whose
 required minor is newer than the host's, with a clear
@@ -179,6 +179,7 @@ surface is available to native plugins).
 | Insertion detector (`InsertionDetector`) | **built (F3)** | `detect` | Emit extra insertion points (`{start, end, context}`) for Ritual / the scanner; the dispatcher validates and merges them with the built-ins (rule 7). |
 | Passive check (`PassiveCheck`) | **built** | `inspect` | Inspect one observed exchange, emit `PluginFinding`s. Never sends. |
 | Scan **matcher** (`matcher::Matcher`) | **built (M4)** | native only | The scanner's detection primitive — `evaluate(&MatchCtx) -> Verdict` over the flat 6-matcher model (reflect/signature/diff/time/callback/anomaly). Registers via `PluginRegistry::register_matcher`; built-ins and plugins load the same way. Named **matcher**, never "Oracle" (that word is the OAST tool). The scan runner that drives it is M5/M6. |
+| Transmutation operation (`ops::OpDef`) | **built (TX-T10)** | `operations` / `run_operation` | A byte → byte operation for the Transmuter's recipes, listed as `plugin.<plugin-id>.<name>` under Plugins. See [Transmutation operations](#transmutation-operations). |
 | Active scan check (`CheckMeta`) | **reserved (post-launch)** | — | A passive/active scanner check that emits Issues. Metadata defined; the M5/M6 scan runner is unbuilt. |
 | Custom tab / custom editor / settings panel | **not yet specified** | — | Named in the design; no trait yet. |
 
@@ -262,7 +263,13 @@ working sample per launch surface:
 - **`plugin::demo::rhai_http_demo_plugin()`** (Rhai) is an **HTTP handler** that
   notes responses with no `Content-Security-Policy`.
 
-The native demo also has a **view**, the `Hosts seen` tab.
+The native demo also has a **view**, the `Hosts seen` tab, and a
+**transmutation operation**, `plugin.hexe.demo.rot-n` (ROT-n over ASCII
+letters). The Rhai passive-check demo also declares `swap-case`
+(`plugin.hexe.demo.rhai.swap-case`). The faulty demo
+(`HEXE_DEMO_PLUGINS=faulty`) has `plugin.hexe.demo.faulty.misbehave`, whose
+`mode` panics, spins past the plugin time or returns too much, to show each
+containment.
 
 `plugin::demo::panicking_demo_plugin()` is a deliberately panicking passive
 check used by the tests to show fault containment; it is not loaded by the tab.
@@ -275,8 +282,9 @@ never by default; see [PLUGIN_VIEWS.md](PLUGIN_VIEWS.md#testing-the-failure-stat
 Sample `.rhai` scripts you can copy into `<config>/plugins/` live in
 [`docs/examples/plugins/`](examples/plugins/): `server-header.rhai` (passive
 check), `csp-note.rhai` (HTTP handler), `selection-menu.rhai` (context-menu
-contributor), `bearer-insertion.rhai` (insertion detector) and
-`header-tally.rhai` (a view: a tab with a table and a detail pane).
+contributor), `bearer-insertion.rhai` (insertion detector),
+`header-tally.rhai` (a view: a tab with a table and a detail pane) and
+`xor-key.rhai` (a transmutation operation).
 
 ## What is not yet implemented
 
@@ -290,6 +298,171 @@ contributor), `bearer-insertion.rhai` (insertion detector) and
 - **Graph pivots from plugins** are offered with the graph's own pivots;
   they show in the pivot menu once that menu reads them from the graph
   (the Graph view work that follows).
+
+## Transmutation operations
+
+A plugin can add operations to the Transmuter's recipe engine (TX-T10, plugin
+API **1.2**; additive, so a 1.0 or 1.1 plugin loads unchanged). They are listed
+in the recipe view's picker under **Plugins**, marked `◇ <plugin-id>` (`~` with `[ui] glyphs = "plain"`), have an
+`Add step: …` palette row while the recipe view is shown, and are named in
+recipes, share strings and the Apprentice's `cook_recipe` as
+`plugin.<plugin-id>.<name>` (the plugin id with `_` written `-`).
+
+**Registration.** `Registrar::operation(Arc<dyn OpDef>)` (native) or
+`fn operations()` (Rhai) per operation; the handle deregisters on unload,
+disable and reload (rule 8). Refused, with the reason in the Extensions tab's
+`ops` block (the plugin keeps loading): a name that is not lower-case words
+joined by `-` or is longer than 48 bytes, an other name (alias) with a dot
+(aliases are plain words, so one can never stand for another plugin's
+`plugin.<id>.<name>`), a name or id that already resolves to an operation (a
+built-in can never be replaced), a flow-control operation, a missing title,
+help line or argument help line, more than 64 operations, and two plugin ids
+that share a namespace (`v.my_tool` and `v.my-tool`, named in the refusal).
+An argument with `secret: true` is shown masked in recipe rows and cards and
+withheld from share strings and exports. A native operation's
+`Operation::cost` declares its work and memory per call (the default is
+linear in the input); it is charged before the call.
+
+**What runs where.** Arguments reach the plugin only after the same strict
+parse as a built-in's (types, ranges, choices; unknown keys refused). The
+recipe view (`Profile::Workbench`) runs them with 5 s of plugin time per bake
+and a 64 MiB output cap per step; payload runs cap each step at 1 MiB (or the
+consumer's smaller cap), samples at 1 MiB.
+Where a recipe runs unattended (scanner checks, Ritual, Casts: `Payload`; the
+Apprentice's sample: `Sample`) they are **refused** when the recipe is built
+(a step built at run from a register reference included) unless the operator
+set `[transmutations] plugin_ops_outside_workbench = true` in `config.toml`
+([CONFIG.md](CONFIG.md)), which a recipe, check or share string can never do;
+then each such run has 250 ms of plugin time. A recipe keeps the setting it
+was built under (a check built before the change keeps it until checks are
+loaded again). A plugin operation never runs inline on the UI thread.
+
+**Containment.** Every `build` and call runs contained: a panic fails that step
+(`plugin <id>: panicked: …`), disables the plugin (`FAULTED`, surface
+`operation`) and never trips the terminal-restore hook. Output past the step's
+cap is refused (`output exceeds …`). Wall time is charged against the run's
+plugin time (`plugin time (ms): … over the budget of …`); a native call is
+given the time left as `OpCx::deadline` and must call `cx.check()` in a long
+loop: native plugins are trusted code compiled into hexe, and a native
+operation that never calls `cx.check()` can hang the thread of its bake or
+scan (it is charged afterwards, never stopped). A native `OpDef::build` runs
+on the UI thread (the recipe view builds the recipe after every edit, and
+again when a plugin comes or goes): keep it cheap and bounded. **Liveness**: a built operation (a check's cached recipe, a bake in
+flight) checks its registration before and after each call; once the plugin is
+unloaded, disabled or faulted it fails with `plugin <id>: plugin unloaded` and
+never calls the plugin again. A panic in any of `build`, a call, `cost` or
+`warning` makes the plugin FAULTED in Extensions with the reason (the same
+row and re-enable as any hook fault), and its steps then read `plugin <id>
+panicked: … · it is off until you reload it in Extensions`.
+
+**Recipes naming a plugin that is not loaded** load: the step is kept, marked
+`◇ <plugin-id>` and `plugin <plugin-id> not loaded or off · load it in
+Extensions`, never run (a build refuses it
+unless it is off), and saved, shared and exported as it is (a share string or
+export withholds all its arguments, since which are secret cannot be told).
+
+**Magic checks** (TX-T17). A native operation may declare `OpMeta::checks`:
+what an input it decodes looks like (`MagicCheck { pattern, args, … }`, design
+`transmutations-engine.md` §16). At registration each pattern must start with
+`^` and compile under Magic's caps (Unicode off, ≤ 1 KiB), or the check is
+entropy-only (`MagicCheck::entropy`: no pattern, a range within 0–8), and each `args` must
+be a JSON object the operation's argument specs accept; at most 8. Magic lists
+a plugin operation whose check matches as a possible next step, but never runs
+it (only built-in operations run inside a Magic search). Rhai operations
+declare none yet.
+
+Minimal native operation:
+
+```rust
+use std::sync::Arc;
+use hexe_core::ops::{ArgKind, ArgSpec, Args, ArgsError, OpDef, OpError, OpGroup, OpMeta, Operation};
+
+const ARGS: &[ArgSpec<'static>] = &[ArgSpec {
+    key: "n", label: "Shift", help: "Places each letter moves",
+    secret: false, required: false, random_len: None,
+    kind: ArgKind::Int { min: 1, max: 25, default: 13 },
+}];
+
+struct Rot;
+impl OpDef for Rot {
+    fn meta(&self) -> OpMeta<'_> {
+        OpMeta {
+            id: "rot-n", // filed as plugin.<plugin-id>.rot-n
+            title: "ROT-n", group: OpGroup::Plugins,
+            help: "Shift ASCII letters by n places", description: "",
+            names: &[], keywords: &["caesar"], args: ARGS, flow: false, plugin: true, checks: &[],
+        }
+    }
+    fn build(&self, args: &Args) -> Result<Box<dyn Operation>, ArgsError> {
+        Ok(Box::new(RotOp(args.int("n") as u8))) // validated: 1..=25
+    }
+}
+
+#[derive(Debug)]
+struct RotOp(u8);
+impl Operation for RotOp {
+    fn id(&self) -> &str { "rot-n" }
+    fn apply_within(&self, input: &[u8], limit: usize) -> Result<Vec<u8>, OpError> {
+        if input.len() > limit { return Err(OpError::OutputTooLarge { limit }); }
+        Ok(input.iter().map(|&b| match b {
+            b'a'..=b'z' => (b - b'a' + self.0) % 26 + b'a',
+            b'A'..=b'Z' => (b - b'A' + self.0) % 26 + b'A',
+            b => b,
+        }).collect())
+    }
+}
+
+// In Plugin::register:
+// registrar.operation(Arc::new(Rot))?;
+```
+
+Minimal Rhai operation (bytes in, bytes out; a `for` loop over a blob yields
+bytes of a type Rhai does not compare with numbers, so index it):
+
+```rhai
+fn operations() {
+    [#{
+        name: "xor-key",
+        title: "XOR with a byte",
+        help: "XOR every byte with k",
+        args: [#{ key: "k", label: "Key", help: "The byte", kind: "int",
+                  min: 0, max: 255, "default": 32 }],
+    }]
+}
+
+fn run_operation(name, input, args) {
+    let out = blob();
+    for i in 0..input.len() { out.push(input[i] ^ args.k); }
+    out // a blob, or a string (its UTF-8 bytes)
+}
+```
+
+`input` is a blob (bytes; index it, `input[i]` is an integer 0 to 255); `args`
+is a map by key: `text` and `choice` arguments arrive as strings, `int` as
+integers, `bool` as booleans.
+
+An argument map is `#{ key, label, help, kind, "default" }` (`default` is a
+reserved word in Rhai: quote it) with `kind` `"text"` (`max`, at most 64 KiB),
+`"bool"`, `"int"` (`min`, `max`) or `"choice"` (`choices`, an array of
+strings), optionally `secret: true` (a key or passphrase: shown masked in
+recipe rows and cards, withheld from share strings and exports, never in an
+error or a log) and `required: true` (no usable default: the step says `fill
+in` and does not build until it is given); an operation map may add
+`description`, `cost` (work per 64 bytes, 1 to 1024), `names` (other names
+it resolves by, an array of plain words with no dot: aliases can never spell
+another operation's `plugin.<id>.<name>`) and `keywords` (search words that
+never resolve). Any other key in an operation or argument map is refused at
+registration with the key named, never ignored. Each call runs in a fresh sandboxed engine under the
+plugin's `Budget` (operation count; its time cut to the plugin time left),
+with no `state_get` / `state_set` (an operation is a pure function of its
+input and arguments). A `throw` or any script error is that step's error and
+does not disable the plugin; running out of operations is a `cost` error.
+**Memory:** every value a script builds (an array, counted in elements, a
+blob or a string, nested values included) is at most 256 KiB and never more
+than the step's cap, so a Rhai operation's output is at most 256 KiB; each
+call is charged its input plus 6 MiB against the run's per-call memory budget
+(256 MiB in the recipe view, 8 MiB in payloads). A value over the limit fails
+the step (`a script value is over 256 KiB`).
 
 ## Graph
 

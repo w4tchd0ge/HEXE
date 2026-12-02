@@ -1,0 +1,1711 @@
+{
+"about": "HEXE's own edge-case inputs for the extractors. Each `expected` is what the pattern CyberChef uses for that operation finds when it is run in a backtracking engine with look-around (Python's `re`, with JavaScript's ASCII classes and white space kept by hand); results are joined with a line break. No CyberChef code or test data is in this file: the inputs were generated for HEXE (docs/design/decisions.md, TX-T6).",
+"cases": [
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.c.A1.org.1.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaxio.-a.org.ab.1.ab-cd.",
+"expected": "c.A1.org\na.org.ab.1.ab"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "..XN--b-c.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.XN--b-c.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-c",
+"expected": "XN--b-c.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.XN--b-c.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a.io\u00e9",
+"expected": "a.io"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "-net9.ab-cd.net9.xn--a.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-cx",
+"expected": "net9.ab-cd.net9.xn--a.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "/A1.a--b.a-b.XN--b-c.y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.c.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.xn--.a_b.c.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.net9-",
+"expected": "b.a-b.XN\ny-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.c.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.xn"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "\u00e9XN--b-c._d.Z\u00e9XN--b-c.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-c.g2 ",
+"expected": "XN--b-c.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": ".Z.y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.xn--a.y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.co-m..qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.net9.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.org.Z/",
+"expected": "y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.xn\ny-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.co\nnet9.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "_xn--.com._d.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.9z.qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.ab ",
+"expected": "com._d.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "\na-b._d.XN--b-c y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.a-.g2xx-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.c.ab-cd.-a.ab-cd ",
+"expected": "a-b._d.XN\nx-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.c.ab\na.ab"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": ".g2.io.._d1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.a.XN--b-c._d.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.-a.a--b.",
+"expected": "g2.io\na.XN--b-c._d.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.a.a-.a--b.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.g2ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.xn--a.net9.co-m.y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y1a.ab-cd.io.xn--.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_",
+"expected": "xn--a.net9.co\ny-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y1a.ab-cd.io.xn"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "xab.net9.-a.io.net9.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa--a.y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.XN--b-c.ab.xn--a.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-c.a",
+"expected": "a.io.net9.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ny-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.XN--b-c.ab.xn--a.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "@a_b.XN--b-c--a.io.c.abc.-a1.",
+"expected": "a_b.XN\na.io.c.abc"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "@xn---a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-bc.xn--a.a.a--b.io.a-b.io..",
+"expected": "a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-bc.xn\nb.io.a-b.io"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "\ny-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.g2.XN--b-c.xn--.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.a-.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x..",
+"expected": "y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.g2.XN--b-c.xn"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "_c.abc.A1.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.xn--a..-a.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-c ",
+"expected": "_c.abc"
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": ".orgx",
+"expected": ""
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "/abc.-a.1.-a@",
+"expected": ""
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "_a-b-",
+"expected": ""
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbabc .1Z9Aa-ba-b\u00e9..",
+"expected": ""
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "caaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaXN--Z9",
+"expected": ""
+},
+{
+"op": "extract-domains",
+"args": {
+"underscore": true
+},
+"input": "Aaby-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-!aAbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbxn--aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+"expected": ""
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "/-a.1._d.9z aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.A1.abc.c.com.a_bXN--b-c.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.c.g2 ",
+"expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.A1.abc.c.com"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "\nffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.a-b.io.y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-yxXN--b-c.a_b.com.a-b\u00e9",
+"expected": "a-b.io"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "-XN--b-c.xn--.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.-a.y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-bc io.xn--.ab.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff1c\u00e9",
+"expected": "XN--b-c.xn\nio.xn"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "xZ.ab.com.9z.ab-cd.a-b.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-c.a--b.Z.xn--.ab.ab-cd.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff_xn--/",
+"expected": "xZ.ab.com.9z.ab\nb.Z.xn\nab.ab"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "\n-a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y",
+"expected": "a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": ".ab-cd.A1.A1.Z.ab.a@ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.net9.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.ab-cd.9z/",
+"expected": "ab-cd.A1.A1.Z.ab\nnet9.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.ab"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "1ab.ab.Z.y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.xn--a\nx-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.net9-a.9z.9z.a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-bc.net9..",
+"expected": "1ab.ab\ny-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.xn"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "/a-.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-c._d.ab.co-m.g2.A1xqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.ab-cd.9z..",
+"expected": "ab.co\nx-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.ab"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "\nA1.org.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-c.XN--b-c\u00e9a-b.qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.net9.ab-cd",
+"expected": "A1.org.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\nc.XN\nnet9.ab"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.io.g2.abc.qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.Z.abc@",
+"expected": "io.g2.abc\nZ.abc"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "9z.com.xn--a.org.-a.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-ceeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.a_b.Z.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.orgZ.xn--a.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.a-._d-",
+"expected": "9z.com.xn--a.org\na.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\nZ.x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x.orgZ.xn"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "xZ.c@1.a-b.XN--b-c.a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-bc.a--b.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-c-abc.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff/",
+"expected": "1.a-b.XN\nb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "-net9.net9.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.a-b.io.A1@ab.a-b/",
+"expected": "net9.net9.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.a-b.io"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "\u00e9a-.xn--.a-b.xn--a\u00e9",
+"expected": "a-b.xn"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "/ab.abc.9z.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee1xn--.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.co-m.a-.XN--b-c.y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-",
+"expected": "ab.abc"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "1abc.c.ab-cd.qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.-a.a-.ax_d.y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y.a.Z.c.ab_",
+"expected": "1abc.c.ab"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "1co-m.a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.1.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9",
+"expected": "1.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-c._d\u00e9a-.XN--b-c.c.a-.ioxc.c-",
+"expected": ""
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": ".Z/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.a_b.Z.1\u00e9",
+"expected": ""
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "comcom\u00e9Z9.\u00e9",
+"expected": ""
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "1eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.XN--b-c.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff@ab-cd.-a.qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.a--b.a-b1",
+"expected": ""
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "_a--b.a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-bc a.A1.",
+"expected": ""
+},
+{
+"op": "extract-domains",
+"args": {},
+"input": "\u00e9A1.",
+"expected": ""
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "x\"a@b\"@a-b.1>-@\u00e9.\u00e9.a-.axa\u007fb@a-.a-b<",
+"expected": "\"a@b\"@a-b.1\n-@\u00e9.\u00e9.a"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "\"\\\\\"@\u00e9.C \u00e9@[1.2.3.4]x+y/z=1\u00e9.b.C.-a\n",
+"expected": "\"\\\\\"@\u00e9.C\n\u00e9@[1.2.3.4]"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": ",a@a-b.\u00e9 a\u007fb@[1.2.3.4]{|}~@\u00e9.a--b.",
+"expected": "a@a-b.\u00e9\nb@[1.2.3.4]\n{|}~@\u00e9.a--b"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "xa\u007fb@a-.a-xa..b@C.\u00e9..\u00e9\n\"\\ \"@a--b.C.a--b\n",
+"expected": "b@C.\u00e9\n\"\\ \"@a--b.C.a--b"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "\"@xn--b<Z@com.xn--b.\u65e5>a@[0.0.0.0]>",
+"expected": "Z@com.xn--b.\u65e5\na@[0.0.0.0]"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": " a.b@a.xn--b._.-a\n+@a--b.C.b.axa\u007fb@@[199.249.250.99]",
+"expected": "a.b@a.xn--b\n+@a--b.C.b.axa"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "x@xn--b.a--b.b.a;\u00e9@[0.0.0.0]x",
+"expected": "x@xn--b.a--b.b.a\n\u00e9@[0.0.0.0]"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "@1@\u00e9.a-.b.a..b@xn--b.\u00e9.\u00e9.com;Z@;",
+"expected": "1@\u00e9.a\nb@xn--b.\u00e9.\u00e9.com"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "b@b.a--b.a--b.a-;a..b@a--b.b.\u00e9.com<Z@@-a.\u00e9.a.\n",
+"expected": "b@b.a--b.a--b.a\nb@a--b.b.\u00e9.com"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": ";.a@xn--b.a-b !#$%&'*@C.\u00e9.-a ",
+"expected": "a@xn--b.a-b\n!#$%&'*@C.\u00e9"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": ",\u65e5@xn--b@\"\\\\\"@com.a--b.a--bx",
+"expected": "\"\\\\\"@com.a--b.a--bx"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "@-@_.a.com.1>\u00e9@-a.com.1<a..b@[0.0.0.0]",
+"expected": "b@[0.0.0.0]"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "x@1.C.b>",
+"expected": "x@1.C.b"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": ".{|}~@.C@+@b.1.-a<\"a@b\"-a.com.1;",
+"expected": "+@b.1"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "\"\\ \"@\u00e9.xn--b.C.\u00e9 ",
+"expected": "\"\\ \"@\u00e9.xn--b.C.\u00e9"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "@.a@[199.249.250.99],\"a b\"@a.a--b,",
+"expected": "a@[199.249.250.99]"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "@a.a-.1.1com _@a-b.\u65e5.\u00e9,",
+"expected": "_@a-b.\u65e5.\u00e9"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "@a@[255.255.255.255] a..b@[1.2.3.]>a.b_ ",
+"expected": "a@[255.255.255.255]"
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "x\"@\u65e5\na.b@C._._,",
+"expected": ""
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "@\u65e5a.-a>",
+"expected": ""
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "comcomcomcom!-com\u007fb\"",
+"expected": ""
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "\n\"q\"b>\u65e5@@[1.2.3.4].\"\\ \"b.1..xn--b@",
+"expected": ""
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": "x(@a.com._.\u00e9.a..b@@\u00e9.1.a-.\u65e5>",
+"expected": ""
+},
+{
+"op": "extract-emails",
+"args": {},
+"input": ".\"a@b\"C.a.xn--b<@@C.>",
+"expected": ""
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "0\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaada39a3ee5e6b4b0d3255bfef95601890afd80709-",
+"expected": "0\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaada39a3ee5e6b4b0d3255bfef95601890afd80709"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": " : deadbeefda39a3ee5e6b4b0d3255bfef95601890afd80709\u00e9ab",
+"expected": "ab\ndeadbeefda39a3ee5e6b4b0d3255bfef95601890afd80709"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "abcd_deadbeefdeadbeef-\n\u00e9deadbeef\u00e9abcd",
+"expected": "abcd\ndeadbeef"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "abcd:deadbeef",
+"expected": "abcd\ndeadbeef"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "f-abcd",
+"expected": "f\nabcd"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9abcdf\n9e107d9d372bb6826bd81d3542a419d6",
+"expected": "9e107d9d372bb6826bd81d3542a419d6\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "0-_9e107d9d372bb6826bd81d3542a419d6aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:0-",
+"expected": "0\n0"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": " _ da39a3ee5e6b4b0d3255bfef95601890afd80709deadbeef f9e107d9d372bb6826bd81d3542a419d6 f",
+"expected": "f\nda39a3ee5e6b4b0d3255bfef95601890afd80709deadbeef"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "da39a3ee5e6b4b0d3255bfef95601890afd80709\nfdeadbeef 0123456789abcdef\u00e9da39a3ee5e6b4b0d3255bfef95601890afd80709",
+"expected": "0123456789abcdef\nda39a3ee5e6b4b0d3255bfef95601890afd80709\nda39a3ee5e6b4b0d3255bfef95601890afd80709"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "\n9e107d9d372bb6826bd81d3542a419d6da39a3ee5e6b4b0d3255bfef95601890afd80709\u00e9-f-deadbeef9e107d9d372bb6826bd81d3542a419d6-",
+"expected": "f\ndeadbeef9e107d9d372bb6826bd81d3542a419d6"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "0bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbabcd_-f:",
+"expected": "f"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa--",
+"expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+},
+{
+"op": "extract-hashes",
+"args": {
+"length": 8
+},
+"input": "abcd:deadbeef",
+"expected": "deadbeef"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "_\u00e90-Af",
+"expected": "0"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "abcd:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag",
+"expected": "abcd"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "abcd_A\n0",
+"expected": "0"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "--aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+"expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "\n0123456789abcdef -",
+"expected": "0123456789abcdef"
+},
+{
+"op": "extract-hashes",
+"args": {
+"length": 41
+},
+"input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab-9e107d9d372bb6826bd81d3542a419d6:_9e107d9d372bb6826bd81d3542a419d6AA",
+"expected": ""
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": " ab0ab-:",
+"expected": ""
+},
+{
+"op": "extract-hashes",
+"args": {
+"length": 16
+},
+"input": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+"expected": ""
+},
+{
+"op": "extract-hashes",
+"args": {
+"length": 16
+},
+"input": "da39a3ee5e6b4b0d3255bfef95601890afd80709\u00e9A0123456789abcdefbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0A ",
+"expected": ""
+},
+{
+"op": "extract-hashes",
+"args": {
+"length": 3
+},
+"input": " ab0ab-:",
+"expected": ""
+},
+{
+"op": "extract-hashes",
+"args": {
+"all_hashes": true
+},
+"input": "\u00e9abA0123456789abcdef9e107d9d372bb6826bd81d3542a419d6deadbeefbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb::A",
+"expected": ""
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "107.9.192.255.168.0.00..01.172.32.127 ",
+"expected": "107.9.192.255\n01.172.32.127"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "\n0123.08.000.256..000.0400.0377.32.0378932.9.255.32.08.07.01.08.127.",
+"expected": "9.255.32.08\n07.01.08.127"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": ".0.07.10.31.1234.99.0377.25690400.25.172.10.1.0378.9.199.071",
+"expected": "0.07.10.31\n25.172.10.1"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "/172.256.25.32.172.01.16.192 249.16.2.00.",
+"expected": "25.32.172.01\n249.16.2.00"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "a00.31.2.127.9.255.32.99.2/",
+"expected": "00.31.2.127\n9.255.32.99"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "/031.172.168 16.01.0.249.08.01.199.32.199.0.0123..",
+"expected": "16.01.0.249\n08.01.199.32"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": ":10.256.031.199.199.99.031.2.0400.249.031.25.16.1\n25.99.249.99.08.07.0.16 ",
+"expected": "25.99.249.99\n08.07.0.16"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "\n168.07.16.127.32.100.249.10.031..32.0378.255.2.1.031.031.2.0400",
+"expected": "168.07.16.127\n32.100.249.10"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": ".249.000.08.1009255.192.168.25.10.16.07.0378.16:0123.1.199.07.00.16.127.192.172a",
+"expected": "1.199.07.00\n16.127.192.172"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": ":168.01.199.168.99.99.100.31:",
+"expected": "168.01.199.168\n99.99.100.31"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "..31.99.1.249.03199.031.9.000.0123:",
+"expected": "31.99.1.249"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "..255.99.199.0.0378.25.000..9.32.256..172.192.0400,",
+"expected": "255.99.199.0"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "99.10.127.16/0377.0123.31.0378.192.25.000\n",
+"expected": "99.10.127.16"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "999.07.00.127.255.99.0378.00.1\n10.10.01.9.0377 100.000.9.31..",
+"expected": "07.00.127.255"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "101.25.08/031.99.16.31.2\n",
+"expected": "99.16.31.2"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "90377.25.000.0.31.255.9.0378.99,",
+"expected": "0.31.255.9"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "116.9.256.255\n31.08.127.0.0378 ",
+"expected": "31.08.127.0"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "127.16.25.16.32.00.256.1234.10,2.172.127.0.172.249.0..249.1234.16.000,",
+"expected": "2.172.127.0"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": ":08.31.0123.172.0a",
+"expected": ""
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": " 100.172.0925.192.25.168",
+"expected": ""
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "100031250025525192256172",
+"expected": ""
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "9256.249.0,",
+"expected": ""
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "..10.16.127.16.0.2.99.0400.031 ",
+"expected": ""
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false,
+"remove_local": true
+},
+"input": "\n0400:a031 172256168\n",
+"expected": ""
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "/0377.1234.9.172.99.199.01\n127.192.127.10.172.25.000..08.01.2.32.1999",
+"expected": "9.172.99.199\n127.192.127.10\n08.01.2.32"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "000.0377.0377.01.100.100.172.199a256.172.2.32.1270378.127.1.0400.031.16.00.01.168..",
+"expected": "000.0377.0377.01\n100.100.172.199\n16.00.01.168"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": ":9.31.1.100.192.99.000 172.0.255.2.0123.127.255.16.29",
+"expected": "9.31.1.100\n172.0.255.2\n127.255.16.29"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": ":031.0400.99.10.100.16.08a1.249.249.16.10.0377.25\n",
+"expected": "99.10.100.16\n1.249.249.16"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "127.16.25.16.32.00.256.1234.10,2.172.127.0.172.249.0..249.1234.16.000,",
+"expected": "127.16.25.16\n2.172.127.0"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "/199.000.99.10.0123.01.07.07.0400199.172.199.2.1.0378.01a",
+"expected": "0123.01.07.07\n172.199.2.1"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "127.031.000.1.127.1.1234.192,16.0123.192.172.172.168.01.10 2.127.2.172.0123.0400.168.99.000..",
+"expected": "192.172.172.168\n2.127.2.172"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "/0123.01.07.10.01.9.1.9.0123.0377.01.92.255.168.10.0.1.256.168.0:",
+"expected": "01.07.10.01\n01.92.255.168"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "99.08.249.32.0123.9.08.01.031a08.1.2.199.127.0377.1031.01.0377.01.07.10.168.256.031",
+"expected": "99.08.249.32\n08.1.2.199\n01.0377.01.07"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "916.1.256.255.1.256.255.32.31.99.031931.0378.127.192.192.00.32.08 ",
+"expected": "255.32.31.99\n127.192.192.00"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "32.0.00.31.0377.100.07 199.9.07.256.01\n",
+"expected": "32.0.00.31"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "1192.000.0123.031a249.168.16.31.1.255/",
+"expected": "249.168.16.31"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "90378.32.10.1234.16.0.1.07a",
+"expected": "16.0.1.07"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "08.25.32.256.127.31.249..0123.1234.199.255.1.16.1234.10..",
+"expected": "199.255.1.16"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": ".00.16.127.192.031.0400.019",
+"expected": "00.16.127.192"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "\n000.256.10.255.08\n9.192.2.10.0377.000.168.199.311",
+"expected": "9.192.2.10"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "\n07.0123.255.000.0378.2.9.99.168 192.0377.1.100.100 ",
+"expected": "2.9.99.168"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "a249.199.10.99",
+"expected": "249.199.10.99"
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": " 16.99.01.031.256.09256.172.32.00.0123.1234.100.31.10.",
+"expected": ""
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": ",07.0123.256.1234.000.255.199.1234.0.249.127.256.199.0377.25.0400/",
+"expected": ""
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "\n00.031.2/1234.172.255.256.249:",
+"expected": ""
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": ",01.0123.1.",
+"expected": ""
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": "127255/",
+"expected": ""
+},
+{
+"op": "extract-ips",
+"args": {
+"ipv4": true,
+"ipv6": false
+},
+"input": ".25507031172172000.32000",
+"expected": ""
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "(ftp://-.B..com\n(x://-.B.1.a_b\u00e9\u0100\u3000}[\u2028? ",
+"expected": "ftp://-.B\nx://-.B.1.a_b"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "xftp://1._x.1.a:8a\u0085 .h://www.1.www#\u0000\ufeff&#\u0085",
+"expected": "xftp://1._x.1.a:8\nh://www.1.www"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "(x://-.ex-ample\t\u00ff\u0100[\u007f\u0000 x://1.a_b:80\u007f\u007fp\ufeff\t,",
+"expected": "x://-.ex-ample\nx://1.a_b:80"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "(h://1._x.B._x:80\u00a0\ufeff\u3000\u00e9\u00ff\u2028\ud83d\ude00\u0085[).h://a_b.a_b.\u00e9:8a \u0100%20\"\u3000.\u0085\u0085\u00ff ",
+"expected": "h://1._x.B._x:80\nh://a_b.a_b"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": ".HTTPS://1.a_b._x.-\u65e5\t\u3000, x://-.www.:)",
+"expected": "HTTPS://1.a_b._x\nx://-.www"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "x://1.1.-:p\u3000\u65e5 !\u0085\nftp://ex-ample.com.1\u00e9<\u00ff}\ufeff!\u3000",
+"expected": "x://1.1\nftp://ex-ample.com.1"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "ftp://com.B.1:80) HTTPS://1.ex-ample._x.1:80.",
+"expected": "ftp://com.B.1:80\nHTTPS://1.ex-ample._x.1:80"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "(x://a_b._x:8a%20\u00a0})x://ex-ample.www:\u3000<\ufeff<\u2028.%20&?.",
+"expected": "x://a_b._x:8\nx://ex-ample.www"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": ".ftp://www.ex-ample.ex-ample.B:80\u0100q=1\u3000\ud83d\ude00\u65e5\n(h://1.www..a_b\u65e5[\u2028\u3000p)",
+"expected": "ftp://www.ex-ample.ex-ample.B:80\nh://1.www"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "(h://B.1.1.www:65535/p\nhttp://-.www.B\u2028\u65e5\u3000\ud83d\ude00\ufeff#\u0100\n",
+"expected": "h://B.1.1.www:65535/p\nhttp://-.www.B"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "(h://1.B:80[!\ufeff\u65e5",
+"expected": "h://1.B:80"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "xh://ex-ample.a_b.B:80<\n h://a_b.-.\u00e9:8a\u0000\t[!./\u65e5q=1\")",
+"expected": "xh://ex-ample.a_b.B:80"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "(ftp:/?. http://1.B.1:.",
+"expected": "http://1.B.1"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": " x://:_x.www:65535,(h://ex-ample.a_b.www:80\"\ud83d\ude00?\u0085  ",
+"expected": "h://ex-ample.a_b.www:80"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": ".HTTPS://www.www.-.-:8a\ud83d\ude00\u65e5  x//ex-ample\u0000 ",
+"expected": "HTTPS://www.www"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "HTTPS://_x.a_b.ex-ample:\"\u007f?\u0100pq=1?\u00a0\ud83d\ude00.xh:/-.ex-ample.www:\u3000\u0100/\u0100,",
+"expected": "HTTPS://_x.a_b.ex-ample"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": " h://B.a:80\u3000/\u007f://www.B.a_b:65535\u0100.,",
+"expected": "h://B.a:80"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": " HTTPS://a.a_b.B:80. ://._x._x:\ufeff\u65e5\u007f.",
+"expected": "HTTPS://a.a_b.B:80"
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "x//_x:#",
+"expected": ""
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "://ex-ample:65535/ %20 <\u3000.",
+"expected": ""
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": " HTTPS//\u00e9.com.\u00e9.B:65535q=1#\u007f%20\u65e5q=1 ",
+"expected": ""
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "xftp//_x._x.a}\n(HTTPS://:ex-ample:\u0085/\t. ",
+"expected": ""
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "com\u00e9?-\u65e5]!\u2028\"comb",
+"expected": ""
+},
+{
+"op": "extract-urls",
+"args": {},
+"input": "(a1://_x.-._x.\u00e9}\nx:/ex-ample.a:.\u00a0\u0000%20\u0100\u0000,",
+"expected": ""
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "/127.0.168.172.1234.08.256.0400.0377a9.25.25.32",
+"expected": "127.0.168.172\n9.25.25.32"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "\n31.25.32.255.000.00.00.0123.040031.01.255.256.07.199.16.255.172,249.99.25.99.0400.127.08.1234.1.",
+"expected": "31.25.32.255\n000.00.00.012\n031.01.255.25\n6.07.199.16\n249.99.25.99\n00.127.08.123"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": ":0378.08.255.00.25.01.0.2561",
+"expected": "78.08.255.00\n25.01.0.25"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": ":0.0.01.31.249.0400.99.99.99/01.249.2.10..0378.249.0377.16:",
+"expected": "0.0.01.31\n00.99.99.99/01"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": ":249.100.9.9.2.168.25.0377a",
+"expected": "249.100.9.9\n2.168.25.037"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "..1.255.192.168\n32.168.0123.25.08.31:",
+"expected": "1.255.192.168\n123.25.08.31"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "\n127.07.16.168.0400.127.100.199:100.25.0377.192:",
+"expected": "127.07.16.168\n00.127.100.199"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": ".1.249.1234.99.9.07/07.000.2.16.168.07.127.11",
+"expected": "234.99.9.07/07\n000.2.16.168"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "..00.07.127.25.99.1608.99.0123.25.10.0123a",
+"expected": "00.07.127.25\n123.25.10.012"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "907.256.0377\n08.000.100.16.255.31.10/1234.10.255.199.0378..",
+"expected": "08.000.100.16\n234.10.255.199"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "255.10.255.07.168",
+"expected": "255.10.255.07"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "10377.25.0123.31.255.0.01.255.03779",
+"expected": "123.31.255.0"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "100.1234.0.0400.0377.10.172.08.9\n",
+"expected": "77.10.172.08"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": ":2.0123.199.9..10.000.0377.00.0.25 ",
+"expected": "77.00.0.25"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "..2.00.199.000.31..",
+"expected": "2.00.199.000"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": ",249.08.01.00.255.0377.07.1234\n",
+"expected": "249.08.01.00"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": ",10.0400.1.1234.0123.100107.9.192.256.168.16.",
+"expected": "107.9.192.25"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": ",031.0378.25.08.031.07.11",
+"expected": "78.25.08.031"
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": ":1616a16816832\n123416",
+"expected": ""
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "1168.249.127.",
+"expected": ""
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "0732101625192172.00.",
+"expected": ""
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "..0400.03100099168199.070400",
+"expected": ""
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": ".000.0123.192.0377.0378.100.1271256.172.0123.",
+"expected": ""
+},
+{
+"op": "regex",
+"args": {
+"preset": "ipv4",
+"output": "list_matches"
+},
+"input": "0400",
+"expected": ""
+},
+{
+"op": "strings",
+"args": {
+"encoding": "all",
+"match_type": "ascii_alnum",
+"min_length": 3
+},
+"input": " a\u0000/\n1\n abZ\u007f",
+"expected": " a\u0000/\n abZ"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "all",
+"match_type": "ascii_null_terminated",
+"min_length": 2
+},
+"input": "\u0000  a\u0000abcdabcd\u007fabcd~Z\u0000/\n\u007f",
+"expected": "\u0000  a\u0000\nabcd~Z\u0000"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "single_byte",
+"match_type": "ascii_alnum",
+"min_length": 4
+},
+"input": "ZbabaZabcd\nab\u0001 aabcd\n\u007f",
+"expected": "ZbabaZabcd\n aabcd"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "all",
+"match_type": "ascii_alnum",
+"min_length": 1
+},
+"input": " \u0000abab\u0000\nb",
+"expected": " \u0000abab\u0000\nb"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "single_byte",
+"match_type": "ascii_alnum",
+"min_length": 3
+},
+"input": "ba\u007f1~ \u007f\u0000/\u0000/aba~1#~\nabcd\u0001",
+"expected": "/aba\nabcd"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "all",
+"match_type": "ascii_printable",
+"min_length": 1
+},
+"input": "ab \u0001/\u0001abcd\u0000",
+"expected": "ab \n/\nabcd\u0000"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "all",
+"match_type": "ascii_alnum",
+"min_length": 5
+},
+"input": "b/\u0000\u0000 ~abcdb\u007f\u0000bZabcd\n \u00e9ab\u0000\u00e9",
+"expected": "abcdb\n\u0000bZabcd"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "all",
+"match_type": "ascii_printable",
+"min_length": 3
+},
+"input": "\u007fabcdabcd#\u0000/#abcd \u007fa Z",
+"expected": "abcdabcd#\u0000/#abcd \na Z"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "all",
+"match_type": "ascii_alnum",
+"min_length": 2
+},
+"input": "ab\u0001\u0000a~ \n11abcdZbZ\u0000",
+"expected": "ab\n11abcdZbZ\u0000"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "single_byte",
+"match_type": "ascii_printable",
+"min_length": 2
+},
+"input": "ababcd\u0000 a Z",
+"expected": "ababcd\n a Z"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "all",
+"match_type": "ascii_alnum",
+"min_length": 1
+},
+"input": "# Z\u0000",
+"expected": " Z\u0000"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "single_byte",
+"match_type": "ascii_null_terminated",
+"min_length": 4
+},
+"input": "#  1\u0000\u007f/\n\u00e9Z\u00e9/\na#abcd\u007f",
+"expected": "#  1\u0000"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "all",
+"match_type": "ascii_alnum",
+"min_length": 4
+},
+"input": "\u0000ab \u0000\u0000/\u00e9\u00e9\u00e9",
+"expected": "\u0000ab \u0000\u0000/"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "be16",
+"match_type": "ascii_printable",
+"min_length": 1
+},
+"input": "\u0000Z\u0001",
+"expected": "\u0000Z"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "all",
+"match_type": "ascii_printable",
+"min_length": 5
+},
+"input": "~~\u0000b\u0001\u00e9a\u00e91\u0000~\nabcd\u007fZ\u0000\u0000abcdb\n",
+"expected": "Z\u0000\u0000abcdb"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "all",
+"match_type": "ascii_alnum",
+"min_length": 5
+},
+"input": "\u0000b\nabcd\n\u0000\u007faabbb~\u007f1\u007f~/ab",
+"expected": "aabbb"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "single_byte",
+"match_type": "ascii_alnum",
+"min_length": 1
+},
+"input": "\u007f##\u007f\u0000Zab",
+"expected": "Zab"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "single_byte",
+"match_type": "ascii_printable",
+"min_length": 2
+},
+"input": "abcd\n",
+"expected": "abcd"
+},
+{
+"op": "strings",
+"args": {
+"encoding": "all",
+"match_type": "ascii_printable",
+"min_length": 5
+},
+"input": "~1a",
+"expected": ""
+},
+{
+"op": "strings",
+"args": {
+"encoding": "le16",
+"match_type": "ascii_printable",
+"min_length": 2
+},
+"input": "\u0001#/\u007f\u0000/1Za~\u007fa ab/abab/",
+"expected": ""
+},
+{
+"op": "strings",
+"args": {
+"encoding": "be16",
+"match_type": "ascii_printable",
+"min_length": 5
+},
+"input": "/#~\u00e9\u0000\u0001ba~\u00001\n",
+"expected": ""
+},
+{
+"op": "strings",
+"args": {
+"encoding": "be16",
+"match_type": "ascii_null_terminated",
+"min_length": 4
+},
+"input": "/\u0000a",
+"expected": ""
+},
+{
+"op": "strings",
+"args": {
+"encoding": "be16",
+"match_type": "ascii_alnum",
+"min_length": 2
+},
+"input": "1b\u00001 Z#",
+"expected": ""
+},
+{
+"op": "strings",
+"args": {
+"encoding": "le16",
+"match_type": "ascii_alnum",
+"min_length": 5
+},
+"input": "Z1\u007f\u0001b\u00e9\u0000\u00e9",
+"expected": ""
+}
+]
+}

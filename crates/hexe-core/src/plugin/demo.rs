@@ -78,6 +78,31 @@ fn inspect(msg) {
     }
     findings
 }
+
+// A transmutation operation (TX-T10): bytes in, bytes out, no text assumed.
+fn operations() {
+    [#{
+        name: "swap-case",
+        title: "Swap case (Rhai demo)",
+        help: "Upper-case ASCII letters become lower case and back; other bytes stay",
+        args: [],
+    }]
+}
+
+fn run_operation(name, input, args) {
+    let out = blob();
+    for i in 0..input.len() {
+        let b = input[i];
+        if b >= 65 && b <= 90 {
+            out.push(b + 32);
+        } else if b >= 97 && b <= 122 {
+            out.push(b - 32);
+        } else {
+            out.push(b);
+        }
+    }
+    out
+}
 "#;
 
 /// Loads the Rhai demo plugin under the default [`Budget`].
@@ -88,7 +113,9 @@ pub fn rhai_demo_plugin() -> Result<Arc<dyn Plugin>, PluginError> {
             name: "Demo (Rhai)".to_owned(),
             version: "1.0".to_owned(),
             api_version: API_VERSION,
-            description: "Sample Rhai passive check (Server-header disclosure).".to_owned(),
+            description: "Sample Rhai passive check (Server-header disclosure) and a swap-case \
+                          operation."
+                .to_owned(),
         },
         RHAI_DEMO_SOURCE,
         Budget::default(),
@@ -501,7 +528,9 @@ impl Plugin for DemoPlugin {
             name: "Demo".to_owned(),
             version: "1.0".to_owned(),
             api_version: API_VERSION,
-            description: "Sample plugin: cookie-flag hint, header hygiene, base64 menu.".to_owned(),
+            description: "Sample plugin: cookie-flag hint, header hygiene, base64 menu, ROT-n \
+                          operation."
+                .to_owned(),
         }
     }
 
@@ -524,7 +553,85 @@ impl Plugin for DemoPlugin {
             .notifier
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = Some(notifier);
+        registrar.operation(Arc::new(RotN))?;
         Ok(())
+    }
+}
+
+/// The id the demo's ROT-n operation is listed under.
+pub const DEMO_ROT_N_ID: &str = "plugin.hexe.demo.rot-n";
+
+/// The demo's transmutation operation (TX-T10): ROT-n over ASCII letters,
+/// every other byte as it is. Harmless and its own inverse at n = 13.
+struct RotN;
+
+/// The arguments of [`RotN`].
+const ROT_N_ARGS: &[crate::ops::ArgSpec<'static>] = &[crate::ops::ArgSpec {
+    key: "n",
+    label: "Shift",
+    help: "How many letters each letter moves (13 is its own inverse)",
+    secret: false,
+    required: false,
+    random_len: None,
+    kind: crate::ops::ArgKind::Int {
+        min: 1,
+        max: 25,
+        default: 13,
+    },
+}];
+
+impl crate::ops::OpDef for RotN {
+    fn meta(&self) -> crate::ops::OpMeta<'_> {
+        crate::ops::OpMeta {
+            id: "rot-n",
+            title: "ROT-n (demo)",
+            group: crate::ops::OpGroup::Plugins,
+            help: "Shift ASCII letters by n places; other bytes stay",
+            description: "A sample plugin operation from the native demo plugin. Each \
+                          ASCII letter moves n places along the alphabet, keeping its \
+                          case; every other byte, valid UTF-8 or not, is copied.",
+            names: &[],
+            keywords: &["rot13", "caesar"],
+            args: ROT_N_ARGS,
+            flow: false,
+            plugin: true,
+            checks: &[],
+        }
+    }
+
+    fn build(
+        &self,
+        args: &crate::ops::Args,
+    ) -> Result<Box<dyn crate::ops::Operation>, crate::ops::ArgsError> {
+        // Validated against `ROT_N_ARGS` (1..=25) before this is called.
+        let n = u8::try_from(args.int("n").rem_euclid(26)).unwrap_or(13);
+        Ok(Box::new(RotNOp { n }))
+    }
+}
+
+#[derive(Debug)]
+struct RotNOp {
+    n: u8,
+}
+
+impl crate::ops::Operation for RotNOp {
+    fn id(&self) -> &str {
+        "rot-n"
+    }
+
+    fn apply_within(&self, input: &[u8], limit: usize) -> Result<Vec<u8>, crate::ops::OpError> {
+        if input.len() > limit {
+            return Err(crate::ops::OpError::OutputTooLarge { limit });
+        }
+        let shift = |b: u8, base: u8| (b - base + self.n) % 26 + base;
+        Ok(input
+            .iter()
+            .map(|&b| match b {
+                b'a'..=b'z' => shift(b, b'a'),
+                b'A'..=b'Z' => shift(b, b'A'),
+                other => other,
+            })
+            .collect())
     }
 }
 

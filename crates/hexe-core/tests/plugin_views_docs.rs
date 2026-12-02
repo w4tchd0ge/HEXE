@@ -20,6 +20,75 @@ mod native {
     }
 }
 
+/// `docs/EXTENSIONS.md`'s native operation example, verbatim (TX-T10).
+mod native_op {
+    #![allow(dead_code, unused_imports, clippy::cast_possible_truncation)]
+    include!("plugin_views_docs/native_operation.rs");
+
+    use hexe_core::plugin::{Plugin, PluginError, PluginMeta, Registrar, API_VERSION};
+
+    struct RotPlugin;
+
+    impl Plugin for RotPlugin {
+        fn meta(&self) -> PluginMeta {
+            PluginMeta {
+                id: "acme.rot".to_owned(),
+                name: "Rot".to_owned(),
+                version: "1".to_owned(),
+                api_version: API_VERSION,
+                description: String::new(),
+            }
+        }
+
+        fn register(&self, registrar: &Registrar<'_>) -> Result<(), PluginError> {
+            registrar.operation(Arc::new(Rot))?;
+            Ok(())
+        }
+    }
+
+    pub fn plugin() -> Arc<dyn Plugin> {
+        Arc::new(RotPlugin)
+    }
+}
+
+#[test]
+fn native_operation_example_is_the_guides() {
+    let guide = std::fs::read_to_string(repo().join("docs/EXTENSIONS.md")).unwrap();
+    let after = guide
+        .split_once("Minimal native operation:")
+        .expect("the guide has its native operation")
+        .1;
+    let block = after
+        .split_once("```rust\n")
+        .and_then(|(_, rest)| rest.split_once("```\n"))
+        .expect("a rust block")
+        .0;
+    let ours = include_str!("plugin_views_docs/native_operation.rs");
+    assert_eq!(
+        block, ours,
+        "docs/EXTENSIONS.md's native operation changed: copy it to \
+         crates/hexe-core/tests/plugin_views_docs/native_operation.rs"
+    );
+}
+
+#[test]
+fn native_operation_example_registers_and_runs() {
+    use hexe_core::recipe::{Profile, Recipe, RecipeOp, RunLimits};
+    let registry = PluginRegistry::new();
+    let mut host = PluginHost::new(registry.clone());
+    host.load(native_op::plugin()).unwrap();
+    assert!(registry.operation_refusals().is_empty());
+    let mut recipe = Recipe::new("r");
+    recipe
+        .operations
+        .push(RecipeOp::new("plugin.acme.rot.rot-n"));
+    let out = recipe
+        .build(&registry.operations(), Profile::Workbench)
+        .unwrap()
+        .run(b"Hello", &RunLimits::default());
+    assert_eq!(out.output, b"Uryyb");
+}
+
 fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
@@ -106,5 +175,11 @@ fn every_shipped_example_script_loads_and_registers() {
         );
     }
     assert!(registry.view_refusals().is_empty());
+    assert!(registry.operation_refusals().is_empty());
+    // The operation example (TX-T10) is listed.
+    assert!(registry
+        .operations()
+        .lookup("plugin.script.xor-key.xor-key")
+        .is_some());
     assert_eq!(host.poll_faults(), 0);
 }

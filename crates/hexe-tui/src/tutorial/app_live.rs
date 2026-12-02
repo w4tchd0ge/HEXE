@@ -199,7 +199,41 @@ impl AppState {
         self.apprentice_moment();
         self.intrusive_moment();
         self.untagged_host_moment();
+        self.transmuter_chain_moment();
+        self.transmuter_suggest_moment();
         self.offer_tour();
+    }
+
+    /// TX-T8: the first time the Transmuter panels view holds a chain of
+    /// three transforms: a rising edge, checked after actions (never in
+    /// render).
+    fn transmuter_chain_moment(&mut self) {
+        let now = self.live_on()
+            && self.active == ToolId::Transmuter.tab()
+            && self.active_tool().is_some_and(|t| {
+                let f = crate::tools::tutorial_facts_of(t);
+                f.view.is_empty() && f.panel_steps.is_some_and(|n| n >= 3)
+            });
+        let was = std::mem::replace(&mut self.tutorial.transmuter_chain, now);
+        if now && !was {
+            self.offer_tip(Moment::TransmuterChain);
+        }
+    }
+
+    /// TX-T17: the recipe view shows an empty recipe over some input (a
+    /// rising edge, checked after actions, never in render): Suggest can
+    /// guess the layers.
+    fn transmuter_suggest_moment(&mut self) {
+        let now = self.live_on()
+            && self.active == ToolId::Transmuter.tab()
+            && self
+                .active_tool()
+                .and_then(|t| t.tutorial())
+                .is_some_and(|t| t.empty_recipe_over_input());
+        let was = std::mem::replace(&mut self.tutorial.transmuter_suggest, now);
+        if now && !was {
+            self.offer_tip(Moment::TransmuterSuggest);
+        }
     }
 
     /// U9: the first time the Map card shows a Next row marked `!`
@@ -541,7 +575,12 @@ impl AppState {
             out.push(TourWhen::Recast);
         }
         if active(ToolId::Transmuter) {
-            out.push(TourWhen::Transmuter);
+            // Each view has its own card (the panels card names panel keys).
+            if tool.is_some_and(|t| crate::tools::tutorial_facts_of(t).view == "recipe") {
+                out.push(TourWhen::TransmuterRecipe);
+            } else {
+                out.push(TourWhen::Transmuter);
+            }
         }
         if active(ToolId::Recast)
             && tool.is_some_and(|t| {

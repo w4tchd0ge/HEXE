@@ -61,3 +61,12 @@ task = "Tag a host you will come back to"
 hint = "Open the host's card, then add a tag."
 anchors = ["hint:shell.go_menu", "region:status line"]
 check = "entity has tag"
+
+# TX-T8 (`transmuter-recipe.md` tutorial checklist): the example project's
+# `prefs` cookie, eyJ0aGVtZSI6ImxpZ2h0In0= (base64 of {"theme":"light"}).
+[[task]]
+id = "recipe-dark"
+task = "Turn the prefs cookie dark with a recipe"
+hint = "Send the prefs cookie to a recipe: decode, light → dark, encode."
+anchors = ["hint:shell.go_menu", "region:status line"]
+check = "recipe output is eyJ0aGVtZSI6ImRhcmsifQ=="

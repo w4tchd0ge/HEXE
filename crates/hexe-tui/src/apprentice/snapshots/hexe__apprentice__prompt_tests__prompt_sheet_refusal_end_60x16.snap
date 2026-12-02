@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
+assertion_line: 293
 expression: app.screen()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
@@ -11,9 +12,9 @@ expression: app.screen()
 │                 Ctrl+T toggles intercept                 │
 ━ Apprentice · main ━━━━━━━━━━━━━ Tier 1 read-only · local ━
  about  #23                                                 
-   HEXE has base64-encode, base32-encode, url-encode,       
-   hex-encode, html-encode, find-replace, upper-case,       
-   lower-case, +15 more                                     
+   HEXE has base64-encode, base32-encode, base58-encode,    
+   base85-encode, url-encode, hex-encode, charcode-encode,  
+   decimal-encode, +138 more                                
    Nothing was changed.                                     
    [ Dismiss ]                                              
  > ask the Apprentice · main…                               

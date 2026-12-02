@@ -849,6 +849,7 @@ fn absolute_file_paths_follow_the_trust_rules() {
         insert: InsertMode::Replace,
         encoding: EncodingChoice::Context,
         encode: Vec::new(),
+        recipe: None,
         payloads: PayloadSpec::File { path: path.into() },
         options: OptionsSpec::default(),
     };
@@ -897,6 +898,7 @@ fn every_kind_round_trips_through_toml() {
             insert: InsertMode::Wrap,
             encoding: EncodingChoice::None,
             encode: vec!["url-encode-all".into(), "base64-encode".into()],
+            recipe: None,
             payloads,
             options: OptionsSpec {
                 concurrency: Some(3),
@@ -946,6 +948,7 @@ fn saving_writes_the_id_file_refuses_overwrite_and_reloads() {
         insert: InsertMode::Replace,
         encoding: EncodingChoice::Context,
         encode: Vec::new(),
+        recipe: None,
         payloads: PayloadSpec::File {
             path: list.to_string_lossy().into_owned(),
         },
@@ -1070,4 +1073,43 @@ fn the_preview_applies_the_chain_and_the_encoding() {
     .unwrap();
     let p = f.preview(&Encoding::None);
     assert_eq!((p.first, p.last), (None, None), "a wordlist is never read");
+}
+
+/// TX-T9: `recipe = "<name>"` adds a saved-recipe rule after the `encode`
+/// chain; it is resolved when the Cast fires (the Ritual rule), so the
+/// compiled attack names it and the preview says nothing it cannot know.
+#[test]
+fn a_cast_recipe_is_the_last_processing_rule_and_resolved_at_fire() {
+    use crate::ritual::{resolve_recipes, RecipeRule};
+    struct One;
+    impl crate::scanner::RecipeResolver for One {
+        fn resolve(&self, _: &str) -> Result<crate::recipe::Recipe, String> {
+            Ok(crate::recipe::single("upper-case", serde_json::json!({})))
+        }
+    }
+    let src = MINIMAL_LIST.replace(
+        "name = \"L\"\n",
+        "name = \"L\"\nencode = [\"url-encode-all\"]\nrecipe = \"hexdec\"\n",
+    );
+    let c = cast(&src);
+    assert_eq!(c.spec().recipe.as_deref(), Some("hexdec"));
+    let msg = get();
+    let mut config = c.compile(target(), &msg, span_of(&msg, b"abc")).unwrap();
+    let rules = &mut config.payload_sets[0].processing;
+    assert!(matches!(rules[0], ProcessingRule::Transform(_)));
+    assert!(
+        matches!(&rules[1], ProcessingRule::Recipe(RecipeRule { name, recipe: None }) if name == "hexdec")
+    );
+    // Unresolved, it never compiles: no silent no-op.
+    assert!(Processor::new(rules).is_err());
+    resolve_recipes(rules, &One).unwrap();
+    let p = Processor::new(rules).unwrap();
+    assert_eq!(
+        p.process(b"a b", b"").unwrap(),
+        Processed::Use(b"%61%20%62".to_vec())
+    );
+    assert_eq!(c.preview(&crate::insertion::Encoding::None).first, None);
+    // It round-trips through the file.
+    let back = Cast::from_toml(c.to_toml().unwrap().as_bytes()).unwrap();
+    assert_eq!(back.spec().recipe.as_deref(), Some("hexdec"));
 }

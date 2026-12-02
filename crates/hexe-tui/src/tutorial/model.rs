@@ -337,6 +337,8 @@ pub enum TourWhen {
     Recast,
     /// Transmuter is shown (first visit).
     Transmuter,
+    /// Transmuter's recipe view is shown (first time, TX-T8).
+    TransmuterRecipe,
     /// The Apprentice lens is shown (first start).
     Apprentice,
     /// Recast shows an attempt that left a `{{name}}` as typed
@@ -414,6 +416,12 @@ pub enum Moment {
     /// A host card with five or more requests and no tags opened (EG5b,
     /// `entity-graph.md` tutorial checklist).
     UntaggedHost,
+    /// The Transmuter panels view reached three transforms for the first
+    /// time (TX-T8, `transmuter-recipe.md` tutorial checklist).
+    TransmuterChain,
+    /// The recipe view shows an empty recipe over some input (TX-T17,
+    /// `transmuter-recipe.md` tutorial checklist).
+    TransmuterSuggest,
 }
 
 /// A live tip (`tour.md` §12).
@@ -984,20 +992,26 @@ mod tests {
         let tours = parse_tours(TOURS_TOML).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(
             tours.len(),
-            13,
+            14,
             "one tour per lens or tool of the brief, the withheld variable's, the \
-             plugin tab's (TV4) and the Map card's Facts (EG5)"
+             plugin tab's (TV4), the Map card's Facts (EG5) and the Transmuter \
+             recipe view's (TX-T8)"
         );
         let tips = parse_tips(TIPS_TOML).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(
             tips.len(),
-            15,
+            17,
             "the brief's eight moments, the Apprentice's (AP6), the Map's `!` (U9), \
              the first hook flag (P0.5), the first withheld variable (P0.2), and a \
-             plugin tab's error pane and lost key (TV4), the busy untagged host (EG5b)"
+             plugin tab's error pane and lost key (TV4), the busy untagged host (EG5b), \
+             the Transmuter chain of three (TX-T8), the Suggest recipe tip (TX-T17)"
         );
         let practice = parse_practice(PRACTICE_TOML).unwrap_or_else(|e| panic!("{e}"));
-        assert_eq!(practice.len(), 8, "the seven of Q8 and tag a host (EG5b)");
+        assert_eq!(
+            practice.len(),
+            9,
+            "the seven of Q8, tag a host (EG5b) and the prefs cookie recipe (TX-T8)"
+        );
         assert_eq!(tours.len(), self::tours().len());
         assert_eq!(tips.len(), self::tips().len());
         assert_eq!(practice.len(), self::practice().len());
@@ -1005,7 +1019,7 @@ mod tests {
         use std::collections::HashSet;
         assert_eq!(
             tips.iter().map(|t| t.moment).collect::<HashSet<_>>().len(),
-            15
+            17
         );
         assert!(parse_tips("[[tip]]\nid=\"a\"\nmoment=\"nope\"\ntext=\"t\"\nshort=\"s\"").is_err());
         let one = "[[tour]]\nid=\"a\"\ntitle=\"A\"\nwhen=\"map\"\n[[tour.step]]\nanchors=[\"region:list\"]\nwords=\"w\"";

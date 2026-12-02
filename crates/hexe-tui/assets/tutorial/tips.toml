@@ -97,3 +97,18 @@ id = "untagged-host"
 moment = "untagged-host"
 text = "Tags stay with this project. Click Tags, or {graph.tag_add}, to tag it."
 short = "Click Tags, or {graph.tag_add}, to tag it."
+
+# TX-T8 (`transmuter-recipe.md` tutorial checklist).
+[[tip]]
+id = "transmuter-chain"
+moment = "transmuter-chain"
+text = "A chain you use again can be a recipe: {transmuter.recipe.from_panels}."
+short = "Make it a recipe: {transmuter.recipe.from_panels}."
+
+# TX-T17 (`transmuter-recipe.md` tutorial checklist): an empty recipe over
+# some input in the recipe view.
+[[tip]]
+id = "transmuter-suggest"
+moment = "transmuter-suggest"
+text = "Unknown encoding? {transmuter.recipe.suggest} guesses the layers."
+short = "Guess the layers: {transmuter.recipe.suggest}."

@@ -363,7 +363,11 @@ fn pickers_change_point_check_and_recipe() {
     assert_eq!(spec.check_id, "host-injection");
     assert_eq!(spec.point.context.taxonomy(), "header:Host");
     let check = spec.effective_check().expect("runs");
-    assert_ne!(check.transform(b"a b"), b"a b".to_vec(), "the recipe runs");
+    assert_ne!(
+        check.transform(b"a b").unwrap(),
+        b"a b".to_vec(),
+        "the recipe runs"
+    );
 }
 
 #[test]

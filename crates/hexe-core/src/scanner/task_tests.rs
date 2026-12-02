@@ -161,13 +161,35 @@ fn source_digest_is_stable_and_follows_the_text() {
 #[test]
 fn with_recipe_swaps_the_transform() {
     let check = builtin("reflected-input");
-    assert_eq!(check.transform(b"a b"), b"a b");
+    assert_eq!(check.transform(b"a b").unwrap(), b"a b");
     let r = recipe::single("url-encode", serde_json::json!({}));
     let with = check.with_recipe(Some(r.clone())).expect("builds");
-    assert_ne!(with.transform(b"a b"), b"a b".to_vec());
+    assert_ne!(with.transform(b"a b").unwrap(), b"a b".to_vec());
     assert_eq!(with.recipe(), Some(&r));
     let none = with.with_recipe(None).expect("ok");
-    assert_eq!(none.transform(b"a b"), b"a b");
+    assert_eq!(none.transform(b"a b").unwrap(), b"a b");
+}
+
+/// A recipe that fails on a payload yields the reason and no bytes, so the
+/// runner skips the payload instead of sending it half-transformed (before
+/// TX-T1 the failing step's input went out).
+#[test]
+fn a_recipe_that_fails_on_a_payload_yields_no_bytes() {
+    let mut r = recipe::Recipe::new("decode");
+    r.operations.push(recipe::RecipeOp::new("upper-case"));
+    r.operations.push(recipe::RecipeOp::new("hex-decode"));
+    let check = builtin("reflected-input")
+        .with_recipe(Some(r))
+        .expect("builds");
+    assert_eq!(check.transform(b"6a").unwrap(), b"j");
+    let reason = check.transform(b"zz").expect_err("fails");
+    assert!(reason.starts_with("step 2 (Hex decode): "), "{reason}");
+    // Loops are refused where a recipe runs per payload.
+    let looping = recipe::single("jump", serde_json::json!({}));
+    let err = builtin("reflected-input")
+        .with_recipe(Some(looping))
+        .expect_err("refused");
+    assert!(err.to_string().contains("loops are not allowed"), "{err}");
 }
 
 struct Fixed;
@@ -220,7 +242,7 @@ fn effective_check_applies_recipe_then_overrides() {
     };
     let c = s.effective_check().expect("runs");
     assert_eq!(c.run_config().max_requests, 5);
-    assert_ne!(c.transform(b"<"), b"<".to_vec());
+    assert_ne!(c.transform(b"<").unwrap(), b"<".to_vec());
     assert_eq!(s.budget(), 5);
     // The kept check is unchanged.
     assert_eq!(

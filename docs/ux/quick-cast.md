@@ -203,6 +203,7 @@ description = "…"           # optional
 insert = "replace"          # replace | append | prepend | wrap
 encoding = "none"           # context | none
 encode = ["url-encode-all"] # Transmuter ids, in order
+recipe = "prefs-dark"       # optional: a saved recipe (library name), after encode
 [cast.payloads]
 kind = "bytes"              # bytes | numbers | chars | list | file
 from = 0
@@ -221,6 +222,10 @@ never a line of the file (QA-2417; the checks folder follows the same rules).
 `encoding = "context"` on a span with no known context is framing-safe (space,
 control and non-ASCII percent-encoded in the request line, CR/LF in headers);
 `none` sends exactly the bytes.
+`recipe` (TX-T9, `transmuter-recipe.md` §14.3) is read from the recipe
+library when the Cast fires and built for payloads: a recipe renamed or
+deleted, or one with a loop or key derivation, refuses the run with the
+step named; a payload the recipe fails on is an error row, never sent.
 
 ## Tutorial checklist
 

@@ -194,15 +194,15 @@ async fn refused_calls_over_mcp_are_refusals_with_unchanged_replies() {
         .call(
             1,
             "cook_recipe",
-            serde_json::json!({ "steps": [{ "op": "url-encode" }, { "op": "url-encode" }, { "op": "base58-encode" }] }),
+            serde_json::json!({ "steps": [{ "op": "url-encode" }, { "op": "url-encode" }, { "op": "no-such-encode" }] }),
         )
         .await;
     // The JSON-RPC result is what it was before AP1.
     assert_eq!(
         v["result"],
         serde_json::json!({
-            "content": [{ "type": "text", "text": "invalid arguments: step 3 has unknown operation `base58-encode`" }],
-            "structuredContent": { "error": "invalid arguments: step 3 has unknown operation `base58-encode`" },
+            "content": [{ "type": "text", "text": "invalid arguments: step 3 has unknown operation `no-such-encode`" }],
+            "structuredContent": { "error": "invalid arguments: step 3 has unknown operation `no-such-encode`" },
             "isError": true,
         })
     );
@@ -227,7 +227,7 @@ async fn refused_calls_over_mcp_are_refusals_with_unchanged_replies() {
             _ => unreachable!(),
         })
         .collect();
-    assert_eq!(whats[0], "No operation named base58-encode");
+    assert_eq!(whats[0], "No operation named no-such-encode");
     assert_eq!(
         whats[1],
         "send_request is a Tier 2 tool · the Apprentice runs at Tier 1"

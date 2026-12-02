@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
+assertion_line: 769
+expression: app.screen()
+---
+‹  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings     ›
+ Panels  Recipe   Untitled                                  Open…  Save  Share… 
+┏ Add operation · 146 ━━━━━━━━━━━━━━━━━┓┌ Input · 7 B ─────────────────────────┐
+┃ ›                                    ┃│ {"a":1}                              │
+┃ Text                              15 ┃│                                      │
+┃▸ Find & replace                      ┃│                                      │
+┃  Upper case                          ┃│                                      │
+┃  Lower case                          ┃│                                      │
+┃  Filter                              ┃└──────────────────────────────────────┘
+┃  Sort                                ┃┌ Output · no steps · 7 B ─────────────┐
+┃  Unique                              ┃│ {"a":1}                              │
+┃  Reverse                             ┃│                                      │
+┃  Head                                ┃│                                      │
+┃  Tail                                ┃│                                      │
+┃  Split                               ┃│                                      │
+┃  Remove whitespace                   ┃│                                      │
+┃  Remove null bytes                   ┃│                                      │
+┃  Pad lines                           ┃│                                      │
+┃ ──────────────────────────────────── ┃│                                      │
+┃ Find & replace · Replace text or reg…┃│                                      │
+┃ find · replace · regex off · match c…┃│                                      │
+┃ Enter add · Esc close                ┃│                                      │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
+ Transmuter │ Intercept off                   ✓ Sent 7 B to Transmuter › recipe

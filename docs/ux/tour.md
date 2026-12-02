@@ -406,6 +406,7 @@ each is as closed as the five above):
 | `scan started is [not]` | a scan task started during the step and the newest runs (with `not`: does not run) the check with this id (QA-2083) | ch6 step 1 |
 | `edit applied` | an edit made through the named tool changed the request (`inspector`) | practice 5 |
 | `a withheld variable fills` | the shown Recast item has an attempt that left a `{{name}}` as typed and a later one that filled its variables and left none (P0.2, `variables.md`) | practice 7 |
+| `recipe output is` | the Transmuter recipe view's last completed bake (final output, not a step preview) equals the named bytes [TX-T8, `transmuter-recipe.md`] | practice 8 |
 
 A step may combine: `A then C` (a Press whose action must be followed by a
 state, e.g. `leader.open` then `view is no overlay`, the callout adds `Esc
@@ -845,6 +846,7 @@ held that way runs the next time its lens is opened.
 | Ritual | first visit with a request | mark a position · choose payloads · start is always your decision (look) · the progress bar fills as it runs and the status chips pick out odd answers |
 | Recast | first visit, if chapter 4 was skipped | **`[ Cast ]` sends only when you press it (look)** · where attempts appear · `{recast.tab_new}` new item |
 | Transmuter | first visit | paste or send a value · smart decode · build a chain |
+| Transmuter, recipe view [TX-T8] | the first time the recipe view is shown (`transmuter-recipe`) | a recipe is steps that bake on every change · `{transmuter.recipe.add_op}` adds, `{transmuter.recipe.preview_step}` shows one step · `{transmuter.recipe.save}` keeps it, `{transmuter.recipe.on_selection}` runs it on a selection (`transmuter-recipe.md`, Tutorial checklist) |
 | Apprentice | the first time its lens or window opens (owned by `apprentice.md`) | the tier · what it may and may not do · cards and the inbox |
 | Recast, a withheld variable (owned by `variables.md`, P0.2) | Recast shows an attempt that left a `{{name}}` as typed | the note on the request says why (lit) · `{vars.show}` or a click on the note lists the variables that apply |
 
@@ -925,6 +927,8 @@ One line at the moment it is useful (storyboard E).
 
 | a plugin tab shows its error pane for the first time in a session [TV4, `plugin-views.md`] | `{plugin_view.reload}` reloads it · why: `{extensions.show}` | `{plugin_view.reload}` reloads the plugin |
 | a key a plugin suggested is taken, for the first time in a session [TV4, `plugin-views.md`] | A key suggested by a plugin is taken · `{extensions.show}` lists it | Plugin key taken · `{extensions.show}` lists it |
+| the Transmuter panels view reaches three transforms for the first time [TX-T8, `transmuter-recipe.md`] | A chain you use again can be a recipe: `{transmuter.recipe.from_panels}`. | Make it a recipe: `{transmuter.recipe.from_panels}`. |
+| the Transmuter recipe view shows an empty recipe over some input [TX-T17, `transmuter-recipe.md` §16] | Unknown encoding? `{transmuter.recipe.suggest}` guesses the layers. | Guess the layers: `{transmuter.recipe.suggest}`. |
 
 Two triggers are changed from the brief's text, because the words would be false
 or silly as written: the rail hides below **150** columns (`shell.md` L10), not
@@ -992,6 +996,7 @@ each ticking itself off when its check holds (the check set of §6.2).
 | Decode a value and edit it | Select it and open Cast Settings. | `edit applied cast settings` (Q4) |
 | Find a path nobody has requested yet | Dim rows in the Map say unseen. | `selection is path /backup` (the example project's tool-found path, U9) |
 | Make a withheld variable fill | Add a scope include rule. | `a withheld variable fills` (P0.2, `variables.md`) |
+| Turn the prefs cookie dark with a recipe | Send the prefs cookie to a recipe: decode, light → dark, encode. | `recipe output is` `eyJ0aGVtZSI6ImRhcmsifQ==` (TX-T8, `transmuter-recipe.md`; listed once the recipe view is built) |
 
 The list opens from the last card, the navigation menu and the palette
 (`tutorial.practice`), as a card like the tutorial map: ` Practice `, rows with

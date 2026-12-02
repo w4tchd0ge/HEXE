@@ -3,9 +3,9 @@ source: crates/hexe-tui/src/ui/tests.rs
 expression: screen
 ---
 ‹  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings     ›
+ Panels  Recipe                                                                 
 ┏ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode              ┃
-┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

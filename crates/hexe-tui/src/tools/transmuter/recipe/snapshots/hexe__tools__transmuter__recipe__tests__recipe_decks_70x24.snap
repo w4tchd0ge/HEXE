@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
+expression: app.screen()
+---
+‹  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings   ›
+ Panels  Recipe   Untitled •        payload-safe  Open…  Save  Share… 
+┏ ▸ Recipe · 3 steps │ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ ≡ 1 [x] ✓ Base64 decode                                     17 B   ┃
+┃ ≡ 2 [x] ✓ Find & replace                                    16 B   ┃
+┃▸≡ 3 [x] ✓ Base64 encode                                     24 B ✕ ┃
+┃                                                                    ┃
+┃                                                                    ┃
+┃                                                                    ┃
+┃                                                                    ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Output · 24 B ───────────────────────────────────────── Text  Hex ─┐
+│ eyJ0aGVtZSI6ImRhcmsifQ==                                           │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+└────────────────────────────────────────────────────────────────────┘
+ Transmuter │ Intercept off        ✓ Sent 24 B to Transmuter › recipe

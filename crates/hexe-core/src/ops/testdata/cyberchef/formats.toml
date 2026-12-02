@@ -1,0 +1,216 @@
+# Input / expected-output pairs quoted as DATA from CyberChef's own tests.
+#
+# Source:  https://github.com/gchq/CyberChef
+#          tests/operations/tests/{JSONBeautify,JSONMinify,SQLBeautify}.mjs
+#          tests/node/tests/operations.mjs ("JSON Beautify", "XML Beautify",
+#          "SQL Beautify")
+# Commit:  2d82ad577c8a99a279b65deb7c601e614f655d60 (master, read 2026-12-01)
+# Licence: Crown Copyright 2017-2025, Apache License 2.0 (see THIRD_PARTY_NOTICES.md)
+#
+# Quoted from upstream: each case's `name`, `input` and `expected`. No code is
+# copied. `steps` is hexe's own translation of the upstream recipe into its
+# step grammar (CyberChef's "HTML To Text" step after a beautify only undoes
+# its HTML presentation and has no counterpart). A case hexe deliberately
+# answers differently keeps CyberChef's `expected` and carries `hexe` (hexe's
+# answer) and `why`.
+#
+# Upstream has no test for XML Minify or SQL Minify, and XML Beautify only in
+# the Node API test (checked against the whole tests/ tree at the commit
+# above, 2026-12-01): their known answers are hand-derived in
+# ops/formats/tests.rs. The Node API passes "binaryShortString" arguments
+# unescaped, so its default indent `\t` is the two characters `\` `t`: the
+# steps below write that as a `utf8` value.
+
+# ---- JSONBeautify.mjs -------------------------------------------------------
+
+[[case]]
+name = "JSON Beautify: space, ''"
+input = ""
+expected = ""
+[[case.steps]]
+op = "json-beautify"
+custom_indent = " "
+
+[[case]]
+name = "JSON Beautify: space, number"
+input = "42"
+expected = "42"
+[[case.steps]]
+op = "json-beautify"
+custom_indent = " "
+
+[[case]]
+name = "JSON Beautify: space, string"
+input = "\"string\""
+expected = "\"string\""
+[[case.steps]]
+op = "json-beautify"
+custom_indent = " "
+
+[[case]]
+name = "JSON Beautify: space, boolean"
+input = "false"
+expected = "false"
+[[case.steps]]
+op = "json-beautify"
+custom_indent = " "
+
+[[case]]
+name = "JSON Beautify: space, emptyList"
+input = "[]"
+expected = "[]"
+[[case.steps]]
+op = "json-beautify"
+custom_indent = " "
+
+[[case]]
+name = "JSON Beautify: space, list"
+input = "[2,1]"
+expected = "[\n 2,\n 1\n]"
+[[case.steps]]
+op = "json-beautify"
+custom_indent = " "
+
+[[case]]
+name = "JSON Beautify: tab, list"
+input = "[2,1]"
+expected = "[\n\t2,\n\t1\n]"
+[[case.steps]]
+op = "json-beautify"
+custom_indent = "\\t"
+
+[[case]]
+name = "JSON Beautify: space, object"
+input = "{\"second\":2,\"first\":3}"
+expected = "{\n \"second\": 2,\n \"first\": 3\n}"
+[[case.steps]]
+op = "json-beautify"
+custom_indent = " "
+
+[[case]]
+name = "JSON Beautify: tab, nested"
+input = "[2,{\"second\":2,\"first\":3,\"beginning\":{\"j\":\"3\",\"i\":[2,3,false]}},1,2,3]"
+expected = "[\n\t2,\n\t{\n\t\t\"second\": 2,\n\t\t\"first\": 3,\n\t\t\"beginning\": {\n\t\t\t\"j\": \"3\",\n\t\t\t\"i\": [\n\t\t\t\t2,\n\t\t\t\t3,\n\t\t\t\tfalse\n\t\t\t]\n\t\t}\n\t},\n\t1,\n\t2,\n\t3\n]"
+[[case.steps]]
+op = "json-beautify"
+indent = "tab"
+
+[[case]]
+name = "JSON Beautify: tab, nested, sorted"
+input = "[2,{\"second\":2,\"first\":3,\"beginning\":{\"j\":\"3\",\"i\":[2,3,false]}},1,2,3]"
+expected = "[\n\t2,\n\t{\n\t\t\"beginning\": {\n\t\t\t\"i\": [\n\t\t\t\t2,\n\t\t\t\t3,\n\t\t\t\tfalse\n\t\t\t],\n\t\t\t\"j\": \"3\"\n\t\t},\n\t\t\"first\": 3,\n\t\t\"second\": 2\n\t},\n\t1,\n\t2,\n\t3\n]"
+[[case.steps]]
+op = "json-beautify"
+custom_indent = "\\t"
+sort_keys = true
+
+# ---- JSONMinify.mjs ---------------------------------------------------------
+
+[[case]]
+name = "JSON Minify: ''"
+input = ""
+expected = ""
+[[case.steps]]
+op = "json-minify"
+
+[[case]]
+name = "JSON Minify: number"
+input = "42"
+expected = "42"
+[[case.steps]]
+op = "json-minify"
+
+[[case]]
+name = "JSON Minify: number"
+input = "4.2"
+expected = "4.2"
+[[case.steps]]
+op = "json-minify"
+
+[[case]]
+name = "JSON Minify: string"
+input = "\"string\""
+expected = "\"string\""
+[[case.steps]]
+op = "json-minify"
+
+[[case]]
+name = "JSON Minify: boolean"
+input = "false"
+expected = "false"
+[[case.steps]]
+op = "json-minify"
+
+[[case]]
+name = "JSON Minify: emptyList"
+input = "[\n \n  \t]"
+expected = "[]"
+[[case.steps]]
+op = "json-minify"
+
+[[case]]
+name = "JSON Minify: list"
+input = "[2,\n  \t1]"
+expected = "[2,1]"
+[[case.steps]]
+op = "json-minify"
+
+[[case]]
+name = "JSON Minify: object"
+input = "{\n \"second\": 2,\n \"first\": 3\n}"
+expected = "{\"second\":2,\"first\":3}"
+[[case.steps]]
+op = "json-minify"
+
+[[case]]
+name = "JSON Minify: tab, nested"
+input = "[\n\t2,\n\t{\n\t\t\"second\": 2,\n\t\t\"first\": 3,\n\t\t\"beginning\": {\n\t\t\t\"j\": \"3\",\n\t\t\t\"i\": [\n\t\t\t\t2,\n\t\t\t\t3,\n\t\t\t\tfalse\n\t\t\t]\n\t\t}\n\t},\n\t1,\n\t2,\n\t3\n]"
+expected = "[2,{\"second\":2,\"first\":3,\"beginning\":{\"j\":\"3\",\"i\":[2,3,false]}},1,2,3]"
+[[case.steps]]
+op = "json-minify"
+
+# ---- tests/node/tests/operations.mjs ----------------------------------------
+
+[[case]]
+name = "JSON Beautify"
+input = "{\"key\" : \"value\"}"
+expected = "{\n    \"key\": \"value\"\n}"
+[[case.steps]]
+op = "json-beautify"
+indent = "4"
+
+[[case]]
+name = "XML Beautify"
+input = "<contact-info><company>abc</company></contact-info>"
+expected = "<contact-info>\n\\t<company>abc</company>\n</contact-info>"
+[[case.steps]]
+op = "xml-beautify"
+indent = { utf8 = "\\t" }
+
+[[case]]
+name = "SQL Beautify"
+input = "SELECT MONTH, ID, RAIN_I, TEMP_F FROM STATS;"
+expected = "SELECT\n  MONTH,\n  ID,\n  RAIN_I,\n  TEMP_F\nFROM\n  STATS;"
+[[case.steps]]
+op = "sql-beautify"
+indent = { utf8 = "\\t" }
+
+# ---- SQLBeautify.mjs --------------------------------------------------------
+
+[[case]]
+name = "SQL Beautify - basic"
+input = "SELECT MONTH, ID, RAIN_I, TEMP_F FROM STATS;"
+expected = "SELECT\n  MONTH,\n  ID,\n  RAIN_I,\n  TEMP_F\nFROM\n  STATS;"
+[[case.steps]]
+op = "sql-beautify"
+indent = "  "
+
+[[case]]
+name = "SQL Beautify - upsert"
+input = "INSERT INTO Table1 SELECT * FROM (SELECT :Bind1 as Field1, :Bind2 as Field2, :id as id) as new_data ON DUPLICATE KEY UPDATE Field1 = new_data.Field1, Field2 = new_data.Field2;"
+expected = "INSERT INTO\n  Table1\nSELECT\n  *\nFROM\n  (\n    SELECT\n      :Bind1 as Field1,\n      :Bind2 as Field2,\n      :id as id\n  ) as new_data\nON DUPLICATE KEY UPDATE\n  Field1 = new_data.Field1,\n  Field2 = new_data.Field2;"
+hexe = "INSERT INTO\n  Table1\nSELECT\n  *\nFROM\n  (\n    SELECT\n      :Bind1 as Field1,\n      :Bind2 as Field2,\n      :id as id\n  ) as new_data ON DUPLICATE KEY\nUPDATE\n  Field1 = new_data.Field1,\n  Field2 = new_data.Field2;"
+why = "hexe formats with the sqlformat crate's generic dialect, which does not know MySQL's ON DUPLICATE KEY UPDATE clause and breaks the line at UPDATE; CyberChef's sql-formatter runs its MySQL dialect. The bind variables come out unchanged in both."
+[[case.steps]]
+op = "sql-beautify"
+indent = "  "
