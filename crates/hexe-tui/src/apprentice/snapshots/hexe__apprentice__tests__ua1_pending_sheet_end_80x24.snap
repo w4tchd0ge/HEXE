@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
-assertion_line: 2187
+assertion_line: 2385
 expression: app.screen()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
@@ -14,7 +14,7 @@ expression: app.screen()
 │                           Ctrl+T toggles intercept                           │
 │                 Select a row · . pivots to every next action                 │
 │                                                                              │
-━ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━
+━ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━
  about  no selection attached                                                   
  ↑ 4 above · PgUp                                                               
    request  174 B · exactly as it will be sent                                  

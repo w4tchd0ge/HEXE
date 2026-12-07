@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │
     :8080        │
   Intercept off  │
- Interactions │ Intercept off                                                                        M-C copy payload · ^G go to · F8 mode · F5 poll · p by payload · ^Q quit · ^P palette · Space menu
+ Interactions │ Intercept off                                                            M-C copy payload · F8 mode · F5 poll · p by payload · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

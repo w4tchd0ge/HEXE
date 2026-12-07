@@ -6,29 +6,29 @@ expression: app.screen()
 ‹  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice     
 ┌ Sections ──────────────┐┌ Apprentice · [apprentice] ─────────────────────────────────────────────────────────────────┐
 │   Proxy                ││   Confirm sends       [mutations]  all  none                                        1 of 3 │
-│   Browser              ││   Confirm checks      [x] on                                                               │
-│   Display              ││   Send timeout        30 s                                                           1–600 │
-│   Mouse                ││                                                                                            │
-│   Clipboard            ││   Built-in model ────────────────────────────────────────                                  │
-│   Render               ││   Model endpoint    • http://127.0.0.1:11434/v1                  http://127.0.0.1:11434/v1 │
-│   Oracle               ││   Model             • qwen                                                        model id │
-│ ▸ Apprentice        •3 ││   [ Test connection ]                                                                      │
-│   Scanner              ││   Allow remote        [ ] off                                                         asks │
-│   Jobs                 ││   A┏ Remove the API key? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                         asks │
-│   Findings             ││   C┃                                                        ┃                     path.pem │
-│   Target               ││   U┃ It is deleted from the keychain for this model endpoint┃                              │
-│   Wordlists            ││ ▸ A┃The Apprentice cannot ask this model until you set it a…┃                     keychain │
-│   Startup              ││   A┃           Del or Y removes it · Esc keeps it           ┃                      10–1800 │
-│     Tutorial           ││   I┃                                                        ┃                        5–600 │
-│   Logging              ││   R┃              [ Remove key ]   [ Cancel ]               ┃                         1–32 │
-│   Keymap               ││   A┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                  4096–262144 │
-│ ── read-only ──        ││   Tool result size    8192 B                                                   2048–262144 │
-│   Editors              ││   Earlier exchanges   6                                                               0–64 │
-│     Tools              ││   Context size        32768 B                                                 8192–2097152 │
-│     Actions            ││   Project memory      [on]  review  off                                             1 of 3 │
-│     Project            ││   Memory per prompt   8192 B                                                      0–262144 │
-│   Files                ││   Open tasks          2                                                                0–8 │
-│                        ││ [apprentice] ──────────────────────────────────────────────────────────────────────────────│
+│   Scope                ││   Confirm checks      [x] on                                                               │
+│   Browser              ││   Send timeout        30 s                                                           1–600 │
+│   Display              ││                                                                                            │
+│   Mouse                ││   Built-in model ────────────────────────────────────────                                  │
+│   Clipboard            ││   Model endpoint    • http://127.0.0.1:11434/v1                  http://127.0.0.1:11434/v1 │
+│   Render               ││   Model             • qwen                                                        model id │
+│   Oracle               ││   [ Test connection ]                                                                      │
+│ ▸ Apprentice        •3 ││   Allow remote        [ ] off                                                         asks │
+│   Scanner              ││   A┏ Remove the API key? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                         asks │
+│   Jobs                 ││   C┃                                                        ┃                     path.pem │
+│   Findings             ││   U┃ It is deleted from the keychain for this model endpoint┃                              │
+│   Target               ││ ▸ A┃The Apprentice cannot ask this model until you set it a…┃                     keychain │
+│   Wordlists            ││   A┃           Del or Y removes it · Esc keeps it           ┃                      10–1800 │
+│   Startup              ││   I┃                                                        ┃                        5–600 │
+│     Tutorial           ││   R┃              [ Remove key ]   [ Cancel ]               ┃                         1–32 │
+│   Logging              ││   A┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                  4096–262144 │
+│   Keymap               ││   Tool result size    8192 B                                                   2048–262144 │
+│ ── read-only ──        ││   Earlier exchanges   6                                                               0–64 │
+│   Editors              ││   Context size        32768 B                                                 8192–2097152 │
+│     Tools              ││   Project memory      [on]  review  off                                             1 of 3 │
+│     Actions            ││   Memory per prompt   8192 B                                                      0–262144 │
+│     Project            ││   Open tasks          2                                                                0–8 │
+│   Files                ││ [apprentice] ──────────────────────────────────────────────────────────────────────────────│
 │                        ││                                                                                            │
 │                        ││                                                                                            │
 └────────────────────────┘└ ↓ 9 more ──────────────────────────────────────────────────────────────────────────────────┘

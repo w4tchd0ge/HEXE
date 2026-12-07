@@ -93,11 +93,10 @@ fn mock_1_three_columns_at_160x45() {
     assert_eq!(cells(&app, 0, 42, 17), "    :8080        ");
     assert_eq!(cells(&app, 0, 43, 17), "  Intercept off  ");
     // The list's line drops the chip (the rail names the lens).
+    // UX-02-04: over the 62-cell list the crumb gives way to the chips.
     let list_line = cells(&app, 18, 0, 62);
-    assert!(
-        list_line.starts_with(" proxy · 127.0.0.1:9000"),
-        "{list_line}"
-    );
+    assert!(list_line.starts_with(" proxy ▾ "), "{list_line}");
+    assert!(list_line.contains("2xx 3xx 4xx 5xx"), "{list_line}");
     assert!(!list_line.contains("Traffic"), "{list_line}");
     // The exchange header: `#id · source · time`, nothing from the panes.
     let ex = cells(&app, 81, 0, 79);
@@ -141,7 +140,7 @@ fn mock_2_two_columns_at_120x40() {
     let app = u5(120, 40);
     let screen = app.screen();
     assert_eq!(separators(&app), [57], "{screen}");
-    assert!(line(&app, 0).starts_with(" Traffic  proxy"), "{screen}");
+    assert!(line(&app, 0).starts_with(" Traffic ▾ proxy"), "{screen}");
     assert_eq!(
         cells(&app, 58, 0, 62).trim_end(),
         " #11 · proxy · 13:46:10 UTC"
@@ -162,7 +161,7 @@ fn mock_2_two_columns_at_120x40() {
 fn mock_3_one_column_at_80x24_is_unchanged() {
     let mut app = u5(80, 24);
     assert!(separators(&app).is_empty(), "{}", app.screen());
-    assert!(line(&app, 0).starts_with(" Traffic  proxy"));
+    assert!(line(&app, 0).starts_with(" Traffic ▾ proxy"));
     app.keys("v").settle();
     assert!(
         line(&app, 12).starts_with("─ #11 · proxy · 13:46:10 UTC"),
@@ -181,7 +180,7 @@ fn opened_exchange_takes_the_two_widest_columns() {
     assert_eq!(separators(&app).len(), 0, "the header row has no `│`");
     assert_eq!(
         line(&app, 0).trim_end(),
-        " Traffic  #11 · proxy · 13:46:10 UTC",
+        " Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC",
         "{screen}"
     );
     let eds: Vec<(u16, u16)> = app
@@ -204,7 +203,7 @@ fn opened_exchange_takes_the_two_widest_columns() {
     assert_eq!(separators(&app), [17], "{screen}");
     assert_eq!(
         cells(&app, 18, 0, 142).trim_end(),
-        " #11 · proxy · 13:46:10 UTC"
+        " ‹ back │ #11 · proxy · 13:46:10 UTC"
     );
     // W − 18 = 142: request 71, `│`, response 70.
     assert_eq!(app.buffer()[(89, 5)].symbol(), "│", "{screen}");
@@ -465,7 +464,7 @@ fn crossing_100_and_150_keeps_selection_and_focus_kind() {
     assert_eq!(focus(&app), 2, "{}", app.screen());
     assert_eq!(
         line(&app, 0).trim_end(),
-        " Traffic  #11 · proxy · 13:46:10 UTC",
+        " Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC",
         "{}",
         app.screen()
     );
@@ -500,7 +499,7 @@ fn resize_by_key_and_hide_the_rail() {
     app.act(Action::Shell(ShellCmd::RailToggle)).settle();
     assert_eq!(separators(&app), [62], "{}", app.screen());
     assert!(
-        line(&app, 0).starts_with(" Traffic  proxy"),
+        line(&app, 0).starts_with(" Traffic ▾ proxy"),
         "{}",
         app.screen()
     );
@@ -797,7 +796,7 @@ fn the_opened_exchange_keeps_the_lens_chip() {
     app.keys("enter").settle();
     assert_eq!(
         line(&app, 0).trim_end(),
-        " Traffic  #11 · proxy · 13:46:10 UTC"
+        " Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC"
     );
     assert_eq!(
         app.hits().hit(3, 0),
@@ -807,7 +806,7 @@ fn the_opened_exchange_keeps_the_lens_chip() {
     app.keys("enter").settle();
     assert_eq!(
         cells(&app, 18, 0, 142).trim_end(),
-        " #11 · proxy · 13:46:10 UTC"
+        " ‹ back │ #11 · proxy · 13:46:10 UTC"
     );
 }
 
@@ -821,7 +820,13 @@ fn an_exchange_pane_shows_the_back_hint() {
         let status = |app: &App| line(app, usize::from(h) - 1);
         assert!(!status(&app).contains("back"), "{w}: {}", status(&app));
         app.keys("enter").settle();
-        assert!(status(&app).contains("Esc back"), "{w}: {}", status(&app));
+        // UX-02-03: at 80 the fixed cluster leaves `Esc back` no room;
+        // the exchange line's clickable `‹ back` names the way there.
+        if w == 80 {
+            assert!(app.screen().contains("‹ back"), "{w}: {}", app.screen());
+        } else {
+            assert!(status(&app).contains("Esc back"), "{w}: {}", status(&app));
+        }
         app.keys("escape").settle();
         assert_eq!(focus(&app), HISTORY, "{w}");
         assert!(!status(&app).contains("back"), "{w}: {}", status(&app));
@@ -842,22 +847,33 @@ fn the_editor_segment_gives_way_before_the_hints() {
         let mut app = u5(w, h);
         app.keys("enter").settle();
         let status = line(&app, usize::from(h) - 1);
+        // UX-02-03: at 80 the fixed cluster takes the editor segment's room.
         assert!(
-            status.contains("1:1") || status.contains("Ln 1, Col 1"),
+            w == 80 || status.contains("1:1") || status.contains("Ln 1, Col 1"),
             "{w}: {status}"
         );
         for hint in ["^R recast", "Esc back", "^P palette", "M-; menu"] {
+            if w == 80 && hint == "Esc back" {
+                continue; // UX-02-03: the cluster's room at 80.
+            }
             assert!(status.contains(hint), "{w}: {hint} dropped: {status}");
         }
         // L12 (U6 merge): the lens line has no `M-M menu` (the Space
         // menu's Act group is that menu); `go to · mode` follow the primary
         // action, the pane's other hints after them.
         assert!(!status.contains("M-M menu"), "{w}: {status}");
+        // UX-02-03: `^G go to` is in the fixed cluster at the right edge;
+        // `F8 mode` follows the primary action.
         if w >= 100 {
-            assert!(status.contains("^R recast · ^G go to"), "{w}: {status}");
+            assert!(status.contains("^R recast · F8 mode"), "{w}: {status}");
+            assert!(
+                status
+                    .trim_end()
+                    .ends_with("^G go to · ^P palette · M-; menu"),
+                "{w}: {status}"
+            );
         }
         if w >= 160 {
-            assert!(status.contains("^G go to · F8 mode"), "{w}: {status}");
             assert!(status.contains("F9 points"), "{w}: {status}");
         }
     }

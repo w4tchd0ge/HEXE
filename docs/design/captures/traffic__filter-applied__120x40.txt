@@ -1,4 +1,4 @@
- Traffic  proxy · 127.0.0.1:9000  / api/v1       9 of 20 │
+ Traffic ▾ proxy ▾   / api/v1      clear   9 of 20 flows │
     # Method Path                           Status  Size │─ Request ────────────────────────────────────────────────────
     7 GET    /api/v1/users/42                  200   266 │
     8 GET    /api/v1/users/1                   403   219 │
@@ -37,4 +37,4 @@
                                                          │
                                                          │
                                                          │
- 0/9 │ Intercept off     Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · F9 points · ^P palette · Space menu
+ 0/9 │ Intercept off       Enter open · F8 mode · ^R recast · M-I ritual · . pivot · ^G go to · ^P palette · Space menu

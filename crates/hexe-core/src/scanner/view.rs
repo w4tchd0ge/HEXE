@@ -57,6 +57,12 @@ pub(super) struct Judged {
 impl Judged {
     /// The judged view of `raw`.
     pub fn of(raw: &HttpMessage) -> Self {
+        Self::of_limited(raw, JUDGE_DECODE_LIMIT)
+    }
+
+    /// The judged view of `raw`, its body decoding to at most `max_output`
+    /// bytes (passive checks read [`MAX_PASSIVE_BODY`](super::passive::MAX_PASSIVE_BODY)).
+    pub fn of_limited(raw: &HttpMessage, max_output: u64) -> Self {
         let identity = || Self {
             view: raw.clone(),
             map: BodyMap::Identity,
@@ -66,12 +72,7 @@ impl Judged {
         if body.is_empty() {
             return identity();
         }
-        let decoded = decode_body(
-            raw,
-            &DecodeLimits {
-                max_output: JUDGE_DECODE_LIMIT,
-            },
-        );
+        let decoded = decode_body(raw, &DecodeLimits { max_output });
         if decoded.is_identity() {
             return identity();
         }

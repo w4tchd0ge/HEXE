@@ -740,9 +740,9 @@ fn detail_status_parts<'a>(
     lens: &mut Vec<Line<'static>>,
 ) -> PaneBlock<'a> {
     let lens_shell = theme.shell.is_lens();
-    let Some(o) = &f.open else {
+    if f.open.is_none() {
         return block;
-    };
+    }
     let rows = f.detail_rows();
     let above = f.detail_top.min(rows.len());
     let more = rows
@@ -770,7 +770,7 @@ fn detail_status_parts<'a>(
     // The selected metric in full comes first; the cue takes what is left.
     let mut left_w = 0;
     if let Some(Row::Metric(i)) = rows.get(f.detail_row) {
-        if let (Some(def), Some(c)) = (detail::metric_def(*i), o.draft.cvss.as_ref()) {
+        if let (Some(def), Some(c)) = (detail::metric_def(*i), f.shown_cvss()) {
             let value = def
                 .values
                 .get(detail::value_index(c, def))
@@ -1045,7 +1045,7 @@ fn draw_row(
             None => put(frame, "not set · Enter sets one", muted),
         },
         Row::Metric(i) => {
-            let (Some(def), Some(c)) = (detail::metric_def(i), d.cvss.as_ref()) else {
+            let (Some(def), Some(c)) = (detail::metric_def(i), f.shown_cvss()) else {
                 return;
             };
             let at = detail::value_index(c, def);

@@ -1,4 +1,4 @@
- ◆               │ Ritual  + New tab
+ ◆               │ Ritual ▾ + New tab
                  │━ ▸ Template ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Positions ────────────────────────────────────────────────────────────
   Traffic      – │                                                                                                             │
   Held         0 │                                                                                                             │
@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │                                                                                                             │
     :8080        │                                                                                                             │
   Intercept off  │                                                                                                             │
- Ritual › Template │ Intercept off                                                                                                    ^N new tab · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu
+ Ritual › Template │ Intercept off                                                                                                  ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

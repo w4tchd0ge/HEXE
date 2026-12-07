@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 assertion_line: 636
 expression: screen
 ---
- Recast  1 GET /search  to http://127.0.0.1:9000                                
+ Recast ▾ 1 GET /search  to http://127.0.0.1:9000                               
  [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 134 B ━━ brief  raw  hex ━│─ Response ────────────────────────────
   1 GET /search?q=%3Cscript%3E&sort=pric│                                       
@@ -26,4 +26,4 @@ expression: screen
                                         │               [ Copy decoded ]        
                                         │                                       
                                         │   Query 2     q = <script>            
- Recast │ Intercept off  1:27 · 12 B sel  ^Sh-Up expand · ^P palette · M-; menu
+ Recast │ Intercept off      ^Sh-Up expand · ^G go to · ^P palette · M-; menu

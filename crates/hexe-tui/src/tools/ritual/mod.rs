@@ -389,6 +389,10 @@ pub struct Tab {
     /// The view Start was last pressed in (CQ-4: where `Add to scope`
     /// on the out-of-scope question takes the user back to).
     started_from: RitualView,
+    /// UX-01-04: a Start whose old results are cleared only once the
+    /// attack really starts (every confirm answered yes); a declined or
+    /// refused start keeps them.
+    reset_on_start: bool,
     /// Send to Recast asked for this row before its record loaded (QC3):
     /// the record's arrival finishes it.
     pivot: Option<HistoryId>,
@@ -405,6 +409,22 @@ fn host_options(read_only: bool) -> EditorOptions {
 }
 
 impl Tab {
+    /// Clears the results and the viewers for a new attack (UX-01-04: run
+    /// when it starts, not when Start is pressed).
+    fn reset_results(&mut self) {
+        self.reset_on_start = false;
+        self.results.clear();
+        let oracle = self.setup.uses_oracle(self.points.len());
+        self.results.set_oracle(oracle);
+        self.shown = None;
+        self.shown_target = None;
+        self.loading = None;
+        self.pivot = None;
+        self.viewer_note = None;
+        self.request.set_message(HttpMessage::request(Vec::new()));
+        self.response.set_message(HttpMessage::response(Vec::new()));
+    }
+
     fn new(id: u32, request: HttpMessage, target: Option<Target>) -> Self {
         Self {
             id,
@@ -437,6 +457,7 @@ impl Tab {
             quick_cast: None,
             field_error: None,
             started_from: RitualView::Positions,
+            reset_on_start: false,
             pivot: None,
         }
     }
@@ -664,6 +685,9 @@ enum Asked {
 /// The Ritual tool.
 #[derive(Debug)]
 pub struct Ritual {
+    /// The last single click on a form or points row acted (UX-02-01):
+    /// the double click that follows it does not act a second time.
+    click_acted: bool,
     views: [PaneSet; 4],
     no_tab: PaneSet,
     /// PL: Results' table share of the view (vs the request and response).
@@ -723,6 +747,7 @@ impl Default for Ritual {
             rename: None,
             asked: Questions::default(),
             page: 10,
+            click_acted: false,
             tick_due: None,
             reload_due: None,
             oast: OastHealth::Off,
@@ -1140,16 +1165,12 @@ impl Ritual {
         if let Some(t) = self.tab_mut() {
             t.attack = AttackState::Starting(id);
             t.started_from = t.view;
-            t.results.clear();
-            let oracle = t.setup.uses_oracle(t.points.len());
-            t.results.set_oracle(oracle);
-            t.shown = None;
-            t.shown_target = None;
-            t.loading = None;
-            t.pivot = None;
-            t.viewer_note = None;
-            t.request.set_message(HttpMessage::request(Vec::new()));
-            t.response.set_message(HttpMessage::response(Vec::new()));
+            // UX-01-04 (F-KC-07): the old results go only when the attack
+            // starts (after the engine's scope question), never before.
+            t.reset_on_start = true;
+            if t.results.total() == 0 {
+                t.reset_results();
+            }
             t.view = RitualView::Results;
         }
         if let Some(p) = self.views.get_mut(3) {
@@ -1238,6 +1259,7 @@ impl Ritual {
         match update {
             RitualUpdate::Rejected(why) => {
                 t.attack = AttackState::Rejected(why.clone());
+                t.reset_on_start = false;
                 if is_size_refusal(why) {
                     // CQ-7: a count only the engine could know (a
                     // wordlist counted at start) was too large. Nothing
@@ -1259,6 +1281,9 @@ impl Ritual {
                 cx.request(AppRequest::ConfirmWhenFree(Box::new(dialog)));
             }
             RitualUpdate::Started { total } => {
+                if t.reset_on_start {
+                    t.reset_results();
+                }
                 if let Some(name) = &t.quick_cast {
                     // QC1: say it fired (the tab may be behind an overlay).
                     let text = format!(
@@ -1875,6 +1900,11 @@ impl Ritual {
                 }
             }
             InputOutcome::Edited => keep(t, input),
+            // F-KC-14 (ux-loop iter 2): the empty `+ Add item` field that
+            // reopens after each item is no item; another action (Start)
+            // closes it and adds nothing (it added an empty payload, so
+            // `6 requests` ran 12).
+            InputOutcome::Ignored if field == Field::ItemAdd && text.is_empty() => return None,
             InputOutcome::Ignored => {
                 // Anything else commits first, then runs.
                 match Self::commit_field(t, field, &text, cx) {
@@ -2080,10 +2110,16 @@ impl Ritual {
                     return Handled::Yes;
                 }
                 let f = r.field;
+                // UX-02-01: a click on the row already selected acts as
+                // Enter does (no action is double-click only).
+                let again = field == f && t.form_state().is_some_and(|s| s.selected == i);
                 if let Some(s) = t.form_state() {
                     s.selected = i;
                 }
-                if matches!(action, Action::DoubleClick(_)) {
+                let double = matches!(action, Action::DoubleClick(_));
+                let act = if double { !self.click_acted } else { again };
+                self.click_acted = !double && again;
+                if act {
                     activate(t, f, cx);
                 }
             }
@@ -2130,8 +2166,12 @@ impl Ritual {
             Action::Click(at) | Action::DoubleClick(at) => {
                 if let Some(HitTarget::Row { row: r, .. }) = &at.target {
                     let r = usize::try_from(*r).unwrap_or(0).min(n);
+                    let again = t.point_row == r;
                     t.point_row = r;
-                    if matches!(action, Action::DoubleClick(_)) {
+                    let double = matches!(action, Action::DoubleClick(_));
+                    let act = if double { !self.click_acted } else { again };
+                    self.click_acted = !double && again;
+                    if act {
                         match r {
                             0 => self.cycle_attack_type(1),
                             r => self.reveal_point(r - 1),
@@ -2577,6 +2617,29 @@ impl Ritual {
             }
             RitualCmd::TabClose => self.close_or_confirm(None, cx),
             RitualCmd::CloseTabAt(i) => self.close_or_confirm(Some(i), cx),
+            RitualCmd::AttackStep(fwd) => {
+                if let Some(t) = self.tab_mut() {
+                    t.point_row = 0;
+                }
+                self.cycle_attack_type(if fwd { 1 } else { -1 });
+            }
+            RitualCmd::FormStep(row, fwd) => {
+                let Some(t) = self.tabs.get_mut(self.active) else {
+                    return Handled::Yes;
+                };
+                let rows = t.rows();
+                let Some(field) = rows.get(row).filter(|r| r.selectable()).map(|r| r.field) else {
+                    return Handled::Yes;
+                };
+                if let Some(s) = t.form_state() {
+                    s.selected = row;
+                    s.edit = None;
+                }
+                t.form().cycle(field, if fwd { 1 } else { -1 });
+                if field == Field::Type {
+                    Self::check_path(t, cx);
+                }
+            }
             RitualCmd::SelectTab(i) => {
                 if i < self.tabs.len() {
                     self.active = i;
@@ -3430,6 +3493,7 @@ impl crate::tools::Modal for Ritual {
             return;
         };
         t.attack = AttackState::Idle;
+        t.reset_on_start = false;
         t.view = t.started_from;
         match t.target.as_ref().map(|t| t.host.clone()) {
             Some(host) => cx.request(AppRequest::IncludeHost(host)),
@@ -3453,6 +3517,8 @@ impl crate::tools::Modal for Ritual {
                 if !confirmed {
                     if let Some(t) = self.tabs.iter_mut().find(|t| t.attack.id() == Some(id)) {
                         t.attack = AttackState::Idle;
+                        // UX-01-04: the old results stay.
+                        t.reset_on_start = false;
                     }
                     cx.toast("Attack not started · nothing sent", ToastLevel::Info);
                 }

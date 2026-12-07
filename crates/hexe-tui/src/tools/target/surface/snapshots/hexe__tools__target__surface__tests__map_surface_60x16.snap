@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests.rs
+assertion_line: 734
 expression: app.screen()
 ---
- Map  surface  scope 3  creds   / filter…       in scope  3 
+ Map ▾ surface  scope 3  creds   in scope hide:404  3 hosts 
    Host, service, path                    Req Status Sev.   
  ● ▼ shop.acme.test  192.0.2.10            23 ▄▄▄▄▄▄       ▀
        22 ssh  OpenSSH 9.7p1                               ▀
@@ -17,4 +18,4 @@ expression: app.screen()
            export  GET  ?fmt ?from          1 ▄▄▄▄▄▄ MED   ▀
            orders  GET                      2 ▄▄▄▄▄▄       ▀
          ▼ users                            5 ▄▄▄▄▄▄       ▀
- cart │ Intercept off    Enter open · ^R recast · t traffic
+ cart │ Intercept off     Enter open · ^R recast · ^G go to

@@ -3,10 +3,10 @@ source: crates/hexe-tui/src/tools/scanner/tests.rs
 expression: app.screen()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
-┌ Scan tasks · 2 running ──────────────────────────────────┐┏ ▸ Issues (2) · 2 marked · Reflected input (unencoded) ━━━┓
-│  #     Check           Point           Requests  Issues  │┃  sev  conf     # payload                 point           ┃
-│▸     ✓ Path traversal… param.value     7         1 HIGH  │┃A high  90%  #204 –                       param.value     ┃
-│      ↻ Reflected input header.value:c… 0         1 HIGH  │┃B high  90%  #205 –                       header.value:cu…┃
+┌ Scan tasks · 2 running ──────────────────────────────────┐┏ ▸ Issues (2) · 2 marked · source: all ━━━━━━━━━━━━━━━━━━━┓
+│  #     Check           Point           Requests  Issues  │┃   sev  conf s   × check                                  ┃
+│▸     ✓ Path traversal… param.value     7         1 HIGH  │┃A▸ high   90 A   · Path traversal (Unix)                  ┃
+│      ↻ Reflected input header.value:c… 0         1 HIGH  │┃B▸ high   90 A   · Reflected input (unencoded)            ┃
 │      ↻ Host header in… header:Host     0         0       │┃                                                          ┃
 │                                                          │┃                                                          ┃
 │                                                          │┃                                                          ┃

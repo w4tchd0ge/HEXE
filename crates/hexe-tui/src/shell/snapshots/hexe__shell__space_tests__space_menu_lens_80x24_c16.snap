@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
+assertion_line: 102
 expression: "a.styled_at(Depth::C16)"
 ---
- Traffic  all  proxy  sockets   / filter…    2xx 3xx 4xx 5xx  static scope   20
-    · 0-1 @surface r | 1-9 border@surface br | 9-10 @surface | 10-15 border@surface | 15-22 border@surface bu | 22-32 border@surface | 32-34 border@surface b | 34-77 border@surface | 77-80 border@surface b
+ Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20
+    · 0-1 @surface r | 1-9 border@surface br | 9-16 border@surface | 16-23 border@surface bu | 23-33 border@surface | 33-35 border@surface b | 35-77 border@surface | 77-80 border@surface b
     # Method Host             Path                            Status  Size
     · 4-74 border b
     1 POST   www.example.com  /login?next=/account               302  1037
@@ -14,39 +15,39 @@ expression: "a.styled_at(Depth::C16)"
     · 1-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
  *  4 GET    www.example.com  /search?q=hexe                     200  1148
     · 1-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
-    5 POST   www.example.com  /                                  200  1185
-    · 4-5 border | 6-10 border b | 13-31 border | 65-68 border b | 70-74 border
-    6 GET    api.example.com  /login?next=/account               302  1222
-    · 4-5 border | 6-9 border b | 13-50 border | 65-68 border b | 70-74 border
-    7 GET    www.example.com  /api/v1/users/42                   ERR
-    · 4-5 border | 6-9 border b | 13-46 border | 65-68 border b
-    8 GET    www.example.com  /static/app.js                     500  1296
-    · 4-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
-    9 POST   api.example.com  /search?q=hexe                     200  1333
-    · 4-5 border | 6-10 border b | 13-44 border | 65-68 border b | 70-74 border
-   10 GET    www.example.com  /                                  200  1370
-    · 3-5 border | 6-9 border b | 13-31 border | 65-68 border b | 70-74 border
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     · 0-2 border_focus@surface | 2-8 accent@surface b | 8-80 border_focus@surface
   Go                  Act on #2           Find                App
     · 0-2 @surface | 2-80 text_muted@surface
-  Traffic       20  ▸ recast              / filter            bench          0
-    · 0-2 @surface | 2-3 accent@surface bu | 3-16 text@surface | 16-20 text_muted@surface | 20-22 text@surface br | 22-23 text@surface bur | 23-40 text@surface br | 40-42 @surface | 42-44 accent@surface bu | 44-62 text@surface | 62-63 accent@surface bu | 63-77 text@surface | 77-80 text_disabled@surface
-  Held           0    ritual              ; search bodies     event log
+  Traffic       20  ▸ recast              / filter            modes…
+    · 0-2 @surface | 2-3 accent@surface bu | 3-16 text@surface | 16-20 text_muted@surface | 20-22 text@surface br | 22-23 text@surface bur | 23-40 text@surface br | 40-42 @surface | 42-44 accent@surface bu | 44-80 text@surface
+  Held           0    ritual              ; search bodies     bench          0
+    · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-23 text@surface | 23-24 accent@surface bu | 24-42 text@surface | 42-44 accent@surface bu | 44-62 text@surface | 62-63 accent@surface bu | 63-77 text@surface | 77-80 text_disabled@surface
+  Map            0    scan points         . pivot             event log
     · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-23 text@surface | 23-24 accent@surface bu | 24-42 text@surface | 42-44 accent@surface bu | 44-68 text@surface | 68-69 accent@surface bu | 69-80 text@surface
-  Map            0    scan points         . pivot             extensions
-    · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-23 text@surface | 23-24 accent@surface bu | 24-42 text@surface | 42-44 accent@surface bu | 44-62 text@surface | 62-63 accent@surface bu | 63-80 text@surface
-  Findings            z cast…  on text    go to id…           , settings
-    · 0-2 @surface | 2-3 accent@surface bu | 3-22 text_muted@surface | 22-24 text_disabled@surface u | 24-42 text_disabled@surface | 42-43 accent@surface bu | 43-62 text@surface | 62-64 accent@surface bu | 64-80 text@surface
-  Signals        0    d compare with…     palette             variables…
-    · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-24 accent@surface bu | 24-42 text@surface | 42-43 accent@surface bu | 43-80 text@surface
-  Jobs           0    x transmute…                            hooks…
+  Findings            z cast…  on text    go to id…           extensions
+    · 0-2 @surface | 2-3 accent@surface bu | 3-22 text_muted@surface | 22-24 text_disabled@surface u | 24-42 text_disabled@surface | 42-43 accent@surface bu | 43-62 text@surface | 62-63 accent@surface bu | 63-80 text@surface
+  Signals        0    d compare with…     palette             , settings
+    · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-24 accent@surface bu | 24-42 text@surface | 42-43 accent@surface bu | 43-62 text@surface | 62-64 accent@surface bu | 64-80 text@surface
+  Jobs           0    x transmute…                            variables…
     · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-24 accent@surface bu | 24-80 text@surface
-  Apprentice     0    v pipe…  on text                        ? keys
-    · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-24 text_disabled@surface u | 24-62 text_disabled@surface | 62-64 accent@surface bu | 64-80 text@surface
-                      copy as…                                quit
-    · 0-22 @surface | 22-25 text@surface | 25-27 accent@surface bu | 27-62 text@surface | 62-63 accent@surface bu | 63-80 text@surface
-                      make a finding
-    · 0-22 @surface | 22-24 text@surface | 24-25 accent@surface bu | 25-80 text@surface
+  Apprentice     0    v pipe…  on text                        hooks…
+    · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-24 text_disabled@surface u | 24-62 text_disabled@surface | 62-80 text@surface
+  views…              copy as…                                projects…
+    · 0-2 @surface | 2-25 text@surface | 25-27 accent@surface bu | 27-80 text@surface
+                      make a finding                          ? keys
+    · 0-22 @surface | 22-24 text@surface | 24-25 accent@surface bu | 25-62 text@surface | 62-64 accent@surface bu | 64-80 text@surface
+                                                              quit
+    · 0-62 @surface | 62-63 accent@surface bu | 63-80 text@surface
+
+    · 0-80 @surface
+                                                              Traffic
+    · 0-62 @surface | 62-80 text_muted@surface
+                                                              peek
+    · 0-62 @surface | 62-80 text@surface
+                                                              mark response a…
+    · 0-62 @surface | 62-80 text@surface
+                                                              compare with A
+    · 0-62 @surface | 62-80 text@surface
  Traffic › Space │ Intercept off                         letter run · Esc close
     · 0-1 @surface | 1-9 accent@surface b | 9-57 text_muted@surface | 57-64 key@surface b | 64-68 text@surface | 68-70 border@surface | 70-74 key@surface b | 74-80 text@surface

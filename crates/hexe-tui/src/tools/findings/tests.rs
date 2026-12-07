@@ -709,6 +709,40 @@ fn a_conflict_reloads_and_never_overwrites() {
     assert!(f.open.as_ref().is_some_and(|o| o.notice.is_none()));
 }
 
+/// UX-01-04 (F-KB-14, F-MB-09): Enter on a not-set CVSS row then Esc leaves
+/// the finding exactly as it was: no vector, the same severity, nothing
+/// sent to the store.
+#[test]
+fn opening_and_cancelling_the_cvss_editor_changes_nothing() {
+    let mut w = World::sample();
+    let fake = Fake::default();
+    let mut f = loaded(&mut w, &fake);
+    f.panes.set_focus(DETAIL);
+    f.select_detail(Row::Cvss);
+    let before = f
+        .open
+        .as_ref()
+        .map(|o| o.draft.clone())
+        .unwrap_or_else(|| panic!("open"));
+    let reqs = act(&mut f, &fake, Action::Confirm);
+    assert!(toasts(&reqs).is_empty(), "{:?}", toasts(&reqs));
+    assert!(f.cvss_open);
+    assert!(f.detail_rows().iter().any(|r| matches!(r, Row::Metric(_))));
+    act(&mut f, &fake, Action::Cancel);
+    serve(&mut f, &fake, &mut w);
+    let o = f.open.as_ref().unwrap_or_else(|| panic!("open"));
+    assert_eq!(o.draft, before, "the finding is as it was");
+    assert!(!f.cvss_open);
+    assert!(f.shown_cvss().is_none());
+    // Enter twice (open, close) is no write either.
+    f.select_detail(Row::Cvss);
+    act(&mut f, &fake, Action::Confirm);
+    act(&mut f, &fake, Action::Confirm);
+    serve(&mut f, &fake, &mut w);
+    let o = f.open.as_ref().unwrap_or_else(|| panic!("open"));
+    assert_eq!(o.draft, before);
+}
+
 #[test]
 fn cvss_is_picked_never_typed_and_severity_follows() {
     let mut w = World::sample();
@@ -716,14 +750,22 @@ fn cvss_is_picked_never_typed_and_severity_follows() {
     let mut f = loaded(&mut w, &fake);
     f.panes.set_focus(DETAIL);
     f.select_detail(Row::Cvss);
+    let before = f
+        .open
+        .as_ref()
+        .map(|o| o.draft.severity)
+        .unwrap_or_else(|| panic!("open"));
     act(&mut f, &fake, Action::Confirm);
     serve(&mut f, &fake, &mut w);
+    // UX-01-04: opening the editor writes nothing; the zero vector is a
+    // preview until a metric is picked.
     let o = f.open.as_ref().unwrap_or_else(|| panic!("open"));
+    assert_eq!(o.draft.cvss, None, "opening is never a write");
+    assert_eq!(o.draft.severity, before, "severity unchanged");
     assert_eq!(
-        o.draft.cvss.as_ref().map(|c| c.vector()),
+        f.shown_cvss().map(|c| c.vector()),
         Some(detail::ZERO_VECTOR)
     );
-    assert_eq!(o.draft.severity, Severity::None, "follows the 0.0 score");
     assert!(f.cvss_open);
     // VC: N → L → H with ←.
     let vc = hexe_core::findings::cvss::METRICS
@@ -2711,7 +2753,16 @@ fn merge_evidence_then_offers_to_delete_this_one() {
             .any(|e| e.label() == "Merge evidence into F-2…"),
         "{menu:?}"
     );
-    act(&mut f, &fake, Action::Findings(FindingsCmd::MergeDuplicate));
+    let reqs = act(&mut f, &fake, Action::Findings(FindingsCmd::MergeDuplicate));
+    // UX-01-04 (F-KB-16): asked first, naming the target; nothing merged
+    // until the yes, and no word of deleting yet.
+    assert!(fake.take().is_empty(), "nothing merged before the answer");
+    let d = merge_question(&reqs);
+    assert_eq!(d.title, "Merge evidence into F-2?");
+    assert_eq!(d.confirm, "Merge");
+    assert_eq!(d.selected, crate::dialog::Button::Cancel, "Cancel default");
+    assert!(!d.title.contains("Delete"));
+    f.on_dialog_with(d.id, true, Some(&fake));
     let (req, call) = only_call(&fake);
     assert_eq!(call, Call::Merge(id(3), id(2)), "from this one into F-2");
     let r = w.answer(&call);
@@ -2730,7 +2781,8 @@ fn merge_evidence_then_offers_to_delete_this_one() {
     f.on_dialog_with(d.id, false, Some(&fake));
     assert!(fake.take().is_empty());
     // Through the link, confirmed: F-3 is deleted.
-    act(&mut f, &fake, Action::Findings(FindingsCmd::MergeInto(2)));
+    let reqs = act(&mut f, &fake, Action::Findings(FindingsCmd::MergeInto(2)));
+    f.on_dialog_with(merge_question(&reqs).id, true, Some(&fake));
     let (req, call) = only_call(&fake);
     let r = w.answer(&call);
     let reqs = reply(&mut f, &fake, req, r);
@@ -2740,14 +2792,25 @@ fn merge_evidence_then_offers_to_delete_this_one() {
     };
     f.on_dialog_with(d.id, true, Some(&fake));
     assert_eq!(only_call(&fake).1, Call::Delete(id(3)));
-    // Off a duplicate row there is nothing to merge into.
+    // Off a duplicate row the candidates are offered first (UX-01-04).
     f.select_detail(Row::Title);
     let reqs = act(&mut f, &fake, Action::Findings(FindingsCmd::MergeDuplicate));
-    assert_eq!(
-        toasts(&reqs),
-        vec!["Select a possible duplicate row first".to_owned()]
+    assert!(
+        reqs.iter().any(|r| matches!(r, AppRequest::OpenOverlay(_))),
+        "{reqs:?}"
     );
     assert!(fake.take().is_empty());
+}
+
+/// The `Merge evidence into F-N?` question in `reqs` (UX-01-04).
+fn merge_question(reqs: &[AppRequest]) -> crate::dialog::Dialog {
+    match reqs.iter().find_map(|r| match r {
+        AppRequest::Confirm(d) if d.title.starts_with("Merge") => Some((**d).clone()),
+        _ => None,
+    }) {
+        Some(d) => d,
+        None => panic!("no merge question: {reqs:?}"),
+    }
 }
 
 #[test]
@@ -2931,7 +2994,8 @@ fn a_deleted_finding_leaves_every_hint_list() {
 /// The confirm a merge offers, after merging the open finding into F-2.
 fn merge_confirm(w: &mut World, fake: &Fake, f: &mut Findings) -> crate::dialog::Dialog {
     f.select_detail(Row::Duplicate(0));
-    act(f, fake, Action::Findings(FindingsCmd::MergeDuplicate));
+    let reqs = act(f, fake, Action::Findings(FindingsCmd::MergeDuplicate));
+    f.on_dialog_with(merge_question(&reqs).id, true, Some(fake));
     let (req, call) = only_call(fake);
     let r = w.answer(&call);
     let reqs = reply(f, fake, req, r);

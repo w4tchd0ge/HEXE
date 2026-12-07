@@ -1,9 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/canary/tests.rs
-assertion_line: 327
+assertion_line: 329
 expression: screen
 ---
- Signals  oracle  canary                                            30 canaries 
+ Signals ▾ oracle  canary                                           30 canaries 
 ─ Canaries ─────── ↓ 17 more ─│─ Forms ─────────────────────────────────────────
  ● cnry_AAAAbbbb00  c0        │[x]raw·20 [x]url-encode·0 [x]url-encode-all·0    
  ● cnry_AAAAbbbb01  c1        │[x]double-url·0 [x]base64·0 [x]hex·0             
@@ -26,4 +26,4 @@ expression: screen
                                                                                 
                                                                                 
                                                                                 
- Hits │ Intercept off           t source · Enter show · ^P palette · Space menu
+ Hits │ Intercept off   t source · F8 mode · ^G go to · ^P palette · Space menu

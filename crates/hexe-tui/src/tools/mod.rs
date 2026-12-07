@@ -407,6 +407,11 @@ pub enum AppRequest {
     /// through Target's scope path: the first include asks, the change is
     /// undoable there (Q10: a host HEXE's browser refused).
     IncludeHost(String),
+    /// SCOPE-MAN: a tool's `[ Turn enforcement off ]` — manual scope
+    /// enforcement off at once and `[scope] manual_enforcement = false`
+    /// written through the J5 queue. The tool sends what it asked about
+    /// itself, with the target as accepted.
+    ScopeEnforcementOff,
     /// Open the Logger filtered by this structured-filter text (M9b: a
     /// `FilterHistory` pivot — "→ requests carrying this param"). The app
     /// switches to Logger and hands it off.
@@ -732,6 +737,9 @@ pub struct RenderCx<'a> {
     /// The wall clock for "is this timestamp from today" ([`wall_now`]; a
     /// fixed day in tests), so a header can print `11-17 13:46 UTC`.
     pub now: std::time::SystemTime,
+    /// `[scope] manual_enforcement` in effect (SCOPE-MAN): off draws the
+    /// muted `scope not enforced` marker on the Recast bar.
+    pub scope_enforced: bool,
 }
 
 /// The wall clock a frame is drawn with: now, or in tests a fixed
@@ -1642,6 +1650,13 @@ pub trait ToolView: fmt::Debug {
         None
     }
 
+    /// The focused list's column menu (UX-01-02: sort, show or hide
+    /// columns), titled with the column it starts on; what a right press on
+    /// the list's header opens. `None`: the focused pane has no header.
+    fn column_menu(&self) -> Option<(String, Menu)> {
+        None
+    }
+
     /// The row a keyboard-opened context menu starts on when it is
     /// enabled (UA2: the Comparer's Show in Traffic), instead of the first
     /// row. The default starts on the first row.
@@ -1655,6 +1670,12 @@ pub trait ToolView: fmt::Debug {
     fn has_context_menu(&self) -> bool {
         self.context_menu(&MenuTarget::Keyboard)
             .is_some_and(|m| m.entries().iter().any(crate::menu::Entry::enabled))
+    }
+
+    /// UX-03-03 #3: whether a hint for `action` is a promise this pane can
+    /// keep now (a hint is drawn only when its action is enabled here).
+    fn hint_enabled(&self, _action: &Action) -> bool {
+        true
     }
 
     /// Status-bar hints for the focused pane, highest priority first.
@@ -2032,6 +2053,19 @@ pub(crate) use marks_self;
 /// [`ToolView::lens_data`], never by type; every method but
 /// [`LensData::context_line`] keeps the old default, so a tab implements
 /// only what it answers.
+/// UX-01-05: the Scry rows (mark the shown response as A, compare with
+/// A) a tool showing responses offers in the Space menu.
+pub const SCRY_SPACE_ROWS: [(Action, &str); 2] = [
+    (
+        Action::Scry(crate::scry::ScryCmd::Anchor),
+        "mark response as A",
+    ),
+    (
+        Action::Scry(crate::scry::ScryCmd::Compare),
+        "compare with A",
+    ),
+];
+
 pub trait LensData {
     /// The lens shell's context line for this tool (U2, `shell.md` L7):
     /// its chip, views, filter, chips and count, as data built from state
@@ -2096,6 +2130,34 @@ pub trait LensData {
     /// disabled reason. `None` (the default): the request verbs.
     fn space_act_rows(&self) -> Option<Vec<(Action, &'static str)>> {
         None
+    }
+
+    /// UX-01-05: actions of this tool reached only from the palette before,
+    /// drawn in the Space menu's App column under the tool's name (no
+    /// letters; arrows, Tab, Enter and the mouse). At most four.
+    fn space_tool_rows(&self) -> Vec<(Action, &'static str)> {
+        Vec::new()
+    }
+
+    // ---- UX-01-03: back to the top ----------------------------------------
+
+    /// UX-03-03 #2: makes a request the insertion host (the selected row's
+    /// exchange, its request focused); true if that changed anything.
+    fn open_for_insertion(&mut self) -> bool {
+        false
+    }
+
+    /// Returns the shown view to its top state (an opened exchange or a
+    /// peek closes, focus back on the list); false when it already is
+    /// there. Re-selecting the lens shown and `‹ back` run it.
+    fn pop_top(&mut self) -> bool {
+        false
+    }
+
+    /// True while the shown view is drilled in (an opened exchange), so the
+    /// exchange line draws `‹ back`.
+    fn drilled_in(&self) -> bool {
+        false
     }
 }
 
@@ -2329,6 +2391,10 @@ pub trait TutorialFacts {
     /// ([`AppRequest::PreviewConfig`]) and writes nothing. Only Settings
     /// acts on it.
     fn tutorial_preview(&mut self, _on: bool) {}
+
+    /// A tutorial chapter started (`true`) or ended (SC2): the Scanner lists
+    /// active issues only while one runs. Only the Scanner acts on it.
+    fn tutorial_running(&mut self, _on: bool) {}
 
     /// Settings › Tutorial's rows besides the mode (Q8): the tips with their
     /// boxes. Only Settings acts on it.
@@ -3034,16 +3100,34 @@ pub fn fill_placeholders(
 
 /// [`fill_placeholders`] for a toast: a ` · ` part naming an action with
 /// no key under `chain` is dropped (`Sent to Comparer #4 · {tab.select.8}
-/// goes there` reads `Sent to Comparer #4` while Go to Comparer is
+/// goes there` reads `Sent to Comparer #4 · goes to Comparer` while Go to Comparer is
 /// unbound) instead of reading `(unbound)`. The first part always stays.
+///
+/// UX-03-01 #3: a part that names a place (`{recast.switch_to} shows
+/// it`) still names it in words when its action has no key (`goes to
+/// Recast`), so a link toast always says where its click goes.
 pub fn fill_toast(text: &str, chain: &[Context], labels: &Labeler, values: &Values) -> String {
-    let kept: Vec<&str> = text
+    let kept: Vec<String> = text
         .split(" · ")
         .enumerate()
-        .filter(|(i, part)| *i == 0 || !names_unbound(part, chain, labels, values))
-        .map(|(_, part)| part)
+        .filter_map(|(i, part)| {
+            if i == 0 || !names_unbound(part, chain, labels, values) {
+                Some(part.to_owned())
+            } else {
+                place_words(part)
+            }
+        })
         .collect();
     fill_placeholders(&kept.join(" · "), chain, labels, values)
+}
+
+/// `goes to <Place>` for a toast part whose link names a `Go to <Place>`
+/// action (`{recast.switch_to} shows it` → `goes to Recast`), else `None`.
+fn place_words(part: &str) -> Option<String> {
+    let action = crate::toast::link_of(part)?;
+    let place = action.title().strip_prefix("Go to ")?;
+    let place = place.split(" (tool ").next().unwrap_or(place);
+    Some(format!("goes to {place}"))
 }
 
 /// True when `text` names an `{action.id}` with no key under `chain` (a
@@ -3467,7 +3551,7 @@ mod tests {
         let toast = |t: &str| fill_toast(t, &chain, &labels, &VALUES);
         assert_eq!(
             toast("Sent to Comparer #4 · {tab.select.8} goes there"),
-            "Sent to Comparer #4"
+            "Sent to Comparer #4 · goes to Comparer"
         );
         assert_eq!(
             toast("Held · {proxy.intercept_toggle} toggles · {recast.cast} casts · at {proxy.listener}"),

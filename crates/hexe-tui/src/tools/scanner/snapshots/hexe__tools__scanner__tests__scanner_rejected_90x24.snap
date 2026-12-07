@@ -2,14 +2,14 @@
 source: crates/hexe-tui/src/tools/scanner/tests.rs
 expression: "draw_tool(&tool, 90, 24)"
 ---
-┏ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━━━━┓┌ Issues ──────────────────────────────────────────┐
+┏ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━━━━┓┌ Issues (0) · source: all ────────────────────────┐
 ┃  #     Check             Requests  ┃│                                                  │
-┃▸     ✗ scan              0         ┃│                                                  │
+┃▸     ✗ scan              0         ┃│ No issues yet.                                   │
+┃                                    ┃│ Passive checks run on in-scope traffic as you    │
+┃                                    ┃│ browse.                                          │
+┃                                    ┃│ Active checks: F9 on a request, then pick a      │
+┃                                    ┃│ check.                                           │
 ┃                                    ┃│                                                  │
-┃                                    ┃│                                                  │
-┃                                    ┃│                   No issues yet                  │
-┃                                    ┃│             Matched checks show here             │
-┃                                    ┃│            with severity and evidence            │
 ┃                                    ┃│                                                  │
 ┃                                    ┃│                                                  │
 ┃                                    ┃│                                                  │

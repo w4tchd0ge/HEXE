@@ -1,4 +1,4 @@
- Traffic  all  proxy  sockets   / filter…   both ways all types edited hex   12
+ Traffic ▾ all  proxy  sockets   / filter…  both ways all types edited hex   12
      # Conn Dir      Type    Length UTC      Flags URL
     #1   #3 → server text      21 B 22:13:21       wss://chat.example.com/socke…
     #2   #3 ← client text      22 B 22:13:22       wss://chat.example.com/socke…
@@ -21,4 +21,4 @@
 
 
 
- 5/12 │ Intercept off  Enter open · ^G go to · v peek · ^P palette · Space menu
+ 5/12 │ Intercept off           Enter open · ^G go to · ^P palette · Space menu

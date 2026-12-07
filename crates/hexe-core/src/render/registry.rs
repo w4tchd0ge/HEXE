@@ -325,9 +325,14 @@ mod tests {
             .resolve(Category::Html, &Choice::Auto, &e)
             .expect("resolves");
         assert_eq!(r.renderer.id(), "html.chromium");
-        // The compiled renderers: none is switched off by half blocks.
+        // The compiled renderers: none is switched off by half blocks,
+        // except Chromium while its `on_halfblocks` is off (the engine's
+        // default; renderer audit D3, see chromium's `halfblock_tests`).
         let compiled = RenderRegistry::compiled();
         for r in compiled.all() {
+            if r.id() == "html.chromium" {
+                continue;
+            }
             assert_ne!(
                 r.availability(&e),
                 Availability::Unavailable(Why::NoGraphicsProtocol),
@@ -354,35 +359,21 @@ mod tests {
                 &Choice::Renderer("html.chromium".into()),
                 &e,
             )
-            .expect("resolves");
-        // Without the feature it is not compiled in. With it, half blocks
-        // do not rule it out (CQ-13): it is the renderer wherever the
-        // browser and its sandbox are found, and the fallback names what
-        // this host lacks (never the missing pixel protocol).
-        let why = reg.why_not("html.chromium", Category::Html, &e);
-        assert_ne!(why, Some(Why::NoGraphicsProtocol));
-        assert_eq!(
-            why,
-            reg.why_not("html.chromium", Category::Html, &env(G::Kitty)),
-            "half blocks change nothing"
-        );
+            .expect("falls back");
+        assert_eq!(r.renderer.id(), crate::render::HTML_TEXT_ID);
+        // Without the feature it is not compiled in; with it, half blocks
+        // are not enough while `on_halfblocks` is off (the engine's
+        // default; renderer audit D3, user decision 2026-12-02 over
+        // CQ-13), checked before anything about the browser.
         #[cfg(not(feature = "render-chromium"))]
-        assert_eq!(why, Some(Why::FeatureNotCompiled));
+        let why = Why::FeatureNotCompiled;
+        #[cfg(all(feature = "render-chromium", target_os = "linux"))]
+        let why = Why::NoGraphicsProtocol;
         #[cfg(all(feature = "render-chromium", not(target_os = "linux")))]
-        assert_eq!(
-            why,
-            Some(Why::SandboxUnavailable {
-                detail: crate::render::chromium::NOT_LINUX.into(),
-            })
-        );
-        let why = why.map(|w| ("html.chromium".to_owned(), w));
-        let shown = if why.is_some() {
-            crate::render::HTML_TEXT_ID
-        } else {
-            "html.chromium"
+        let why = Why::SandboxUnavailable {
+            detail: crate::render::chromium::NOT_LINUX.into(),
         };
-        assert_eq!(r.renderer.id(), shown);
-        assert_eq!(r.fell_back_from, why);
+        assert_eq!(r.fell_back_from, Some(("html.chromium".into(), why)));
         // A renderer for another category, and an id nobody defines.
         let r = reg
             .resolve(Category::Pdf, &Choice::Renderer("svg".into()), &e)

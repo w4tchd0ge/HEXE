@@ -1,4 +1,4 @@
- Jobs  tools  scans · 4 tasks                                                                                 1 running
+ Jobs ▾ tools  scans · 4 tasks                                                                                1 running
 ━ ▸ Scan tasks · 1 running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues ──────────────────────────────────────────────────
   #     Check           Point             Requests  Issues  │
 ▸   1 ✓ Reflected input param.value q     14/40     1 MED   │
@@ -37,4 +37,4 @@ Target         http://127.0.0.1:9000
 
 
 
- 1/4 │ Intercept off                      Del cancel · ^G go to · F8 mode · x clear · ^Q quit · ^P palette · Space menu
+ 1/4 │ Intercept off                       x clear · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

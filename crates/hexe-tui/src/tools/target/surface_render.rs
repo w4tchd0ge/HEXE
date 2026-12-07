@@ -862,7 +862,12 @@ pub fn card_of(t: &Target) -> Option<CardView> {
     let s = &t.surface;
     let row = s.selected_row()?;
     let tree = s.tree();
-    let scope = row.scope.map(Mark::word);
+    // F-KB-04 (ux-loop iter 2): with no scope rule a host card says so
+    // (tools read the scope strictly), never a stale `in scope`.
+    let scope = row
+        .scope
+        .map(Mark::word)
+        .or_else(|| (row.host && t.tree.view().scope().is_empty()).then_some("not in scope"));
     let mut facts: Vec<(&'static str, String, bool)> = Vec::new();
     let req = |facts: &mut Vec<(&'static str, String, bool)>, row: &Row| match row.req {
         Some(n) => {
@@ -1055,12 +1060,16 @@ pub fn context_line<'a>(t: &'a Target, cx: &RenderCx) -> ContextLine<'a> {
         },
         None => FilterSlot::Idle { key },
     });
+    // F-KB-04: with no scope rule the `in scope` filter has nothing to
+    // keep, so its chip goes (unless it is on: then it stays to be undone).
+    let no_rules = t.tree.view().scope().is_empty();
     line.chips = [
         (TreeToggle::InScope, "in scope"),
         (TreeToggle::Hide404, "hide:404"),
         (TreeToggle::HideStatic, "hide:static"),
     ]
     .into_iter()
+    .filter(|(c, _)| *c != TreeToggle::InScope || !no_rules || filter.is_on(*c))
     .map(|(c, label)| {
         QuickChip::filter(label, filter.is_on(c), Action::Target(TargetCmd::Filter(c)))
     })

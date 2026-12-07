@@ -1,0 +1,150 @@
+case: wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage
+terminal: wezterm (wezterm 20240203-110809-5046fc22)
+tmux: none  font: 11 pt  screen: [1920, 1080]  window: [1920, 1080]
+content: dark  layout: default
+settings: {"protocol": "iterm2", "image_backend": "ratatui-image"}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-rimage
+tty size (cols, rows): (213, 60)  real cell px (window/cells): (9, 18)
+curl: photo=- page=200
+render wait: 5.2 s, first picture at 3.5 s after render.toggle
+truth viewport (CSS px, from the marker): [1916, 127]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:46811"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "iterm2"
+image_backend = "ratatui-image"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+wezterm --config-file /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/wezterm.lua start --always-new-process -- sh -c sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-rimage --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/log
+
+--- keys/events ---
+23:58:10 window resize 1920x1080
+23:58:13 key down x1
+23:58:13 key enter x1
+23:58:14 key alt+r x1
+23:58:23 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [1789, 62, 1908, 181], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [1, 54, 1916, 180], "W_css_est": 1916.0, "hexe_bg": [22, 24, 29]}
+final: {"marker": [1789, 62, 1908, 181], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [1, 54, 1916, 180], "W_css_est": 1916.0, "hexe_bg": [22, 24, 29]}
+
+--- result / metrics ---
+{
+ "id": "wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   1789,
+   62,
+   1908,
+   181
+  ],
+  "marker_wh": [
+   120,
+   120
+  ],
+  "sx": 1.0,
+  "sy": 1.0,
+  "aspect": 1.0,
+  "pane": [
+   1,
+   54,
+   1916,
+   180
+  ],
+  "W_css_est": 1916.0,
+  "hexe_bg": [
+   22,
+   24,
+   29
+  ]
+ },
+ "extra": {},
+ "metrics": {
+  "ssim_vs_dpr1": 0.747842,
+  "psnr_vs_dpr1": 15.5114,
+  "ssim_vs_ideal": 0.749386,
+  "psnr_vs_ideal": 15.538,
+  "edge_pane": 7.957,
+  "edge_ideal": 5.198,
+  "sharpness_ratio": 1.531,
+  "colors_pane": 1297,
+  "colors_ideal": 2123
+ }
+}
+layout extra: {}
+elapsed: 15.4 s
+
+--- hexe log (render-related lines) ---
+2026-11-29T22:58:11.050233Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/log/crash
+2026-11-29T22:58:11.050246Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/cfg files=["config.toml"]
+2026-11-29T22:58:11.058412Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/data
+2026-11-29T22:58:11.072012Z  INFO main hexe: project opened project=temporary id=ed3eee75-5d8d-4241-8431-201f358dd3b9 dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/data/temporary/20261129-225811-5760b1c2 temporary=true
+2026-11-29T22:58:11.074475Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/data/temporary/20261129-225811-5760b1c2 why="named on the command line"
+2026-11-29T22:58:11.167998Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-29T22:58:11.171114Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: true, sixel: true, cell: Some((9, 18)), window: Some((1917, 1080)) }
+2026-11-29T22:58:11.171299Z  INFO            main hexe::app: render graphics protocol="iterm2" cell=(9, 18) cell_source="reported" source="[render] protocol" tmux=false
+2026-11-29T22:58:11.171394Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-29T22:58:14.802075Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-2460432-0MzUzA", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]
+
+--- re-analysis (tighter page-edge scan) ---
+{
+ "id": "wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage",
+ "ok": true,
+ "reanalyzed": true,
+ "geometry": {
+  "marker": [
+   1789,
+   62,
+   1908,
+   181
+  ],
+  "marker_wh": [
+   120,
+   120
+  ],
+  "sx": 1.0,
+  "sy": 1.0,
+  "aspect": 1.0,
+  "pane": [
+   1044,
+   54,
+   1916,
+   853
+  ],
+  "W_css_est": 873.0,
+  "hexe_bg": [
+   22,
+   24,
+   29
+  ]
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 1.0,
+  "psnr_vs_dpr1": 0.0,
+  "ssim_vs_ideal": 0.969731,
+  "psnr_vs_ideal": 26.8882,
+  "edge_pane": 10.476,
+  "edge_ideal": 11.073,
+  "sharpness_ratio": 0.946,
+  "colors_pane": 1673,
+  "colors_ideal": 4365
+ },
+ "truth_viewport": [
+  873,
+  800
+ ]
+}

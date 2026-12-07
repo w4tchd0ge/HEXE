@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
+assertion_line: 293
 expression: app.screen()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
@@ -21,7 +22,7 @@ expression: app.screen()
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                                  ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓│
+│                                                  ┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓│
 │                                                  ┃ about  no selection attached                                     ┃│
 └──────────────────────────────────────────────────┃                                                                  ┃┘
 ┌ Request ─────────────────────────────────────────┃ 1 MCP client connected · waiting for its first call              ┃┐

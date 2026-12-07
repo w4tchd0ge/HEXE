@@ -1,37 +1,36 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
-assertion_line: 675
 expression: app.screen()
 ---
- ◆               │ Settings  / filter…                                                                                                                                                                  
+ ◆               │ Settings ▾ / filter…                                                                                                                                                                 
                  │─ Sections ───────────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │   Proxy                  │ ▸ Help         • full  [tips]  off                          2 of 3   How much help appears by itself                                                      
-  Held         0 │   Browser                │                                                                                                                                                           
-  Map          0 │   Display                │   Live tips ────────────────────────────────────────                                                                                                      
-  Findings     – │   Mouse                  │   [ ] All tips                                                                                                                                            
-  Signals      0 │   Clipboard              │   [x] Select bytes: Cast Settings decodes them.                                                                                              shown 2 of 3 
-  Jobs         0 │   Render                 │   [x] Scan done · Ctrl+G, then the bench.                                                                                                    shown 0 of 3 
-                 │   Oracle                 │   [x] HEXE asks before an out-of-scope send.                                                                                                 shown 0 of 3 
-                 │   Apprentice             │   [x] The rail is hidden. Ctrl+G goes anywhere.                                                                                              shown 0 of 3 
-  Bench          │   Scanner                │   [x] Alt+Z toggles wrapping.                                                                                                                shown 0 of 3 
-  nothing pinned │   Jobs                   │   [x] Requests wait in Held until you forward them.                                                                                          shown 0 of 3 
-                 │   Findings               │   [ ] Paste a curl command into Recast.                                                                                                            hidden 
-                 │   Target                 │   [x] F1 lists the keys here.                                                                                                                shown 0 of 3 
-                 │   Wordlists              │   [x] Tasks: thread view · memory: memory view.                                                                                              shown 0 of 3 
-                 │   Startup                │   [x] ! probes the target · HEXE asks first.                                                                                                 shown 0 of 3 
-                 │ ▸   Tutorial          •1 │   [x] Flags are leads · Extensions: palette › Go to Extensions                                                                               shown 0 of 3 
-                 │   Logging                │   [x] Variables fill in-scope hosts only, or a [target] table.                                                                               shown 0 of 3 
-                 │   Keymap                 │   [x] palette › Reload this plugin reloads the plugin                                                                                        shown 0 of 3 
-                 │ ── read-only ──          │   [x] Plugin key taken · palette › Go to Extensions lists it                                                                                 shown 0 of 3 
-                 │   Editors                │   [x] Click Tags, or palette › Add a tag…, to tag it.                                                                                        shown 0 of 3 
-                 │     Tools                │   [x] Make it a recipe: palette › Recipe from panels.                                                                                        shown 0 of 3 
-                 │     Actions              │   [x] Guess the layers: palette › Suggest recipe (Magic)…                                                                                    shown 0 of 3 
+  Held         0 │   Scope                  │                                                                                                                                                           
+  Map          0 │   Browser                │   Live tips ────────────────────────────────────────                                                                                                      
+  Findings     – │   Display                │   [ ] All tips                                                                                                                                            
+  Signals      0 │   Mouse                  │   [x] Select bytes: Cast Settings decodes them.                                                                                              shown 2 of 3 
+  Jobs         0 │   Clipboard              │   [x] Scan done · Ctrl+G, then the bench.                                                                                                    shown 0 of 3 
+                 │   Render                 │   [x] HEXE asks before an out-of-scope send.                                                                                                 shown 0 of 3 
+                 │   Oracle                 │   [x] The rail is hidden. Ctrl+G goes anywhere.                                                                                              shown 0 of 3 
+  Bench          │   Apprentice             │   [x] Alt+Z toggles wrapping.                                                                                                                shown 0 of 3 
+  nothing pinned │   Scanner                │   [x] Requests wait in Held until you forward them.                                                                                          shown 0 of 3 
+                 │   Jobs                   │   [ ] Paste a curl command into Recast.                                                                                                            hidden 
+                 │   Findings               │   [x] F1 lists the keys here.                                                                                                                shown 0 of 3 
+                 │   Target                 │   [x] Tasks: thread view · memory: memory view.                                                                                              shown 0 of 3 
+                 │   Wordlists              │   [x] ! probes the target · HEXE asks first.                                                                                                 shown 0 of 3 
+                 │   Startup                │   [x] Flags are leads · Extensions: palette › Go to Extensions                                                                               shown 0 of 3 
+                 │ ▸   Tutorial          •1 │   [x] Variables fill in-scope hosts only, or a [target] table.                                                                               shown 0 of 3 
+                 │   Logging                │   [x] palette › Reload this plugin reloads the plugin                                                                                        shown 0 of 3 
+                 │   Keymap                 │   [x] Plugin key taken · palette › Go to Extensions lists it                                                                                 shown 0 of 3 
+                 │ ── read-only ──          │   [x] Click Tags, or palette › Add a tag…, to tag it.                                                                                        shown 0 of 3 
+                 │   Editors                │   [x] Make it a recipe: palette › Recipe from panels.                                                                                        shown 0 of 3 
+                 │     Tools                │   [x] Guess the layers: palette › Suggest recipe (Magic)…                                                                                    shown 0 of 3 
+                 │     Actions              │   [x] Passive issue · palette › Issues: passive only                                                                                         shown 0 of 3 
                  │     Project              │                                                                                                                                                           
                  │   Files                  │   [ Start the tutorial ]                                                                                                                                  
                  │                          │   [ Open example project ]                                                                                                                                
                  │                          │   [ Practice tasks ]                                                                                                                                      
                  │                          │   [ Reset tutorial progress ]                                                                                                                             
-                 │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
@@ -62,4 +61,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                          │ [tutorial] mode ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     :8080        │                          │ How much help appears by itself                                                                                                                           
   Intercept off  │                          │ Unset by default · set in config.toml:2 · applies now · [ Reset ]                                                                                         
- Settings › Tutorial │ Intercept off                                                           Right next · ^G go to · F8 mode · Left prev · Enter values · Del reset · ^Q quit · ^P palette · M-; menu
+ Settings › Tutorial │ Intercept off                                                         Right next · F8 mode · Left prev · Enter values · Del reset · ^Q quit · ^G go to · ^P palette · M-; menu

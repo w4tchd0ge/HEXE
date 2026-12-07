@@ -1,0 +1,1910 @@
+{
+ "kitty__1080p__font11__notmux__text__default__default": {
+  "id": "kitty__1080p__font11__notmux__text__default__default",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1789,
+    62,
+    1908,
+    181
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    1044,
+    54,
+    1916,
+    1043
+   ],
+   "W_css_est": 873.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 1.0,
+   "psnr_vs_dpr1": 91.03,
+   "ssim_vs_ideal": 0.851935,
+   "psnr_vs_ideal": 18.5305,
+   "edge_pane": 23.147,
+   "edge_ideal": 22.572,
+   "sharpness_ratio": 1.025,
+   "colors_pane": 760,
+   "colors_ideal": 1088
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   873,
+   990
+  ]
+ },
+ "kitty__small__font8__notmux__table__pane_small__vp320": {
+  "id": "kitty__small__font8__notmux__table__pane_small__vp320",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    662,
+    47,
+    783,
+    168
+   ],
+   "marker_wh": [
+    122,
+    122
+   ],
+   "sx": 1.0167,
+   "sy": 1.0167,
+   "aspect": 1.0,
+   "pane": [
+    468,
+    39,
+    791,
+    571
+   ],
+   "W_css_est": 318.7,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.542974,
+   "psnr_vs_dpr1": 15.4617,
+   "ssim_vs_ideal": 0.47539,
+   "psnr_vs_ideal": 14.9429,
+   "edge_pane": 38.423,
+   "edge_ideal": 42.848,
+   "sharpness_ratio": 0.897,
+   "colors_pane": 3353,
+   "colors_ideal": 4728
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   319,
+   524
+  ]
+ },
+ "kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty": {
+  "id": "kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    544,
+    8,
+    1359,
+    223
+   ],
+   "marker_wh": [
+    816,
+    216
+   ],
+   "sx": 6.8,
+   "sy": 1.8,
+   "aspect": 3.7778,
+   "pane": [
+    1,
+    0,
+    1413,
+    420
+   ],
+   "W_css_est": 207.8,
+   "hexe_bg": [
+    238,
+    241,
+    245
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.458838,
+   "psnr_vs_dpr1": 8.05125,
+   "ssim_vs_ideal": 0.611801,
+   "psnr_vs_ideal": 7.89285,
+   "edge_pane": 7.827,
+   "edge_ideal": 8.398,
+   "sharpness_ratio": 0.932,
+   "colors_pane": 1410,
+   "colors_ideal": 1005
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   208,
+   234
+  ]
+ },
+ "kitty__1080p__font8__notmux__image__tabswitch__cellsmall": {
+  "id": "kitty__1080p__font8__notmux__image__tabswitch__cellsmall",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1792,
+    48,
+    1911,
+    177
+   ],
+   "marker_wh": [
+    120,
+    130
+   ],
+   "sx": 1.0,
+   "sy": 1.0833,
+   "aspect": 0.9231,
+   "pane": [
+    1020,
+    39,
+    1919,
+    909
+   ],
+   "W_css_est": 900.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {
+   "identical_after_return": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 0.794227,
+   "psnr_vs_dpr1": 8.36969,
+   "ssim_vs_ideal": 0.79807,
+   "psnr_vs_ideal": 8.37051,
+   "edge_pane": 2.544,
+   "edge_ideal": 5.513,
+   "sharpness_ratio": 0.461,
+   "colors_pane": 640,
+   "colors_ideal": 4126
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   900,
+   804
+  ]
+ },
+ "kitty__small__font11__notmux__dark__overlay__cellmax": {
+  "id": "kitty__small__font11__notmux__dark__overlay__cellmax",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    747,
+    56,
+    763,
+    90
+   ],
+   "marker_wh": [
+    17,
+    35
+   ],
+   "sx": 0.1417,
+   "sy": 0.2917,
+   "aspect": 0.4857,
+   "pane": [
+    405,
+    54,
+    764,
+    287
+   ],
+   "W_css_est": 2541.2,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {
+   "identical_after_close": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 0.918076,
+   "psnr_vs_dpr1": 22.7902,
+   "ssim_vs_ideal": 0.929716,
+   "psnr_vs_ideal": 26.0521,
+   "edge_pane": 6.439,
+   "edge_ideal": 6.41,
+   "sharpness_ratio": 1.005,
+   "colors_pane": 1261,
+   "colors_ideal": 1021
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   2541,
+   802
+  ]
+ },
+ "kitty__4k__font20__notmux__long__scroll__vp2560": {
+  "id": "kitty__4k__font20__notmux__long__scroll__vp2560",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    3752,
+    134,
+    3833,
+    215
+   ],
+   "marker_wh": [
+    82,
+    82
+   ],
+   "sx": 0.6833,
+   "sy": 0.6833,
+   "aspect": 1.0,
+   "pane": [
+    2080,
+    129,
+    3838,
+    2079
+   ],
+   "W_css_est": 2574.1,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {
+   "identical_after_return": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 0.973587,
+   "psnr_vs_dpr1": 21.8049,
+   "ssim_vs_ideal": 0.970053,
+   "psnr_vs_ideal": 22.1371,
+   "edge_pane": 1.528,
+   "edge_ideal": 1.653,
+   "sharpness_ratio": 0.925,
+   "colors_pane": 912,
+   "colors_ideal": 1407
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   2574,
+   2855
+  ]
+ },
+ "kitty__1080p__font11__notmux__image__default__rimage": {
+  "id": "kitty__1080p__font11__notmux__image__default__rimage",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1789,
+    67,
+    1908,
+    186
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    1044,
+    59,
+    1916,
+    858
+   ],
+   "W_css_est": 873.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.79929,
+   "psnr_vs_dpr1": 8.48875,
+   "ssim_vs_ideal": 0.798596,
+   "psnr_vs_ideal": 8.48404,
+   "edge_pane": 2.84,
+   "edge_ideal": 5.75,
+   "sharpness_ratio": 0.494,
+   "colors_pane": 491,
+   "colors_ideal": 3716
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   873,
+   800
+  ]
+ },
+ "kitty__4k__font20__notmux__text__pane_large__to1": {
+  "id": "kitty__4k__font20__notmux__text__pane_large__to1",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    3712,
+    104,
+    3831,
+    223
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    1856,
+    96,
+    3839,
+    1439
+   ],
+   "W_css_est": 1984.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.928409,
+   "psnr_vs_dpr1": 21.6701,
+   "ssim_vs_ideal": 0.976797,
+   "psnr_vs_ideal": 27.0063,
+   "edge_pane": 10.513,
+   "edge_ideal": 10.714,
+   "sharpness_ratio": 0.981,
+   "colors_pane": 926,
+   "colors_ideal": 1092
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   1984,
+   1344
+  ]
+ },
+ "kitty__1080p__font11__tmux-plain__table__scroll__fkitty-to30": {
+  "id": "kitty__1080p__font11__tmux-plain__table__scroll__fkitty-to30",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1791,
+    63,
+    1907,
+    179
+   ],
+   "marker_wh": [
+    117,
+    117
+   ],
+   "sx": 0.975,
+   "sy": 0.975,
+   "aspect": 1.0,
+   "pane": [
+    1782,
+    55,
+    1915,
+    1043
+   ],
+   "W_css_est": 137.4,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {
+   "identical_after_return": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 0.31313,
+   "psnr_vs_dpr1": 12.7474,
+   "ssim_vs_ideal": 0.328246,
+   "psnr_vs_ideal": 12.9948,
+   "edge_pane": 7.988,
+   "edge_ideal": 50.716,
+   "sharpness_ratio": 0.158,
+   "colors_pane": 440,
+   "colors_ideal": 2606
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   137,
+   1014
+  ]
+ },
+ "xterm__1080p__font11__notmux__text__default__default": {
+  "id": "xterm__1080p__font11__notmux__text__default__default",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1790,
+    63,
+    1909,
+    182
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    1045,
+    55,
+    1917,
+    1044
+   ],
+   "W_css_est": 873.0,
+   "hexe_bg": [
+    28,
+    28,
+    28
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.994089,
+   "psnr_vs_dpr1": 31.2815,
+   "ssim_vs_ideal": 0.845658,
+   "psnr_vs_ideal": 17.8525,
+   "edge_pane": 23.34,
+   "edge_ideal": 22.572,
+   "sharpness_ratio": 1.034,
+   "colors_pane": 21,
+   "colors_ideal": 1088
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   873,
+   990
+  ]
+ },
+ "xterm__small__font11__notmux__image__pane_large__vp2560": {
+  "id": "xterm__small__font11__notmux__image__pane_large__vp2560",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    767,
+    57,
+    790,
+    83
+   ],
+   "marker_wh": [
+    24,
+    27
+   ],
+   "sx": 0.2,
+   "sy": 0.225,
+   "aspect": 0.8889,
+   "pane": [
+    271,
+    55,
+    792,
+    234
+   ],
+   "W_css_est": 2610.0,
+   "hexe_bg": [
+    28,
+    28,
+    28
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.844415,
+   "psnr_vs_dpr1": 8.41192,
+   "ssim_vs_ideal": 0.781804,
+   "psnr_vs_ideal": 8.44496,
+   "edge_pane": 1.656,
+   "edge_ideal": 5.081,
+   "sharpness_ratio": 0.326,
+   "colors_pane": 14,
+   "colors_ideal": 1594
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   2610,
+   800
+  ]
+ },
+ "kitty__small__font8__tmux-passthrough__text__default__default": {
+  "id": "kitty__small__font8__tmux-passthrough__text__default__default",
+  "ok": false,
+  "geometry": null,
+  "extra": {},
+  "error": "no rendered page found (aspect marker missing)",
+  "reanalyzed": true
+ },
+ "kitty__1080p__font11__notmux__text__default__fhalf": {
+  "id": "kitty__1080p__font11__notmux__text__default__fhalf",
+  "ok": false,
+  "geometry": null,
+  "extra": {},
+  "error": "no rendered page found (aspect marker missing)",
+  "reanalyzed": true
+ },
+ "xterm__1080p__font8__notmux__dark__scroll__cellsmall": {
+  "id": "xterm__1080p__font8__notmux__dark__scroll__cellsmall",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1793,
+    48,
+    1912,
+    167
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    1021,
+    40,
+    1919,
+    910
+   ],
+   "W_css_est": 899.0,
+   "hexe_bg": [
+    28,
+    28,
+    28
+   ]
+  },
+  "extra": {
+   "identical_after_return": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 0.164591,
+   "psnr_vs_dpr1": 17.4254,
+   "ssim_vs_ideal": 0.163591,
+   "psnr_vs_ideal": 17.4692,
+   "edge_pane": 9.731,
+   "edge_ideal": 9.945,
+   "sharpness_ratio": 0.979,
+   "colors_pane": 40,
+   "colors_ideal": 4368
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   899,
+   871
+  ]
+ },
+ "xterm__1080p__font11__tmux-plain__table__resize_live__fsixel": {
+  "id": "xterm__1080p__font11__tmux-plain__table__resize_live__fsixel",
+  "ok": false,
+  "geometry": null,
+  "extra": {},
+  "reanalyzed": true,
+  "error": "no rendered page found (aspect marker missing)"
+ },
+ "xterm__small__font8__notmux__long__scroll__vp320": {
+  "id": "xterm__small__font8__notmux__long__scroll__vp320",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    597,
+    61,
+    718,
+    182
+   ],
+   "marker_wh": [
+    122,
+    122
+   ],
+   "sx": 1.0167,
+   "sy": 1.0167,
+   "aspect": 1.0,
+   "pane": [
+    403,
+    53,
+    726,
+    572
+   ],
+   "W_css_est": 318.7,
+   "hexe_bg": [
+    28,
+    28,
+    28
+   ]
+  },
+  "extra": {
+   "identical_after_return": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 0.987461,
+   "psnr_vs_dpr1": 27.9473,
+   "ssim_vs_ideal": 0.952351,
+   "psnr_vs_ideal": 21.6038,
+   "edge_pane": 6.77,
+   "edge_ideal": 7.449,
+   "sharpness_ratio": 0.909,
+   "colors_pane": 14,
+   "colors_ideal": 490
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   319,
+   511
+  ]
+ },
+ "xterm__4k__font20__notmux__dark__default__rimage": {
+  "id": "xterm__4k__font20__notmux__dark__default__rimage",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    3713,
+    105,
+    3832,
+    224
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    2081,
+    97,
+    3839,
+    896
+   ],
+   "W_css_est": 1759.0,
+   "hexe_bg": [
+    28,
+    28,
+    28
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.995114,
+   "psnr_vs_dpr1": 37.9955,
+   "ssim_vs_ideal": 0.976528,
+   "psnr_vs_ideal": 28.6694,
+   "edge_pane": 5.5,
+   "edge_ideal": 5.636,
+   "sharpness_ratio": 0.976,
+   "colors_pane": 100,
+   "colors_ideal": 4231
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   1759,
+   800
+  ]
+ },
+ "xterm__4k__font20__notmux__login__tabswitch__cellmax": {
+  "id": "xterm__4k__font20__notmux__login__tabswitch__cellmax",
+  "ok": false,
+  "geometry": null,
+  "extra": {
+   "identical_after_return": true
+  },
+  "error": "no rendered page found (aspect marker missing)",
+  "reanalyzed": true
+ },
+ "xterm__1080p__font20__notmux__table__overlay__to30": {
+  "id": "xterm__1080p__font20__notmux__table__overlay__to30",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1793,
+    105,
+    1912,
+    224
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    977,
+    97,
+    1919,
+    992
+   ],
+   "W_css_est": 943.0,
+   "hexe_bg": [
+    28,
+    28,
+    28
+   ]
+  },
+  "extra": {
+   "identical_after_close": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 0.800354,
+   "psnr_vs_dpr1": 20.7963,
+   "ssim_vs_ideal": 0.796152,
+   "psnr_vs_ideal": 20.1572,
+   "edge_pane": 30.441,
+   "edge_ideal": 35.124,
+   "sharpness_ratio": 0.867,
+   "colors_pane": 56,
+   "colors_ideal": 6519
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   943,
+   896
+  ]
+ },
+ "foot__1080p__font11__notmux__text__default__default": {
+  "id": "foot__1080p__font11__notmux__text__default__default",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1789,
+    62,
+    1908,
+    181
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    1044,
+    54,
+    1916,
+    1043
+   ],
+   "W_css_est": 873.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.994089,
+   "psnr_vs_dpr1": 31.2815,
+   "ssim_vs_ideal": 0.845658,
+   "psnr_vs_ideal": 17.8525,
+   "edge_pane": 23.34,
+   "edge_ideal": 22.572,
+   "sharpness_ratio": 1.034,
+   "colors_pane": 21,
+   "colors_ideal": 1088
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   873,
+   990
+  ]
+ },
+ "xterm__1080p__font8__notmux__login__pane_small__to1": {
+  "id": "xterm__1080p__font8__notmux__login__pane_small__to1",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1793,
+    48,
+    1912,
+    168
+   ],
+   "marker_wh": [
+    120,
+    121
+   ],
+   "sx": 1.0,
+   "sy": 1.0083,
+   "aspect": 0.9917,
+   "pane": [
+    1021,
+    40,
+    1919,
+    845
+   ],
+   "W_css_est": 899.0,
+   "hexe_bg": [
+    28,
+    28,
+    28
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.97097,
+   "psnr_vs_dpr1": 24.6212,
+   "ssim_vs_ideal": 0.971089,
+   "psnr_vs_ideal": 24.5189,
+   "edge_pane": 2.621,
+   "edge_ideal": 3.057,
+   "sharpness_ratio": 0.857,
+   "colors_pane": 20,
+   "colors_ideal": 899
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   899,
+   799
+  ]
+ },
+ "foot__small__font8__notmux__login__overlay__cellmax": {
+  "id": "foot__small__font8__notmux__login__overlay__cellmax",
+  "ok": false,
+  "geometry": null,
+  "extra": {
+   "identical_after_close": false
+  },
+  "error": "no rendered page found (aspect marker missing)",
+  "reanalyzed": true
+ },
+ "foot__4k__font20__notmux__image__scroll__vp2560": {
+  "id": "foot__4k__font20__notmux__image__scroll__vp2560",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    3752,
+    102,
+    3833,
+    187
+   ],
+   "marker_wh": [
+    82,
+    86
+   ],
+   "sx": 0.6833,
+   "sy": 0.7167,
+   "aspect": 0.9535,
+   "pane": [
+    2080,
+    96,
+    3838,
+    671
+   ],
+   "W_css_est": 2574.1,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {
+   "identical_after_return": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 0.842002,
+   "psnr_vs_dpr1": 8.33503,
+   "ssim_vs_ideal": 0.834166,
+   "psnr_vs_ideal": 8.33912,
+   "edge_pane": 1.153,
+   "edge_ideal": 2.404,
+   "sharpness_ratio": 0.48,
+   "colors_pane": 20,
+   "colors_ideal": 3175
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   2574,
+   804
+  ]
+ },
+ "foot__1080p__font11__tmux-plain__dark__tabswitch__fsixel": {
+  "id": "foot__1080p__font11__tmux-plain__dark__tabswitch__fsixel",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1789,
+    62,
+    1908,
+    182
+   ],
+   "marker_wh": [
+    120,
+    121
+   ],
+   "sx": 1.0,
+   "sy": 1.0083,
+   "aspect": 0.9917,
+   "pane": [
+    1044,
+    54,
+    1916,
+    863
+   ],
+   "W_css_est": 873.0,
+   "hexe_bg": [
+    28,
+    28,
+    28
+   ]
+  },
+  "extra": {
+   "identical_after_return": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 0.123461,
+   "psnr_vs_dpr1": 17.9358,
+   "ssim_vs_ideal": 0.119774,
+   "psnr_vs_ideal": 17.9305,
+   "edge_pane": 10.711,
+   "edge_ideal": 10.945,
+   "sharpness_ratio": 0.979,
+   "colors_pane": 40,
+   "colors_ideal": 4613
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   873,
+   803
+  ]
+ },
+ "foot__1080p__font20__notmux__long__pane_large__vp320": {
+  "id": "foot__1080p__font20__notmux__long__pane_large__vp320",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    928,
+    136,
+    1047,
+    255
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    736,
+    128,
+    1055,
+    991
+   ],
+   "W_css_est": 320.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.999674,
+   "psnr_vs_dpr1": 42.3206,
+   "ssim_vs_ideal": 0.969014,
+   "psnr_vs_ideal": 23.0088,
+   "edge_pane": 4.138,
+   "edge_ideal": 4.405,
+   "sharpness_ratio": 0.939,
+   "colors_pane": 11,
+   "colors_ideal": 477
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   320,
+   864
+  ]
+ },
+ "foot__small__font11__notmux__table__resize_live__to1": {
+  "id": "foot__small__font11__notmux__table__resize_live__to1",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    448,
+    278,
+    567,
+    397
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    1,
+    270,
+    575,
+    431
+   ],
+   "W_css_est": 575.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.859418,
+   "psnr_vs_dpr1": 20.2577,
+   "ssim_vs_ideal": 0.836013,
+   "psnr_vs_ideal": 19.0274,
+   "edge_pane": 14.704,
+   "edge_ideal": 16.778,
+   "sharpness_ratio": 0.876,
+   "colors_pane": 30,
+   "colors_ideal": 2273
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   575,
+   162
+  ]
+ },
+ "foot__1080p__font8__notmux__text__pane_small__rimage": {
+  "id": "foot__1080p__font8__notmux__text__pane_small__rimage",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1792,
+    47,
+    1911,
+    166
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    1020,
+    39,
+    1919,
+    1052
+   ],
+   "W_css_est": 900.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.999782,
+   "psnr_vs_dpr1": 46.9851,
+   "ssim_vs_ideal": 0.853082,
+   "psnr_vs_ideal": 18.4965,
+   "edge_pane": 22.692,
+   "edge_ideal": 22.096,
+   "sharpness_ratio": 1.027,
+   "colors_pane": 102,
+   "colors_ideal": 1088
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   900,
+   1014
+  ]
+ },
+ "foot__4k__font20__notmux__table__default__cellsmall": {
+  "id": "foot__4k__font20__notmux__table__default__cellsmall",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    2612,
+    104,
+    3823,
+    431
+   ],
+   "marker_wh": [
+    1212,
+    328
+   ],
+   "sx": 10.1,
+   "sy": 2.7333,
+   "aspect": 3.6951,
+   "pane": [
+    272,
+    82,
+    3839,
+    430
+   ],
+   "W_css_est": 353.3,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.254609,
+   "psnr_vs_dpr1": 3.56695,
+   "ssim_vs_ideal": 0.378532,
+   "psnr_vs_ideal": 3.49687,
+   "edge_pane": 8.526,
+   "edge_ideal": 4.95,
+   "sharpness_ratio": 1.722,
+   "colors_pane": 1167,
+   "colors_ideal": 5357
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   353,
+   128
+  ]
+ },
+ "foot__1080p__font11__notmux__image__resize_live__to30": {
+  "id": "foot__1080p__font11__notmux__image__resize_live__to30",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1249,
+    62,
+    1368,
+    181
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    774,
+    54,
+    1376,
+    827
+   ],
+   "W_css_est": 603.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.827759,
+   "psnr_vs_dpr1": 10.0893,
+   "ssim_vs_ideal": 0.826772,
+   "psnr_vs_ideal": 10.094,
+   "edge_pane": 4.159,
+   "edge_ideal": 6.652,
+   "sharpness_ratio": 0.625,
+   "colors_pane": 22,
+   "colors_ideal": 3393
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   603,
+   774
+  ]
+ },
+ "foot__small__font8__tmux-plain__long__scroll__default": {
+  "id": "foot__small__font8__tmux-plain__long__scroll__default",
+  "ok": false,
+  "geometry": null,
+  "extra": {
+   "identical_after_return": false
+  },
+  "error": "no rendered page found (aspect marker missing)",
+  "reanalyzed": true
+ },
+ "xterm__small__font11__tmux-plain__text__tabswitch__default": {
+  "id": "xterm__small__font11__tmux-plain__text__tabswitch__default",
+  "ok": false,
+  "geometry": null,
+  "extra": {
+   "identical_after_return": true
+  },
+  "error": "no rendered page found (aspect marker missing)",
+  "reanalyzed": true
+ },
+ "wezterm__1080p__font11__notmux__text__default__fiterm2": {
+  "id": "wezterm__1080p__font11__notmux__text__default__fiterm2",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1789,
+    62,
+    1908,
+    181
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    1044,
+    54,
+    1916,
+    1043
+   ],
+   "W_css_est": 873.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 1.0,
+   "psnr_vs_dpr1": 0.0,
+   "ssim_vs_ideal": 0.851935,
+   "psnr_vs_ideal": 18.5304,
+   "edge_pane": 23.147,
+   "edge_ideal": 22.572,
+   "sharpness_ratio": 1.025,
+   "colors_pane": 758,
+   "colors_ideal": 1088
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   873,
+   990
+  ]
+ },
+ "wezterm__small__font8__notmux__dark__pane_large__fiterm2-vp320": {
+  "id": "wezterm__small__font8__notmux__dark__pane_large__fiterm2-vp320",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    501,
+    47,
+    621,
+    167
+   ],
+   "marker_wh": [
+    121,
+    121
+   ],
+   "sx": 1.0083,
+   "sy": 1.0083,
+   "aspect": 1.0,
+   "pane": [
+    308,
+    39,
+    629,
+    407
+   ],
+   "W_css_est": 319.3,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.951891,
+   "psnr_vs_dpr1": 25.0675,
+   "ssim_vs_ideal": 0.930197,
+   "psnr_vs_ideal": 23.5733,
+   "edge_pane": 14.557,
+   "edge_ideal": 15.537,
+   "sharpness_ratio": 0.937,
+   "colors_pane": 2228,
+   "colors_ideal": 2950
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   319,
+   366
+  ]
+ },
+ "wezterm__1080p__font11__tmux-passthrough__image__overlay__fiterm2": {
+  "id": "wezterm__1080p__font11__tmux-passthrough__image__overlay__fiterm2",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1789,
+    62,
+    1908,
+    182
+   ],
+   "marker_wh": [
+    120,
+    121
+   ],
+   "sx": 1.0,
+   "sy": 1.0083,
+   "aspect": 0.9917,
+   "pane": [
+    1044,
+    54,
+    1916,
+    863
+   ],
+   "W_css_est": 873.0,
+   "hexe_bg": [
+    28,
+    28,
+    28
+   ]
+  },
+  "extra": {
+   "identical_after_close": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 0.799117,
+   "psnr_vs_dpr1": 8.50953,
+   "ssim_vs_ideal": 0.799769,
+   "psnr_vs_ideal": 8.50689,
+   "edge_pane": 2.836,
+   "edge_ideal": 5.77,
+   "sharpness_ratio": 0.491,
+   "colors_pane": 575,
+   "colors_ideal": 3924
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   873,
+   803
+  ]
+ },
+ "wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560": {
+  "id": "wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1873,
+    99,
+    1916,
+    146
+   ],
+   "marker_wh": [
+    44,
+    48
+   ],
+   "sx": 0.3667,
+   "sy": 0.4,
+   "aspect": 0.9167,
+   "pane": [
+    976,
+    96,
+    1919,
+    415
+   ],
+   "W_css_est": 2574.5,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {
+   "identical_after_return": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 0.989353,
+   "psnr_vs_dpr1": 33.7348,
+   "ssim_vs_ideal": 0.998332,
+   "psnr_vs_ideal": 41.553,
+   "edge_pane": 1.619,
+   "edge_ideal": 1.785,
+   "sharpness_ratio": 0.907,
+   "colors_pane": 543,
+   "colors_ideal": 585
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   2574,
+   800
+  ]
+ },
+ "wezterm__4k__font20__notmux__table__scroll__fiterm2-cellsmall": {
+  "id": "wezterm__4k__font20__notmux__table__scroll__fiterm2-cellsmall",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    3499,
+    117,
+    3818,
+    436
+   ],
+   "marker_wh": [
+    320,
+    320
+   ],
+   "sx": 2.6667,
+   "sy": 2.6667,
+   "aspect": 1.0,
+   "pane": [
+    2080,
+    96,
+    3839,
+    2079
+   ],
+   "W_css_est": 660.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {
+   "identical_after_return": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 0.979706,
+   "psnr_vs_dpr1": 29.1622,
+   "ssim_vs_ideal": 0.88673,
+   "psnr_vs_ideal": 20.0779,
+   "edge_pane": 21.189,
+   "edge_ideal": 20.245,
+   "sharpness_ratio": 1.047,
+   "colors_pane": 2327,
+   "colors_ideal": 13647
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   660,
+   744
+  ]
+ },
+ "wezterm__small__font11__notmux__long__scroll__fiterm2-to30": {
+  "id": "wezterm__small__font11__notmux__long__scroll__fiterm2-to30",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    664,
+    80,
+    783,
+    199
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    405,
+    72,
+    791,
+    557
+   ],
+   "W_css_est": 387.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {
+   "identical_after_return": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 1.0,
+   "psnr_vs_dpr1": 0.0,
+   "ssim_vs_ideal": 0.944361,
+   "psnr_vs_ideal": 20.6698,
+   "edge_pane": 7.491,
+   "edge_ideal": 7.982,
+   "sharpness_ratio": 0.938,
+   "colors_pane": 372,
+   "colors_ideal": 431
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   387,
+   486
+  ]
+ },
+ "wezterm__1080p__font8__notmux__table__resize_live__fiterm2-cellmax": {
+  "id": "wezterm__1080p__font8__notmux__table__resize_live__fiterm2-cellmax",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1022,
+    41,
+    1034,
+    65
+   ],
+   "marker_wh": [
+    13,
+    25
+   ],
+   "sx": 0.1083,
+   "sy": 0.2083,
+   "aspect": 0.52,
+   "pane": [
+    756,
+    39,
+    1035,
+    246
+   ],
+   "W_css_est": 2584.6,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.64171,
+   "psnr_vs_dpr1": 18.0308,
+   "ssim_vs_ideal": 0.625964,
+   "psnr_vs_ideal": 20.148,
+   "edge_pane": 29.241,
+   "edge_ideal": 24.223,
+   "sharpness_ratio": 1.207,
+   "colors_pane": 1753,
+   "colors_ideal": 3638
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   2585,
+   999
+  ]
+ },
+ "wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage": {
+  "id": "wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1789,
+    62,
+    1908,
+    181
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    1044,
+    54,
+    1916,
+    853
+   ],
+   "W_css_est": 873.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 1.0,
+   "psnr_vs_dpr1": 0.0,
+   "ssim_vs_ideal": 0.969731,
+   "psnr_vs_ideal": 26.8882,
+   "edge_pane": 10.476,
+   "edge_ideal": 11.073,
+   "sharpness_ratio": 0.946,
+   "colors_pane": 1673,
+   "colors_ideal": 4365
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   873,
+   800
+  ]
+ },
+ "wezterm__4k__font20__notmux__text__pane_small__fiterm2-to1": {
+  "id": "wezterm__4k__font20__notmux__text__pane_small__fiterm2-to1",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    3712,
+    104,
+    3831,
+    223
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    2176,
+    96,
+    3839,
+    1439
+   ],
+   "W_css_est": 1664.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.914641,
+   "psnr_vs_dpr1": 20.9062,
+   "ssim_vs_ideal": 0.972336,
+   "psnr_vs_ideal": 26.2424,
+   "edge_pane": 12.537,
+   "edge_ideal": 12.777,
+   "sharpness_ratio": 0.981,
+   "colors_pane": 926,
+   "colors_ideal": 1088
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   1664,
+   1344
+  ]
+ },
+ "wezterm__1080p__font11__notmux__image__default__default": {
+  "id": "wezterm__1080p__font11__notmux__image__default__default",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1789,
+    62,
+    1908,
+    182
+   ],
+   "marker_wh": [
+    120,
+    121
+   ],
+   "sx": 1.0,
+   "sy": 1.0083,
+   "aspect": 0.9917,
+   "pane": [
+    1044,
+    54,
+    1916,
+    863
+   ],
+   "W_css_est": 873.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.799117,
+   "psnr_vs_dpr1": 8.50953,
+   "ssim_vs_ideal": 0.799769,
+   "psnr_vs_ideal": 8.50689,
+   "edge_pane": 2.836,
+   "edge_ideal": 5.77,
+   "sharpness_ratio": 0.491,
+   "colors_pane": 575,
+   "colors_ideal": 3924
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   873,
+   803
+  ]
+ },
+ "wezterm__small__font8__tmux-plain__login__default__default": {
+  "id": "wezterm__small__font8__tmux-plain__login__default__default",
+  "ok": false,
+  "geometry": null,
+  "extra": {},
+  "error": "no rendered page found (aspect marker missing)",
+  "reanalyzed": true
+ },
+ "nogfx__1080p__font11__notmux__text__default__default": {
+  "id": "nogfx__1080p__font11__notmux__text__default__default",
+  "ok": false,
+  "geometry": null,
+  "extra": {},
+  "error": "no rendered page found (aspect marker missing)"
+ },
+ "nogfx__1080p__font11__notmux__table__default__chromium": {
+  "id": "nogfx__1080p__font11__notmux__table__default__chromium",
+  "ok": false,
+  "geometry": null,
+  "extra": {},
+  "error": "no rendered page found (aspect marker missing)"
+ },
+ "nogfx__small__font8__tmux-plain__image__scroll__default": {
+  "id": "nogfx__small__font8__tmux-plain__image__scroll__default",
+  "ok": false,
+  "geometry": null,
+  "extra": {
+   "identical_after_return": false
+  },
+  "error": "no rendered page found (aspect marker missing)"
+ },
+ "nogfx__4k__font20__notmux__login__overlay__default": {
+  "id": "nogfx__4k__font20__notmux__login__overlay__default",
+  "ok": false,
+  "geometry": null,
+  "extra": {
+   "identical_after_close": false
+  },
+  "error": "no rendered page found (aspect marker missing)"
+ },
+ "kitty__1080p__font11__notmux__imageabs__default__default": {
+  "id": "kitty__1080p__font11__notmux__imageabs__default__default",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1789,
+    62,
+    1908,
+    182
+   ],
+   "marker_wh": [
+    120,
+    121
+   ],
+   "sx": 1.0,
+   "sy": 1.0083,
+   "aspect": 0.9917,
+   "pane": [
+    1044,
+    54,
+    1916,
+    863
+   ],
+   "W_css_est": 873.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.950726,
+   "psnr_vs_dpr1": 23.8063,
+   "ssim_vs_ideal": 0.957076,
+   "psnr_vs_ideal": 24.5209,
+   "edge_pane": 5.758,
+   "edge_ideal": 6.207,
+   "sharpness_ratio": 0.928,
+   "colors_pane": 1952,
+   "colors_ideal": 3924
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   873,
+   803
+  ]
+ },
+ "foot__1080p__font11__notmux__imageabs__scroll__default": {
+  "id": "foot__1080p__font11__notmux__imageabs__scroll__default",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1789,
+    62,
+    1908,
+    183
+   ],
+   "marker_wh": [
+    120,
+    122
+   ],
+   "sx": 1.0,
+   "sy": 1.0167,
+   "aspect": 0.9836,
+   "pane": [
+    1044,
+    54,
+    1916,
+    863
+   ],
+   "W_css_est": 873.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {
+   "identical_after_return": true
+  },
+  "metrics": {
+   "ssim_vs_dpr1": 0.9216,
+   "psnr_vs_dpr1": 21.9542,
+   "ssim_vs_ideal": 0.915047,
+   "psnr_vs_ideal": 21.3306,
+   "edge_pane": 5.837,
+   "edge_ideal": 6.237,
+   "sharpness_ratio": 0.936,
+   "colors_pane": 83,
+   "colors_ideal": 3798
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   873,
+   797
+  ]
+ },
+ "wezterm__1080p__font11__notmux__imageabs__default__fiterm2": {
+  "id": "wezterm__1080p__font11__notmux__imageabs__default__fiterm2",
+  "ok": true,
+  "geometry": {
+   "marker": [
+    1789,
+    62,
+    1908,
+    182
+   ],
+   "marker_wh": [
+    120,
+    121
+   ],
+   "sx": 1.0,
+   "sy": 1.0083,
+   "aspect": 0.9917,
+   "pane": [
+    1044,
+    54,
+    1916,
+    863
+   ],
+   "W_css_est": 873.0,
+   "hexe_bg": [
+    22,
+    24,
+    29
+   ]
+  },
+  "extra": {},
+  "metrics": {
+   "ssim_vs_dpr1": 0.950726,
+   "psnr_vs_dpr1": 23.8062,
+   "ssim_vs_ideal": 0.957074,
+   "psnr_vs_ideal": 24.5207,
+   "edge_pane": 5.758,
+   "edge_ideal": 6.207,
+   "sharpness_ratio": 0.928,
+   "colors_pane": 1947,
+   "colors_ideal": 3924
+  },
+  "reanalyzed": true,
+  "truth_viewport": [
+   873,
+   803
+  ]
+ }
+}

@@ -178,6 +178,9 @@ impl Tty {
                     if self.decoder.take_kitty_keyboard_seen() {
                         super::note_late_kitty_keyboard_reply();
                     }
+                    // Answers to the size queries sent after a resize go
+                    // to the event loop, not into the input (audit D2).
+                    super::note_size_reports(self.decoder.take_size_reports());
                 }
             }
         } else if revents.intersects(PollFlags::HUP | PollFlags::ERR | PollFlags::NVAL) {

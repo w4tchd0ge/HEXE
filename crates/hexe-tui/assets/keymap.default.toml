@@ -74,6 +74,12 @@
 # below (not in [scope], [service_urls], [settings_fields], [canary_list],
 # [insertion] or [mark_rows], whose space wins). PROVISIONAL keys.
 "leader.open" = "alt+;"
+# UX-01-02 (ux-loop iter 1): the shown lens's view menu and the focused
+# list's column menu (sort, show / hide columns) by keyboard. PROVISIONAL
+# keys (keybindings.md section 3.11): plain f7 stays free for the user (the
+# roadmap's f7 suggestion is not taken), alt+v and shift+f6 were unbound.
+"shell.view_menu" = "alt+v"  # provisional
+"list.column_menu" = "shift+f6"  # provisional
 "focus.next" = "tab"
 "focus.prev" = "backtab"
 # Resizable split panes ([layout]): grow / shrink the focused pane and swap the
@@ -227,6 +233,16 @@
 "render.cycle" = ["alt+n", "f6"]
 "render.raw" = []
 "render.show" = []
+# A page wider than the pane (renderer audit run 5, R5-1): pan left/right by
+# 8 columns, or to the page's left/right edge. No default chord here (the
+# user picks them); with the Render view focused the unbound arrow keys
+# already pan: left/right by a step, shift+left/shift+right to the edges
+# (the far step, as in Settings and Resize panes). Also the horizontal
+# wheel and shift+wheel, and the palette.
+"render.pan_left" = []
+"render.pan_right" = []
+"render.pan_start" = []
+"render.pan_end" = []
 # Pictures (R3): switch the image backend (builtin / ratatui-image) or the
 # protocol (auto, kitty, iterm2, sixel, halfblocks) for this session; the
 # third writes both into [render] in config.toml.
@@ -300,6 +316,9 @@
 "recast.tab_close" = ["ctrl+w", "alt+w"]
 "recast.tab_reopen" = ["ctrl+shift+t", "alt+shift+t"]
 "recast.tab_rename" = "f2"
+# UX-03-08 #5: the tab menu by keyboard (also the Space menu's `tab…` and
+# the palette). provisional (keybindings.md section 3.11).
+"recast.tab_menu" = "shift+f4"
 "recast.edit_target" = "ctrl+l"
 # Palette only: Esc (and a click on `↻`) cancels a send; ctrl+r inside
 # Recast copies the shown request to a new tab; pasting into a blank tab
@@ -956,6 +975,18 @@
 # and insertion.mark in [insertion]. Context menu, Space menu and palette
 # too. provisional (keybindings.md section 3.11).
 "scanner.mark" = "m"  # provisional
+# Issues (SC2, docs/ux/scanner-issues.md section 8): show / hide a row's
+# occurrences, the source filter (all, active, passive), clear the passive
+# issues, stop the passive sweep. No default chords yet: the user settles them
+# (keybindings.md section 3.11); palette, row menu and clicks reach them.
+"scanner.issue_expand" = []
+"scanner.issue_collapse" = []
+"scanner.source_next" = []
+"scanner.source_all" = []
+"scanner.source_active" = []
+"scanner.source_passive" = []
+"scanner.clear_passive" = []
+"scanner.passive_sweep_cancel" = []
 
 [insertion]
 # Insertion-reveal mode (M6): a MODAL context that swaps the host editor out
@@ -1185,6 +1216,9 @@
 "pipe.to_shell" = "v"  # provisional (keybindings.md section 3.11)
 "act.copy_as" = "y"
 "findings.create_from" = "k"
+# UX-01-02 / UX-01-05 (ux-loop iter 1): the Space rows `views…` and
+# `modes…` wait for a free letter like `variables…` (all 26 are taken;
+# keybindings.md section 3.11): click or arrows + Enter.
 # U8: the Map's Act rows (map.md section 6), PROVISIONAL letters.
 "target.scope.include" = "n"  # provisional (keybindings.md section 3.11)
 "target.scope.exclude" = "u"  # provisional (keybindings.md section 3.11)

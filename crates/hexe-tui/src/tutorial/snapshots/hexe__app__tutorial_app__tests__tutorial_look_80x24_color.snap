@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 610
 expression: styled
 ---
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
-    · 0-1 @accent | 1-9 border@accent | 9-10 @selection | 10-16 border@selection | 16-80 border@surface
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
+    · 0-1 @accent | 1-9 border@accent | 9-10 border@surface | 10-11 @selection | 11-17 border@selection | 17-80 border@surface
     # Method Path                                  Status  Size      Type  Time
     · 4-79 border
     1 GET    /                                        200   914 █▊   html  0 ms
@@ -44,9 +45,9 @@ expression: styled
     · 3-5 text_muted | 6-9 text b | 13-27 text | 54-57 ok b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
    19 GET    /account                                 200   815 █▋   html  0 ms
     · 3-5 text_muted | 6-9 text b | 13-21 text | 54-57 ok b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
-   20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
-    · 3-5 text_muted | 6-9 text b | 13-20 text | 20-45 text_muted | 54-57 ok b | 60-63 text | 64-66 text_disabled | 69-79 text_muted
+▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
+    · 0-3 accent@selection b | 3-6 selection_fg@selection | 6-13 selection_fg@selection b | 13-20 selection_fg@selection | 20-54 text_muted@selection | 54-60 ok@selection b | 60-64 selection_fg@selection | 64-69 text_muted@selection | 69-79 selection_fg@selection
  Someone browsed the Acme demo shop… [ Show me ]   [ Next ]  [ Back ]  [ Skip ]
     · 0-1 @surface | 1-37 text@surface | 37-80 accent@surface
- Tutorial │ Recording the example session…                            Esc leave
-    · 0-1 @surface | 1-10 accent@surface b | 10-70 text@surface b | 70-74 key@surface b | 74-80 text@surface
+ Tutorial │ example project · nothing leaves this machine             Esc leave
+    · 0-1 @surface | 1-10 accent@surface b | 10-70 text@surface | 70-74 key@surface b | 74-80 text@surface

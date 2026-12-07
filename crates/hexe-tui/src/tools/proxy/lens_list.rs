@@ -550,9 +550,18 @@ pub fn render_header(
                 }
             }
         }
+        // UX-03-04: the click target is the drawn label plus one cell of
+        // padding each side, never the column's free cells (a click left
+        // of `Status` sorted by URL).
         if let Col::Hist(h) = c {
             if sort_column(*h).is_some() {
-                targets.push((start.min(x), x + w, *h));
+                let drawn = room.min(n);
+                let prev = targets.last().map_or(0, |t| t.1);
+                let from = start.saturating_sub(1).max(prev);
+                let to = (start + drawn + 1).min(x + w + 1);
+                if drawn > 0 && to > from {
+                    targets.push((from, to, *h));
+                }
             }
         }
         x += w;

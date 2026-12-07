@@ -422,6 +422,13 @@ async fn another_lens_of_the_same_tool_leaves_insertion_mode() {
     app.act(Action::Tutorial(TutorialCmd::Leave));
     app.state.overlay = None;
     app.settle();
+    // UX-03-06 #1: leaving the tutorial ends the mode it opened; the user
+    // turns it on again themselves.
+    assert!(app.state.insertion.is_none(), "{}", app.screen());
+    app.act(Action::Insertion(
+        crate::tools::insertion::InsertionCmd::Toggle,
+    ));
+    app.settle();
     assert!(app.state.insertion.is_some(), "{}", app.screen());
     app.act(Action::GoLens(crate::shell::lens::Lens::Held));
     settle(&mut app, &mut rig).await;

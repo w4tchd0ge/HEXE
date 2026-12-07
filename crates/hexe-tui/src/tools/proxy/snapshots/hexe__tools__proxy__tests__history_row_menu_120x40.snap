@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
-assertion_line: 2151
 expression: app.screen()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
@@ -29,9 +28,9 @@ expression: app.screen()
 │  ┃  Highlight                           ▸ ┃              ││                                                          │
 │  ┃  Comment…                            c ┃              ││                                                          │
 │  ┃  Delete…                           Del ┃              ││                                                          │
+│  ┃────────────────────────────────────────┃              ││                                                          │
+│  ┃  Columns and sort…            Shift+F6 ┃              ││                                                          │
 │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛              ││                                                          │
-│                                                          ││                                                          │
-│                                                          ││                                                          │
 │                                                          ││                                                          │
 │                       Loading #11…                       ││                       Loading #11…                       │
 │                                                          ││                                                          │

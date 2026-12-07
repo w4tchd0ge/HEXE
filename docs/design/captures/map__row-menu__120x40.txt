@@ -1,4 +1,4 @@
- Map  surface  scope 3  creds   / filter…    in scope  3 │ 22 ssh on shop.acme.test                  service · in scope
+ Map ▾ surface  scope 3  creds      in scope hide:404  3 │ 22 ssh on shop.acme.test                  service · in scope
    Host, service, path                   Req Status Sev. │
  ● ▼ shop.acme.test  192.0.2.10           23 ▄▄▄▄▄▄      │
 ▸      22 ssh  OpenSSH 9.7p1                             │

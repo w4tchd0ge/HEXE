@@ -126,6 +126,61 @@ pub(crate) fn assert_each_action_once(menu: &Menu) {
     }
 }
 
+/// UX-01-08 regression: the pivot section is the same height while it
+/// loads, when it lands with one pivot, with many, and with none, so the
+/// tool rows below never move under the pointer.
+#[test]
+fn reserved_pivot_rows_never_move_the_rows_below() {
+    use hexe_core::graph::{Pivot, PivotAction, PivotGroup};
+    use hexe_core::history::HistoryId;
+    let tool = || send_entries(None);
+    let first_tool_row = |pivots: Option<&[Pivot]>| {
+        let mut m = Menu::new(tool());
+        let alone = m.is_empty();
+        m.prepend(reserve_pivots(pivot_entries_for(pivots, &[]), alone));
+        let rows = &m.levels()[0].entries;
+        let at = rows
+            .iter()
+            .position(|e| matches!(e, Entry::Item(i) if i.action == Action::SendToRecast))
+            .unwrap_or_else(|| panic!("{rows:?}"));
+        (at, m)
+    };
+    let one = [Pivot::new(
+        PivotGroup::Related,
+        "→ the parent",
+        PivotAction::OpenRequest(HistoryId(3)),
+    )];
+    let many: Vec<Pivot> = (0..20)
+        .map(|n| {
+            Pivot::new(
+                PivotGroup::Related,
+                format!("→ request {n}"),
+                PivotAction::OpenRequest(HistoryId(n)),
+            )
+        })
+        .collect();
+    let (loading, _) = first_tool_row(None);
+    assert_eq!(loading, PIVOT_ROWS + 1, "loading reserves the section");
+    for (what, set) in [("one", &one[..]), ("many", &many[..]), ("none", &[][..])] {
+        let (at, m) = first_tool_row(Some(set));
+        if what == "none" {
+            // UX-02-07: an empty section is one row, not a reserved block.
+            assert!(at <= 2, "none: one `No pivots here` row and its rule: {at}");
+            continue;
+        }
+        assert_eq!(at, loading, "{what}: the tool rows moved");
+        if what == "many" {
+            let more = m.levels()[0]
+                .entries
+                .iter()
+                .any(|e| matches!(e, Entry::Submenu(s) if s.label == "More pivots"));
+            assert!(more, "the rest is under More pivots");
+        }
+    }
+    // A menu of pivots alone reserves nothing.
+    assert!(reserve_pivots(Vec::new(), true).is_empty());
+}
+
 /// Playtest #7 (QA-2321): the Traffic row menu's pivot section drops the
 /// Send pivots the menu already has, keeps the rest, and a pivot-only menu
 /// (the Graph view) keeps one row per command under the action's title.
@@ -460,6 +515,14 @@ fn pointer_press_highlights_release_runs_outside_closes() {
         m.handle(&Action::Click(at(Some(HitTarget::Overlay)))),
         Outcome::Open
     );
+    // UX-03-05 #2: the second half of a double click (a double, or the
+    // triple after a single click) never closes the menu it opened.
+    for half in [
+        Action::DoubleClick(at(Some(HitTarget::Backdrop))),
+        Action::TripleClick(at(Some(HitTarget::Backdrop))),
+    ] {
+        assert_eq!(m.handle(&half), Outcome::Open);
+    }
     assert_eq!(
         m.handle(&Action::Click(at(Some(HitTarget::Backdrop)))),
         Outcome::Close

@@ -1,0 +1,404 @@
+kitty__1080p__font11__notmux__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__small__font8__notmux__table__pane_small__vp320|PASS|pane resized small: picture crisp in the new rect; 320 px page at 1:1 (not stretched)|-
+kitty__4k__font20__notmux__long__scroll__vp2560|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical; 2560 px page shrunk into the pane: small text by the setting|-
+kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+kitty__1080p__font8__notmux__image__tabswitch__cellsmall|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__small__font11__notmux__dark__overlay__cellmax|PASS|palette over a dimmed stand-in, picture back crisp at 0.3 s after Esc|-
+kitty__4k__font20__notmux__text__pane_large__to1|PASS|pane resized large: picture crisp, refit to the new width|-
+kitty__1080p__font11__tmux-plain__table__scroll__fkitty-to30|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__notmux__image__default__rimage|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__small__font8__tmux-passthrough__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__text__default__fhalf|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+xterm__1080p__font11__notmux__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+xterm__small__font11__notmux__image__pane_large__vp2560|PASS|pane resized large: picture crisp, refit to the new width; 2560 px page shrunk into the pane: small text by the setting|-
+xterm__1080p__font8__notmux__dark__scroll__cellsmall|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+xterm__1080p__font11__tmux-plain__table__resize_live__fsixel|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+xterm__4k__font20__notmux__login__tabswitch__cellmax|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+xterm__small__font8__notmux__long__scroll__vp320|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical; 320 px page at 1:1 (not stretched)|-
+xterm__1080p__font20__notmux__table__overlay__to30|PASS|palette over a dimmed stand-in, picture back crisp at 0.3 s after Esc|-
+xterm__4k__font20__notmux__dark__default__rimage|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+xterm__1080p__font8__notmux__login__pane_small__to1|PASS|pane resized small: picture crisp in the new rect|-
+xterm__small__font11__tmux-plain__text__tabswitch__default|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+foot__1080p__font11__notmux__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+foot__small__font8__notmux__login__overlay__cellmax|PASS|palette over a dimmed stand-in, picture back crisp at 0.3 s after Esc|-
+foot__4k__font20__notmux__image__scroll__vp2560|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical; 2560 px page shrunk into the pane: small text by the setting|-
+foot__1080p__font11__tmux-plain__dark__tabswitch__fsixel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+foot__1080p__font20__notmux__long__pane_large__vp320|PASS|pane resized large: picture crisp, refit to the new width; 320 px page at 1:1 (not stretched)|-
+foot__small__font11__notmux__table__resize_live__to1|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+foot__1080p__font8__notmux__text__pane_small__rimage|PASS|pane resized small: picture crisp in the new rect|-
+foot__4k__font20__notmux__table__default__cellsmall|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+foot__1080p__font11__notmux__image__resize_live__to30|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+foot__small__font8__tmux-plain__long__scroll__default|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+wezterm__1080p__font11__notmux__text__default__fiterm2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+wezterm__small__font8__notmux__dark__pane_large__fiterm2-vp320|PASS|pane resized large: picture crisp, refit to the new width; 320 px page at 1:1 (not stretched)|-
+wezterm__4k__font20__notmux__table__scroll__fiterm2-cellsmall|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+wezterm__1080p__font11__tmux-passthrough__image__overlay__fiterm2|PASS|palette over the crisp placeholder picture (clipped), back crisp after Esc|-
+wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560|PASS|away and back: picture back crisp at 0.3 s, identical to before; 2560 px page shrunk into the pane: small text by the setting|-
+wezterm__small__font11__notmux__long__scroll__fiterm2-to30|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+wezterm__1080p__font8__notmux__table__resize_live__fiterm2-cellmax|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+wezterm__4k__font20__notmux__text__pane_small__fiterm2-to1|PASS|pane resized small: picture crisp in the new rect|-
+wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+wezterm__1080p__font11__notmux__image__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+wezterm__small__font8__tmux-plain__login__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__imageabs__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+foot__1080p__font11__notmux__imageabs__scroll__default|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+wezterm__1080p__font11__notmux__imageabs__default__fiterm2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+nogfx__1080p__font11__notmux__text__default__default|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+nogfx__1080p__font11__notmux__table__default__chromium|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+nogfx__small__font8__tmux-plain__image__scroll__default|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+nogfx__4k__font20__notmux__login__overlay__default|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+kitty__4k__font20__notmux__text__default__sc1|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__4k__font20__notmux__text__default__scauto|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__4k__font20__notmux__text__default__sc2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__4k__font20__notmux__text__default__sc3|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__text__default__sc3|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__imageabs__default__imgnone|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__imageabs__default__imglive|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__table__tabswitch__cache1|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__1080p__font11__notmux__table__tabswitch__cache1024|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__1080p__font11__notmux__text__default__cellmin|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__text__default__binpath|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__text__default__binbad|PASS|Chromium missing: text view with a notice|-
+kitty__1080p__font11__notmux__text__default__disabled|PASS|renderer disabled: raw view|-
+kitty__1080p__font11__tmux-passthrough__text__default__rimage-pt|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__text__resize_grow__default|PASS|window grown while shown: settles crisp at the new width|-
+kitty__1080p__font11__notmux__dark__resize_burst__default|PASS|4 resizes: settles crisp, identical to before|-
+kitty__1080p__font11__notmux__long__tabswitch_scrolled__default|PASS|away and back while scrolled: same scroll position, crisp at 0.3 s|-
+kitty__1080p__font11__notmux__text__font_zoom__default|PASS|cell size changed while shown: re-measured, crisp re-render at the new cell size|-
+kitty__1080p__font11__notmux__table__pane_live__default|PASS|pane shrunk while shown: old picture cropped to the pane, then crisp refit|-
+xterm__1080p__font20__notmux__text__default__sc2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+xterm__1080p__font11__notmux__imageabs__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+xterm__1080p__font11__notmux__text__default__cellmin|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+xterm__1080p__font11__notmux__text__resize_live__default|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+xterm__1080p__font11__notmux__dark__resize_burst__default|PASS|4 resizes: settles crisp, identical to before|-
+xterm__1080p__font11__notmux__table__tabswitch_resize__default|PASS|resized while away: back shows the refit picture, crisp|-
+xterm__1080p__font11__notmux__text__tabswitch_rapid__default|PASS|4 quick switches: back crisp at 0.3 s, identical|-
+xterm__1080p__font11__notmux__table__pane_live__default|PASS|pane shrunk while shown: old picture cropped to the pane, then crisp refit|-
+foot__1080p__font20__notmux__text__default__sc2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+foot__1080p__font11__notmux__imageabs__default__imgnone|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+foot__1080p__font11__notmux__text__resize_grow__default|PASS|window grown while shown: settles crisp at the new width|-
+foot__1080p__font11__notmux__dark__resize_burst__default|PASS|4 resizes: settles crisp, identical to before|-
+foot__1080p__font11__notmux__table__tabswitch__default|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+foot__1080p__font11__tmux-passthrough__text__default__fsixel|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+wezterm__4k__font20__notmux__text__default__fiterm2-sc3|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+wezterm__1080p__font11__notmux__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+wezterm__1080p__font11__notmux__text__resize_live__fiterm2|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+wezterm__1080p__font11__notmux__long__tabswitch_scrolled__fiterm2|PASS|away and back while scrolled: same scroll position, crisp at 0.3 s|-
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2|PASS|cell size changed while shown: re-measured, crisp re-render at the new cell size|-
+wezterm__1080p__font11__notmux__table__tabswitch_resize__fiterm2-cache1|PASS|resized while away: back shows the refit picture, crisp|-
+nogfx__1080p__font11__notmux__text__default__cohf|PASS|Chromium off on half blocks: text renderer as configured|-
+nogfx__1080p__font11__notmux__text__resize_live__default|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+nogfx__1080p__font11__tmux-plain__dark__tabswitch__fhalf|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+nogfx__1080p__font11__notmux__text__default__fhalf-sc2|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+kitty__1080p__font11__tmux-passthrough__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__tmux-passthrough__long__scroll__default|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+kitty__1080p__font11__tmux-passthrough__text__resize_live__default|PASS*|debug only: the 0.4 s shot is torn (top kitty placeholder picture, lower half half blocks); settles crisp; release and 3 debug repeats clean|R5-D2
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__default|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__1080p__font11__tmux-passthrough__dark__overlay__default|PASS|palette over the crisp placeholder picture (clipped), back crisp after Esc|-
+kitty__1080p__font11__tmux-passthrough__text__default__fkitty|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__tmux-passthrough__long__scroll__fkitty|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+kitty__1080p__font11__tmux-passthrough__text__resize_live__fkitty|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__fkitty|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__1080p__font11__tmux-passthrough__dark__overlay__fkitty|PASS|palette over the crisp placeholder picture (clipped), back crisp after Esc|-
+kitty__1080p__font11__tmux-plain__text__default__default|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__long__scroll__default|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__text__resize_live__default|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__table__tabswitch__default|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__dark__overlay__default|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__text__default__fkitty|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__long__scroll__fkitty|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__text__resize_live__fkitty|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__table__tabswitch__fkitty|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__dark__overlay__fkitty|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+wezterm__1080p__font11__tmux-passthrough__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+wezterm__1080p__font11__tmux-passthrough__text__default__fiterm2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+wezterm__1080p__font11__tmux-passthrough__long__scroll__fiterm2|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+wezterm__1080p__font11__tmux-passthrough__text__resize_live__fiterm2|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+kitty__1080p__font11__notmux__text__shrink_timed__default|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+kitty__1080p__font11__notmux__text__grow_timed__default|PASS|grow: old picture inside the pane, full width by 1 s, crisp|-
+kitty__1080p__font11__tmux-passthrough__text__shrink_timed__default|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+kitty__1080p__font11__tmux-passthrough__text__grow_timed__default|PASS|grow: old picture inside the pane, full width by 1 s, crisp|-
+kitty__1080p__font11__notmux__text__shrink_timed__kph|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+kitty__1080p__font11__notmux__text__grow_timed__kph|PASS|grow: old picture inside the pane, full width by 1 s, crisp|-
+xterm__1080p__font11__notmux__text__shrink_timed__default|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+xterm__1080p__font11__notmux__text__grow_timed__default|PASS|grow: old picture inside the pane, full width by 1 s, crisp|-
+foot__1080p__font11__notmux__text__shrink_timed__default|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+foot__1080p__font11__notmux__text__grow_timed__default|PASS|grow: old picture inside the pane, full width by 1 s, crisp|-
+wezterm__1080p__font11__notmux__text__shrink_timed__fiterm2|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+wezterm__1080p__font11__notmux__text__grow_timed__fiterm2|PASS|grow: old picture inside the pane, full width by 1 s, crisp|-
+xterm__4k__font20__notmux__text__default__scauto|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+xterm__4k__font20__notmux__text__default__sc1|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+xterm__4k__font20__notmux__text__default__sc3|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+wezterm__4k__font20__notmux__text__default__fiterm2-scauto|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+wezterm__4k__font20__notmux__text__default__fiterm2-sc2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+foot__1080p__font20__notmux__text__default__scauto|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+foot__1080p__font20__notmux__text__default__sc3|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__text__default__sc1|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__text__default__sc2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__text__default__kph|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__text__default__kphoff|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__long__scroll__kph|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+kitty__1080p__font11__notmux__table__tabswitch__kph|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__1080p__font11__notmux__dark__overlay__kph|PASS|palette over the crisp placeholder picture (clipped), back crisp after Esc|-
+kitty__4k__font20__notmux__text__default__kph|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+xterm__1080p__font11__notmux__text__default__kph|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+nogfx__1080p__font11__notmux__text__default__cohtrue|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+kitty__1080p__font11__notmux__text__default__fhalf-cohf|PASS|Chromium off on half blocks: text renderer as configured|-
+kitty__1080p__font11__notmux__text__default__fhalf-cohtrue|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+kitty__1080p__font11__notmux__table__tabswitch__cache128|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+xterm__1080p__font11__notmux__table__tabswitch__cache1|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__1080p__font11__notmux__text__default__to10|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__text__default__vpauto|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__text__default__cellmax|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__text__default__enabledtrue|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__imageabs__default__imghist|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__tmux-passthrough__text__default__fkitty-passopt|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+foot__1080p__font11__tmux-plain__text__default__fsixel|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+kitty__1080p__font11__notmux__long__scroll__default|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+kitty__1080p__font11__notmux__long__scroll__vp2560|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical; 2560 px page shrunk into the pane: small text by the setting|-
+kitty__1080p__font11__notmux__long__scroll__sc2|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+xterm__1080p__font11__notmux__long__scroll__vp2560|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical; 2560 px page shrunk into the pane: small text by the setting|-
+wezterm__1080p__font11__tmux-plain__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+foot__1080p__font11__tmux-passthrough__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+foot__1080p__font11__tmux-plain__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+xterm__1080p__font11__tmux-passthrough__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+xterm__1080p__font11__tmux-plain__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-
+nogfx__1080p__font11__tmux-passthrough__text__default__default|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+nogfx__1080p__font11__tmux-plain__text__default__default|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+foot__1080p__font11__tmux-passthrough__long__scroll__default|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+foot__1080p__font11__tmux-plain__long__scroll__default|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+xterm__1080p__font11__tmux-passthrough__long__scroll__default|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+xterm__1080p__font11__tmux-plain__long__scroll__default|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+kitty__4k__font20__notmux__text__shrink_timed__default|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+kitty__4k__font20__notmux__long__shrink_timed__sc2|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+kitty__4k__font20__notmux__text__grow_timed__default|PASS*|4K grow: old narrow picture (1184 px) left in the wider pane until ~2.4 s, then crisp full width|R5-6
+xterm__4k__font20__notmux__text__shrink_timed__default|PASS*|debug only: pane blank (no picture) in the 0.1-0.6 s shot, crisp from 0.6 s; release crisp throughout|R5-D1
+xterm__4k__font20__notmux__long__shrink_timed__sc2|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+foot__4k__font20__notmux__text__shrink_timed__default|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+wezterm__4k__font20__notmux__text__shrink_timed__fiterm2|PASS*|debug only: pane blank in the 0.1-0.7 s shot, crisp from 0.74 s; release keeps the old picture|R5-D1
+kitty__1080p__font11__notmux__long__scroll_timed__vp2560|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+kitty__1080p__font11__notmux__long__scroll_timed__sc2|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+xterm__1080p__font11__notmux__long__scroll_timed__vp2560|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+xterm__1080p__font11__notmux__long__scroll_timed__sc2|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-vp2560|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-sc2|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+foot__1080p__font11__notmux__long__scroll_timed__vp2560|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+foot__1080p__font11__notmux__long__scroll_timed__sc2|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+kitty__4k__font20__notmux__long__scroll_timed__sc2|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+kitty__1080p__font11__tmuxenv__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth; TMUX inherited (no socket): tmux=false, own protocol|-
+kitty__1080p__font11__tmuxenv__long__scroll__default|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical; TMUX inherited (no socket): tmux=false, own protocol|-
+wezterm__1080p__font11__tmuxenv__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth; TMUX inherited (no socket): tmux=false, own protocol|-
+xterm__1080p__font11__tmuxenv__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth; TMUX inherited (no socket): tmux=false, own protocol|-
+foot__1080p__font11__tmuxenv__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth; TMUX inherited (no socket): tmux=false, own protocol|-
+kitty__small__font8__notmux__table__pane_small__vp320__rel|PASS|pane resized small: picture crisp in the new rect; 320 px page at 1:1 (not stretched)|-
+kitty__4k__font20__notmux__long__scroll__vp2560__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical; 2560 px page shrunk into the pane: small text by the setting|-
+kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty__rel|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+kitty__1080p__font8__notmux__image__tabswitch__cellsmall__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__4k__font20__notmux__text__pane_large__to1__rel|PASS|pane resized large: picture crisp, refit to the new width|-
+kitty__1080p__font11__tmux-plain__table__scroll__fkitty-to30__rel|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+xterm__small__font11__notmux__image__pane_large__vp2560__rel|PASS|pane resized large: picture crisp, refit to the new width; 2560 px page shrunk into the pane: small text by the setting|-
+xterm__1080p__font8__notmux__dark__scroll__cellsmall__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+xterm__1080p__font11__tmux-plain__table__resize_live__fsixel__rel|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+xterm__4k__font20__notmux__login__tabswitch__cellmax__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+xterm__small__font8__notmux__long__scroll__vp320__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical; 320 px page at 1:1 (not stretched)|-
+xterm__1080p__font8__notmux__login__pane_small__to1__rel|PASS|pane resized small: picture crisp in the new rect|-
+xterm__small__font11__tmux-plain__text__tabswitch__default__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+foot__4k__font20__notmux__image__scroll__vp2560__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical; 2560 px page shrunk into the pane: small text by the setting|-
+foot__1080p__font11__tmux-plain__dark__tabswitch__fsixel__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+foot__1080p__font20__notmux__long__pane_large__vp320__rel|PASS|pane resized large: picture crisp, refit to the new width; 320 px page at 1:1 (not stretched)|-
+foot__small__font11__notmux__table__resize_live__to1__rel|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+foot__1080p__font11__notmux__image__resize_live__to30__rel|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+foot__small__font8__tmux-plain__long__scroll__default__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+wezterm__small__font8__notmux__dark__pane_large__fiterm2-vp320__rel|PASS|pane resized large: picture crisp, refit to the new width; 320 px page at 1:1 (not stretched)|-
+wezterm__4k__font20__notmux__table__scroll__fiterm2-cellsmall__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before; 2560 px page shrunk into the pane: small text by the setting|-
+wezterm__small__font11__notmux__long__scroll__fiterm2-to30__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+wezterm__1080p__font8__notmux__table__resize_live__fiterm2-cellmax__rel|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+wezterm__4k__font20__notmux__text__pane_small__fiterm2-to1__rel|PASS|pane resized small: picture crisp in the new rect|-
+foot__1080p__font11__notmux__imageabs__scroll__default__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+nogfx__small__font8__tmux-plain__image__scroll__default__rel|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+kitty__1080p__font11__notmux__table__tabswitch__cache1__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__1080p__font11__notmux__table__tabswitch__cache1024__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__1080p__font11__notmux__text__resize_grow__default__rel|PASS|window grown while shown: settles crisp at the new width|-
+kitty__1080p__font11__notmux__dark__resize_burst__default__rel|PASS|4 resizes: settles crisp, identical to before|-
+kitty__1080p__font11__notmux__long__tabswitch_scrolled__default__rel|PASS|away and back while scrolled: same scroll position, crisp at 0.3 s|-
+kitty__1080p__font11__notmux__text__font_zoom__default__rel|PASS|cell size changed while shown: re-measured, crisp re-render at the new cell size|-
+kitty__1080p__font11__notmux__table__pane_live__default__rel|PASS|pane shrunk while shown: old picture cropped to the pane, then crisp refit|-
+xterm__1080p__font11__notmux__text__resize_live__default__rel|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+xterm__1080p__font11__notmux__dark__resize_burst__default__rel|PASS|4 resizes: settles crisp, identical to before|-
+xterm__1080p__font11__notmux__table__tabswitch_resize__default__rel|PASS|resized while away: back shows the refit picture, crisp|-
+xterm__1080p__font11__notmux__text__tabswitch_rapid__default__rel|PASS|4 quick switches: back crisp at 0.3 s, identical|-
+xterm__1080p__font11__notmux__table__pane_live__default__rel|PASS|pane shrunk while shown: old picture cropped to the pane, then crisp refit|-
+foot__1080p__font11__notmux__text__resize_grow__default__rel|PASS|window grown while shown: settles crisp at the new width|-
+foot__1080p__font11__notmux__dark__resize_burst__default__rel|PASS|4 resizes: settles crisp, identical to before|-
+foot__1080p__font11__notmux__table__tabswitch__default__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+wezterm__1080p__font11__notmux__text__resize_live__fiterm2__rel|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+wezterm__1080p__font11__notmux__long__tabswitch_scrolled__fiterm2__rel|PASS|away and back while scrolled: same scroll position, crisp at 0.3 s|-
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2__rel|FAIL|font zoom: a one-row strip of the pre-zoom picture ('4. More body') stays over the bottom key-hint row, still there in the settled shot|R5-2
+wezterm__1080p__font11__notmux__table__tabswitch_resize__fiterm2-cache1__rel|PASS|resized while away: back shows the refit picture, crisp|-
+nogfx__1080p__font11__notmux__text__resize_live__default__rel|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+nogfx__1080p__font11__tmux-plain__dark__tabswitch__fhalf__rel|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+kitty__1080p__font11__tmux-passthrough__long__scroll__default__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+kitty__1080p__font11__tmux-passthrough__text__resize_live__default__rel|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__default__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__1080p__font11__tmux-passthrough__long__scroll__fkitty__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+kitty__1080p__font11__tmux-passthrough__text__resize_live__fkitty__rel|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__fkitty__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__1080p__font11__tmux-plain__long__scroll__default__rel|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__text__resize_live__default__rel|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__table__tabswitch__default__rel|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__long__scroll__fkitty__rel|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__text__resize_live__fkitty__rel|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+kitty__1080p__font11__tmux-plain__table__tabswitch__fkitty__rel|FAIL*|kitty in tmux without allow-passthrough: half blocks + footer reason|-
+wezterm__1080p__font11__tmux-passthrough__long__scroll__fiterm2__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+wezterm__1080p__font11__tmux-passthrough__text__resize_live__fiterm2__rel|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+kitty__1080p__font11__notmux__text__shrink_timed__default__rel|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+kitty__1080p__font11__notmux__text__grow_timed__default__rel|PASS|grow: old picture inside the pane, full width by 1 s, crisp|-
+kitty__1080p__font11__tmux-passthrough__text__shrink_timed__default__rel|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+kitty__1080p__font11__tmux-passthrough__text__grow_timed__default__rel|PASS|grow: old picture inside the pane, full width by 1 s, crisp|-
+kitty__1080p__font11__notmux__text__shrink_timed__kph__rel|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+kitty__1080p__font11__notmux__text__grow_timed__kph__rel|PASS|grow: old picture inside the pane, full width by 1 s, crisp|-
+xterm__1080p__font11__notmux__text__shrink_timed__default__rel|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+xterm__1080p__font11__notmux__text__grow_timed__default__rel|PASS|grow: old picture inside the pane, full width by 1 s, crisp|-
+foot__1080p__font11__notmux__text__shrink_timed__default__rel|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+foot__1080p__font11__notmux__text__grow_timed__default__rel|PASS|grow: old picture inside the pane, full width by 1 s, crisp|-
+wezterm__1080p__font11__notmux__text__shrink_timed__fiterm2__rel|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+wezterm__1080p__font11__notmux__text__grow_timed__fiterm2__rel|PASS|grow: old picture inside the pane, full width by 1 s, crisp|-
+kitty__1080p__font11__notmux__long__scroll__kph__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+kitty__1080p__font11__notmux__table__tabswitch__kph__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__1080p__font11__notmux__table__tabswitch__cache128__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+xterm__1080p__font11__notmux__table__tabswitch__cache1__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-
+kitty__1080p__font11__notmux__long__scroll__default__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+kitty__1080p__font11__notmux__long__scroll__vp2560__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical; 2560 px page shrunk into the pane: small text by the setting|-
+kitty__1080p__font11__notmux__long__scroll__sc2__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+xterm__1080p__font11__notmux__long__scroll__vp2560__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical; 2560 px page shrunk into the pane: small text by the setting|-
+foot__1080p__font11__tmux-passthrough__long__scroll__default__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+foot__1080p__font11__tmux-plain__long__scroll__default__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+xterm__1080p__font11__tmux-passthrough__long__scroll__default__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+xterm__1080p__font11__tmux-plain__long__scroll__default__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical|-
+kitty__4k__font20__notmux__text__shrink_timed__default__rel|PASS|0.1 s shot is kitty's own torn resize frame (stripes); crisp cropped picture after|-
+kitty__4k__font20__notmux__long__shrink_timed__sc2__rel|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+kitty__4k__font20__notmux__text__grow_timed__default__rel|PASS*|4K grow: old narrow picture in the wider pane at 1 s, full width at 2.4 s (release)|R5-6
+xterm__4k__font20__notmux__text__shrink_timed__default__rel|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+xterm__4k__font20__notmux__long__shrink_timed__sc2__rel|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+foot__4k__font20__notmux__text__shrink_timed__default__rel|PASS|shrink: old picture cropped inside the pane at 0.1/0.3 s, crisp new fit by 1 s|-
+wezterm__4k__font20__notmux__text__shrink_timed__fiterm2__rel|PASS|0.1-0.8 s shot is WezTerm's own reflow (content shifted up, no UI) before HEXE redraws; crisp from 0.8 s|-
+kitty__1080p__font11__notmux__long__scroll_timed__vp2560__rel|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+kitty__1080p__font11__notmux__long__scroll_timed__sc2__rel|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+xterm__1080p__font11__notmux__long__scroll_timed__vp2560__rel|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+xterm__1080p__font11__notmux__long__scroll_timed__sc2__rel|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-vp2560__rel|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-sc2__rel|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+foot__1080p__font11__notmux__long__scroll_timed__vp2560__rel|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+foot__1080p__font11__notmux__long__scroll_timed__sc2__rel|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+kitty__4k__font20__notmux__long__scroll_timed__sc2__rel|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+kitty__1080p__font11__tmuxenv__long__scroll__default__rel|PASS|PgDn / End / Home: right section shown, crisp; back at the top identical; TMUX inherited (no socket): tmux=false, own protocol|-
+xterm__1080p__font11__notmux__text__font_zoom__default|PASS*|debug: blurred half-block stand-in for ~1 s after the zoom; then cell (13,25) re-measured, crisp 1:1|R5-5
+foot__1080p__font11__notmux__text__font_zoom__default|PASS*|sway scale 2: blurred half-block stand-in with 'Rendering… 0s' at 0.4-1 s, then crisp at the new cell size|R5-5
+kitty__1080p__font11__notmux__text__font_zoom_inout__default|PASS|zoom in then out: re-measured both ways, back identical to before|-
+wezterm__1080p__font11__notmux__text__font_zoom_inout__fiterm2|PASS|zoom in then out: re-measured both ways, back identical to before|-
+xterm__1080p__font11__notmux__text__font_zoom_inout__default|PASS*|debug: half-block stand-in ~1 s after zoom-in and zoom-out; settles identical|R5-5
+foot__1080p__font11__notmux__text__font_zoom_inout__default|PASS*|scale 2 then 1: half-block stand-in after each change, oversized old picture at 0.4 s after zoom-out; settles identical|R5-5
+kitty__4k__font20__notmux__text__font_zoom_inout__default|PASS|zoom in then out: re-measured both ways, back identical to before|-
+kitty__1080p__font11__notmux__text__resize_rapid5__default|PASS|5 resizes in ~1 s: final by the 1 s shot, crisp, identical to before|-
+xterm__1080p__font11__notmux__text__resize_rapid5__default|PASS|5 resizes in ~1 s: final by the 1 s shot, crisp, identical to before|-
+wezterm__1080p__font11__notmux__text__resize_rapid5__fiterm2|PASS|5 resizes in ~1 s: final by the 1 s shot, crisp, identical to before|-
+foot__1080p__font11__notmux__text__resize_rapid5__default|PASS|5 resizes in ~1 s: final by the 1 s shot, crisp, identical to before|-
+kitty__1080p__font11__tmux-passthrough__text__resize_rapid5__default|PASS|5 resizes in ~1 s: final by the 1 s shot, crisp, identical to before|-
+kitty__1080p__font11__notmux__text__resize_rapid5__rimage|PASS|5 resizes in ~1 s: final by the 1 s shot, crisp, identical to before|-
+kitty__1080p__font11__notmux__table__tabswitch_pending__default|PASS*|switched away 0.2 s after render.toggle: on return the render starts again ('Rendering… 0s'), picture after ~1 s (release) / ~2 s (debug)|R5-3
+xterm__1080p__font11__notmux__table__tabswitch_pending__default|PASS*|switched away 0.2 s after render.toggle: on return the render starts again ('Rendering… 0s'), picture after ~1 s (release) / ~2 s (debug)|R5-3
+wezterm__1080p__font11__notmux__table__tabswitch_pending__fiterm2|PASS*|switched away 0.2 s after render.toggle: on return the render starts again ('Rendering… 0s'), picture after ~1 s (release) / ~2 s (debug)|R5-3
+foot__1080p__font11__notmux__table__tabswitch_pending__default|PASS*|switched away 0.2 s after render.toggle: on return the render starts again ('Rendering… 0s'), picture after ~1 s (release) / ~2 s (debug)|R5-3
+kitty__1080p__font11__tmux-passthrough__table__tabswitch_pending__default|PASS*|switched away 0.2 s after render.toggle: on return the render starts again ('Rendering… 0s'), picture after ~1 s (release) / ~2 s (debug)|R5-3
+kitty__1080p__font11__notmux__dark__overlay_resize__default|PASS|palette opened during a resize: palette on top, no picture over it; picture crisp 0.3 s after Esc|-
+xterm__1080p__font11__notmux__dark__overlay_resize__default|PASS|palette opened during a resize: palette on top, no picture over it; picture crisp 0.3 s after Esc|-
+wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2|PASS|palette opened during a resize: palette on top, no picture over it; picture crisp 0.3 s after Esc|-
+foot__1080p__font11__notmux__dark__overlay_resize__default|PASS|palette opened during a resize: palette on top, no picture over it; picture crisp 0.3 s after Esc|-
+kitty__narrow__font11__notmux__text__default__default|PASS|60-col window (HEXE's minimum; 20 cols cannot be reached: 'needs at least 60x16'): stacked layout, crisp|-
+xterm__narrow__font11__notmux__text__default__default|PASS|60-col window (HEXE's minimum; 20 cols cannot be reached: 'needs at least 60x16'): stacked layout, crisp|-
+wezterm__narrow__font11__notmux__text__default__fiterm2|PASS|60-col window (HEXE's minimum; 20 cols cannot be reached: 'needs at least 60x16'): stacked layout, crisp|-
+kitty__narrow__font11__notmux__text__default__cellsmall2|PASS|60-col window (HEXE's minimum; 20 cols cannot be reached: 'needs at least 60x16'): stacked layout, crisp|-
+kitty__1080p__font11__notmux__text__pane_min__default|PASS|split pane at its minimum (~74 cols): crisp refit, no stale pixels|-
+xterm__1080p__font11__notmux__text__pane_min__default|PASS|split pane at its minimum (~74 cols): crisp refit, no stale pixels|-
+wezterm__1080p__font11__notmux__text__pane_min__fiterm2|PASS|split pane at its minimum (~74 cols): crisp refit, no stale pixels|-
+kitty__4k__font8__notmux__table__pane_max__default|PASS|pane grown to 380+ cols on 4K: crisp, viewport clamped at 2560 px|-
+xterm__4k__font8__notmux__table__pane_max__default|PASS|pane grown to 380+ cols on 4K: crisp, viewport clamped at 2560 px|-
+wezterm__4k__font8__notmux__table__pane_max__fiterm2|PASS|pane grown to 380+ cols on 4K: crisp, viewport clamped at 2560 px|-
+foot__4k__font8__notmux__table__pane_max__default|PASS|pane grown to 380+ cols on 4K: crisp, viewport clamped at 2560 px|-
+kitty__1080p__font11__notmux__transparent__default__default|PASS|no page background: white like Chromium's own default (truth), rgba panels and alpha text right|-
+xterm__1080p__font11__notmux__transparent__default__default|PASS|no page background: white like Chromium's own default (truth), rgba panels and alpha text right|-
+wezterm__1080p__font11__notmux__transparent__default__fiterm2|PASS|no page background: white like Chromium's own default (truth), rgba panels and alpha text right|-
+foot__1080p__font11__notmux__transparent__default__default|PASS|no page background: white like Chromium's own default (truth), rgba panels and alpha text right|-
+nogfx__1080p__font11__notmux__transparent__default__cohtrue|FAIL*|half blocks by design (no pixel protocol): blurred text|-
+kitty__1080p__font11__notmux__wide__default__default|FAIL|page wider than the viewport: captured only to the viewport width, the rest is unreachable and no notice says so|R5-1
+xterm__1080p__font11__notmux__wide__default__default|FAIL|page wider than the viewport: captured only to the viewport width, the rest is unreachable and no notice says so|R5-1
+wezterm__1080p__font11__notmux__wide__default__fiterm2|FAIL|page wider than the viewport: captured only to the viewport width, the rest is unreachable and no notice says so|R5-1
+foot__1080p__font11__notmux__wide__hscroll__default|FAIL|page wider than the viewport: captured only to the viewport width, the rest is unreachable and no notice says so; Right/Left keys do nothing|R5-1
+kitty__1080p__font11__notmux__wide__hscroll__default|FAIL|page wider than the viewport: captured only to the viewport width, the rest is unreachable and no notice says so; Right/Left keys do nothing|R5-1
+kitty__1080p__font11__notmux__long__scroll_timed__cache1|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+xterm__1080p__font11__notmux__long__scroll_timed__cache1|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-cache1|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+foot__1080p__font11__notmux__long__scroll_timed__cache1|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+kitty__1080p__font11__tmuxdead__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth; TMUX inherited (dead socket): tmux=false, own protocol|-
+xterm__1080p__font11__tmuxdead__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth; TMUX inherited (dead socket): tmux=false, own protocol|-
+wezterm__1080p__font11__tmuxdead__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth; TMUX inherited (dead socket): tmux=false, own protocol|-
+foot__1080p__font11__tmuxdead__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth; TMUX inherited (dead socket): tmux=false, own protocol|-
+kitty__1080p__font11__notmux__long__scroll_pending__default|PASS*|PgDn x2 sent before the first picture: ignored, picture opens at the top (crisp)|R5-4
+xterm__1080p__font11__notmux__long__scroll_pending__default|PASS*|PgDn x2 sent before the first picture: ignored, picture opens at the top (crisp)|R5-4
+wezterm__1080p__font11__notmux__long__scroll_pending__fiterm2|PASS*|PgDn x2 sent before the first picture: ignored, picture opens at the top (crisp)|R5-4
+kitty__1080p__font11__notmux__long__wheel_fast__default|PASS|30 wheel notches down then up: lands, back at the top identical, crisp|-
+xterm__1080p__font11__notmux__long__wheel_fast__default|PASS|30 wheel notches down then up: lands, back at the top identical, crisp|-
+wezterm__1080p__font11__notmux__long__wheel_fast__fiterm2|PASS|30 wheel notches down then up: lands, back at the top identical, crisp|-
+kitty__1080p__font11__notmux__text__toggle_rapid__default|PASS|render.toggle x4: picture back crisp at 0.3 s, identical|-
+xterm__1080p__font11__notmux__text__toggle_rapid__default|PASS|render.toggle x4: picture back crisp at 0.3 s, identical|-
+wezterm__1080p__font11__notmux__text__toggle_rapid__fiterm2|PASS|render.toggle x4: picture back crisp at 0.3 s, identical|-
+xterm__1080p__font11__notmux__text__font_zoom__default__rel|PASS|cell size changed while shown: re-measured, crisp re-render at the new cell size|-
+foot__1080p__font11__notmux__text__font_zoom__default__rel|PASS*|sway scale 2: blurred half-block stand-in at 0.4 s, crisp by 1 s (release)|R5-5
+kitty__1080p__font11__notmux__text__font_zoom_inout__default__rel|PASS|zoom in then out: re-measured both ways, back identical to before|-
+wezterm__1080p__font11__notmux__text__font_zoom_inout__fiterm2__rel|PASS|zoom in then out: re-measured both ways, back identical to before|-
+xterm__1080p__font11__notmux__text__font_zoom_inout__default__rel|PASS|zoom in then out: re-measured both ways, back identical to before|-
+foot__1080p__font11__notmux__text__font_zoom_inout__default__rel|PASS*|scale 2 then 1: half-block stand-in at 0.4 s after zoom-in; settles identical (release)|R5-5
+kitty__4k__font20__notmux__text__font_zoom_inout__default__rel|PASS|zoom in then out: re-measured both ways, back identical to before|-
+kitty__1080p__font11__notmux__text__resize_rapid5__default__rel|PASS|5 resizes in ~1 s: final by the 1 s shot, crisp, identical to before|-
+xterm__1080p__font11__notmux__text__resize_rapid5__default__rel|PASS|5 resizes in ~1 s: final by the 1 s shot, crisp, identical to before|-
+wezterm__1080p__font11__notmux__text__resize_rapid5__fiterm2__rel|PASS|5 resizes in ~1 s: final by the 1 s shot, crisp, identical to before|-
+foot__1080p__font11__notmux__text__resize_rapid5__default__rel|PASS|5 resizes in ~1 s: final by the 1 s shot, crisp, identical to before|-
+kitty__1080p__font11__tmux-passthrough__text__resize_rapid5__default__rel|PASS|5 resizes in ~1 s: final by the 1 s shot, crisp, identical to before|-
+kitty__1080p__font11__notmux__table__tabswitch_pending__default__rel|PASS*|switched away 0.2 s after render.toggle: on return the render starts again ('Rendering… 0s'), picture after ~1 s (release) / ~2 s (debug)|R5-3
+xterm__1080p__font11__notmux__table__tabswitch_pending__default__rel|PASS*|switched away 0.2 s after render.toggle: on return the render starts again ('Rendering… 0s'), picture after ~1 s (release) / ~2 s (debug)|R5-3
+wezterm__1080p__font11__notmux__table__tabswitch_pending__fiterm2__rel|PASS*|switched away 0.2 s after render.toggle: on return the render starts again ('Rendering… 0s'), picture after ~1 s (release) / ~2 s (debug)|R5-3
+foot__1080p__font11__notmux__table__tabswitch_pending__default__rel|PASS*|switched away 0.2 s after render.toggle: on return the render starts again ('Rendering… 0s'), picture after ~1 s (release) / ~2 s (debug)|R5-3
+kitty__1080p__font11__tmux-passthrough__table__tabswitch_pending__default__rel|PASS*|switched away 0.2 s after render.toggle: on return the render starts again ('Rendering… 0s'), picture after ~1 s (release) / ~2 s (debug)|R5-3
+kitty__1080p__font11__notmux__dark__overlay_resize__default__rel|PASS|palette opened during a resize: palette on top, no picture over it; picture crisp 0.3 s after Esc|-
+xterm__1080p__font11__notmux__dark__overlay_resize__default__rel|PASS|palette opened during a resize: palette on top, no picture over it; picture crisp 0.3 s after Esc|-
+wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel|PASS|palette opened during a resize: palette on top, no picture over it; picture crisp 0.3 s after Esc|-
+foot__1080p__font11__notmux__dark__overlay_resize__default__rel|PASS|palette opened during a resize: palette on top, no picture over it; picture crisp 0.3 s after Esc|-
+kitty__1080p__font11__notmux__text__pane_min__default__rel|PASS|split pane at its minimum (~74 cols): crisp refit, no stale pixels|-
+xterm__1080p__font11__notmux__text__pane_min__default__rel|PASS|split pane at its minimum (~74 cols): crisp refit, no stale pixels|-
+wezterm__1080p__font11__notmux__text__pane_min__fiterm2__rel|PASS|split pane at its minimum (~74 cols): crisp refit, no stale pixels|-
+kitty__4k__font8__notmux__table__pane_max__default__rel|PASS|pane grown to 380+ cols on 4K: crisp, viewport clamped at 2560 px|-
+xterm__4k__font8__notmux__table__pane_max__default__rel|PASS|pane grown to 380+ cols on 4K: crisp, viewport clamped at 2560 px|-
+wezterm__4k__font8__notmux__table__pane_max__fiterm2__rel|PASS|pane grown to 380+ cols on 4K: crisp, viewport clamped at 2560 px|-
+foot__4k__font8__notmux__table__pane_max__default__rel|PASS|pane grown to 380+ cols on 4K: crisp, viewport clamped at 2560 px|-
+foot__1080p__font11__notmux__wide__hscroll__default__rel|FAIL|page wider than the viewport: captured only to the viewport width, the rest is unreachable and no notice says so; Right/Left keys do nothing|R5-1
+kitty__1080p__font11__notmux__wide__hscroll__default__rel|FAIL|page wider than the viewport: captured only to the viewport width, the rest is unreachable and no notice says so; Right/Left keys do nothing|R5-1
+kitty__1080p__font11__notmux__long__scroll_timed__cache1__rel|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+xterm__1080p__font11__notmux__long__scroll_timed__cache1__rel|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-cache1__rel|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+foot__1080p__font11__notmux__long__scroll_timed__cache1__rel|PASS|PgDn, End, Home, wheel: one frame per step (no blink, no half blocks), right section|-
+kitty__1080p__font11__notmux__long__scroll_pending__default__rel|PASS*|PgDn x2 sent before the first picture: ignored, picture opens at the top (crisp)|R5-4
+xterm__1080p__font11__notmux__long__scroll_pending__default__rel|PASS*|PgDn x2 sent before the first picture: ignored, picture opens at the top (crisp)|R5-4
+wezterm__1080p__font11__notmux__long__scroll_pending__fiterm2__rel|PASS*|PgDn x2 sent before the first picture: ignored, picture opens at the top (crisp)|R5-4
+kitty__1080p__font11__notmux__long__wheel_fast__default__rel|PASS|30 wheel notches down then up: lands, back at the top identical, crisp|-
+xterm__1080p__font11__notmux__long__wheel_fast__default__rel|PASS|30 wheel notches down then up: lands, back at the top identical, crisp|-
+wezterm__1080p__font11__notmux__long__wheel_fast__fiterm2__rel|PASS|30 wheel notches down then up: lands, back at the top identical, crisp|-
+kitty__1080p__font11__notmux__text__toggle_rapid__default__rel|PASS|render.toggle x4: picture back crisp at 0.3 s, identical|-
+xterm__1080p__font11__notmux__text__toggle_rapid__default__rel|PASS|render.toggle x4: picture back crisp at 0.3 s, identical|-
+wezterm__1080p__font11__notmux__text__toggle_rapid__fiterm2__rel|PASS|render.toggle x4: picture back crisp at 0.3 s, identical|-
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2__rel__rep1|FAIL|repeat 1: same stale strip over the key-hint row (during and settled)|R5-2
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2__rel__rep2|PASS|repeat 2: clean|-
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2__rel__rep3|PASS|repeat 3: clean|-
+kitty__1080p__font11__tmux-passthrough__text__resize_live__default__rep1|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+kitty__1080p__font11__tmux-passthrough__text__resize_live__default__rep2|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-
+kitty__1080p__font11__tmux-passthrough__text__resize_live__default__rep3|PASS|window shrunk while shown: old picture cropped to the pane, settles crisp at the new width|-

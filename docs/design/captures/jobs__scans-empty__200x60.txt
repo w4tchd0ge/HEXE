@@ -1,9 +1,9 @@
  ◆               │ tools  scans · 0 tasks
-                 │━ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues ─────────────────────────────────────────────────────────────────────────────────
+                 │━ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues (0) ─────────────────────────────────────────────────────────────────────────────
   Traffic      – │                                                                                           │
-  Held         0 │                                                                                           │
-  Map          0 │                                                                                           │
-  Findings     – │                                                                                           │
+  Held         0 │                                                                                           │ Nothing seen yet.
+  Map          0 │                                                                                           │ Passive checks read in-scope traffic only, and the scope is empty.
+  Findings     – │                                                                                           │ Add a target in Map › scope.
   Signals      0 │                                                                                           │
 ▸ Jobs         0 │                                                                                           │
                  │                                                                                           │
@@ -15,9 +15,9 @@
                  │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │
-                 │                                       No scans yet                                        │                                       No issues yet
-                 │                                     Reveal points: F9                                     │                                 Matched checks show here
-                 │                                     then pick a check                                     │                                with severity and evidence
+                 │                                       No scans yet                                        │
+                 │                                     Reveal points: F9                                     │
+                 │                                     then pick a check                                     │
                  │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │
@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │
     :8080        │
   Intercept off  │
- Scan tasks │ Intercept off                                                                                               Del cancel · ^G go to · F8 mode · x clear · ^Q quit · ^P palette · Space menu
+ Scan tasks │ Intercept off                                                                                                x clear · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

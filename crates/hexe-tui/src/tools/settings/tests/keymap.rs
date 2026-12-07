@@ -226,9 +226,9 @@ fn remove_and_reset_a_key_by_keyboard() {
     );
     app.keys("right right delete");
     assert!(
-        app.screen().contains("already has its default"),
+        app.toast().contains("already has its default"),
         "{}",
-        app.screen()
+        app.toast()
     );
 }
 
@@ -573,10 +573,12 @@ fn an_outside_edit_of_the_unbound_entry_refuses_the_write_regression() {
     click_text(&mut app, "[ Bind, unbind it ]");
     fake.run(&mut app);
     assert_eq!(keymap_file(dir.path()), theirs);
+    // UX-02-03: at 80 a long toast is cut beside the fixed anchors; the
+    // whole text is the toast's.
     assert!(
-        app.screen().contains("keymap.toml changed meanwhile"),
+        app.toast().contains("keymap.toml changed meanwhile"),
         "{}",
-        app.screen()
+        app.toast()
     );
 }
 

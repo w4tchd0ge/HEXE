@@ -1,4 +1,4 @@
- Ritual  1 POST /api/v1/cart  +
+ Ritual ▾ 1 POST /api/v1/cart  +
  Positions  Payloads  Options  Results                                                           0 requests  ▶ Start F4
 ━ ▸ Options ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  Requests
@@ -37,4 +37,4 @@
 
 
 
- Ritual › Options │ Intercept off     F4 start · ^G go to · F8 mode · M-Right view · ^N new tab · ^P palette · M-; menu
+ Ritual › Options │ Intercept off   F4 start · F8 mode · M-Right view · ^N new tab · ^G go to · ^P palette · M-; menu

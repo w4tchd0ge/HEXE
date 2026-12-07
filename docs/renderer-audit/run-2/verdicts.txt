@@ -1,0 +1,93 @@
+# id|verdict|what I saw|defect ids (run-2)|vs run-1
+kitty__1080p__font11__notmux__text__default__default|PASS|pixel-identical to the DPR-1 truth (SSIM 1.0), crisp|-|same
+kitty__small__font8__notmux__table__pane_small__vp320|PASS*|fixed 320 px page drawn 324 px wide (+1.7 %, whole cells), aspect 1.0, crisp; the pane shrink keeps the picture|-|same
+kitty__4k__font20__notmux__long__scroll__vp2560|PASS*|scale auto = 2 on a fixed 2560 viewport: 5120x3276 device px, 'Page cut at 3276 px of 44102 px' = 1638 CSS px of 22 000; the picture is shown at x0.34 anyway, so DPR 2 adds nothing and halves what is captured; text small but legible|R2|REGRESSED: scale auto 2 halves the captured page (run-1 cut at 6553 px, now 3276 device px = 1638 CSS px)
+kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty|FAIL|before: placed right through passthrough, crisp. After the window resize the new picture lands at the window's top-left over Request/rail, and the pane shows only the blurred half-block underlay|R1|partly fixed: first placement now right; after the resize still at the window top-left (D4)
+kitty__1080p__font8__notmux__image__tabswitch__cellsmall|PASS|root-relative /photo.png loads (1 images from history); cell_px 6x12 ignored for the measured cell; tab switch clean, identical on return|-|fixed D1 D2
+kitty__small__font11__notmux__dark__overlay__cellmax|PASS*|cell_px 64x64 ignored with toast 'terminal says 9x18'; aspect right. Palette: picture hidden, dimmed half-block copy around the palette (blurry, no stripes); restored at 0.3 s|R3|fixed D2 (aspect); D5 improved (even dim, no stripes)
+kitty__4k__font20__notmux__text__pane_large__to1|PASS|scale auto 2 (cell 16x32): page text about UI-text size, crisp; 1 s timeout enough; pane grow re-renders|-|same
+kitty__1080p__font11__tmux-plain__table__scroll__fkitty-to30|FAIL|kitty forced, tmux without allow-passthrough: the kitty picture never appears, only the half-block underlay; footer says kitty, no hint that passthrough is off|R5|same (D4: no picture without passthrough, no hint)
+kitty__1080p__font11__notmux__image__default__rimage|PASS|ratatui-image kitty: pixel-identical, photo from history|-|fixed D1
+kitty__small__font8__tmux-passthrough__text__default__default|FAIL|tmux + auto: no pixel protocol detected, page drawn as half blocks (396x2383): layout visible, text unreadable|R4|improved D3: page now drawn as half blocks (text still unreadable)
+kitty__1080p__font11__notmux__text__default__fhalf|FAIL*|halfblocks forced: page as half blocks (documented), text unreadable, layout/colours read|by design|improved D3: page now drawn as half blocks (text still unreadable)
+xterm__1080p__font11__notmux__text__default__default|PASS|crisp, aspect 1.0, Sixel colours right (SSIM 0.99997 vs DPR-1 truth)|-|fixed D6
+xterm__small__font11__notmux__image__pane_large__vp2560|PASS*|fixed 2560 viewport in an 800 px window: shown x0.2, text unreadable (setting-inherent); photo loads; footer truncated (size/protocol dropped)|-|fixed D1 (photo loads); tiny text is the setting
+xterm__1080p__font8__notmux__dark__scroll__cellsmall|PASS|Sixel dark page: panels, greys, hues right, crisp; scroll and return fine|-|fixed D6
+xterm__1080p__font11__tmux-plain__table__resize_live__fsixel|PASS*|Sixel through tmux into xterm: colours now right (magenta, red/green badges); a few noisy dither pixels in the dark end of the grey ramp; half-block frame during the resize, then crisp|R6|fixed (L1: colours right now); D7 improved
+xterm__4k__font20__notmux__login__tabswitch__cellmax|PASS|Sixel at scale 2, crisp; away: no stale Sixel; back at 0.3 s|-|fixed D2
+xterm__small__font8__notmux__long__scroll__vp320|PASS|'Page cut at 16000 px of 22051 px' notice; scroll, End, Home work|-|same
+xterm__1080p__font20__notmux__table__overlay__to30|PASS*|as kitty overlay: dimmed half-block copy around the palette; restored|R3|fixed D6; D5 improved (even dim, no stripes)
+xterm__4k__font20__notmux__dark__default__rimage|PASS|ratatui-image Sixel at 4K, scale 2: crisp, dark greys right|-|same
+xterm__1080p__font8__notmux__login__pane_small__to1|PASS|crisp. Harness: Ctrl+F11 x4 did not shrink the pane on xterm|-|same
+xterm__small__font11__tmux-plain__text__tabswitch__default|FAIL|tmux + auto: half blocks only, text unreadable; tab switch clean|R4|improved D3: page now drawn as half blocks (text still unreadable)
+foot__1080p__font11__notmux__text__default__default|PASS|crisp, Sixel colours right|-|fixed D6
+foot__small__font8__notmux__login__overlay__cellmax|PASS*|cell_px 64x64 ignored, toast 'terminal says 6x13'; aspect right, crisp; under the palette a dimmed half-block copy; restored at 0.3 s; no scroll or corruption|R3|fixed D2 (no scroll, no corruption); D5 improved
+foot__4k__font20__notmux__image__scroll__vp2560|PASS*|fixed 2560 at scale 2 (5120x2300) shown x0.34: photo loads, Sixel gradient smooth, small text tiny (setting-inherent)|R2|fixed D1 (photo loads); tiny text is the setting
+foot__1080p__font11__tmux-plain__dark__tabswitch__fsixel|PASS|Sixel through tmux into foot: colours right, crisp; away clean; back at 0.3 s|-|fixed D6
+foot__1080p__font20__notmux__long__pane_large__vp320|PASS|scale auto 2: 640x16384 device px, 'Page cut at 16384 px of 44102 px' (8192 CSS px); crisp|-|same verdict; but only 8192 CSS px captured (run-1 16 000) because of scale 2
+foot__small__font11__notmux__table__resize_live__to1|PASS|resize 800x600 -> 576x480: old picture kept during the relayout, new 576 px picture crisp, layout stacks|-|fixed D6 D7
+foot__1080p__font8__notmux__text__pane_small__rimage|PASS|ratatui-image Sixel on foot: crisp, colours right|-|same
+foot__4k__font20__notmux__table__default__cellsmall|PASS|cell_px 6x12 ignored for the measured cell; Sixel at scale 2, crisp, badges and colours right|-|fixed D2
+foot__1080p__font11__notmux__image__resize_live__to30|PASS*|during the resize a blurred half-block frame replaces the picture (~0.4 s); settled picture crisp, photo loads, Sixel smooth|R6|fixed D1; D7 improved (half-block frame instead of a spinner)
+foot__small__font8__tmux-plain__long__scroll__default|FAIL|tmux + auto: half blocks only (396x16000), text unreadable; cut notice shown; scroll works|R4|improved D3: page now drawn as half blocks (text still unreadable)
+wezterm__1080p__font11__notmux__text__default__fiterm2|PASS|iTerm2: pixel-identical to the DPR-1 truth, crisp|-|same
+wezterm__small__font8__notmux__dark__pane_large__fiterm2-vp320|PASS|320 px page 1:1, crisp, dark colours right|-|same
+wezterm__4k__font20__notmux__table__scroll__fiterm2-cellsmall|PASS|cell_px 6x12 ignored for the measured cell; scale 2, crisp; scroll/return identical|-|fixed D8
+wezterm__1080p__font11__tmux-passthrough__image__overlay__fiterm2|PASS*|iTerm2 through tmux passthrough placed right, photo loads; under the palette a dimmed half-block copy; restored at 0.3 s|R3|fixed D1; D5 improved
+wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560|PASS*|fixed 2560 at scale auto 2 = 5120 px shown x0.19: form unreadable (setting-inherent; DPR 2 wasted); tab switch clean|R2|same verdict (setting-inherent); now captured at DPR 2
+wezterm__small__font11__notmux__long__scroll__fiterm2-to30|PASS|'Page cut at 16000 px' notice; scroll, End, Home work; crisp|-|same
+wezterm__1080p__font8__notmux__table__resize_live__fiterm2-cellmax|PASS*|cell_px 64x64 ignored (measured wins); during the resize the old picture is squeezed horizontally into the new cell box (~0.4 s); settled crisp|R11|fixed D2; D7 improved (squeezed old picture instead of a spinner)
+wezterm__4k__font20__notmux__text__pane_small__fiterm2-to1|PASS|scale 2, crisp, 1 s timeout enough|-|same
+wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage|PASS|ratatui-image iTerm2: crisp, colours right|-|same
+wezterm__1080p__font11__notmux__image__default__default|PASS|auto picks kitty in WezTerm; photo from history (relative URL), crisp|-|fixed D1
+wezterm__small__font8__tmux-plain__login__default__default|FAIL|tmux + auto: half blocks only, text unreadable|R4|improved D3: page now drawn as half blocks (text still unreadable)
+kitty__1080p__font11__notmux__imageabs__default__default|PASS|absolute-URL photo from history, crisp, gradient smooth|-|same
+foot__1080p__font11__notmux__imageabs__scroll__default|PASS|photo from history, Sixel gradient smooth, crisp; page fits so scroll is a no-op|-|fixed D6
+wezterm__1080p__font11__notmux__imageabs__default__fiterm2|PASS|iTerm2, photo from history, crisp|-|same
+nogfx__1080p__font11__notmux__text__default__default|FAIL*|no graphics: Chromium page as half blocks (documented chromium_on_halfblocks = true); layout and colours read, text unreadable|by design|improved D3: page now drawn as half blocks (text still unreadable)
+nogfx__1080p__font11__notmux__table__default__chromium|FAIL*|pinned html.chromium on no graphics: half blocks, badges/colours visible, text unreadable|by design|improved D3: page now drawn as half blocks (text still unreadable)
+nogfx__small__font8__tmux-plain__image__scroll__default|FAIL*|half blocks under tmux; the photo's sky shows 4-5 hard bands (no dithering in the half-block quantiser); scroll works|R7|improved D3: page now drawn as half blocks (text still unreadable)
+nogfx__4k__font20__notmux__login__overlay__default|FAIL*|half blocks (documented); scale auto picked 2 (1760x1600 device px) although half blocks show ~8 CSS px per cell, so DPR 2 only costs capture length; overlay dims evenly, restored|by design, R8|improved D3: page now drawn as half blocks (text still unreadable)
+kitty__4k__font20__notmux__text__default__sc1|PASS|scale 1: viewport 1760 CSS, 1:1, crisp but small text (as configured)|-|new
+kitty__4k__font20__notmux__text__default__scauto|PASS|auto = 2 on 16x32 cells: viewport 880 CSS, 1760 device px drawn 1:1, page text about UI-text size, crisp|-|new
+kitty__4k__font20__notmux__text__default__sc2|PASS|identical to auto (880 CSS at DPR 2), crisp|-|new
+kitty__4k__font20__notmux__text__default__sc3|PASS|scale 3: viewport 587 CSS, 1:1, very large crisp text (as configured)|-|new
+kitty__1080p__font11__notmux__text__default__sc3|PASS*|scale 3 on 9x18 cells: 873/3 = 291 CSS is clamped to 320, so a 960 px capture is shown at x0.91 (slightly soft, sharpness 0.90); huge text|R9|new
+kitty__1080p__font11__notmux__imageabs__default__imgnone|PASS|images = none: photo refused, alt text shown, footer '1 request blocked'|-|new
+kitty__1080p__font11__notmux__imageabs__default__imglive|PASS|global history+live-in-scope: WARN in log (per-project only) and history-only used; photo from history|-|new
+kitty__1080p__font11__notmux__table__tabswitch__cache1|PASS|cache_mb 1: picture back at 0.3 s after the tab switch, identical|-|new
+kitty__1080p__font11__notmux__table__tabswitch__cache1024|PASS*|2 of 3 runs clean (back at 0.3 s, identical). First run: the whole kitty window was black after the return (no HEXE frame, no panic in the log); not reproduced|R10|new
+kitty__1080p__font11__notmux__text__default__cellmin|PASS|cell_px [1,1] ignored for the measured 9x18 cell; crisp|-|new
+kitty__1080p__font11__notmux__text__default__binpath|PASS|binary = /usr/bin/chromium: same as default|-|new
+kitty__1080p__font11__notmux__text__default__binbad|PASS|binary missing: warning row 'Chromium unavailable (/nonexistent/chromium not found) · showing HTML text', text shown (expected)|-|new
+kitty__1080p__font11__notmux__text__default__disabled|PASS|enabled = false: no render chip, raw response (expected)|-|new
+kitty__1080p__font11__tmux-passthrough__text__default__rimage-pt|PASS|ratatui-image + allow_tmux_passthrough: kitty picture through tmux placed right, crisp|-|new
+kitty__1080p__font11__notmux__text__resize_grow__default|PASS|window 70 % -> 100 %: old 606 px picture kept unscaled during the relayout, then an 873 px crisp picture|-|new
+kitty__1080p__font11__notmux__dark__resize_burst__default|PASS|4 resizes in 1 s: no stale picture, settled picture identical to before|-|new
+kitty__1080p__font11__notmux__long__tabswitch_scrolled__default|PASS|scrolled to MARK y=1000, tab away and back: same scroll position, identical, back at 0.3 s|-|new
+kitty__1080p__font11__notmux__text__font_zoom__default|PASS|kitty font 11 -> 14 pt live: cell re-measured each step (10x21, 12x24, 14x28), new 952 px picture crisp, aspect 1.0|-|new
+kitty__1080p__font11__notmux__table__pane_live__default|PASS|pane shrunk 3 steps while shown: old picture kept (no blur), new 818 px picture crisp|-|new
+xterm__1080p__font20__notmux__text__default__sc2|PASS|scale 2 on 12x26 cells: 944x4160 px Sixel, large crisp text|-|new
+xterm__1080p__font11__notmux__imageabs__default__default|PASS|photo from history, Sixel gradient and bars right, crisp|-|new
+xterm__1080p__font11__notmux__text__default__cellmin|PASS|cell_px [1,1] ignored for the measured cell, crisp|-|new
+xterm__1080p__font11__notmux__text__resize_live__default|PASS*|during the window resize a blurred half-block frame shows (~0.4 s); settled picture crisp at the new width|R6|new
+xterm__1080p__font11__notmux__dark__resize_burst__default|PASS|4 resizes in 1 s: no stale Sixel; settled identical|-|new
+xterm__1080p__font11__notmux__table__tabswitch_resize__default|PASS*|resized while away: on return a blurred half-block frame for ~0.3 s, then a crisp picture at the new width; no stale Sixel|R6|new
+xterm__1080p__font11__notmux__text__tabswitch_rapid__default|PASS|8 tab switches in 1.2 s: picture back at 0.3 s, identical|-|new
+xterm__1080p__font11__notmux__table__pane_live__default|PASS*|pane shrink while shown: blurred half-block frame in between, then crisp|R6|new
+foot__1080p__font20__notmux__text__default__sc2|PASS|scale 2: 944x4160 Sixel, large crisp text|-|new
+foot__1080p__font11__notmux__imageabs__default__imgnone|PASS|images = none: alt text, '1 request blocked'|-|new
+foot__1080p__font11__notmux__text__resize_grow__default|PASS|output 70 % -> 100 %: old picture kept during relayout, then crisp 873 px|-|new
+foot__1080p__font11__notmux__dark__resize_burst__default|PASS|4 output resizes in 1 s: no stale Sixel, no scroll; settled identical|-|new
+foot__1080p__font11__notmux__table__tabswitch__default|PASS|tab away/back: no stale Sixel, back at 0.3 s, identical|-|new
+foot__1080p__font11__tmux-passthrough__text__default__fsixel|PASS|Sixel forced under tmux (passthrough set): crisp, colours right|-|new
+wezterm__4k__font20__notmux__text__default__fiterm2-sc3|PASS|scale 3 forced: 587 CSS layout, 1760x5088 px 1:1, large crisp text|-|new
+wezterm__1080p__font11__notmux__text__default__default|PASS|auto (kitty in WezTerm): pixel-identical|-|new
+wezterm__1080p__font11__notmux__text__resize_live__fiterm2|PASS*|during the resize the old picture is squeezed horizontally (~0.4 s); settled picture crisp|R11|new
+wezterm__1080p__font11__notmux__long__tabswitch_scrolled__fiterm2|PASS|scroll position kept across the tab switch; back at 0.3 s|-|new
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2|PASS|WezTerm font zoom x3: cell re-measured, new picture crisp, aspect 1.0|-|new
+wezterm__1080p__font11__notmux__table__tabswitch_resize__fiterm2-cache1|PASS*|resized while away: on return the old picture is squeezed into the narrower pane for ~0.3 s, then crisp|R11|new
+nogfx__1080p__font11__notmux__text__default__cohf|PASS|chromium_on_halfblocks = false: html.text shown, readable (header 'HTML text'); no marker by design|-|new
+nogfx__1080p__font11__notmux__text__resize_live__default|FAIL*|half blocks (documented); resize re-renders at the new width without stale cells|by design|new
+nogfx__1080p__font11__tmux-plain__dark__tabswitch__fhalf|FAIL*|half blocks under tmux: dark page layout reads, text not; tab switch clean, identical|by design|new
+nogfx__1080p__font11__notmux__text__default__fhalf-sc2|FAIL*|half blocks with scale 2: 436 CSS layout (bigger text, 873x4256 px) - headings almost readable, body not|by design|new

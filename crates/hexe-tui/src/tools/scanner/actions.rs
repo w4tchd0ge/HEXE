@@ -49,6 +49,24 @@ pub enum ScannerCmd {
     /// Show the task numbered `n` (`#n` in the list): an Apprentice Check
     /// card's `[ Open task ]` (QA-2402; not bindable).
     SelectTaskNumber(u32),
+    // SC2: the Issues-list commands (`docs/ux/scanner-issues.md` §8; no
+    // default chords, `keybindings.md` §3.11).
+    /// Show the selected issue row's occurrences (SC2).
+    IssueExpand,
+    /// Hide the selected issue row's occurrences (SC2).
+    IssueCollapse,
+    /// Cycle the Issues source filter all → active → passive (SC2).
+    SourceNext,
+    /// Show issues of every source (SC2).
+    SourceAll,
+    /// Show active issues only (SC2).
+    SourceActive,
+    /// Show passive issues only (SC2).
+    SourcePassive,
+    /// Clear the passive issues, after a confirm (SC2).
+    ClearPassive,
+    /// Stop the retroactive passive sweep (SC2).
+    PassiveSweepCancel,
 }
 
 impl ScannerCmd {
@@ -66,6 +84,14 @@ impl ScannerCmd {
             Self::ViewNext,
             Self::ViewPrev,
             Self::Mark,
+            Self::IssueExpand,
+            Self::IssueCollapse,
+            Self::SourceNext,
+            Self::SourceAll,
+            Self::SourceActive,
+            Self::SourcePassive,
+            Self::ClearPassive,
+            Self::PassiveSweepCancel,
         ]
     }
 
@@ -108,6 +134,18 @@ impl ScannerCmd {
             Self::FormButton(_) => ("mouse.scanner_form_button", "Press rerun button"),
             Self::SelectTask(_) => ("mouse.scanner_select_task", "Show scan task"),
             Self::SelectTaskNumber(_) => ("mouse.scanner_select_task_number", "Show scan task"),
+            // SC2: ids and titles from `docs/ux/scanner-issues.md` §8.
+            Self::IssueExpand => ("scanner.issue_expand", "Show the issue's occurrences"),
+            Self::IssueCollapse => ("scanner.issue_collapse", "Hide the issue's occurrences"),
+            Self::SourceNext => (
+                "scanner.source_next",
+                "Issues: next source (all, active, passive)",
+            ),
+            Self::SourceAll => ("scanner.source_all", "Issues: all sources"),
+            Self::SourceActive => ("scanner.source_active", "Issues: active only"),
+            Self::SourcePassive => ("scanner.source_passive", "Issues: passive only"),
+            Self::ClearPassive => ("scanner.clear_passive", "Clear passive issues"),
+            Self::PassiveSweepCancel => ("scanner.passive_sweep_cancel", "Stop the passive sweep"),
         }
     }
 }

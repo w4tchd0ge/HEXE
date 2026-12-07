@@ -1,16 +1,17 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
+assertion_line: 71
 expression: screen
 ---
 ‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger        ›
-┏ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━┓┌ Issues ────────────────────────────────────┐
+┏ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━┓┌ Issues (0) · source: all ──────────────────┐
 ┃                                ┃│                                            │
-┃                                ┃│                                            │
-┃                                ┃│                                            │
-┃                                ┃│                                            │
-┃          No scans yet          ┃│                No issues yet               │
-┃        Reveal points: F9       ┃│          Matched checks show here          │
-┃        then pick a check       ┃│         with severity and evidence         │
+┃                                ┃│ Nothing seen yet.                          │
+┃                                ┃│ Passive checks read in-scope traffic only, │
+┃                                ┃│ and the scope is empty.                    │
+┃          No scans yet          ┃│ Add a target in Map › scope.               │
+┃        Reveal points: F9       ┃│                                            │
+┃        then pick a check       ┃│                                            │
 ┃                                ┃│                                            │
 ┃                                ┃│                                            │
 ┃                                ┃│                                            │
@@ -25,4 +26,4 @@ expression: screen
 │                                                                              │
 │                                                                              │
 └──────────────────────────────────────────────────────────────────────────────┘
- Scanner › Scan tasks │ Intercept off         Del cancel · x clear · ^P palette
+ Scanner › Scan tasks │ Intercept off           x clear · M-M menu · ^P palette

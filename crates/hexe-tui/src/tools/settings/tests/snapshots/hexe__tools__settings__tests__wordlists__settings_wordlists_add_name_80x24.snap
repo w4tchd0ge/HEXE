@@ -6,8 +6,9 @@ expression: app.screen()
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
 ┌ Sections ────────┐┏ ▸ Wordlists · [wordlists] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │   Proxy          │┃   common                   /nonexis…mmon.txt ! not found ┃
-│   Browser        │┃   raft-small-directories   /nonexis…ries.txt ! not found ┃
-│   Display        │┃ ▸ name [▏                                           ]    ┃
+│   Scope          │┃   raft-small-directories   /nonexis…ries.txt ! not found ┃
+│   Browser        │┃ ▸ name [▏                                           ]    ┃
+│   Display        │┃                                                          ┃
 │   Mouse          │┃                                                          ┃
 │   Clipboard      │┃                                                          ┃
 │   Render         │┃                                                          ┃
@@ -21,9 +22,8 @@ expression: app.screen()
 │   Startup        │┃                                                          ┃
 │     Tutorial     │┃                                                          ┃
 │   Logging        │┃                                                          ┃
-│   Keymap         │┃                                                          ┃
-│ ── read-only ──  │┃ [wordlists] new entry ───────────────────────────────────┃
-│   Editors        │┃ A name actions use for {wordlist}: 1-64 of a-z 0-9 _ -   ┃
-│     Tools        │┃ Enter goes on to the path · Esc drops it                 ┃
-└ ↓ 3 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│   Keymap         │┃ [wordlists] new entry ───────────────────────────────────┃
+│ ── read-only ──  │┃ A name actions use for {wordlist}: 1-64 of a-z 0-9 _ -   ┃
+│   Editors        │┃ Enter goes on to the path · Esc drops it                 ┃
+└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings › Wordlists │ Intercept off      Enter save · Esc cancel · ^P palette

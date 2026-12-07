@@ -411,6 +411,9 @@ fn the_menu_rows_are_pinned() {
         (tab(T::Dashboard), "event log"),
     ];
     lens.extend(common);
+    // UX-03-08 #8: the lens shell's `projects…`, before `keys`.
+    let at = lens.len() - 2;
+    lens.insert(at, (Action::Shell(ShellCmd::Projects), "projects…"));
     assert_eq!(space_app_rows(true), lens);
 }
 
@@ -464,6 +467,8 @@ fn quick(lens: bool, kind: QuickKind, active: ToolId) -> Vec<String> {
         .rows
         .iter()
         .filter(|r| r.column == 0 || kind == QuickKind::Go)
+        // UX-01-02: the Go group's `views…` row counts nothing.
+        .filter(|r| r.action != crate::action::Action::ViewMenu)
         .map(|r| {
             format!(
                 "{} | {} | {:?} | dim={}",

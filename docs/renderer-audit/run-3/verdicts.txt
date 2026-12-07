@@ -1,0 +1,161 @@
+# id|verdict|what I saw|defect ids (run-3)|vs run-2
+kitty__1080p__font11__notmux__text__default__default|PASS|crisp, 1:1, SSIM 1.0 vs DPR1|-|same
+kitty__small__font8__notmux__table__pane_small__vp320|PASS|320 CSS page in small pane, sharp, matches truth layout|-|same picture (run 2 noted +1.7 % width; judged acceptable here)
+kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty|PASS|placeholders in pane; at 0.4 s old picture still shown (cropped at new pane edge), settles to a 672 px re-render at scale 2; matches truth|-|fixed R1 (picture stays in the pane after the resize)
+kitty__1080p__font8__notmux__image__tabswitch__cellsmall|PASS|history image loads; tab switch back clean at 0.3 s|-|same
+kitty__4k__font20__notmux__long__scroll__vp2560|FAIL|PgDn x3 and End do not move the picture (scrolled/end identical to top) although the 2560x6553 picture is taller than the pane; "Page cut at 6553 px of 22051 px" notice shown|S2|R2 fixed (cut now 6553 px); S2 scroll dead was already in run-2's evidence (scrolled-pane == pane) but unreported; worked in run 1
+kitty__small__font11__notmux__dark__overlay__cellmax|PASS*|toast "cell_px 64x64 ignored · terminal says 9x18"; palette hides picture, picture back at 0.3 s; under the palette the picture is replaced by a dimmed half-block copy (blurry), restored at 0.3 s|R3|same
+kitty__small__font8__tmux-passthrough__text__default__default|PASS|kitty placeholders under tmux, inside the pane, sharp|-|fixed R4 (kitty found through passthrough)
+kitty__1080p__font11__tmux-plain__table__scroll__fkitty-to30|FAIL*|passthrough off: half blocks, footer "builtin · halfblocks · tmux passthrough off" explains; page fits pane so no scroll|-|fixed R5 (footer chip 'tmux passthrough off'); half blocks remain (tmux limit)
+kitty__4k__font20__notmux__text__pane_large__to1|PASS|scale 2, sharp; pane grow re-renders cleanly|-|same
+kitty__1080p__font11__notmux__text__default__fhalf|FAIL*|half blocks as configured (low-res by design)|-|same
+xterm__1080p__font11__notmux__text__default__default|PASS|Sixel sharp, readable|-|same
+xterm__small__font11__notmux__image__pane_large__vp2560|PASS|vp2560 picture shrunk into a ~420 px pane (tiny text by setting); image from history|-|same (tiny text is the setting)
+xterm__1080p__font11__tmux-plain__table__resize_live__fsixel|PASS*|final sharp; 0.4 s after the window resize a half-block stand-in (blocky) shows in the pane; faint dither specks in the grey ramp (Sixel palette)|S4|same
+xterm__1080p__font8__notmux__dark__scroll__cellsmall|PASS|dark page fits the pane (no scroll possible); sharp|-|same
+xterm__4k__font20__notmux__login__tabswitch__cellmax|PASS|measured cell wins over cell_px 64x64; clean tab switch|-|same
+xterm__small__font8__notmux__long__scroll__vp320|PASS|scroll moves; End reaches the 16000 px cut, notice "Page cut at 16000 px of 22051 px"|-|same
+xterm__1080p__font20__notmux__table__overlay__to30|PASS*|palette over a dimmed stand-in; picture restored at 0.3 s; under the palette the picture is replaced by a dimmed half-block copy (blurry), restored at 0.3 s|R3|same
+xterm__small__font11__tmux-plain__text__tabswitch__default|FAIL|auto under tmux: half blocks although tmux passes Sixel (tmux DA1 ?1;2;4c rejected as VT100 class); footer too narrow to show the passthrough-off chip|S5|same (R4 remainder for Sixel = S5)
+foot__1080p__font11__notmux__text__default__default|PASS|Sixel sharp|-|same
+foot__small__font8__notmux__login__overlay__cellmax|PASS*|toast cell_px ignored; palette dims picture; restored at 0.3 s; under the palette the picture is replaced by a dimmed half-block copy (blurry), restored at 0.3 s|R3|same
+foot__4k__font20__notmux__image__scroll__vp2560|PASS|image page fits pane (no scroll); vp2560 shrunk|-|fixed R2
+foot__1080p__font11__tmux-plain__dark__tabswitch__fsixel|PASS|forced Sixel through tmux works; clean tab switch|-|same
+foot__1080p__font20__notmux__long__pane_large__vp320|PASS|320 px picture at 1:1, cut notice|-|same
+foot__small__font11__notmux__table__resize_live__to1|PASS|re-render at new width, at 0.4 s old picture cropped (not squeezed)|-|same
+foot__1080p__font11__notmux__image__resize_live__to30|PASS|as above|-|fixed R6 here (old picture cropped at 0.4 s)
+foot__4k__font20__notmux__table__default__cellsmall|PASS|measured cell wins, sharp|-|same
+foot__small__font8__tmux-plain__long__scroll__default|FAIL|auto under tmux on a Sixel terminal: half blocks (tmux DA1 class 1 rejected); scroll works, cut notice shown|S5|same (R4 remainder for Sixel = S5)
+wezterm__1080p__font11__notmux__text__default__fiterm2|PASS|iTerm2 sharp|-|same
+wezterm__small__font8__notmux__dark__pane_large__fiterm2-vp320|PASS||-|same
+wezterm__4k__font20__notmux__table__scroll__fiterm2-cellsmall|PASS|page fits pane at 4k|-|same
+wezterm__1080p__font11__tmux-passthrough__image__overlay__fiterm2|PASS*|iTerm2 through passthrough, inside pane; overlay dims; under the palette the picture is replaced by a dimmed half-block copy (blurry), restored at 0.3 s|R3|same
+wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560|PASS|vp2560 shrunk (tiny by setting), clean switch|-|fixed R2
+wezterm__small__font11__notmux__long__scroll__fiterm2-to30|PASS|scroll + cut notice|-|same
+wezterm__1080p__font8__notmux__table__resize_live__fiterm2-cellmax|PASS*|final sharp; at 0.4 s blocky half-block stand-in|S4|same
+wezterm__4k__font20__notmux__text__pane_small__fiterm2-to1|PASS|scale 2 sharp|-|same
+wezterm__small__font8__tmux-plain__login__default__default|FAIL*|passthrough off: half blocks (iTerm2 needs passthrough: terminal/tmux limit); chip truncated in narrow footer|-|R4 now explained: passthrough off, chip (truncated, S8)
+wezterm__1080p__font11__notmux__imageabs__default__fiterm2|PASS||-|same
+nogfx__1080p__font11__notmux__text__default__default|FAIL*|half-block Chromium (by design)|-|same
+nogfx__1080p__font11__notmux__table__default__chromium|FAIL*|half-block Chromium|-|same
+nogfx__4k__font20__notmux__login__overlay__default|FAIL*|half blocks; overlay dims|-|same
+kitty__1080p__font11__notmux__imageabs__default__default|PASS||-|same
+kitty__1080p__font11__notmux__imageabs__default__imgnone|PASS|image refused, alt text shown, 1 request blocked|-|same
+kitty__1080p__font11__notmux__imageabs__default__imglive|PASS|global history+live = history-only (as documented)|-|same
+kitty__4k__font20__notmux__text__default__sc1|PASS|scale 1 crisp but small|-|same
+kitty__4k__font20__notmux__text__default__sc2|PASS||-|same
+kitty__4k__font20__notmux__text__default__sc3|PASS|scale 3 huge text, sharp|-|same
+kitty__4k__font20__notmux__text__default__scauto|PASS|auto=2|-|same
+kitty__1080p__font11__notmux__text__default__sc3|PASS*|pane 873 px / 3 < 320 -> 960 px picture shrunk ~0.91 into the pane (mild softening)|S9|same
+kitty__1080p__font11__notmux__text__default__cellmin|PASS|cell_px [1,1] ignored, measured wins|-|same
+kitty__1080p__font11__notmux__text__default__binpath|PASS||-|same
+kitty__1080p__font11__notmux__text__default__binbad|PASS|warning row "Chromium unavailable (/nonexistent/chromium not found) · showing HTML text"|-|same
+kitty__1080p__font11__notmux__text__default__disabled|PASS|raw only, no chips|-|same
+kitty__1080p__font11__notmux__text__resize_grow__default|PASS|at 0.4 s old narrow picture, blank right; settles sharp|-|same
+kitty__1080p__font11__notmux__dark__resize_burst__default|PASS|identical after burst|-|same
+kitty__1080p__font11__notmux__text__font_zoom__default|PASS|re-measured cell, re-render at 952 px, sharp|-|same
+kitty__1080p__font11__notmux__long__tabswitch_scrolled__default|PASS|scroll position kept, back at 0.3 s|-|same
+kitty__1080p__font11__notmux__table__pane_live__default|PASS||-|same
+xterm__1080p__font20__notmux__text__default__sc2|PASS|scale 2 sharp|-|same
+xterm__1080p__font11__notmux__imageabs__default__default|PASS||-|same
+xterm__1080p__font11__notmux__text__default__cellmin|PASS||-|same
+xterm__1080p__font11__notmux__text__resize_live__default|PASS*|final sharp 603 px; at 0.4 s blurry half-block stand-in fills the pane|S4|same
+xterm__1080p__font11__notmux__dark__resize_burst__default|PASS||-|same
+xterm__1080p__font11__notmux__table__tabswitch_resize__default|PASS*|final sharp; back at 0.3 s = half-block stand-in (blurry)|S4|same
+xterm__1080p__font11__notmux__text__tabswitch_rapid__default|PASS|sharp at 0.3 s|-|same
+xterm__1080p__font11__notmux__table__pane_live__default|PASS*|at 0.2 s half-block stand-in; final sharp|S4|same
+foot__1080p__font20__notmux__text__default__sc2|PASS||-|same
+foot__1080p__font11__notmux__imageabs__default__imgnone|PASS||-|same
+foot__1080p__font11__notmux__text__resize_grow__default|PASS|at 0.4 s old picture, narrow; final sharp|-|same
+foot__1080p__font11__notmux__dark__resize_burst__default|PASS||-|same
+foot__1080p__font11__tmux-passthrough__text__default__fsixel|PASS||-|same
+foot__1080p__font11__notmux__table__tabswitch__default|PASS||-|same
+wezterm__4k__font20__notmux__text__default__fiterm2-sc3|PASS||-|same
+wezterm__1080p__font11__notmux__text__default__default|PASS|auto picks kitty graphics in WezTerm; sharp|-|same
+wezterm__1080p__font11__notmux__text__resize_live__fiterm2|PASS|at 0.4 s old picture cropped; final sharp|-|fixed R11 (cropped, not squeezed)
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2|PASS*|at 0.4 s blurry half-block stand-in; final re-measured, sharp|S4|REGRESSED (minor): 0.4 s blurry half-block frame during the zoom (S4); run 2 saw none
+wezterm__1080p__font11__notmux__long__tabswitch_scrolled__fiterm2|PASS||-|same
+wezterm__1080p__font11__notmux__table__tabswitch_resize__fiterm2-cache1|PASS|back 0.3 s old picture cropped|-|fixed R11
+nogfx__1080p__font11__notmux__text__resize_live__default|FAIL*|half blocks, re-laid out|-|same
+nogfx__1080p__font11__tmux-plain__dark__tabswitch__fhalf|FAIL*|half blocks by setting|-|same
+nogfx__1080p__font11__notmux__text__default__fhalf-sc2|FAIL*|half blocks; scale 2 makes half-block text larger (still not readable body text, by design)|-|same
+nogfx__1080p__font11__notmux__text__default__cohf|PASS*|HTML text shown; the documented muted row "Chromium unavailable (no terminal graphics)" is not shown (docs/CONFIG.md [render] chromium_on_halfblocks)|S10|same picture; run 3 also checks the doc promise (S10)
+kitty__1080p__font11__tmux-passthrough__text__default__default|PASS|auto finds kitty through passthrough; placeholders, in pane, sharp; footer "kitty placeholders"|-|new
+kitty__1080p__font11__tmux-passthrough__text__resize_live__default|PASS|at 0.4 s old picture cropped by tmux; final 603 px sharp|-|new
+kitty__1080p__font11__tmux-passthrough__long__scroll__default|PASS|scroll works via placeholders; cut notice|-|new
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__default|PASS|clean at 0.3 s|-|new
+kitty__1080p__font11__tmux-passthrough__dark__overlay__default|PASS|palette clips placeholders cleanly; picture not dimmed (unlike outside tmux) — cosmetic|-|new
+kitty__1080p__font11__tmux-plain__text__default__default|FAIL*|passthrough off: half blocks + footer chip "tmux passthrough off"|-|new
+kitty__1080p__font11__tmux-passthrough__text__default__fkitty|PASS|placeholders, sharp|-|new
+kitty__1080p__font11__tmux-passthrough__long__scroll__fkitty|PASS|scroll ok, cut notice|-|new
+kitty__1080p__font11__tmux-passthrough__text__resize_live__fkitty|PASS|final 603 px sharp|-|new
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__fkitty|PASS||-|new
+kitty__1080p__font11__tmux-passthrough__dark__overlay__fkitty|PASS|palette clips placeholders; picture undimmed beside it|-|new
+kitty__1080p__font11__tmux-plain__text__resize_live__default|FAIL*|half blocks (passthrough off); after the resize the footer is too narrow to show "tmux passthrough off"|S8|new
+kitty__1080p__font11__tmux-plain__long__scroll__default|FAIL*|half blocks + "tmux passthrough off" chip; scroll ok|-|new
+kitty__1080p__font11__tmux-plain__table__tabswitch__default|FAIL*|half blocks + chip|-|new
+kitty__1080p__font11__tmux-plain__dark__overlay__default|FAIL*|half blocks, palette dims|-|new
+kitty__1080p__font11__tmux-plain__text__default__fkitty|FAIL*|forced kitty with passthrough off: half blocks + "tmux passthrough off" chip (no garbage, no misplaced picture)|-|new
+kitty__1080p__font11__tmux-plain__text__resize_live__fkitty|FAIL*|as above|-|new
+kitty__1080p__font11__tmux-plain__long__scroll__fkitty|FAIL*|as above|-|new
+kitty__1080p__font11__tmux-plain__table__tabswitch__fkitty|FAIL*|as above|-|new
+kitty__1080p__font11__tmux-plain__dark__overlay__fkitty|FAIL*|as above|-|new
+kitty__1080p__font11__notmux__text__shrink_timed__default|PASS|0.1 s: kitty's own torn resize frame (terminal); 0.3 s old picture cropped at pane edge, sharp; 1 s new 666 px render|-|new
+kitty__1080p__font11__notmux__text__grow_timed__default|PASS*|0.3 s and 1 s: old 666 px picture with blank right part; re-render arrives after >1 s; no stretch|S6|new
+kitty__1080p__font11__tmux-passthrough__text__shrink_timed__default|FAIL|0.3 s: old 873 px picture SQUEEZED (scaled ~0.75) into the narrower placeholder box + stray half-block cells at the pane's left column and right of the picture; 1 s cropped old picture; final sharp|S3|new
+kitty__1080p__font11__tmux-passthrough__text__grow_timed__default|PASS*|old picture + blank right until >1 s|S6|new
+kitty__1080p__font11__notmux__text__shrink_timed__kph|FAIL|same as tmux: placeholders squeeze the old picture at 0.3 s (marker 120->~88 px, lines reflow-free but smaller) + stray half-block cells; 1 s new render sharp|S3|new
+kitty__1080p__font11__notmux__text__grow_timed__kph|PASS*|old picture + blank right until >1 s|S6|new
+xterm__1080p__font11__notmux__text__shrink_timed__default|FAIL|0.1 s and 0.3 s: blurry half-block stand-in fills the pane (text unreadable); 1 s old picture cropped, sharp; final 666 px|S4|new
+xterm__1080p__font11__notmux__text__grow_timed__default|PASS*|old picture + blank right at 0.3 and 1 s|S6|new
+foot__1080p__font11__notmux__text__shrink_timed__default|FAIL|0.1 s and 0.3 s: blurry half-block stand-in; 1 s new render|S4|new
+foot__1080p__font11__notmux__text__grow_timed__default|PASS*|old picture + blank right at 0.3/1 s|S6|new
+wezterm__1080p__font11__notmux__text__shrink_timed__fiterm2|FAIL|0.1 s blurry half-block stand-in; 0.3 s old picture cropped; 1 s new render|S4|new
+wezterm__1080p__font11__notmux__text__grow_timed__fiterm2|PASS*|old picture + blank right at 0.3/1 s|S6|new
+wezterm__1080p__font11__tmux-passthrough__text__default__fiterm2|PASS|iTerm2 through tmux passthrough, inside pane, sharp|-|new
+wezterm__1080p__font11__tmux-passthrough__text__default__default|FAIL|auto under tmux in WezTerm picks "kitty placeholders" (WezTerm answers the passthrough kitty query) but WezTerm 20240203 has no Unicode-placeholder support: the picture is drawn at the outer terminal's top-left OVER the UI (covers the request pane) and the render pane shows a grid of placeholder glyphs|S1|new
+wezterm__1080p__font11__tmux-passthrough__text__resize_live__fiterm2|PASS|final 603 px sharp|-|new
+wezterm__1080p__font11__tmux-passthrough__long__scroll__fiterm2|PASS|scroll ok + cut notice|-|new
+xterm__4k__font20__notmux__text__default__scauto|PASS|auto=2, sharp, text sized like the terminal's|-|new
+xterm__4k__font20__notmux__text__default__sc1|PASS|scale 1: 1760 CSS px at 1:1, crisp but small text (as configured)|-|new
+xterm__4k__font20__notmux__text__default__sc3|PASS|scale 3: large text, sharp, 586 CSS px layout|-|new
+wezterm__4k__font20__notmux__text__default__fiterm2-scauto|PASS||-|new
+wezterm__4k__font20__notmux__text__default__fiterm2-sc2|PASS||-|new
+foot__1080p__font20__notmux__text__default__scauto|PASS|auto=2 (cell 15x30?), sharp|-|new
+foot__1080p__font20__notmux__text__default__sc3|PASS|scale 3 huge text; 320 CSS min viewport|-|new
+kitty__1080p__font11__notmux__text__default__sc1|PASS||-|new
+kitty__1080p__font11__notmux__text__default__sc2|PASS|436 CSS px layout at 2x, sharp|-|new
+kitty__1080p__font11__notmux__text__default__kph|PASS|placeholders outside tmux, sharp, in pane|-|new
+kitty__1080p__font11__notmux__text__default__kphoff|PASS|first run: kitty window stayed black (harness flake, no picture after 30 s); rerun: sharp|S11|new
+kitty__1080p__font11__notmux__long__scroll__kph|PASS|scroll + End ok, cut notice|-|new
+kitty__1080p__font11__notmux__table__tabswitch__kph|PASS|clean at 0.3 s|-|new
+kitty__1080p__font11__notmux__dark__overlay__kph|PASS|palette clips placeholder picture, not dimmed (cosmetic, same as tmux)|-|new
+kitty__4k__font20__notmux__text__default__kph|PASS|scale 2 via placeholders, sharp|-|new
+xterm__1080p__font11__notmux__text__default__kph|PASS|kitty_placeholders ignored on Sixel (footer "sixel")|-|new
+nogfx__1080p__font11__notmux__text__default__cohtrue|FAIL*|half-block Chromium (by design)|-|new
+kitty__1080p__font11__notmux__text__default__fhalf-cohtrue|FAIL*|half-block Chromium|-|new
+kitty__1080p__font11__notmux__text__default__fhalf-cohf|PASS|HTML text under auto (as documented for auto; docs/CONFIG.md [render.chromium] prose promises a muted "Chromium unavailable (no terminal graphics)" row that is not shown — doc inconsistency)|-|new
+kitty__1080p__font11__notmux__table__tabswitch__cache128|PASS||-|new
+xterm__1080p__font11__notmux__table__tabswitch__cache1|PASS|sharp at 0.3 s even with 1 MiB cache|-|new
+kitty__1080p__font11__notmux__text__default__to10|PASS||-|new
+kitty__1080p__font11__notmux__text__default__vpauto|PASS||-|new
+kitty__1080p__font11__notmux__text__default__cellmax|PASS|measured cell wins|-|new
+kitty__1080p__font11__notmux__text__default__enabledtrue|PASS||-|new
+kitty__1080p__font11__notmux__imageabs__default__imghist|PASS|1 image from history|-|new
+kitty__1080p__font11__tmux-passthrough__text__default__fkitty-passopt|PASS|builtin placeholders (allow_tmux_passthrough only affects ratatui-image)|-|new
+foot__1080p__font11__tmux-plain__text__default__fsixel|PASS|forced Sixel works through tmux without passthrough|-|new
+kitty__1080p__font11__notmux__long__scroll__default|PASS|scroll + End reach the 16000 px cut; notice "Page cut at 16000 px of 22051 px"|-|new
+kitty__1080p__font11__notmux__long__scroll__vp2560|FAIL|2560x6553 picture shrunk to 0.34 into the pane: PgDn x3 and End do not move it (only the top 2900 CSS px are ever visible); text unreadable at that size (by setting); notice "Page cut at 6553 px of 22051 px"|S2|new
+kitty__1080p__font11__notmux__long__scroll__sc2|PASS*|scroll + End work; End shows MARK y=8000; the notice mixes units: "Page cut at 16384 px of 44102 px" (device px) while scale-1 cases say CSS px|S7|new
+xterm__1080p__font11__notmux__long__scroll__vp2560|FAIL|same as kitty vp2560: shrunk picture does not scroll|S2|new
+kitty__1080p__font11__notmux__image__default__rimage|PASS|ratatui-image kitty; root-relative image now loads from history|-|same
+foot__1080p__font8__notmux__text__pane_small__rimage|PASS||-|same
+xterm__4k__font20__notmux__dark__default__rimage|PASS||-|same
+wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage|PASS||-|same
+kitty__1080p__font11__tmux-passthrough__text__default__rimage-pt|PASS||-|same
+wezterm__1080p__font11__notmux__image__default__default|PASS|first run: WezTerm window did not appear (harness); rerun: auto = kitty in WezTerm, image from history|S11|same
+xterm__1080p__font8__notmux__login__pane_small__to1|PASS||-|same
+foot__1080p__font11__notmux__imageabs__scroll__default|PASS|page fits pane, image from history|-|same
+nogfx__small__font8__tmux-plain__image__scroll__default|FAIL*|half blocks (by design), root-relative image now loads|R7|same
+kitty__1080p__font11__notmux__table__tabswitch__cache1|PASS|sharp at 0.3 s|-|same
+kitty__1080p__font11__notmux__table__tabswitch__cache1024|PASS|first run: kitty window went black right after alt+. (no panic in log; harness/kitty flake, kept in .ra-scratch); rerun clean at 0.3 s|S11|same (R10 black window again on the first run = S11)

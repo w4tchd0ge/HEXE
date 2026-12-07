@@ -239,6 +239,9 @@ pub struct HistoryTable {
     /// Selection moves so far ([`HistoryTable::select`]): a `go to id…`
     /// still loading when the user moves is dropped (QA-1804).
     moves: u64,
+    /// UX-01-07: [`Self::moves`] right after the last automatic pick of
+    /// the newest row; while it still matches nobody has moved since.
+    auto_at: Option<u64>,
 }
 
 /// A `go to id…` waiting for the store's answer (U6).
@@ -331,6 +334,7 @@ impl Default for HistoryTable {
             seek: None,
             seek_missed: None,
             moves: 0,
+            auto_at: None,
         }
     }
 }
@@ -1325,6 +1329,32 @@ impl HistoryTable {
             None => false,
         };
         self.requery(api);
+    }
+
+    /// UX-01-07: when rows show and nobody has moved the selection yet,
+    /// selects the newest one (so the list has a cursor and the send keys
+    /// have a row), and keeps it on the newest while rows still arrive
+    /// (the first pages land one by one); the first move by the user ends
+    /// that for good. Only for an id sort (else "newest" has no place).
+    pub fn select_newest_if_untouched(&mut self, api: Option<&dyn HistoryApi>) {
+        let untouched = self.selected.is_none() && self.moves == 0;
+        let following = self.auto_at == Some(self.moves);
+        if !(untouched || following) || self.seek.is_some() {
+            return;
+        }
+        let Some(m) = self.matched.filter(|m| *m > 0) else {
+            return;
+        };
+        let at = match self.newest_at_bottom() {
+            Some(true) => m - 1,
+            Some(false) => 0,
+            None => return,
+        };
+        if self.selected == Some(at) || self.row(at).is_none() {
+            return;
+        }
+        self.select(at, api);
+        self.auto_at = Some(self.moves);
     }
 
     /// Selects row `i` (clamped) and scrolls it into view.

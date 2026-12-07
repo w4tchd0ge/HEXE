@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
+assertion_line: 734
 expression: app.screen()
 ---
- ◆               │ surface  scope 3  creds   / filter…     in scope hide:404  3 │ ‹ GET /search › q                                                       param 
+ ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ ‹ GET /search › q                                                       param 
                  │   Host, service, path                        Req Status Sev. │─ Values 3 ────────────────────────────────────────────────────────────────────
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │▸ q  a                                                                         
   Held         0 │       22 ssh  OpenSSH 9.7p1                                  │  q  b                                                                         
@@ -46,4 +47,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                              │                                                                               
     :8080        │                                                              │                                                                               
   Intercept off  │                                                              │                                                                               
- Map › shop.acme.test:443/search │ Intercept off           Enter open · ^G go to · F8 mode · Esc back · t traffic · . pivot · ^Q quit · ^P palette · Space menu
+ Map › shop.acme.test:443/search │ Intercept off         Enter open · F8 mode · Esc back · t traffic · . pivot · M-V views · ^G go to · ^P palette · Space menu

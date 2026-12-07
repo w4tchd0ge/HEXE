@@ -22,6 +22,7 @@ fn req(msg: HttpMessage) -> RenderRequest {
         message: msg,
         choice: None,
         params: 0,
+        url: None,
     }
 }
 
@@ -371,9 +372,28 @@ async fn off_fails_with_a_reason_and_keeps_alternatives() {
     assert!(svc.render(q, CancellationToken::new()).await.is_ok());
 }
 
-// With the feature Chromium is available here (half blocks do not rule it
-// out, CQ-13) and the render would launch a browser.
-#[cfg(not(feature = "render-chromium"))]
+/// Renderer audit run 3, S10 (what docs/CONFIG.md says): under `auto` a
+/// terminal without a pixel protocol (and without `on_halfblocks`) gets
+/// HTML text and no row about Chromium; only a pinned renderer says why
+/// it is not drawing (the next test).
+#[tokio::test]
+async fn auto_without_terminal_graphics_shows_text_without_a_chromium_row() {
+    let svc = RenderService::default();
+    assert!(!svc.env().has_pixels());
+    assert!(!svc.settings().chromium.on_halfblocks);
+    let r = svc
+        .render(req(response("", b"<html>")), CancellationToken::new())
+        .await
+        .unwrap();
+    assert_eq!(r.renderer, "html.text");
+    let said = r
+        .notes
+        .iter()
+        .chain(&r.build_notes)
+        .any(|n| n.contains("Chromium") || n.contains("no terminal graphics"));
+    assert!(!said, "{:?} {:?}", r.notes, r.build_notes);
+}
+
 #[tokio::test]
 async fn unavailable_choice_falls_back_with_a_notice() {
     let svc = RenderService::default();
@@ -386,9 +406,18 @@ async fn unavailable_choice_falls_back_with_a_notice() {
         .unwrap();
     assert_eq!(r.renderer, "html.text");
     assert!(r.notes.is_empty(), "{:?}", r.notes);
+    // With the feature, the default environment (half blocks, and the
+    // engine's `on_halfblocks` off) is why (renderer audit D3).
+    let why = if cfg!(all(feature = "render-chromium", target_os = "linux")) {
+        "no terminal graphics"
+    } else if cfg!(feature = "render-chromium") {
+        return;
+    } else {
+        "not compiled in"
+    };
     assert_eq!(
         r.build_notes,
-        ["Chromium unavailable (not compiled in) · showing HTML text"]
+        [format!("Chromium unavailable ({why}) · showing HTML text")]
     );
 }
 
@@ -797,4 +826,77 @@ async fn auto_timeout_falls_back_and_names_the_renderer() {
         r.notes,
         ["HTML text: render timed out after 1 s · showing Decoded body"]
     );
+}
+
+/// An HTML renderer that answers with the document URL it was given.
+#[derive(Debug)]
+struct SaysUrl;
+
+impl Renderer for SaysUrl {
+    fn id(&self) -> &'static str {
+        "html.text"
+    }
+    fn name(&self) -> &'static str {
+        "HTML text"
+    }
+    fn categories(&self) -> &'static [Category] {
+        &[Category::Html]
+    }
+    fn needs_graphics(&self) -> bool {
+        false
+    }
+    fn availability(&self, _: &RenderEnv) -> Availability {
+        Availability::Available
+    }
+    fn render(&self, input: RenderInput, _: &Limits, _: CancellationToken) -> RenderFuture {
+        Box::pin(async move {
+            let mut l = crate::render::TextLine::default();
+            l.push(
+                input.url.as_deref().unwrap_or("no url"),
+                crate::render::TextStyle::Plain,
+            );
+            Ok(RenderOutput::Text(StyledText {
+                lines: vec![l],
+                cut: None,
+                tabular: false,
+            }))
+        })
+    }
+}
+
+/// Renderer audit D1: the request's URL reaches the renderer (cleaned: no
+/// fragment, `http(s)` only) and is part of the cache key, since the same
+/// bytes at another URL load other images.
+#[tokio::test]
+async fn the_document_url_reaches_the_renderer_and_keys_the_cache() {
+    let svc = RenderService::new(RenderRegistry::with(vec![
+        Arc::new(SaysUrl),
+        Arc::new(TextRenderer),
+    ]));
+    let at = |url: Option<&str>| RenderRequest {
+        url: url.map(str::to_owned),
+        ..req(response("Content-Type: text/html\r\n", b"<html>"))
+    };
+    for (url, want) in [
+        (
+            Some("http://shop.example/a/page.html#top"),
+            "http://shop.example/a/page.html",
+        ),
+        (Some("https://shop.example/b/"), "https://shop.example/b/"),
+        (None, "no url"),
+        (Some("file:///etc/passwd"), "no url"),
+        (Some("http://user:pw@shop.example/"), "no url"),
+    ] {
+        let r = svc.render(at(url), CancellationToken::new()).await.unwrap();
+        assert_eq!(lines(&r), [want], "{url:?}");
+    }
+    let (a, b) = (
+        svc.render(at(Some("http://shop.example/a")), CancellationToken::new())
+            .await
+            .unwrap(),
+        svc.render(at(Some("http://shop.example/a")), CancellationToken::new())
+            .await
+            .unwrap(),
+    );
+    assert!(Arc::ptr_eq(&a, &b), "the same URL is a cache hit");
 }

@@ -1,4 +1,4 @@
- Traffic  #11 · proxy · 13:41:17 UTC                      coupon applied twice?
+ Traffic ▾ ‹ back │ #11 · proxy · 13:41:17 UTC            coupon applied twice?
 ━ ▸ Request · 245 B ━━ brief  raw  hex ━│─ Response · 156 B ─ raw  hex  render ─
   1 POST /api/v1/cart HTTP/1.1          │  1 HTTP/1.1 201 Created
   2 Host: 127.0.0.1:9000                │  2 Server: shopd/2.4
@@ -21,4 +21,4 @@
                                         │
                                         │
                                         │
- 11/20 │ Intercept off  1:1        ^R recast · Esc back · ^P palette · M-; menu
+ 11/20 │ Intercept off           ^R recast · ^G go to · ^P palette · M-; menu

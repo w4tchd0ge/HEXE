@@ -225,6 +225,13 @@ impl Status {
         );
     }
 
+    /// Rows the writer is trying to save right now (tests: the writer is
+    /// parked on a locked database).
+    #[cfg(test)]
+    pub(super) fn holding(&self) -> u64 {
+        self.holding.load(Ordering::Acquire)
+    }
+
     /// True when every batch handed to the writer has been dealt with.
     #[cfg(test)]
     pub(super) fn idle(&self) -> bool {

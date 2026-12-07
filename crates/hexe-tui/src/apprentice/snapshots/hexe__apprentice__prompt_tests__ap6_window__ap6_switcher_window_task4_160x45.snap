@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/ap6_window_tests.rs
+assertion_line: 58
 expression: app.screen()
 ---
  Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice             
@@ -26,7 +27,7 @@ expression: app.screen()
 │                                                                                                                                                              │
 │                                                                                                                                                              │
 │                                                                                                                                                              │
-└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice · task #4 ━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓┘
+└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice · task #4 ━[ Halt ]━━━━━━━━ Tier 1 read-only · local ━┓┘
 ┌ Request ─────────────────────────────────────────────────────────────────────┐┌ Response ┃ about  no selection attached                                     ┃┐
 │                                                                              ││          ┃ +3   #3 upload fuzz ✗   #4 graphql map ✗•   #5 old notes         ┃│
 │                                                                              ││          ┃                                                                  ┃│

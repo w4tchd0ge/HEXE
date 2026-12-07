@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 assertion_line: 636
 expression: screen
 ---
- Recast  1 GET /search  to http://127.0.0.1:9000                                                                        
+ Recast ▾ 1 GET /search  to http://127.0.0.1:9000                                                                       
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 134 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
   1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1          │                                                           
@@ -42,4 +42,4 @@ expression: screen
                                                             │               Edit decoded changes the request: HEXE      
                                                             │               encodes it back the same way.               
                                                             │                                                           
- Recast │ Intercept off  1:27 · 12 B sel       ^Sh-Up expand · ^G go to · F8 mode · ^Space cast · ^P palette · M-; menu
+ Recast │ Intercept off  1:27 · 12 B sel     ^Sh-Up expand · F8 mode · ^Space cast · ^G go to · ^P palette · M-; menu

@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
+assertion_line: 46
 expression: screen
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
@@ -39,6 +40,6 @@ expression: screen
 │         ┃   Quit hexe ············································································· Ctrl+Q ┃         │
 │         ┃   Open command palette ············································ Ctrl+P  Ctrl+Shift+P (kitty) ┃         │
 │         ┃   Show keyboard shortcuts ································································ ?  F1 ┃         │
-│         ┗ ↓ 650 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛         │
+│         ┗ ↓ 653 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛         │
 └──────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────┘
  Proxy › Keyboard shortcuts │ 127.0.0.1:8080 · Intercept off                                     Esc close · ^P palette

@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/recast/scope_man_tests.rs
+assertion_line: 195
+expression: "no_port(&screen, addr)"
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ 1 GET /item  +                                                                 
+ Target http://127.0.0.1:PPPPP                                          ^L edit 
+┏ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Response ────────────────────────────┐
+┃  1 GET /item HTTP/1.1                ┃│                                      │
+┃  2 Host: a.test                      ┃│                                      │
+┃  3                                   ┃│                                      │
+┃  4                                   ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│            No response yet           │
+┃                                      ┃│  Appears after you send the request  │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┃                                      ┃│                                      │
+┗━ Ln 1, Col 1 · 0/36 B ━━━━━ No body ━┛└──────────────────────────────────────┘
+ Recast │ Intercept off · scope not enforced           ^Space cast · ^P palette

@@ -69,7 +69,7 @@ fn open_with_id_selected(app: &mut App, path: &str) {
 async fn title_until(app: &mut App, rig: &mut RealEngine, want: &str) -> String {
     for _ in 0..60 {
         app.act(Action::PivotOpen);
-        app.wait_for_screen(rig, "Pivot · id · ").await;
+        app.wait_for_screen(rig, "id · ").await;
         let screen = app.screen();
         app.keys("esc");
         if screen.contains(want) {
@@ -96,7 +96,7 @@ async fn a_selected_param_pivots_on_its_endpoint_or_on_any_endpoint() {
 
     // A request sent to `/user`: its endpoint's param, the P3 rows last.
     open_with_id_selected(&mut app, "/user?id=1");
-    let screen = title_until(&mut app, &mut rig, "Pivot · id · GET /user").await;
+    let screen = title_until(&mut app, &mut rig, "id · GET /user").await;
     let carrying = screen.find("→ requests carrying `id`").expect(&screen);
     let here = screen.find("→ same param on this endpoint").expect(&screen);
     let elsewhere = screen.find("→ same name elsewhere").expect(&screen);
@@ -105,7 +105,7 @@ async fn a_selected_param_pivots_on_its_endpoint_or_on_any_endpoint() {
     // The same name in a request to a URL never sent: the whole-project
     // name, said in the title; only the old row.
     open_with_id_selected(&mut app, "/never-sent?id=1");
-    let screen = title_until(&mut app, &mut rig, "Pivot · id · any endpoint").await;
+    let screen = title_until(&mut app, &mut rig, "id · any endpoint").await;
     assert!(screen.contains("→ requests carrying `id`"), "{screen}");
     assert!(!screen.contains("same param on this endpoint"), "{screen}");
 
@@ -163,7 +163,7 @@ async fn pivot_rows_escape_a_hostile_param_name() {
         app.wait_for_screen(&mut rig, "→ requests carrying").await;
         screen = app.screen();
         app.keys("esc");
-        if screen.contains("Pivot · a·b · GET /user") {
+        if screen.contains("a·b · GET /user") {
             break;
         }
         tokio::time::sleep(Duration::from_millis(50)).await;

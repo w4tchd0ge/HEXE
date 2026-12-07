@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
+assertion_line: 293
 expression: app.screen()
 ---
  Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice             
@@ -26,7 +27,7 @@ expression: app.screen()
 │                                                                                                                                                              │
 │                                                                                                                                                              │
 │                                                                                                                                                              │
-└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice · main ━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓┘
+└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓┘
 ┌ Request ─────────────────────────────────────────────────────────────────────┐┌ Response ┃ about  #23                                                       ┃┐
 │                                                                              ││          ┃                                                                  ┃│
 │                                                                              ││          ┃ > cook a recipe for url encoding the payload twice and then      ┃│

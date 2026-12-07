@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
-assertion_line: 730
 expression: "app.styled_at(crate::theme::Depth::None)"
 ---
- Recast  1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000
-    · 0-1 @surface r | 1-8 border@surface br | 8-9 @surface | 9-39 border@surface | 39-54 border@surface bu | 54-120 border@surface
+ Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000
+    · 0-1 @surface r | 1-8 border@surface br | 8-40 border@surface | 40-55 border@surface bu | 55-120 border@surface
  [ Cast ]  [ Cast group ]  group login flow · 3 of 3 ▾                         [ Group… ]  [ Cast Settings ]  [ + New ]
     · 1-9 border br | 11-119 border
 ─ Request · 72 B ───────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────

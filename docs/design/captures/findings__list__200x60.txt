@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │                                                                                           │
     :8080        │                                                                                           │
   Intercept off  │                                                                                           │
- Findings › 1/5 │ Intercept off                                                                          / filter · ^G go to · F8 mode · . pivot · n new · s status · ^Q quit · ^P palette · Space menu
+ Findings › 1/5 │ Intercept off                                                                          / filter · F8 mode · . pivot · n new · s status · ^Q quit · ^G go to · ^P palette · Space menu

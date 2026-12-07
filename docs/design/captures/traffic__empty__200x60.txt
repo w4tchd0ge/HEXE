@@ -1,4 +1,4 @@
- ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │
   Held         0 │                                                              │
@@ -57,4 +57,4 @@
   ● 127.0.0.1    │                                                              │
     :8080        │                                                              │
   Intercept off  │                                                              │
- HTTP history │ Intercept off                                          / filter · ^G go to · F8 mode · . pivot · ^R recast · ^T intercept · h highlight · c comment · ^Q quit · ^P palette · Space menu
+ HTTP history │ Intercept off                              / filter · F8 mode · . pivot · ^R recast · ^T intercept · h highlight · c comment · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

@@ -1,14 +1,15 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 603
 expression: steady(app.screen())
 ---
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20 
-    # ┏ Tutorial · Traffic ━━━━━━━━━━━▲━━━━━━━━━ leads found 0 of 3 ━┓ype  Time 
-    1 ┃ One request failed. Find it: press /, type export, then      ┃tml  0 ms 
-    2 ┃ Enter. Or click 5xx.                                         ┃s    0 ms 
-    3 ┃                                                              ┃ss   0 ms 
-    4 ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃     0 ms 
-    5 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛tml  0 ms 
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows 
+ ┏ Tutorial · Traffic ━━━▲━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓    Type  Time 
+ ┃ One request failed. Find it: press /, type export, then      ┃▊   html  0 ms 
+ ┃ Enter. Or click 5xx.                                         ┃███ js    0 ms 
+ ┃                                                              ┃██  css   0 ms 
+ ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃    -     0 ms 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▋   html  0 ms 
     6 GET    /search?q=hexe&sort=name&page=1          200   890 █▊   html  0 ms 
     7 GET    /api/v1/users/42                         200   418 ▉    json  0 ms 
     8 GET    /api/v1/users/1                          403   339 ▋    json  0 ms 
@@ -23,6 +24,6 @@ expression: steady(app.screen())
    17 GET    /favicon.ico                             404   678 █▍   html  0 ms 
    18 GET    /api/v1/orders                           200   936 █▉   json  0 ms 
    19 GET    /account                                 200   815 █▋   html  0 ms 
-   20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms 
+▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms 
                                                                                 
  Tutorial │ example project · nothing leaves this machi…   / filter · Esc leave

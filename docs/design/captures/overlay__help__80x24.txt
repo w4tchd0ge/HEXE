@@ -1,4 +1,4 @@
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
 ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃› Type to filter keys and actions                                             ┃
 ┃ Here: global > proxy > history > list                                        ┃
@@ -20,5 +20,5 @@
 ┃ History table (mouse)                                                        ┃
 ┃   Sort by a column, again to reverse ·························· Click header ┃
 ┃   Turn a filter chip on or off ·································· Click chip ┃
-┗ ↓ 670 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+┗ ↓ 673 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Traffic › Keyboard shortcuts │ Intercept off            Esc close · ^P palette

@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
-assertion_line: 2324
+assertion_line: 3170
 expression: app.screen()
 ---
  ◇ Host notes    host-notes · waiting for host-notes…       [ Refresh ] [ ⋯ ] 5 
@@ -26,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- ◇ Host notes │ Intercept off      ^G go to · F8 mode · ^P palette · Space menu
+ ◇ Host notes │ Intercept off      F8 mode · ^G go to · ^P palette · Space menu

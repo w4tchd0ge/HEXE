@@ -17,6 +17,8 @@ pub enum SectionId {
     Problems,
     /// `[proxy]`
     Proxy,
+    /// `[scope]` (SCOPE-MAN)
+    Scope,
     /// `[browser]` (Q10)
     Browser,
     /// `[ui]`
@@ -63,9 +65,10 @@ pub enum SectionId {
 
 impl SectionId {
     /// Every section in list order (Problems first; shown only when any).
-    pub const ALL: [SectionId; 23] = [
+    pub const ALL: [SectionId; 24] = [
         SectionId::Problems,
         SectionId::Proxy,
+        SectionId::Scope,
         SectionId::Browser,
         SectionId::Display,
         SectionId::Mouse,
@@ -94,6 +97,7 @@ impl SectionId {
         match self {
             SectionId::Problems => "Problems",
             SectionId::Proxy => "Proxy",
+            SectionId::Scope => "Scope",
             SectionId::Browser => "Browser",
             SectionId::Display => "Display",
             SectionId::Mouse => "Mouse",
@@ -122,6 +126,7 @@ impl SectionId {
     pub fn table(self) -> Option<&'static str> {
         Some(match self {
             SectionId::Proxy => "[proxy]",
+            SectionId::Scope => "[scope]",
             SectionId::Browser => "[browser]",
             SectionId::Display => "[ui]",
             SectionId::Mouse => "[mouse]",
@@ -148,6 +153,7 @@ impl SectionId {
     pub fn root_key(self) -> Option<&'static str> {
         Some(match self {
             SectionId::Proxy => "proxy",
+            SectionId::Scope => "scope",
             SectionId::Browser => "browser",
             SectionId::Display => "ui",
             SectionId::Mouse => "mouse",
@@ -293,6 +299,11 @@ pub enum Kind {
     },
 }
 
+/// The hint of a [`Kind::Str`] row whose value is a list of strings
+/// (`["a", "b"]`), shown and edited as comma-separated text (SC2:
+/// `[scanner] trusted_origins`).
+pub const LIST_HINT: &str = "comma-separated";
+
 /// One editable key of `config.toml`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Setting {
@@ -319,6 +330,11 @@ pub struct Setting {
 }
 
 impl Setting {
+    /// True for a list of strings ([`LIST_HINT`]).
+    pub fn is_list(&self) -> bool {
+        matches!(self.kind, Kind::Str { hint } if hint == LIST_HINT)
+    }
+
     /// `mouse.scroll_lines`.
     pub fn dotted(&self) -> String {
         let mut s = self.path.join(".");
@@ -603,6 +619,16 @@ pub const SETTINGS: &[Setting] = &[
             "Verify the certificates of the servers you test",
         ),
         Guard::StopVerifying,
+    ),
+    // [scope] (SCOPE-MAN)
+    setting(
+        S::Scope,
+        &["scope"],
+        "manual_enforcement",
+        "Manual request scope enforcement",
+        Kind::Bool,
+        Now,
+        "A Recast cast or quick scan out of scope asks first",
     ),
     // [browser]
     unset(
@@ -1281,6 +1307,27 @@ pub const SETTINGS: &[Setting] = &[
         Restart,
         "Offer checks that change state on the target",
     ),
+    setting(
+        S::Scanner,
+        &["scanner"],
+        "passive",
+        "Passive checks",
+        Kind::Bool,
+        Now,
+        "Check recorded in-scope traffic (sends nothing)",
+    ),
+    unset(
+        setting(
+            S::Scanner,
+            &["scanner"],
+            "trusted_origins",
+            "Trusted origins",
+            Kind::Str { hint: LIST_HINT },
+            Now,
+            "Origins the CORS check trusts, comma-separated",
+        ),
+        "none",
+    ),
     // [jobs]
     setting(
         S::Jobs,
@@ -1521,7 +1568,13 @@ mod tests {
         for s in SETTINGS {
             assert!(s.doc.width() <= 56, "{}: {}", s.dotted(), s.doc);
             assert!(!s.doc.ends_with('.'), "{}", s.dotted());
-            assert!(s.label.width() <= 24, "{}", s.label);
+            // 24 cells, except the user-decided SCOPE-MAN label (32).
+            let max = if s.key == "manual_enforcement" {
+                32
+            } else {
+                24
+            };
+            assert!(s.label.width() <= max, "{}", s.label);
             if let Kind::Enum(choices) = s.kind {
                 for c in choices {
                     assert!(!c.doc.is_empty(), "{} {}", s.dotted(), c.value);
@@ -1538,10 +1591,19 @@ mod tests {
             // `[apprentice]`'s built-in model keys apply at the next prompt.
             let driver_key = s.path.first() == Some(&"apprentice")
                 && !matches!(s.key, "confirm" | "confirm_checks" | "timeout_secs");
+            // `[scanner] passive` / `trusted_origins` (SC2, UX review must-fix 1):
+            // the engine applies them at once (`EngineHandle::configure_passive`
+            // on every reload, `engine/passive.rs`), so Settings must not say
+            // "restart" or show a restart-pending mark for them.
+            let scanner_live = matches!(
+                s.dotted().as_str(),
+                "scanner.passive" | "scanner.trusted_origins"
+            );
             let restart = (matches!(
                 s.path.first(),
                 Some(&"jobs" | &"oracle" | &"apprentice" | &"scanner" | &"logging" | &"startup")
-            ) && !driver_key)
+            ) && !driver_key
+                && !scanner_live)
                 || s.dotted().starts_with("proxy.");
             assert_eq!(s.applies == Applies::Restart, restart, "{}", s.dotted());
         }

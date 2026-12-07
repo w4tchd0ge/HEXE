@@ -1,0 +1,23 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/corpus_pins.rs
+expression: "tab_alone(& app, id)"
+---
+ ◇ Header tally                [ Mark this header ] [ Clear the tally ] [ ⋯ ] 7 
+━ ▸ Headers · 7 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Header                   Responses  Mark                                      
+▸ content-length                   3                                            
+  content-security-policy          1                                            
+  content-type                     2                                            
+  location                         1                                            
+  server                           2                                            
+  set-cookie                       1                                            
+  x-request-id                     1                                            
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+─ About ────────────────────────────────────────────────────────────────────────
+ header     content-length                                                      
+ responses  3                                                                   
+ marked     no

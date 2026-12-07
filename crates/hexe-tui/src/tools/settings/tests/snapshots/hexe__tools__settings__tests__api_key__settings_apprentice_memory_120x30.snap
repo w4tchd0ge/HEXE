@@ -6,29 +6,29 @@ expression: app.screen()
 ‹  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice     
 ┌ Sections ──────────────┐┏ ▸ Apprentice · [apprentice] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │   Proxy                │┃   Confirm sends       [mutations]  all  none                                        1 of 3 ┃
-│   Browser              │┃   Confirm checks      [x] on                                                               ┃
-│   Display              │┃   Send timeout        30 s                                                           1–600 ┃
-│   Mouse                │┃                                                                                            ┃
-│   Clipboard            │┃   Built-in model ────────────────────────────────────────                                  ┃
-│   Render               │┃   Model endpoint    • http://127.0.0.1:11434/v1                  http://127.0.0.1:11434/v1 ┃
-│   Oracle               │┃   Model             • qwen                                                        model id ┃
-│ ▸ Apprentice        •3 │┃   [ Test connection ]                                                                      ┃
-│   Scanner              │┃   Allow remote        [ ] off                                                         asks ┃
-│   Jobs                 │┃   Allow plain http    [ ] off                                                         asks ┃
-│   Findings             │┃   CA file             unset · none                                                path.pem ┃
-│   Target               │┃   Use API key       • [x] on                                                               ┃
-│   Wordlists            │┃   API key           • set                                                         keychain ┃
-│   Startup              │┃   Answer time         120 s                                                        10–1800 ┃
-│     Tutorial           │┃   Idle timeout        30 s                                                           5–600 ┃
-│   Logging              │┃   Rounds per answer   8                                                               1–32 ┃
-│   Keymap               │┃   Answer size         16384 B                                                  4096–262144 ┃
-│ ── read-only ──        │┃   Tool result size    8192 B                                                   2048–262144 ┃
-│   Editors              │┃   Earlier exchanges   6                                                               0–64 ┃
-│     Tools              │┃   Context size        32768 B                                                 8192–2097152 ┃
-│     Actions            │┃ ▸ Project memory      [on]  review  off                                             1 of 3 ┃
-│     Project            │┃   Memory per prompt   8192 B                                                      0–262144 ┃
-│   Files                │┃   Open tasks          2                                                                0–8 ┃
-│                        │┃ [apprentice] memory ───────────────────────────────────────────────────────────────────────┃
+│   Scope                │┃   Confirm checks      [x] on                                                               ┃
+│   Browser              │┃   Send timeout        30 s                                                           1–600 ┃
+│   Display              │┃                                                                                            ┃
+│   Mouse                │┃   Built-in model ────────────────────────────────────────                                  ┃
+│   Clipboard            │┃   Model endpoint    • http://127.0.0.1:11434/v1                  http://127.0.0.1:11434/v1 ┃
+│   Render               │┃   Model             • qwen                                                        model id ┃
+│   Oracle               │┃   [ Test connection ]                                                                      ┃
+│ ▸ Apprentice        •3 │┃   Allow remote        [ ] off                                                         asks ┃
+│   Scanner              │┃   Allow plain http    [ ] off                                                         asks ┃
+│   Jobs                 │┃   CA file             unset · none                                                path.pem ┃
+│   Findings             │┃   Use API key       • [x] on                                                               ┃
+│   Target               │┃   API key           • set                                                         keychain ┃
+│   Wordlists            │┃   Answer time         120 s                                                        10–1800 ┃
+│   Startup              │┃   Idle timeout        30 s                                                           5–600 ┃
+│     Tutorial           │┃   Rounds per answer   8                                                               1–32 ┃
+│   Logging              │┃   Answer size         16384 B                                                  4096–262144 ┃
+│   Keymap               │┃   Tool result size    8192 B                                                   2048–262144 ┃
+│ ── read-only ──        │┃   Earlier exchanges   6                                                               0–64 ┃
+│   Editors              │┃   Context size        32768 B                                                 8192–2097152 ┃
+│     Tools              │┃ ▸ Project memory      [on]  review  off                                             1 of 3 ┃
+│     Actions            │┃   Memory per prompt   8192 B                                                      0–262144 ┃
+│     Project            │┃   Open tasks          2                                                                0–8 ┃
+│   Files                │┃ [apprentice] memory ───────────────────────────────────────────────────────────────────────┃
 │                        │┃ MEMORY.md the main thread keeps; not scrubbed                                              ┃
 │                        │┃ Default on · not in config.toml · applies now                                              ┃
 └────────────────────────┘┗ ↓ 9 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

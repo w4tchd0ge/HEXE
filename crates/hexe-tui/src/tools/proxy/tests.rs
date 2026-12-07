@@ -520,6 +520,53 @@ fn follow_never_moves_the_selection_and_stops_before_hiding_it() {
     assert_eq!(p.table.unseen(), 3);
 }
 
+/// UX-01-07 regression: under the lens the list selects its newest row
+/// when rows first show (nothing was selected), stays on the newest while
+/// rows still arrive, and never moves again once the user has moved.
+#[test]
+fn the_lens_list_selects_the_newest_row_until_the_user_moves() {
+    let mut all = rows(5);
+    let fake = Fake::default();
+    let mut p = Proxy::default();
+    p.lens.drawn = true;
+    p.table.requery(Some(&fake));
+    p.on_notice(
+        &EngineNotice::Resync(Snapshot {
+            history: all.len() as u64,
+            ..Snapshot::default()
+        }),
+        Some(&fake),
+        Instant::now(),
+    );
+    serve(&mut p, &fake, &all);
+    assert_eq!(p.table.selected_id(), Some(HistoryId(5)));
+    let arrive = |p: &mut Proxy, all: &mut Vec<HistorySummary>, id: i64| {
+        all.push(row(id));
+        p.on_notice(
+            &EngineNotice::HistoryAdded {
+                summary: Box::new(row(id)),
+                total: id as u64,
+            },
+            Some(&fake),
+            Instant::now(),
+        );
+        serve(p, &fake, all);
+    };
+    arrive(&mut p, &mut all, 6);
+    assert_eq!(
+        p.table.selected_id(),
+        Some(HistoryId(6)),
+        "still the newest"
+    );
+    act(&mut p, &fake, Action::ScrollUp);
+    assert_eq!(p.table.selected_id(), Some(HistoryId(5)));
+    arrive(&mut p, &mut all, 7);
+    assert_eq!(p.table.selected_id(), Some(HistoryId(5)), "the user moved");
+    // Classic (no lens list drawn): nothing is picked for the user.
+    let p = loaded(&rows(5), &Fake::default());
+    assert_eq!(p.table.selected_id(), None);
+}
+
 /// UX B7 #2: the first move with nothing selected starts from the end it
 /// points at.
 #[test]
@@ -1957,8 +2004,8 @@ fn the_row_menu_needs_a_row_and_highlights_with_a_check() {
         .unwrap_or_else(|| panic!("row menu"));
     assert_eq!(m.item(&blue).and_then(|i| i.checked), Some(true));
     assert_eq!(m.item(&none).and_then(|i| i.checked), Some(false));
-    // + 1: Send to Transmuter (QA-130).
-    assert_eq!(m.actions().len(), 5 + 2 + 10 + 2 + 1);
+    // + 1: Send to Transmuter (QA-130); + 1: Columns and sort… (UX-01-02).
+    assert_eq!(m.actions().len(), 5 + 2 + 10 + 2 + 1 + 1);
 }
 
 /// H3: Send to Comparer from a history row takes the loaded record's

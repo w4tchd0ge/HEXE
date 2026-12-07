@@ -395,7 +395,10 @@ fn mock_c_cell_by_cell() {
         got[44]
     );
     assert!(
-        got[44].contains("Enter open · ^G go to · F8 mode · i import · c copy · d discard"),
+        got[44].contains("Enter open · F8 mode · i import · c copy · d discard")
+            && got[44]
+                .trim_end()
+                .ends_with("^G go to · ^P palette · Space menu"),
         "{}",
         got[44]
     );
@@ -1908,8 +1911,12 @@ fn a_narrow_lens_status_line_keeps_the_primary_action_and_the_tail() {
         let status = row(&app, h - 1);
         assert!(status.starts_with(left), "{w}: {status}");
         assert!(status.contains("Enter open"), "{w}: {status}");
-        assert!(status.contains("halt"), "{w}: {status}");
-        assert!(status.contains("Space menu"), "{w}: {status}");
+        // UX-02-03: under 100 columns `halt` gives way to the fixed
+        // cluster (the primary action stays; the Space menu has Halt).
+        assert!(w < 100 || status.contains("halt"), "{w}: {status}");
+        // UX-02-03: the fixed cluster; below 64 columns `^G go to` alone.
+        let tail = if w < 64 { "^G go to" } else { "Space menu" };
+        assert!(status.contains(tail), "{w}: {status}");
         assert!(!status.contains("^P ·"), "a bare key: {status}");
     }
     // From 100 the long form.

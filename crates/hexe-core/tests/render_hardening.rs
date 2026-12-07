@@ -116,6 +116,7 @@ fn render_blocking(svc: &RenderService, choice: Option<&str>) -> Arc<hexe_core::
         message: html_response(),
         choice: choice.map(str::to_owned),
         params: 0,
+        url: None,
     };
     rt.block_on(svc.render(req, CancellationToken::new()))
         .expect("render ok")

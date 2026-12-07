@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 713
 expression: app.screen()
 ---
- Traffic  proxy   / filter…   2xx 3xx 4xx 5xx  static scope 
+ Traffic ▾ proxy ▾   /        2xx 3xx 4xx 5xx  static scope 
                                                             
                                                             
                                                             
@@ -17,4 +18,4 @@ expression: app.screen()
 ─ Tip ──────────────────────────────────────────────────────
  F1 lists the keys here.                                    
  [ OK ]  [ Don't show again ]         ^P › Don't show again 
- HTTP history │ Intercept off         / filter · Space menu
+ HTTP history │ Intercept off           / filter · ^G go to

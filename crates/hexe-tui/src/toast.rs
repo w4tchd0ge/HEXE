@@ -153,6 +153,20 @@ pub struct Toast {
     pub level: ToastLevel,
     /// When it disappears.
     pub expires: Instant,
+    /// A toast that names where to go runs that action on a click
+    /// (UX-02-03 #4: `Created F-1 · Alt+Shift+F goes there`).
+    pub link: Option<crate::action::Action>,
+}
+
+/// The action a toast's text names a place by (`{findings.show} goes
+/// there`, `{recast.switch_to} shows it`): the first placeholder followed
+/// by one of the "go there" verbs (UX-02-03 #4).
+pub fn link_of(text: &str) -> Option<crate::action::Action> {
+    const VERBS: [&str; 3] = ["} goes there", "} shows it", "} watches results"];
+    let end = VERBS.iter().filter_map(|v| text.find(v)).min()?;
+    let start = text.get(..end)?.rfind('{')?;
+    let id = text.get(start + 1..end)?;
+    crate::action::Action::from_id(id)
 }
 
 impl Toast {
@@ -169,6 +183,7 @@ impl Toast {
             text,
             level,
             expires: now + level.duration(),
+            link: None,
         }
     }
 

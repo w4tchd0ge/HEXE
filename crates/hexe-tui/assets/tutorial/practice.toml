@@ -70,3 +70,13 @@ task = "Turn the prefs cookie dark with a recipe"
 hint = "Send the prefs cookie to a recipe: decode, light → dark, encode."
 anchors = ["hint:shell.go_menu", "region:status line"]
 check = "recipe output is eyJ0aGVtZSI6ImRhcmsifQ=="
+
+# SC2 (`scanner-issues.md` tutorial checklist): the demo shop's responses
+# lack security headers and its `prefs` cookie has no HttpOnly, so the
+# passive checks raise issues from browsing it (nothing is sent).
+[[task]]
+id = "passive-issue"
+task = "Find a passive issue in the demo shop"
+hint = "In the scans, filter Issues to passive with {scanner.source_passive}, then open a row."
+anchors = ["hint:shell.go_menu", "region:status line"]
+check = "issue source is passive"

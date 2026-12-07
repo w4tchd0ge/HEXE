@@ -1,17 +1,18 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 213
+assertion_line: 221
 expression: app.screen()
 ---
  Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
 ┌ Sections ──────────────┐┏ ▸ Jobs · [jobs] · restart ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │   Proxy                │┃   Max concurrent        4                                            1–64   Jobs running at once, over all hosts                                                           ┃
-│   Browser              │┃ ▸ Per host            • 2                                            1–16   Jobs at once against the same host                                                             ┃
-│   Display              │┃   Min interval / host   0 ms · no gap                           0–3600000   Least time between starts on one host                                                          ┃
-│   Mouse                │┃   Timeout               3600 s                                   0–604800   A longer job is stopped; 0 never                                                               ┃
-│   Clipboard            │┃   Kill grace            3000 ms                                 100–60000   SIGTERM, then SIGKILL after this                                                               ┃
-│   Render               │┃   Scrollback            5000 lines                             100–100000   Output lines kept per job                                                                      ┃
-│   Oracle               │┃   Temp dir              unset · system temp                                 Where job directories are made                                                                 ┃
+│   Scope                │┃ ▸ Per host            • 2                                            1–16   Jobs at once against the same host                                                             ┃
+│   Browser              │┃   Min interval / host   0 ms · no gap                           0–3600000   Least time between starts on one host                                                          ┃
+│   Display              │┃   Timeout               3600 s                                   0–604800   A longer job is stopped; 0 never                                                               ┃
+│   Mouse                │┃   Kill grace            3000 ms                                 100–60000   SIGTERM, then SIGKILL after this                                                               ┃
+│   Clipboard            │┃   Scrollback            5000 lines                             100–100000   Output lines kept per job                                                                      ┃
+│   Render               │┃   Temp dir              unset · system temp                                 Where job directories are made                                                                 ┃
+│   Oracle               │┃                                                                                                                                                                            ┃
 │   Apprentice           │┃                                                                                                                                                                            ┃
 │   Scanner              │┃                                                                                                                                                                            ┃
 │ ▸ Jobs              •1 │┃                                                                                                                                                                            ┃
@@ -28,7 +29,6 @@ expression: app.screen()
 │     Actions            │┃                                                                                                                                                                            ┃
 │     Project            │┃                                                                                                                                                                            ┃
 │   Files                │┃                                                                                                                                                                            ┃
-│                        │┃                                                                                                                                                                            ┃
 │                        │┃                                                                                                                                                                            ┃
 │                        │┃                                                                                                                                                                            ┃
 │                        │┃                                                                                                                                                                            ┃

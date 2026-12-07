@@ -217,6 +217,9 @@ pub enum Action {
     /// Open the menu of the active tool's views or tabs (a collapsed view
     /// switcher on the context line, U2).
     ViewMenu,
+    /// Open the focused list's column menu (sort, show or hide columns;
+    /// UX-01-02): what a right press on its header opens, by keyboard.
+    ColumnMenu,
     /// A shell command (Q1): the navigation and mode menus, their extra
     /// rows, and the Mark rows / Resize panes modes with their keys.
     Shell(crate::shell::quick_menu::ShellCmd),
@@ -260,6 +263,9 @@ pub enum Action {
     RecastCloseTab,
     /// Reopen the most recently closed Recast tab (the last ten are kept).
     RecastReopenTab,
+    /// Open the active Recast tab's menu (rename, duplicate, close, close
+    /// others, reopen) by keyboard (UX-03-08 #5).
+    RecastTabMenu,
     /// Rename the active Recast tab.
     RecastRenameTab,
     /// Duplicate the active Recast tab (request, response, target).
@@ -804,7 +810,7 @@ impl Action {
                 .map(crate::shell::lens::Lens::go_action)
                 .filter(|a| matches!(a, GoLens(_))),
         );
-        v.extend([LensMenu, ViewMenu]);
+        v.extend([LensMenu, ViewMenu, ColumnMenu]);
         v.extend(
             crate::shell::quick_menu::ShellCmd::all()
                 .into_iter()
@@ -834,6 +840,7 @@ impl Action {
             RecastNewTab,
             RecastCloseTab,
             RecastReopenTab,
+            RecastTabMenu,
             RecastRenameTab,
             RecastDuplicateTab,
             RecastTitleRestore,
@@ -1012,6 +1019,7 @@ impl Action {
             }
             LensMenu => ("shell.lens_menu", "Open lens menu", C::Navigation),
             ViewMenu => ("shell.view_menu", "Open view menu", C::Navigation),
+            ColumnMenu => ("list.column_menu", "Columns and sort…", C::Navigation),
             Shell(c) => c.meta(),
             View(c) => {
                 let (id, title) = c.meta();
@@ -1039,6 +1047,7 @@ impl Action {
             RecastNewTab => ("recast.tab_new", "New Recast tab", C::Recast),
             RecastCloseTab => ("recast.tab_close", "Close Recast tab", C::Recast),
             RecastReopenTab => ("recast.tab_reopen", "Reopen closed tab", C::Recast),
+            RecastTabMenu => ("recast.tab_menu", "Tab menu…", C::Recast),
             RecastRenameTab => ("recast.tab_rename", "Rename Recast tab", C::Recast),
             RecastDuplicateTab => ("recast.tab_duplicate", "Duplicate Recast tab", C::Recast),
             // QA-2172: the palette and the tab menu use one title.

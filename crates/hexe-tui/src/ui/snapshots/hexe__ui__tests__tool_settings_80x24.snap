@@ -1,12 +1,14 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
+assertion_line: 71
 expression: screen
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
 ┏ ▸ Sections ━━━━━━┓┌ Proxy · [proxy] · restart ───────────────────────────────┐
 ┃ ▸ Proxy          ┃│ ▸ Listen address        127.0.0.1:8080           ip:port │
-┃   Browser        ┃│   Intercept on start    [ ] off                          │
-┃   Display        ┃│   Verify upstream TLS   [x] on                      asks │
+┃   Scope          ┃│   Intercept on start    [ ] off                          │
+┃   Browser        ┃│   Verify upstream TLS   [x] on                      asks │
+┃   Display        ┃│                                                          │
 ┃   Mouse          ┃│                                                          │
 ┃   Clipboard      ┃│                                                          │
 ┃   Render         ┃│                                                          │
@@ -20,9 +22,8 @@ expression: screen
 ┃   Startup        ┃│                                                          │
 ┃   h Tutorial     ┃│                                                          │
 ┃   Logging        ┃│                                                          │
-┃   Keymap         ┃│                                                          │
-┃ ── read-only ──  ┃│ [proxy] listen ──────────────────────────────────────────│
-┃   Editors        ┃│ Address the intercepting proxy listens on                │
-┃   v Tools        ┃│ Default 127.0.0.1:8080                                   │
-┗ ↓ 3 more ━━━━━━━━┛└──────────────────────────────────────────────────────────┘
+┃   Keymap         ┃│ [proxy] listen ──────────────────────────────────────────│
+┃ ── read-only ──  ┃│ Address the intercepting proxy listens on                │
+┃   Editors        ┃│ Default 127.0.0.1:8080                                   │
+┗ ↓ 4 more ━━━━━━━━┛└──────────────────────────────────────────────────────────┘
  Settings › Sections │ Intercept off          Enter open · ^Q quit · ^P palette

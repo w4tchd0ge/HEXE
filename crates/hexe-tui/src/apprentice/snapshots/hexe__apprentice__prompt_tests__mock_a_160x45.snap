@@ -27,7 +27,7 @@ expression: app.screen()
 │                                                                                                                                                              │
 │                                                                                                                                                              │
 │                                                                                                                                                              │
-└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice · main ━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓┘
+└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓┘
 ┌ Request ─────────────────────────────────────────────────────────────────────┐┌ Response ┃ about  #23 POST /api/v1/cart · selection qty                     ┃┐
 │                                                                              ││          ┃                                                                  ┃│
 │                                                                              ││          ┃ > cook a recipe for url encoding the payload twice and then      ┃│

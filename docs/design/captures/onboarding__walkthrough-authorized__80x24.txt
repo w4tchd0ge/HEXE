@@ -1,4 +1,4 @@
- Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
 ┏ First-run walkthrough · 1 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check         ┃
 ┃                                                                              ┃

@@ -1,0 +1,156 @@
+case: wezterm__small__font11__notmux__long__scroll__fiterm2-to30
+terminal: wezterm (wezterm 20240203-110809-5046fc22)
+tmux: none  font: 11 pt  screen: [800, 600]  window: [800, 600]
+content: long  layout: scroll
+settings: {"protocol": "iterm2", "timeout": 30}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-chromium
+tty size (cols, rows): (88, 33)  real cell px (window/cells): (9, 18)
+curl: photo=- page=200
+render wait: 3.7 s, first picture at 2.7 s after render.toggle
+truth viewport (CSS px, from the marker): [387, 486]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:41221"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "iterm2"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 30
+
+--- terminal argv ---
+wezterm --config-file /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/wezterm.lua start --always-new-process -- sh -c sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-chromium --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/log
+
+--- keys/events ---
+23:57:46 window resize 800x600
+23:57:50 key down x1
+23:57:50 key enter x1
+23:57:51 key alt+r x1
+23:57:55 key tab x1
+23:57:57 key pgdn x3
+23:57:59 key end x1
+23:58:02 key home x1
+23:58:07 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [664, 80, 783, 199], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [405, 72, 791, 557], "W_css_est": 387.0, "hexe_bg": [22, 24, 29]}
+final: {"marker": [664, 80, 783, 199], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [405, 72, 791, 557], "W_css_est": 387.0, "hexe_bg": [22, 24, 29]}
+
+--- result / metrics ---
+{
+ "id": "wezterm__small__font11__notmux__long__scroll__fiterm2-to30",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   664,
+   80,
+   783,
+   199
+  ],
+  "marker_wh": [
+   120,
+   120
+  ],
+  "sx": 1.0,
+  "sy": 1.0,
+  "aspect": 1.0,
+  "pane": [
+   405,
+   72,
+   791,
+   557
+  ],
+  "W_css_est": 387.0,
+  "hexe_bg": [
+   22,
+   24,
+   29
+  ]
+ },
+ "extra": {
+  "identical_after_return": true
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 1.0,
+  "psnr_vs_dpr1": 0.0,
+  "ssim_vs_ideal": 0.944361,
+  "psnr_vs_ideal": 20.6698,
+  "edge_pane": 7.491,
+  "edge_ideal": 7.982,
+  "sharpness_ratio": 0.938,
+  "colors_pane": 372,
+  "colors_ideal": 431
+ }
+}
+layout extra: {"identical_after_return": true}
+elapsed: 23.1 s
+
+--- hexe log (render-related lines) ---
+2026-11-29T22:57:47.770696Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/log/crash
+2026-11-29T22:57:47.770705Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/cfg files=["config.toml"]
+2026-11-29T22:57:47.786572Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/data
+2026-11-29T22:57:47.799404Z  INFO main hexe: project opened project=temporary id=36907530-2eaa-4fc1-8513-4d29960ba671 dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/data/temporary/20261129-225747-d89d62bb temporary=true
+2026-11-29T22:57:47.799654Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font11__notmux__long__scroll__fiterm2-to30/data/temporary/20261129-225747-d89d62bb why="named on the command line"
+2026-11-29T22:57:47.869147Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-29T22:57:47.873219Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: true, sixel: true, cell: Some((9, 18)), window: Some((792, 594)) }
+2026-11-29T22:57:47.873604Z  INFO            main hexe::app: render graphics protocol="iterm2" cell=(9, 18) cell_source="reported" source="[render] protocol" tmux=false
+2026-11-29T22:57:47.873694Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-29T22:57:51.572270Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-2456879-tE0J0W", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]
+
+--- re-analysis (tighter page-edge scan) ---
+{
+ "id": "wezterm__small__font11__notmux__long__scroll__fiterm2-to30",
+ "ok": true,
+ "reanalyzed": true,
+ "geometry": {
+  "marker": [
+   664,
+   80,
+   783,
+   199
+  ],
+  "marker_wh": [
+   120,
+   120
+  ],
+  "sx": 1.0,
+  "sy": 1.0,
+  "aspect": 1.0,
+  "pane": [
+   405,
+   72,
+   791,
+   557
+  ],
+  "W_css_est": 387.0,
+  "hexe_bg": [
+   22,
+   24,
+   29
+  ]
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 1.0,
+  "psnr_vs_dpr1": 0.0,
+  "ssim_vs_ideal": 0.944361,
+  "psnr_vs_ideal": 20.6698,
+  "edge_pane": 7.491,
+  "edge_ideal": 7.982,
+  "sharpness_ratio": 0.938,
+  "colors_pane": 372,
+  "colors_ideal": 431
+ },
+ "truth_viewport": [
+  387,
+  486
+ ]
+}

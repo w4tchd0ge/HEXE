@@ -1,0 +1,472 @@
+kitty__1080p__font11__notmux__text__default__default | PASS | crisp, aspect 1.0, matches DPR-1 truth (SSIM 1.0) | -
+kitty__small__font8__notmux__table__pane_small__vp320 | PASS | pane shrunk: picture redrawn crisp; vp320 page has 568 px scrollWidth, footer offers pan (0-326 of 568) | -
+kitty__4k__font20__notmux__long__scroll__vp2560 | PASS | vp2560 forces 2560 layout into ~1100 px pane: scale 0.43, small but legible; scroll PgDn/End/Home correct sections | setting (viewport fixed)
+kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty | PASS | under tmux passthrough, window shrunk while shown: old picture kept left-aligned, then re-rendered crisp | -
+kitty__1080p__font8__notmux__image__tabswitch__cellsmall | PASS | away: no ghost; back: identical picture; photo from history shown | -
+kitty__small__font11__notmux__dark__overlay__cellmax | PASS | palette covers picture, closes back to identical picture; dark page crisp | -
+kitty__4k__font20__notmux__text__pane_large__to1 | PASS | pane grown, re-render crisp at 1024 px | -
+kitty__1080p__font11__tmux-plain__table__scroll__fkitty-to30 | FAIL* | tmux without passthrough: half blocks (blurry by nature), footer names passthrough off | half blocks by design: limit: tmux without allow-passthrough
+kitty__1080p__font11__notmux__image__default__rimage | PASS | ratatui-image backend: crisp, photo shown | -
+kitty__small__font8__tmux-passthrough__text__default__default | PASS | kitty placeholders under tmux: crisp, aspect 1.0 | -
+kitty__1080p__font11__notmux__text__default__fhalf | FAIL* | protocol forced to half blocks: coarse by nature, layout and colours read | half blocks by design: setting
+xterm__1080p__font11__notmux__text__default__default | PASS | Sixel: crisp, SSIM 0.99997 vs DPR-1 | -
+xterm__small__font11__notmux__image__pane_large__vp2560 | PASS | 2560 px viewport into a ~290 px pane: scale 0.11, page text unreadable by setting; marker aspect 0.92 is a 1 px measuring error on a 13 px marker | setting (viewport fixed)
+xterm__1080p__font8__notmux__dark__scroll__cellsmall | PASS | cell_px [6,12]: picture crisp, scroll and return identical | -
+xterm__1080p__font11__tmux-plain__table__resize_live__fsixel | PASS | Sixel under tmux (tmux 3.5 sixel): resize while shown, re-rendered crisp, no stale strip | -
+xterm__4k__font20__notmux__login__tabswitch__cellmax | PASS | cell_px [64,64] at 4K: login readable, aspect 1.0; away clean; back identical | -
+xterm__small__font8__notmux__long__scroll__vp320 | PASS | 320 px viewport, `Page cut at 16000 px of 22051 px` row; PgDn/End/Home correct | -
+xterm__1080p__font20__notmux__table__overlay__to30 | PASS | palette over Sixel picture: the uncovered part is dimmed with the backdrop, closes back identical | -
+xterm__4k__font20__notmux__dark__default__rimage | PASS | ratatui-image Sixel at 4K: dark page crisp, colours right | -
+xterm__1080p__font8__notmux__login__pane_small__to1 | PASS | Ctrl+F11 did not shrink this pane (same as runs 2-5, layout limit of this split); picture crisp | -
+xterm__small__font11__tmux-plain__text__tabswitch__default | PASS | Sixel through tmux 3.5: away clean (no ghost), back identical | -
+foot__1080p__font11__notmux__text__default__default | PASS | foot Sixel: crisp, SSIM 0.99997 | -
+foot__small__font8__notmux__login__overlay__cellmax | PASS | palette over picture, closes back identical | -
+foot__4k__font20__notmux__image__scroll__vp2560 | PASS | 2560 viewport scaled into the pane (setting); scroll + return identical | setting (viewport fixed)
+foot__1080p__font11__tmux-plain__dark__tabswitch__fsixel | PASS | Sixel through tmux, tab switch away/back identical; SSIM 0.87 is the Sixel palette on dark greys | -
+foot__1080p__font20__notmux__long__pane_large__vp320 | PASS | 320 px viewport at scale 1, cut-at-16000 row | -
+foot__small__font11__notmux__table__resize_live__to1 | PASS | sway output shrunk: stacked layout, picture re-rendered crisp at 576 px | -
+foot__1080p__font8__notmux__text__pane_small__rimage | PASS | ratatui-image: crisp; Ctrl+F11 did not shrink the pane (same as runs 2-5) | -
+foot__4k__font20__notmux__table__default__cellsmall | PASS | cell_px [6,12] vs a ~24x48 real cell: page drawn at the real size, readable; sharpness 0.92 | setting (cell_px forced small)
+foot__1080p__font11__notmux__image__resize_live__to30 | PASS | resize while shown: kept, then crisp re-render at 603 px | -
+foot__small__font8__tmux-plain__long__scroll__default | PASS | Sixel through tmux: scroll/End/Home right, cut row shown | -
+wezterm__1080p__font11__notmux__text__default__fiterm2 | PASS | iTerm2 protocol: crisp, SSIM 1.0 | -
+wezterm__small__font8__notmux__dark__pane_large__fiterm2-vp320 | PASS | 320 px page kept at its width in the grown pane, crisp, aspect 1.01 | -
+wezterm__4k__font20__notmux__table__scroll__fiterm2-cellsmall | PASS | cell_px [6,12] at 4K: drawn at real size, readable; scroll and return identical | setting (cell_px forced)
+wezterm__1080p__font11__tmux-passthrough__image__overlay__fiterm2 | PASS | iTerm2 through tmux passthrough: photo shown, palette dims it, closes back identical | -
+wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560 | PASS | 2560 viewport scaled into the pane: tiny by setting; tab switch away clean, back identical | setting (viewport fixed)
+wezterm__small__font11__notmux__long__scroll__fiterm2-to30 | PASS | scroll/End/Home right, cut row | -
+wezterm__1080p__font8__notmux__table__resize_live__fiterm2-cellmax | PASS | resize while shown: old picture kept, crisp re-render | -
+wezterm__4k__font20__notmux__text__pane_small__fiterm2-to1 | PASS | pane shrunk, crisp re-render at 832 px | -
+wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage | PASS | ratatui-image iTerm2: dark page crisp | -
+wezterm__1080p__font11__notmux__image__default__default | PASS | auto picks kitty graphics in WezTerm; photo from history crisp | -
+wezterm__small__font8__tmux-plain__login__default__default | PASS | tmux 3.5 own Sixel into WezTerm: crisp; footer `↔ 0–392 of 396 px` (page is 4 px wider than the pane, pans) | -
+kitty__1080p__font11__notmux__imageabs__default__default | PASS | absolute-URL image from history, crisp | -
+foot__1080p__font11__notmux__imageabs__scroll__default | PASS | Sixel photo, scroll and return identical | -
+wezterm__1080p__font11__notmux__imageabs__default__fiterm2 | PASS | same in iTerm2 | -
+nogfx__1080p__font11__notmux__text__default__default | FAIL* | no graphics: Chromium page as half blocks, layout and colours read, text not readable | half blocks by design: limit: no pixel protocol
+nogfx__1080p__font11__notmux__table__default__chromium | FAIL* | pinned Chromium on a half-block terminal: coarse by nature | half blocks by design: limit: no pixel protocol
+nogfx__small__font8__tmux-plain__image__scroll__default | FAIL* | no graphics: half blocks, scroll works and returns identical | half blocks by design: limit: no pixel protocol
+nogfx__4k__font20__notmux__login__overlay__default | FAIL* | half blocks at 4K, overlay closes back identical | half blocks by design: limit: no pixel protocol
+kitty__4k__font20__notmux__text__default__sc1 | PASS | scale 1 at 4K: laid out at 1760 CSS px, 1 device px per CSS px, small but crisp | setting (scale 1)
+kitty__4k__font20__notmux__text__default__scauto | PASS | scale auto at 4K: 880 CSS px at DPR 2, crisp large text | -
+kitty__4k__font20__notmux__text__default__sc2 | PASS | scale 2 at 4K: crisp | -
+kitty__4k__font20__notmux__text__default__sc3 | PASS | scale 3 at 4K: 587 CSS px, crisp | -
+kitty__1080p__font11__notmux__text__default__sc3 | PASS | scale 3 at 1080p: 320 CSS px laid out, very large text (by setting), crisp | setting (scale 3)
+kitty__1080p__font11__notmux__imageabs__default__imgnone | PASS | images = none: image refused, alt text and caption show; footer counts the block | -
+kitty__1080p__font11__notmux__imageabs__default__imglive | PASS | global imglive falls back to history-only (by design); photo from history crisp | -
+kitty__1080p__font11__notmux__table__tabswitch__cache1 | PASS | cache 1 MiB: away clean, back identical; SSIM 0.65 is a truth-harness artifact (table laid out 12 px narrower in the headless truth window; HEXE's own page is 873 px = pane) | -
+kitty__1080p__font11__notmux__table__tabswitch__cache1024 | PASS | same with 1024 MiB | -
+kitty__1080p__font11__notmux__text__default__cellmin | PASS | cell_px [1,1] ignored for the viewport (real cell used), crisp | -
+kitty__1080p__font11__notmux__text__default__binpath | PASS | explicit binary path: crisp | -
+kitty__1080p__font11__notmux__text__default__binbad | PASS | bad binary: visible ⚠ `Chromium unavailable (/nonexistent/chromium not found)` row, HTML text shown (expected, no marker) | -
+kitty__1080p__font11__notmux__text__default__disabled | PASS | `[render] enabled = false`: Raw shown, no picture (expected, no marker) | -
+kitty__1080p__font11__tmux-passthrough__text__default__rimage-pt | PASS | ratatui-image kitty through tmux passthrough: crisp | -
+kitty__1080p__font11__notmux__text__resize_grow__default | PASS | window grown while shown: old picture kept, crisp re-render at the new width | -
+kitty__1080p__font11__notmux__dark__resize_burst__default | PASS | 4 resizes while shown: during shot keeps a picture, settles identical to the start | -
+kitty__1080p__font11__notmux__long__tabswitch_scrolled__default | PASS | scrolled to section 2, away clean, back at the same scroll position | -
+kitty__1080p__font11__notmux__text__font_zoom__default | PASS | font zoom x3 while shown: re-rendered for the new cell size, crisp, aspect 1.0 | -
+kitty__1080p__font11__notmux__table__pane_live__default | PASS | pane shrunk 3 steps while shown: crisp re-render at 819 px (SSIM 0.64 = table truth artifact) | -
+xterm__1080p__font20__notmux__text__default__sc2 | PASS | Sixel at scale 2: 472 CSS px, crisp | -
+xterm__1080p__font11__notmux__imageabs__default__default | PASS | Sixel photo, colours banded only in the photo gradient (dithered) | -
+xterm__1080p__font11__notmux__text__default__cellmin | PASS | cell_px [1,1] ignored, crisp | -
+xterm__1080p__font11__notmux__text__resize_live__default | PASS | Sixel resize while shown: no stale pixels outside the pane, crisp re-render | -
+xterm__1080p__font11__notmux__dark__resize_burst__default | PASS | burst of resizes, settles identical | -
+xterm__1080p__font11__notmux__table__tabswitch_resize__default | PASS | resized while away: back shows the re-rendered page at 630 px, no ghost | -
+xterm__1080p__font11__notmux__text__tabswitch_rapid__default | PASS | 4 rapid tab switches: settles identical | -
+xterm__1080p__font11__notmux__table__pane_live__default | PASS | pane shrink while shown: crisp at 819 px | -
+foot__1080p__font20__notmux__text__default__sc2 | PASS | foot Sixel scale 2: crisp | -
+foot__1080p__font11__notmux__imageabs__default__imgnone | PASS | images none: alt text | -
+foot__1080p__font11__notmux__text__resize_grow__default | PASS | output grown while shown: crisp re-render | -
+foot__1080p__font11__notmux__dark__resize_burst__default | PASS | burst of output resizes, settles identical, dark greys dithered | -
+foot__1080p__font11__notmux__table__tabswitch__default | PASS | away clean, back identical (SSIM 0.64 = table truth artifact) | -
+foot__1080p__font11__tmux-passthrough__text__default__fsixel | PASS | forced Sixel through tmux: crisp | -
+wezterm__4k__font20__notmux__text__default__fiterm2-sc3 | PASS | iTerm2 scale 3 at 4K: crisp | -
+wezterm__1080p__font11__notmux__text__default__default | PASS | auto in WezTerm (kitty graphics): crisp | -
+wezterm__1080p__font11__notmux__text__resize_live__fiterm2 | PASS | resize while shown: crisp re-render at 603 px | -
+wezterm__1080p__font11__notmux__long__tabswitch_scrolled__fiterm2 | PASS | back at the same scroll position | -
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2 | PASS | font zoom x3 while shown: re-rendered at 840 px, crisp, aspect 1.0 | -
+wezterm__1080p__font11__notmux__table__tabswitch_resize__fiterm2-cache1 | PASS | resized while away: back shows the new width, no ghost | -
+nogfx__1080p__font11__notmux__text__default__cohf | PASS | chromium_on_halfblocks=false: HTML text shown, no picture (expected) | -
+nogfx__1080p__font11__notmux__text__resize_live__default | FAIL* | half blocks, resize re-fits | half blocks by design: limit: no pixel protocol
+nogfx__1080p__font11__tmux-plain__dark__tabswitch__fhalf | FAIL* | half blocks under tmux, back identical | half blocks by design: limit/setting
+nogfx__1080p__font11__notmux__text__default__fhalf-sc2 | FAIL* | half blocks at scale 2: bigger, readable-ish headings | half blocks by design: setting
+kitty__1080p__font11__tmux-passthrough__text__default__default | PASS | auto under tmux passthrough: kitty placeholders, crisp, SSIM 1.0 | -
+kitty__1080p__font11__tmux-passthrough__long__scroll__default | PASS | placeholders: PgDn/End/Home right, return identical | -
+kitty__1080p__font11__tmux-passthrough__text__resize_live__default | PASS | placeholders under tmux, resize while shown: crisp re-render, no stray cells | -
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__default | PASS | placeholders: away clean, back identical | -
+kitty__1080p__font11__tmux-passthrough__dark__overlay__default | PASS | placeholders: palette covers, closes back identical | -
+kitty__1080p__font11__tmux-passthrough__text__default__fkitty | PASS | forced kitty through passthrough: crisp | -
+kitty__1080p__font11__tmux-passthrough__long__scroll__fkitty | PASS | scroll/End/Home right | -
+kitty__1080p__font11__tmux-passthrough__text__resize_live__fkitty | PASS | resize while shown: crisp re-render | -
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__fkitty | PASS | back identical | -
+kitty__1080p__font11__tmux-passthrough__dark__overlay__fkitty | PASS | overlay closes back identical | -
+kitty__1080p__font11__tmux-plain__text__default__default | FAIL* | tmux without passthrough: half blocks + `passthrough off` in the footer | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__long__scroll__default | FAIL* | half blocks, scroll right | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__text__resize_live__default | FAIL* | half blocks, re-fit after resize | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__table__tabswitch__default | FAIL* | half blocks, back identical | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__dark__overlay__default | FAIL* | half blocks, overlay closes back identical | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__text__default__fkitty | FAIL* | forced kitty without passthrough: half blocks with the notice (never garbage) | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__long__scroll__fkitty | FAIL* | same, scroll | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__text__resize_live__fkitty | FAIL* | same, resize | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__table__tabswitch__fkitty | FAIL* | same, tab switch; before and after identical half blocks | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__dark__overlay__fkitty | FAIL* | half blocks without passthrough, overlay closes back identical | half blocks by design: limit: tmux allow-passthrough off
+wezterm__1080p__font11__tmux-passthrough__text__default__default | PASS | WezTerm under tmux passthrough, auto: crisp | -
+wezterm__1080p__font11__tmux-passthrough__text__default__fiterm2 | PASS | iTerm2 through tmux: crisp | -
+wezterm__1080p__font11__tmux-passthrough__long__scroll__fiterm2 | PASS | scroll through tmux, return identical | -
+wezterm__1080p__font11__tmux-passthrough__text__resize_live__fiterm2 | PASS | resize while shown through tmux: crisp re-render | -
+kitty__1080p__font11__notmux__text__shrink_timed__default | PASS | t0.1/0.3 s: old page kept pixel for pixel, cut at the new rect; t1 s re-rendered crisp | -
+kitty__1080p__font11__notmux__text__grow_timed__default | PASS | grow: old page kept, edge colour beside it, re-render lands ~1.7 s (debug) | -
+kitty__1080p__font11__tmux-passthrough__text__shrink_timed__default | PASS | placeholders shrink: old page cut, then crisp | -
+kitty__1080p__font11__tmux-passthrough__text__grow_timed__default | PASS‡ | placeholders grow: t0.3 s the whole page is a half-block stand-in; t1 s mixed frame (top rows crisp, lower rows half blocks + a black block); settles crisp at 1.9 s (debug build only: the release copy keeps the old page, see __rel) | R6-D2 debug-only: placeholder resize shows a half-block stand-in
+kitty__1080p__font11__notmux__text__shrink_timed__kph | PASS | placeholders shrink: old page cut, then crisp, no half-block frame seen | -
+kitty__1080p__font11__notmux__text__grow_timed__kph | PASS‡ | kitty_placeholders=true outside tmux, grow: t0.3 s old page crisp, t1 s whole pane half blocks before the new picture (debug build only: the release copy keeps the old page, see __rel) | R6-D2 debug-only: placeholder resize shows a half-block stand-in
+xterm__1080p__font11__notmux__text__shrink_timed__default | PASS | Sixel shrink: old page cut, no stale pixels, crisp at 1 s | -
+xterm__1080p__font11__notmux__text__grow_timed__default | PASS | Sixel grow: old page kept, re-render 1.6 s (debug) | -
+foot__1080p__font11__notmux__text__shrink_timed__default | PASS | foot shrink: clean, crisp | -
+foot__1080p__font11__notmux__text__grow_timed__default | PASS | foot grow: re-render before the 1 s shot, crisp | -
+wezterm__1080p__font11__notmux__text__shrink_timed__fiterm2 | PASS | iTerm2 shrink: old picture framed, then crisp | -
+wezterm__1080p__font11__notmux__text__grow_timed__fiterm2 | PASS | iTerm2 grow: old picture kept, crisp re-render | -
+xterm__4k__font20__notmux__text__default__scauto | PASS | Sixel at 4K scale auto (2): crisp | -
+xterm__4k__font20__notmux__text__default__sc1 | PASS | scale 1 at 4K: 1759 CSS px, small crisp text (by setting) | setting (scale 1)
+xterm__4k__font20__notmux__text__default__sc3 | PASS | scale 3 at 4K: crisp | -
+wezterm__4k__font20__notmux__text__default__fiterm2-scauto | PASS | iTerm2 4K scale auto: crisp | -
+wezterm__4k__font20__notmux__text__default__fiterm2-sc2 | PASS | crisp | -
+foot__1080p__font20__notmux__text__default__scauto | PASS | crisp | -
+foot__1080p__font20__notmux__text__default__sc3 | PASS | scale 3: 321 CSS px, huge text by setting, crisp | setting (scale 3)
+kitty__1080p__font11__notmux__text__default__sc1 | PASS | scale 1 at 1080p = auto: crisp | -
+kitty__1080p__font11__notmux__text__default__sc2 | PASS | scale 2 at 1080p: 437 CSS px at DPR 2, crisp | -
+kitty__1080p__font11__notmux__text__default__kph | PASS | placeholders outside tmux: crisp | -
+kitty__1080p__font11__notmux__text__default__kphoff | PASS | placeholders off: crisp (truth render flaked under load; re-analysed) | -
+kitty__1080p__font11__notmux__long__scroll__kph | PASS | placeholders: scroll/End/Home right | -
+kitty__1080p__font11__notmux__table__tabswitch__kph | PASS | placeholders: back identical | -
+kitty__1080p__font11__notmux__dark__overlay__kph | PASS | placeholders: overlay closes back identical | -
+kitty__4k__font20__notmux__text__default__kph | PASS | placeholders at 4K: crisp | -
+xterm__1080p__font11__notmux__text__default__kph | PASS | placeholders key ignored for Sixel: crisp | -
+nogfx__1080p__font11__notmux__text__default__cohtrue | FAIL* | Chromium as half blocks (explicit true) | half blocks by design: limit: no pixel protocol
+kitty__1080p__font11__notmux__text__default__fhalf-cohf | PASS | forced half blocks + chromium_on_halfblocks=false: HTML text (expected) | -
+kitty__1080p__font11__notmux__text__default__fhalf-cohtrue | FAIL* | forced half blocks + Chromium: coarse by nature | half blocks by design: setting
+kitty__1080p__font11__notmux__table__tabswitch__cache128 | PASS | back identical | -
+xterm__1080p__font11__notmux__table__tabswitch__cache1 | PASS | Sixel, cache 1 MiB: back identical | -
+kitty__1080p__font11__notmux__text__default__to10 | PASS | crisp | -
+kitty__1080p__font11__notmux__text__default__vpauto | PASS | crisp | -
+kitty__1080p__font11__notmux__text__default__cellmax | PASS | cell_px [64,64] ignored with a toast (terminal reports the real cell): crisp | -
+kitty__1080p__font11__notmux__text__default__enabledtrue | PASS | crisp | -
+kitty__1080p__font11__notmux__imageabs__default__imghist | PASS | history-only: photo shown | -
+kitty__1080p__font11__tmux-passthrough__text__default__fkitty-passopt | PASS | crisp | -
+foot__1080p__font11__tmux-plain__text__default__fsixel | PASS | Sixel through tmux into foot: crisp | -
+kitty__1080p__font11__notmux__long__scroll__default | PASS | scroll/End/Home right, cut row | -
+kitty__1080p__font11__notmux__long__scroll__vp2560 | PASS | 2560 layout scaled into the pane, small; cut row | setting (viewport fixed)
+kitty__1080p__font11__notmux__long__scroll__sc2 | PASS | scale 2: crisp, cut at 8192 CSS px row, End shows section 9 | -
+xterm__1080p__font11__notmux__long__scroll__vp2560 | PASS | 2560 layout scaled into the pane (Sixel), scroll right | setting (viewport fixed)
+wezterm__1080p__font11__tmux-plain__text__default__default | PASS | tmux own Sixel into WezTerm: crisp | -
+foot__1080p__font11__tmux-passthrough__text__default__default | PASS | Sixel through tmux: crisp | -
+foot__1080p__font11__tmux-plain__text__default__default | PASS | crisp | -
+xterm__1080p__font11__tmux-passthrough__text__default__default | PASS | crisp | -
+xterm__1080p__font11__tmux-plain__text__default__default | PASS | crisp | -
+nogfx__1080p__font11__tmux-passthrough__text__default__default | FAIL* | half blocks | half blocks by design: limit: no pixel protocol
+nogfx__1080p__font11__tmux-plain__text__default__default | FAIL* | half blocks | half blocks by design: limit: no pixel protocol
+foot__1080p__font11__tmux-passthrough__long__scroll__default | PASS | Sixel through tmux, scroll right | -
+foot__1080p__font11__tmux-plain__long__scroll__default | PASS | same | -
+xterm__1080p__font11__tmux-passthrough__long__scroll__default | PASS | same | -
+xterm__1080p__font11__tmux-plain__long__scroll__default | PASS | same | -
+kitty__4k__font20__notmux__text__shrink_timed__default | PASS | t0.1 s: kitty rewraps its old screen (stripes of wrapped half-block rows over the whole window, rail included) until HEXE redraws; t0.3 s clean, old page cut; crisp after | limit: kitty reflows the screen on resize
+kitty__4k__font20__notmux__long__shrink_timed__sc2 | PASS | same kitty rewrap stripes at 0.1 s; then clean and crisp | limit: kitty reflows the screen on resize
+kitty__4k__font20__notmux__text__grow_timed__default | PASS* | 4K grow: the old 1184 px picture stays (cells beside it in its edge colour) until the re-render lands at ~3.4 s debug / ~2.9 s release; crisp after | R6-3 slow refit of a big page
+xterm__4k__font20__notmux__text__shrink_timed__default | PASS‡ | debug: pane empty in the 0.1 s shot, old page cut at 0.3 s, crisp at 1 s (release: old page already at 0.1 s) | R6-D1 debug-only: empty pane after a 4K shrink
+xterm__4k__font20__notmux__long__shrink_timed__sc2 | PASS | 4K Sixel, scale 2 long page: clean shrink, crisp | -
+foot__4k__font20__notmux__text__shrink_timed__default | PASS | foot 4K shrink: old page cut, crisp at 1 s | -
+wezterm__4k__font20__notmux__text__shrink_timed__fiterm2 | PASS | iTerm2 4K shrink: clean | -
+kitty__1080p__font11__notmux__long__scroll_timed__vp2560 | PASS | PgDn/End/Home/wheel all land on the right slice; 2560 layout scaled (setting) | setting (viewport fixed)
+kitty__1080p__font11__notmux__long__scroll_timed__sc2 | PASS | scale 2: every scroll step right, crisp | -
+xterm__1080p__font11__notmux__long__scroll_timed__vp2560 | PASS | Sixel scroll steps right; scaled 2560 layout | setting (viewport fixed)
+xterm__1080p__font11__notmux__long__scroll_timed__sc2 | PASS | Sixel scale 2 scroll steps right | -
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-vp2560 | PASS | iTerm2 scroll steps right; scaled 2560 layout | setting (viewport fixed)
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-sc2 | PASS | iTerm2 scale 2 scroll steps right | -
+foot__1080p__font11__notmux__long__scroll_timed__vp2560 | PASS | foot scroll steps right; scaled 2560 layout | setting (viewport fixed)
+foot__1080p__font11__notmux__long__scroll_timed__sc2 | PASS | foot scale 2 scroll steps right | -
+kitty__4k__font20__notmux__long__scroll_timed__sc2 | PASS | 4K scale 2: every scroll step right, crisp | -
+kitty__1080p__font11__tmuxenv__text__default__default | PASS | TMUX inherited, no tmux running: kitty detected, crisp | -
+kitty__1080p__font11__tmuxenv__long__scroll__default | PASS | inherited TMUX: scroll right | -
+wezterm__1080p__font11__tmuxenv__text__default__default | PASS | inherited TMUX: crisp | -
+xterm__1080p__font11__tmuxenv__text__default__default | PASS | inherited TMUX: Sixel crisp | -
+foot__1080p__font11__tmuxenv__text__default__default | PASS | inherited TMUX: Sixel crisp | -
+kitty__small__font8__notmux__table__pane_small__vp320__rel | PASS | release copy, looked at: same as debug — pane shrunk: picture redrawn crisp; vp320 page has 568 px scrollWidth, footer offers pan (0-326 of 568) | -
+kitty__4k__font20__notmux__long__scroll__vp2560__rel | PASS | release copy, looked at: same as debug — vp2560 forces 2560 layout into ~1100 px pane: scale 0.43, small but legible; scroll PgDn/End/Home correct sections | setting (viewport fixed)
+kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty__rel | PASS | release copy, looked at: same as debug — under tmux passthrough, window shrunk while shown: old picture kept left-aligned, then re-rendered crisp | -
+kitty__1080p__font8__notmux__image__tabswitch__cellsmall__rel | PASS | release copy, looked at: same as debug — away: no ghost; back: identical picture; photo from history shown | -
+kitty__4k__font20__notmux__text__pane_large__to1__rel | PASS | release copy, looked at: same as debug — pane grown, re-render crisp at 1024 px | -
+kitty__1080p__font11__tmux-plain__table__scroll__fkitty-to30__rel | FAIL* | release copy, looked at: same as debug — tmux without passthrough: half blocks (blurry by nature), footer names passthrough off | half blocks by design: limit: tmux without allow-passthrough
+xterm__small__font11__notmux__image__pane_large__vp2560__rel | PASS | release copy, looked at: same as debug — 2560 px viewport into a ~290 px pane: scale 0.11, page text unreadable by setting; marker aspect 0.92 is a 1 px measuring error on a 13 px marker | setting (viewport fixed)
+xterm__1080p__font8__notmux__dark__scroll__cellsmall__rel | PASS | release copy, looked at: same as debug — cell_px [6,12]: picture crisp, scroll and return identical | -
+xterm__1080p__font11__tmux-plain__table__resize_live__fsixel__rel | PASS | release copy, looked at: same as debug — Sixel under tmux (tmux 3.5 sixel): resize while shown, re-rendered crisp, no stale strip | -
+xterm__4k__font20__notmux__login__tabswitch__cellmax__rel | PASS | release copy, looked at: same as debug — cell_px [64,64] at 4K: login readable, aspect 1.0; away clean; back identical | -
+xterm__small__font8__notmux__long__scroll__vp320__rel | PASS | release copy, looked at: same as debug — 320 px viewport, `Page cut at 16000 px of 22051 px` row; PgDn/End/Home correct | -
+xterm__1080p__font8__notmux__login__pane_small__to1__rel | PASS | release copy, looked at: same as debug — Ctrl+F11 did not shrink this pane (same as runs 2-5, layout limit of this split); picture crisp | -
+xterm__small__font11__tmux-plain__text__tabswitch__default__rel | PASS | release copy, looked at: same as debug — Sixel through tmux 3.5: away clean (no ghost), back identical | -
+foot__4k__font20__notmux__image__scroll__vp2560__rel | PASS | release copy, looked at: same as debug — 2560 viewport scaled into the pane (setting); scroll + return identical | setting (viewport fixed)
+foot__1080p__font11__tmux-plain__dark__tabswitch__fsixel__rel | PASS | release copy, looked at: same as debug — Sixel through tmux, tab switch away/back identical; SSIM 0.87 is the Sixel palette on dark greys | -
+foot__1080p__font20__notmux__long__pane_large__vp320__rel | PASS | release copy, looked at: same as debug — 320 px viewport at scale 1, cut-at-16000 row | -
+foot__small__font11__notmux__table__resize_live__to1__rel | PASS | release copy, looked at: same as debug — sway output shrunk: stacked layout, picture re-rendered crisp at 576 px | -
+foot__1080p__font11__notmux__image__resize_live__to30__rel | PASS | release copy, looked at: same as debug — resize while shown: kept, then crisp re-render at 603 px | -
+foot__small__font8__tmux-plain__long__scroll__default__rel | PASS | release copy, looked at: same as debug — Sixel through tmux: scroll/End/Home right, cut row shown | -
+wezterm__small__font8__notmux__dark__pane_large__fiterm2-vp320__rel | PASS | release copy, looked at: same as debug — 320 px page kept at its width in the grown pane, crisp, aspect 1.01 | -
+wezterm__4k__font20__notmux__table__scroll__fiterm2-cellsmall__rel | PASS | release copy, looked at: same as debug — cell_px [6,12] at 4K: drawn at real size, readable; scroll and return identical | setting (cell_px forced)
+wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel | PASS | release copy, looked at: same as debug — 2560 viewport scaled into the pane: tiny by setting; tab switch away clean, back identical | setting (viewport fixed)
+wezterm__small__font11__notmux__long__scroll__fiterm2-to30__rel | PASS | release copy, looked at: same as debug — scroll/End/Home right, cut row | -
+wezterm__1080p__font8__notmux__table__resize_live__fiterm2-cellmax__rel | PASS | release copy, looked at: same as debug — resize while shown: old picture kept, crisp re-render | -
+wezterm__4k__font20__notmux__text__pane_small__fiterm2-to1__rel | PASS | release copy, looked at: same as debug — pane shrunk, crisp re-render at 832 px | -
+foot__1080p__font11__notmux__imageabs__scroll__default__rel | PASS | release copy, looked at: same as debug — Sixel photo, scroll and return identical | -
+nogfx__small__font8__tmux-plain__image__scroll__default__rel | FAIL* | release copy, looked at: same as debug — no graphics: half blocks, scroll works and returns identical | half blocks by design: limit: no pixel protocol
+kitty__1080p__font11__notmux__table__tabswitch__cache1__rel | PASS | release copy, looked at: same as debug — cache 1 MiB: away clean, back identical; SSIM 0.65 is a truth-harness artifact (table laid out 12 px narrower in the headless truth window; HEXE's own page is 873 px = pane) | -
+kitty__1080p__font11__notmux__table__tabswitch__cache1024__rel | PASS | release copy, looked at: same as debug — same with 1024 MiB | -
+kitty__1080p__font11__notmux__text__resize_grow__default__rel | PASS | release copy, looked at: same as debug — window grown while shown: old picture kept, crisp re-render at the new width | -
+kitty__1080p__font11__notmux__dark__resize_burst__default__rel | PASS | release copy, looked at: same as debug — 4 resizes while shown: during shot keeps a picture, settles identical to the start | -
+kitty__1080p__font11__notmux__long__tabswitch_scrolled__default__rel | PASS | release copy, looked at: same as debug — scrolled to section 2, away clean, back at the same scroll position | -
+kitty__1080p__font11__notmux__text__font_zoom__default__rel | PASS | release copy, looked at: same as debug — font zoom x3 while shown: re-rendered for the new cell size, crisp, aspect 1.0 | -
+kitty__1080p__font11__notmux__table__pane_live__default__rel | PASS | release copy, looked at: same as debug — pane shrunk 3 steps while shown: crisp re-render at 819 px (SSIM 0.64 = table truth artifact) | -
+xterm__1080p__font11__notmux__text__resize_live__default__rel | PASS | release copy, looked at: same as debug — Sixel resize while shown: no stale pixels outside the pane, crisp re-render | -
+xterm__1080p__font11__notmux__dark__resize_burst__default__rel | PASS | release copy, looked at: same as debug — burst of resizes, settles identical | -
+xterm__1080p__font11__notmux__table__tabswitch_resize__default__rel | PASS | release copy, looked at: same as debug — resized while away: back shows the re-rendered page at 630 px, no ghost | -
+xterm__1080p__font11__notmux__text__tabswitch_rapid__default__rel | PASS | release copy, looked at: same as debug — 4 rapid tab switches: settles identical | -
+xterm__1080p__font11__notmux__table__pane_live__default__rel | PASS | release copy, looked at: same as debug — pane shrink while shown: crisp at 819 px | -
+foot__1080p__font11__notmux__text__resize_grow__default__rel | PASS | release copy, looked at: same as debug — output grown while shown: crisp re-render | -
+foot__1080p__font11__notmux__dark__resize_burst__default__rel | PASS | release copy, looked at: same as debug — burst of output resizes, settles identical, dark greys dithered | -
+foot__1080p__font11__notmux__table__tabswitch__default__rel | PASS | release copy, looked at: same as debug — away clean, back identical (SSIM 0.64 = table truth artifact) | -
+wezterm__1080p__font11__notmux__text__resize_live__fiterm2__rel | PASS | release copy, looked at: same as debug — resize while shown: crisp re-render at 603 px | -
+wezterm__1080p__font11__notmux__long__tabswitch_scrolled__fiterm2__rel | PASS | release copy, looked at: same as debug — back at the same scroll position | -
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2__rel | PASS | release copy, looked at: same as debug — font zoom x3 while shown: re-rendered at 840 px, crisp, aspect 1.0 | -
+wezterm__1080p__font11__notmux__table__tabswitch_resize__fiterm2-cache1__rel | PASS | release copy, looked at: same as debug — resized while away: back shows the new width, no ghost | -
+nogfx__1080p__font11__notmux__text__resize_live__default__rel | FAIL* | release copy, looked at: same as debug — half blocks, resize re-fits | half blocks by design: limit: no pixel protocol
+nogfx__1080p__font11__tmux-plain__dark__tabswitch__fhalf__rel | FAIL* | release copy, looked at: same as debug — half blocks under tmux, back identical | half blocks by design: limit/setting
+kitty__1080p__font11__tmux-passthrough__long__scroll__default__rel | PASS | release copy, looked at: same as debug — placeholders: PgDn/End/Home right, return identical | -
+kitty__1080p__font11__tmux-passthrough__text__resize_live__default__rel | PASS | release copy, looked at: same as debug — placeholders under tmux, resize while shown: crisp re-render, no stray cells | -
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__default__rel | PASS | release copy, looked at: same as debug — placeholders: away clean, back identical | -
+kitty__1080p__font11__tmux-passthrough__long__scroll__fkitty__rel | PASS | release copy, looked at: same as debug — scroll/End/Home right | -
+kitty__1080p__font11__tmux-passthrough__text__resize_live__fkitty__rel | PASS | release copy, looked at: same as debug — resize while shown: crisp re-render | -
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__fkitty__rel | PASS | release copy, looked at: same as debug — back identical | -
+kitty__1080p__font11__tmux-plain__long__scroll__default__rel | FAIL* | release copy, looked at: same as debug — half blocks, scroll right | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__text__resize_live__default__rel | FAIL* | release copy, looked at: same as debug — half blocks, re-fit after resize | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__table__tabswitch__default__rel | FAIL* | release copy, looked at: same as debug — half blocks, back identical | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__long__scroll__fkitty__rel | FAIL* | release copy, looked at: same as debug — same, scroll | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__text__resize_live__fkitty__rel | FAIL* | release copy, looked at: same as debug — same, resize | half blocks by design: limit: tmux allow-passthrough off
+kitty__1080p__font11__tmux-plain__table__tabswitch__fkitty__rel | FAIL* | release copy, looked at: same as debug — same, tab switch; before and after identical half blocks | half blocks by design: limit: tmux allow-passthrough off
+wezterm__1080p__font11__tmux-passthrough__long__scroll__fiterm2__rel | PASS | release copy, looked at: same as debug — scroll through tmux, return identical | -
+wezterm__1080p__font11__tmux-passthrough__text__resize_live__fiterm2__rel | PASS | release copy, looked at: same as debug — resize while shown through tmux: crisp re-render | -
+kitty__1080p__font11__notmux__text__shrink_timed__default__rel | PASS | release copy, looked at: same as debug — t0.1/0.3 s: old page kept pixel for pixel, cut at the new rect; t1 s re-rendered crisp | -
+kitty__1080p__font11__notmux__text__grow_timed__default__rel | PASS | release copy, looked at: same as debug — grow: old page kept, edge colour beside it, re-render lands ~1.7 s (debug) | -
+kitty__1080p__font11__tmux-passthrough__text__shrink_timed__default__rel | PASS | release copy, looked at: same as debug — placeholders shrink: old page cut, then crisp | -
+kitty__1080p__font11__tmux-passthrough__text__grow_timed__default__rel | PASS | release: old page kept crisp at 0.1/0.3 s, new picture by 1 s; no half-block frame | -
+kitty__1080p__font11__notmux__text__shrink_timed__kph__rel | PASS | release copy, looked at: same as debug — placeholders shrink: old page cut, then crisp, no half-block frame seen | -
+kitty__1080p__font11__notmux__text__grow_timed__kph__rel | PASS | release: old page kept crisp, new picture by 1 s; no half-block frame | -
+xterm__1080p__font11__notmux__text__shrink_timed__default__rel | PASS | release copy, looked at: same as debug — Sixel shrink: old page cut, no stale pixels, crisp at 1 s | -
+xterm__1080p__font11__notmux__text__grow_timed__default__rel | PASS | release copy, looked at: same as debug — Sixel grow: old page kept, re-render 1.6 s (debug) | -
+foot__1080p__font11__notmux__text__shrink_timed__default__rel | PASS | release copy, looked at: same as debug — foot shrink: clean, crisp | -
+foot__1080p__font11__notmux__text__grow_timed__default__rel | PASS | release copy, looked at: same as debug — foot grow: re-render before the 1 s shot, crisp | -
+wezterm__1080p__font11__notmux__text__shrink_timed__fiterm2__rel | PASS | release copy, looked at: same as debug — iTerm2 shrink: old picture framed, then crisp | -
+wezterm__1080p__font11__notmux__text__grow_timed__fiterm2__rel | PASS | release copy, looked at: same as debug — iTerm2 grow: old picture kept, crisp re-render | -
+kitty__1080p__font11__notmux__long__scroll__kph__rel | PASS | release copy, looked at: same as debug — placeholders: scroll/End/Home right | -
+kitty__1080p__font11__notmux__table__tabswitch__kph__rel | PASS | release copy, looked at: same as debug — placeholders: back identical | -
+kitty__1080p__font11__notmux__table__tabswitch__cache128__rel | PASS | release copy, looked at: same as debug — back identical | -
+xterm__1080p__font11__notmux__table__tabswitch__cache1__rel | PASS | release copy, looked at: same as debug — Sixel, cache 1 MiB: back identical | -
+kitty__1080p__font11__notmux__long__scroll__default__rel | PASS | release copy, looked at: same as debug — scroll/End/Home right, cut row | -
+kitty__1080p__font11__notmux__long__scroll__vp2560__rel | PASS | release copy, looked at: same as debug — 2560 layout scaled into the pane, small; cut row | setting (viewport fixed)
+kitty__1080p__font11__notmux__long__scroll__sc2__rel | PASS | release copy, looked at: same as debug — scale 2: crisp, cut at 8192 CSS px row, End shows section 9 | -
+xterm__1080p__font11__notmux__long__scroll__vp2560__rel | PASS | release copy, looked at: same as debug — 2560 layout scaled into the pane (Sixel), scroll right | setting (viewport fixed)
+foot__1080p__font11__tmux-passthrough__long__scroll__default__rel | PASS | release copy, looked at: same as debug — Sixel through tmux, scroll right | -
+foot__1080p__font11__tmux-plain__long__scroll__default__rel | PASS | release copy, looked at: same as debug — same | -
+xterm__1080p__font11__tmux-passthrough__long__scroll__default__rel | PASS | release copy, looked at: same as debug — same | -
+xterm__1080p__font11__tmux-plain__long__scroll__default__rel | PASS | release copy, looked at: same as debug — same | -
+kitty__4k__font20__notmux__text__shrink_timed__default__rel | PASS | release copy, looked at: same as debug — t0.1 s: kitty rewraps its old screen (stripes of wrapped half-block rows over the whole window, rail included) until HEXE redraws; t0.3 s clean, old page cut; crisp after | limit: kitty reflows the screen on resize
+kitty__4k__font20__notmux__long__shrink_timed__sc2__rel | PASS | release copy, looked at: same as debug — same kitty rewrap stripes at 0.1 s; then clean and crisp | limit: kitty reflows the screen on resize
+kitty__4k__font20__notmux__text__grow_timed__default__rel | PASS* | 4K grow: the old 1184 px picture stays (cells beside it in its edge colour) until the re-render lands at ~3.4 s debug / ~2.9 s release; crisp after | R6-3 slow refit of a big page
+xterm__4k__font20__notmux__text__shrink_timed__default__rel | PASS | release copy, looked at: same as debug — debug: pane empty in the 0.1 s shot, old page cut at 0.3 s, crisp at 1 s (release: old page already at 0.1 s) | -
+xterm__4k__font20__notmux__long__shrink_timed__sc2__rel | PASS | release copy, looked at: same as debug — 4K Sixel, scale 2 long page: clean shrink, crisp | -
+foot__4k__font20__notmux__text__shrink_timed__default__rel | PASS | release copy, looked at: same as debug — foot 4K shrink: old page cut, crisp at 1 s | -
+wezterm__4k__font20__notmux__text__shrink_timed__fiterm2__rel | PASS | release copy, looked at: same as debug — iTerm2 4K shrink: clean | -
+kitty__1080p__font11__notmux__long__scroll_timed__vp2560__rel | PASS | release copy, looked at: same as debug — PgDn/End/Home/wheel all land on the right slice; 2560 layout scaled (setting) | setting (viewport fixed)
+kitty__1080p__font11__notmux__long__scroll_timed__sc2__rel | PASS | release copy, looked at: same as debug — scale 2: every scroll step right, crisp | -
+xterm__1080p__font11__notmux__long__scroll_timed__vp2560__rel | PASS | release copy, looked at: same as debug — Sixel scroll steps right; scaled 2560 layout | setting (viewport fixed)
+xterm__1080p__font11__notmux__long__scroll_timed__sc2__rel | PASS | release copy, looked at: same as debug — Sixel scale 2 scroll steps right | -
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-vp2560__rel | PASS | release copy, looked at: same as debug — iTerm2 scroll steps right; scaled 2560 layout | setting (viewport fixed)
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-sc2__rel | PASS | release copy, looked at: same as debug — iTerm2 scale 2 scroll steps right | -
+foot__1080p__font11__notmux__long__scroll_timed__vp2560__rel | PASS | release copy, looked at: same as debug — foot scroll steps right; scaled 2560 layout | setting (viewport fixed)
+foot__1080p__font11__notmux__long__scroll_timed__sc2__rel | PASS | release copy, looked at: same as debug — foot scale 2 scroll steps right | -
+kitty__4k__font20__notmux__long__scroll_timed__sc2__rel | PASS | release copy, looked at: same as debug — 4K scale 2: every scroll step right, crisp | -
+kitty__1080p__font11__tmuxenv__long__scroll__default__rel | PASS | release copy, looked at: same as debug — inherited TMUX: scroll right | -
+xterm__1080p__font11__notmux__text__font_zoom__default | PASS | font zoom: for ~1 s the pane is empty (debug: plus a 1 px-wide white strip right of the picture at 1.5 s, and a 1261 px render cut to the pane while xterm's own window reshape settles); crisp at the new cell by the zoomed shot | limit: xterm grows its window on zoom; the harness puts it back (same as run 5)
+foot__1080p__font11__notmux__text__font_zoom__default | PASS | foot output scale 2: re-rendered at 468 CSS px for the new cell, crisp | -
+kitty__1080p__font11__notmux__text__font_zoom_inout__default | PASS | zoom in: crisp re-render; zoom out: back identical | -
+wezterm__1080p__font11__notmux__text__font_zoom_inout__fiterm2 | PASS | in/out: crisp, back identical | -
+xterm__1080p__font11__notmux__text__font_zoom_inout__default | PASS | in/out: crisp, back identical (out-0.4 s frame is xterm's own window reshaping) | -
+foot__1080p__font11__notmux__text__font_zoom_inout__default | PASS | in/out: crisp, back identical | -
+kitty__4k__font20__notmux__text__font_zoom_inout__default | PASS | 4K zoom in/out: crisp, back identical | -
+kitty__1080p__font11__notmux__text__resize_rapid5__default | PASS | 5 resizes in 1 s: no garbage, settles identical | -
+xterm__1080p__font11__notmux__text__resize_rapid5__default | PASS | same, Sixel | -
+wezterm__1080p__font11__notmux__text__resize_rapid5__fiterm2 | PASS | same, iTerm2 | -
+foot__1080p__font11__notmux__text__resize_rapid5__default | PASS | same, foot | -
+kitty__1080p__font11__tmux-passthrough__text__resize_rapid5__default | PASS‡ | placeholders under tmux: t0.3 s the page is a half-block stand-in, sharp again by 1 s (debug build only: the release copy keeps the old page, see __rel) | R6-D2 debug-only: placeholder resize shows a half-block stand-in
+kitty__1080p__font11__notmux__text__resize_rapid5__rimage | PASS | ratatui-image: settles identical | -
+kitty__1080p__font11__notmux__table__tabswitch_pending__default | PASS* | the render is cancelled while away and runs again on return: `Rendering…` at 0.1/0.3 s, picture by 1 s | R6-1 pending render dropped on tab switch
+xterm__1080p__font11__notmux__table__tabswitch_pending__default | PASS* | the render is cancelled while away and runs again on return: `Rendering…` at 0.1/0.3 s, picture by 1 s | R6-1 pending render dropped on tab switch
+wezterm__1080p__font11__notmux__table__tabswitch_pending__fiterm2 | PASS* | the render is cancelled while away and runs again on return: `Rendering…` at 0.1/0.3 s, picture by 1 s | R6-1 pending render dropped on tab switch
+foot__1080p__font11__notmux__table__tabswitch_pending__default | PASS* | the render is cancelled while away and runs again on return: `Rendering…` at 0.1/0.3 s, picture by 1 s | R6-1 pending render dropped on tab switch
+kitty__1080p__font11__tmux-passthrough__table__tabswitch_pending__default | PASS* | the render is cancelled while away and runs again on return: `Rendering…` at 0.1/0.3 s, picture by 1 s | R6-1 pending render dropped on tab switch
+kitty__1080p__font11__notmux__dark__overlay_resize__default | PASS | palette opened during a resize: picture hidden only where touched; after close re-rendered at the new width, crisp | -
+xterm__1080p__font11__notmux__dark__overlay_resize__default | PASS | same, Sixel, no stale pixels | -
+wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2 | PASS | same, iTerm2 | -
+foot__1080p__font11__notmux__dark__overlay_resize__default | PASS | same, foot | -
+kitty__narrow__font11__notmux__text__default__default | PASS | 60-column stacked layout: crisp at 558 px | -
+xterm__narrow__font11__notmux__text__default__default | PASS | crisp | -
+wezterm__narrow__font11__notmux__text__default__fiterm2 | PASS | crisp | -
+kitty__narrow__font11__notmux__text__default__cellsmall2 | PASS | cell_px [6,12] ignored with a toast, crisp | -
+kitty__1080p__font11__notmux__text__pane_min__default | PASS | narrowest pane: re-rendered at 693 px, crisp | -
+xterm__1080p__font11__notmux__text__pane_min__default | PASS | crisp at 747 px | -
+wezterm__1080p__font11__notmux__text__pane_min__fiterm2 | PASS | crisp at 729 px | -
+kitty__4k__font8__notmux__table__pane_max__default | PASS | widest pane at 4K font 8: viewport capped at 2400 CSS px (page drawn at its own width, left-aligned), crisp | -
+xterm__4k__font8__notmux__table__pane_max__default | PASS | same, Sixel | -
+wezterm__4k__font8__notmux__table__pane_max__fiterm2 | PASS | widest pane, crisp | -
+foot__4k__font8__notmux__table__pane_max__default | PASS | widest pane, crisp | -
+kitty__1080p__font11__notmux__transparent__default__default | PASS | transparent page on white, rgba panels right, crisp | -
+xterm__1080p__font11__notmux__transparent__default__default | PASS | transparent on white, Sixel | -
+wezterm__1080p__font11__notmux__transparent__default__fiterm2 | PASS | transparent on white | -
+foot__1080p__font11__notmux__transparent__default__default | PASS | transparent on white | -
+nogfx__1080p__font11__notmux__transparent__default__cohtrue | FAIL* | half blocks | half blocks by design: limit: no pixel protocol
+kitty__1080p__font11__notmux__wide__default__default | PASS | 2400 px page: viewport-wide view, footer `↔ 0–873 of 2408 px` (SSIM 0.76 = truth window lays out the nowrap table differently) | -
+xterm__1080p__font11__notmux__wide__default__default | PASS | same, Sixel | -
+wezterm__1080p__font11__notmux__wide__default__fiterm2 | PASS | same, iTerm2 | -
+foot__1080p__font11__notmux__wide__hscroll__default | PASS | Right x10 pans the page sideways (banner RIGHT part visible), Left x10 back identical | -
+kitty__1080p__font11__notmux__wide__hscroll__default | PASS | same, kitty | -
+kitty__1080p__font11__notmux__long__scroll_timed__cache1 | PASS | cache 1 MiB: every scroll step right | -
+xterm__1080p__font11__notmux__long__scroll_timed__cache1 | PASS | same, Sixel | -
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-cache1 | PASS | iTerm2 cache 1 MiB: scroll steps right | -
+foot__1080p__font11__notmux__long__scroll_timed__cache1 | PASS | foot cache 1 MiB: scroll steps right | -
+kitty__1080p__font11__tmuxdead__text__default__default | PASS | TMUX at a dead socket: kitty detected, crisp | -
+xterm__1080p__font11__tmuxdead__text__default__default | PASS | dead socket: Sixel, crisp | -
+wezterm__1080p__font11__tmuxdead__text__default__default | PASS | dead socket: crisp | -
+foot__1080p__font11__tmuxdead__text__default__default | PASS | dead socket: crisp | -
+kitty__1080p__font11__notmux__long__scroll_pending__default | PASS | PgDn x2 before the picture: first picture already lands at the scrolled position (section 2), Home back to top | -
+xterm__1080p__font11__notmux__long__scroll_pending__default | PASS | same, Sixel | -
+wezterm__1080p__font11__notmux__long__scroll_pending__fiterm2 | PASS | same, iTerm2 | -
+kitty__1080p__font11__notmux__long__wheel_fast__default | PASS | 30 wheel notches down then up: intermediate frames are real slices, back identical | -
+xterm__1080p__font11__notmux__long__wheel_fast__default | PASS | same, Sixel | -
+wezterm__1080p__font11__notmux__long__wheel_fast__fiterm2 | PASS | same, iTerm2 | -
+kitty__1080p__font11__notmux__text__toggle_rapid__default | PASS | render.toggle x4: settles identical, no stray picture | -
+xterm__1080p__font11__notmux__text__toggle_rapid__default | PASS | same, Sixel | -
+wezterm__1080p__font11__notmux__text__toggle_rapid__fiterm2 | PASS | same | -
+xterm__1080p__font11__notmux__text__font_zoom__default__rel | PASS | release: pane empty at 0.4 s while xterm reshapes, a 1261 px render cut to the pane at 1.5 s, crisp at the new cell after | limit: xterm grows its window on zoom; the harness puts it back (same as run 5)
+foot__1080p__font11__notmux__text__font_zoom__default__rel | PASS | release copy, looked at: same as debug — foot output scale 2: re-rendered at 468 CSS px for the new cell, crisp | -
+kitty__1080p__font11__notmux__text__font_zoom_inout__default__rel | PASS | release copy, looked at: same as debug — zoom in: crisp re-render; zoom out: back identical | -
+wezterm__1080p__font11__notmux__text__font_zoom_inout__fiterm2__rel | PASS | release copy, looked at: same as debug — in/out: crisp, back identical | -
+xterm__1080p__font11__notmux__text__font_zoom_inout__default__rel | PASS | release copy, looked at: same as debug — in/out: crisp, back identical (out-0.4 s frame is xterm's own window reshaping) | -
+foot__1080p__font11__notmux__text__font_zoom_inout__default__rel | PASS | release copy, looked at: same as debug — in/out: crisp, back identical | -
+kitty__4k__font20__notmux__text__font_zoom_inout__default__rel | PASS | release copy, looked at: same as debug — 4K zoom in/out: crisp, back identical | -
+kitty__1080p__font11__notmux__text__resize_rapid5__default__rel | PASS | release copy, looked at: same as debug — 5 resizes in 1 s: no garbage, settles identical | -
+xterm__1080p__font11__notmux__text__resize_rapid5__default__rel | PASS | release copy, looked at: same as debug — same, Sixel | -
+wezterm__1080p__font11__notmux__text__resize_rapid5__fiterm2__rel | PASS | release copy, looked at: same as debug — same, iTerm2 | -
+foot__1080p__font11__notmux__text__resize_rapid5__default__rel | PASS | release copy, looked at: same as debug — same, foot | -
+kitty__1080p__font11__tmux-passthrough__text__resize_rapid5__default__rel | PASS | release: after the burst the old page is kept (cut) at 0.3 s, crisp at 1 s; no half-block frame | -
+kitty__1080p__font11__notmux__table__tabswitch_pending__default__rel | PASS* | release: the render is cancelled while away and runs again on return: `Rendering…` at 0.1/0.3 s, picture by 1 s | R6-1 pending render dropped on tab switch
+xterm__1080p__font11__notmux__table__tabswitch_pending__default__rel | PASS* | release: the render is cancelled while away and runs again on return: `Rendering…` at 0.1/0.3 s, picture by 1 s | R6-1 pending render dropped on tab switch
+wezterm__1080p__font11__notmux__table__tabswitch_pending__fiterm2__rel | PASS* | release: the render is cancelled while away and runs again on return: `Rendering…` at 0.1/0.3 s, picture by 1 s | R6-1 pending render dropped on tab switch
+foot__1080p__font11__notmux__table__tabswitch_pending__default__rel | PASS* | release: the render is cancelled while away and runs again on return: `Rendering…` at 0.1/0.3 s, picture by 1 s | R6-1 pending render dropped on tab switch
+kitty__1080p__font11__tmux-passthrough__table__tabswitch_pending__default__rel | PASS* | release: the render is cancelled while away and runs again on return: `Rendering…` at 0.1/0.3 s, picture by 1 s | R6-1 pending render dropped on tab switch
+kitty__1080p__font11__notmux__dark__overlay_resize__default__rel | PASS | release copy, looked at: same as debug — palette opened during a resize: picture hidden only where touched; after close re-rendered at the new width, crisp | -
+xterm__1080p__font11__notmux__dark__overlay_resize__default__rel | PASS | release copy, looked at: same as debug — same, Sixel, no stale pixels | -
+wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel | PASS | release copy, looked at: same as debug — same, iTerm2 | -
+foot__1080p__font11__notmux__dark__overlay_resize__default__rel | PASS | release copy, looked at: same as debug — same, foot | -
+kitty__1080p__font11__notmux__text__pane_min__default__rel | PASS | release copy, looked at: same as debug — narrowest pane: re-rendered at 693 px, crisp | -
+xterm__1080p__font11__notmux__text__pane_min__default__rel | PASS | release copy, looked at: same as debug — crisp at 747 px | -
+wezterm__1080p__font11__notmux__text__pane_min__fiterm2__rel | PASS | release copy, looked at: same as debug — crisp at 729 px | -
+kitty__4k__font8__notmux__table__pane_max__default__rel | PASS | release copy, looked at: same as debug — widest pane at 4K font 8: viewport capped at 2400 CSS px (page drawn at its own width, left-aligned), crisp | -
+xterm__4k__font8__notmux__table__pane_max__default__rel | PASS | release copy, looked at: same as debug — same, Sixel | -
+wezterm__4k__font8__notmux__table__pane_max__fiterm2__rel | PASS | widest pane: viewport 2560 (debug run: 2443, the pane ended a few cells narrower); crisp; SSIM 0.66 = the 2562 px truth window lays the table out wider | -
+foot__4k__font8__notmux__table__pane_max__default__rel | PASS | release copy, looked at: same as debug — widest pane, crisp | -
+foot__1080p__font11__notmux__wide__hscroll__default__rel | PASS | release copy, looked at: same as debug — Right x10 pans the page sideways (banner RIGHT part visible), Left x10 back identical | -
+kitty__1080p__font11__notmux__wide__hscroll__default__rel | PASS | release copy, looked at: same as debug — same, kitty | -
+kitty__1080p__font11__notmux__long__scroll_timed__cache1__rel | PASS | release copy, looked at: same as debug — cache 1 MiB: every scroll step right | -
+xterm__1080p__font11__notmux__long__scroll_timed__cache1__rel | PASS | release copy, looked at: same as debug — same, Sixel | -
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-cache1__rel | PASS | release copy, looked at: same as debug — iTerm2 cache 1 MiB: scroll steps right | -
+foot__1080p__font11__notmux__long__scroll_timed__cache1__rel | PASS | release copy, looked at: same as debug — foot cache 1 MiB: scroll steps right | -
+kitty__1080p__font11__notmux__long__scroll_pending__default__rel | PASS | release copy, looked at: same as debug — PgDn x2 before the picture: first picture already lands at the scrolled position (section 2), Home back to top | -
+xterm__1080p__font11__notmux__long__scroll_pending__default__rel | PASS | release copy, looked at: same as debug — same, Sixel | -
+wezterm__1080p__font11__notmux__long__scroll_pending__fiterm2__rel | PASS | release copy, looked at: same as debug — same, iTerm2 | -
+kitty__1080p__font11__notmux__long__wheel_fast__default__rel | PASS | release copy, looked at: same as debug — 30 wheel notches down then up: intermediate frames are real slices, back identical | -
+xterm__1080p__font11__notmux__long__wheel_fast__default__rel | PASS | release copy, looked at: same as debug — same, Sixel | -
+wezterm__1080p__font11__notmux__long__wheel_fast__fiterm2__rel | PASS | release copy, looked at: same as debug — same, iTerm2 | -
+kitty__1080p__font11__notmux__text__toggle_rapid__default__rel | PASS | release copy, looked at: same as debug — render.toggle x4: settles identical, no stray picture | -
+xterm__1080p__font11__notmux__text__toggle_rapid__default__rel | PASS | release copy, looked at: same as debug — same, Sixel | -
+wezterm__1080p__font11__notmux__text__toggle_rapid__fiterm2__rel | PASS | release copy, looked at: same as debug — same | -
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2__rel__rep1 | PASS | repeat of the release font-zoom case: re-rendered for the new cell, crisp | -
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2__rel__rep2 | PASS | repeat of the release font-zoom case: re-rendered for the new cell, crisp | -
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2__rel__rep3 | PASS | repeat of the release font-zoom case: re-rendered for the new cell, crisp | -
+kitty__1080p__font11__tmux-passthrough__text__resize_live__default__rep1 | PASS | repeat 1: placeholders resize, crisp re-render | -
+kitty__1080p__font11__tmux-passthrough__text__resize_live__default__rep2 | PASS | repeat 2: same | -
+kitty__1080p__font11__tmux-passthrough__text__resize_live__default__rep3 | PASS | repeat 3: same | -
+kitty__1080p__font11__notmux__wide3k__pan__default | PASS | Right / Right x5 / Shift+Right (edge `RIGHT EDGE ▶|`, footer `↔ 2133–3000 of 3000 px`) / Left / Shift+Left / h-wheel / Shift+wheel all pan by the right amount; crisp; back identical | -
+kitty__1080p__font11__notmux__wide20k__pan__default | PASS | 20 000 px page: `Page cut at 6990 px of 20000 px wide` row; edge pan stops at x=6990; all pan inputs work; crisp | -
+kitty__1080p__font11__notmux__wide3k__pan_resize__default | PASS | pan during the pending re-render after a resize: old picture kept, the pan is applied with the new render (t1 s), crisp; Shift+Left back | -
+kitty__1080p__font11__notmux__wide3k__pan_pending__default | PASS | Right x3 before the first picture: the first picture already lands panned (`T EDGE…`), Shift+Left back to the left edge, crisp | -
+kitty__1080p__font11__notmux__wide3k__font_zoom_inout__default | PASS | zoom in/out on a wide page: re-rendered for the new cell, crisp, back identical | -
+kitty__1080p__font11__tmux-passthrough__wide3k__pan__default | PASS‡ | placeholders under tmux: key pans right/edge/left/start all correct and crisp (no mouse under tmux); debug: the first frame of every pan step is the half-block stand-in (~0.25 s) before the crisp picture (release: crisp first frames, one small torn patch at the Shift+Left step) | R6-D2 debug-only: placeholder stand-in on resize/pan
+xterm__1080p__font11__notmux__wide3k__pan__default | PASS | Sixel: keys and h-wheel pan correctly; Shift+wheel does nothing (xterm keeps Shift+mouse for itself) | limit: xterm Shift+wheel
+xterm__1080p__font11__notmux__wide20k__pan__default | PASS | same; cut row at 6990 | limit: xterm Shift+wheel
+xterm__1080p__font11__notmux__wide3k__pan_resize__default | PASS | pan during pending re-render: applied, crisp, no stale Sixel | -
+xterm__1080p__font11__notmux__wide3k__pan_pending__default | PASS | early pan kept (first picture panned) | -
+xterm__1080p__font11__notmux__wide3k__font_zoom_inout__default | PASS | zoom in/out: crisp, back identical (out-0.4 s is xterm reshaping its window) | -
+xterm__1080p__font11__tmux-passthrough__wide3k__pan__default | PASS | Sixel through tmux: key pans correct, no leftovers | -
+foot__1080p__font11__notmux__wide3k__pan__default | PASS | keys, h-wheel (SGR 66/67), Shift+wheel all pan; crisp; back identical | -
+foot__1080p__font11__notmux__wide20k__pan__default | PASS | same with cut row at 6990 | -
+foot__1080p__font11__notmux__wide3k__pan_resize__default | PASS | pan during pending resize re-render: applied, crisp | -
+foot__1080p__font11__notmux__wide3k__pan_pending__default | PASS | early pan kept | -
+foot__1080p__font11__notmux__wide3k__font_zoom_inout__default | PASS | output scale 2 then 1 on a wide page: re-rendered, crisp, back identical | -
+foot__1080p__font11__tmux-passthrough__wide3k__pan__default | PASS | Sixel through tmux into foot: key pans correct, crisp, no leftovers | -
+wezterm__1080p__font11__notmux__wide3k__pan__fiterm2 | PASS | iTerm2: keys and Shift+wheel pan correctly, crisp; the horizontal wheel does nothing (WezTerm 20240203 does not report buttons 6/7; the same input pans in kitty, xterm, foot) | limit: WezTerm h-wheel
+wezterm__1080p__font11__notmux__wide20k__pan__fiterm2 | PASS | same; cut row at 6990 | limit: WezTerm h-wheel
+wezterm__1080p__font11__notmux__wide3k__pan_resize__fiterm2 | PASS | pan during pending re-render applied, crisp | -
+wezterm__1080p__font11__notmux__wide3k__pan_pending__fiterm2 | PASS | early pan kept | -
+wezterm__1080p__font11__notmux__wide3k__font_zoom_inout__fiterm2 | PASS | zoom in/out: crisp, back identical | -
+wezterm__1080p__font11__tmux-passthrough__wide3k__pan__fiterm2 | PASS | through tmux: key pans correct, crisp | -
+kitty__1080p__font11__notmux__widelong__pan_scroll__default | PASS | wide AND long: `Page cut at 5592 px of 20000 px` (the 16 Mpx budget shared with the 3000 px width, as documented); End/Shift+Right/PgUp/Left/Home/Shift+Left all land on the right slice (labels y=4900 x=2000 etc. agree), crisp | design: 16 Mpx budget
+xterm__1080p__font11__notmux__widelong__pan_scroll__default | PASS | same, Sixel | design: 16 Mpx budget
+wezterm__1080p__font11__notmux__widelong__pan_scroll__fiterm2 | PASS | same, iTerm2 | design: 16 Mpx budget
+foot__1080p__font11__notmux__widelong__pan_scroll__default | PASS | same, foot | design: 16 Mpx budget
+kitty__4k__font20__notmux__wide20k__pan__default | PASS | 4K scale auto (2): `Page cut at 1748 px of 20000 px wide` (budget at DPR 2, as documented); pans right, crisp | -
+kitty__1080p__font11__tmux-passthrough__wide20k__pan__kph | PASS‡ | placeholders under tmux on 20 000 px page: pans correct, edge at the 6990 cut; debug: the first frame of every pan step is the half-block stand-in (~0.25 s) before the crisp picture (release: crisp first frames, one small torn patch at the Shift+Left step) | R6-D2 debug-only: placeholder stand-in on resize/pan
+kitty__1080p__font11__tmux-plain__wide3k__pan__default | FAIL* | tmux without passthrough: half blocks, pan moves them correctly | half blocks by design: limit: tmux allow-passthrough off
+foot__1080p__font11__notmux__long__scroll_pending__default | PASS | foot: PgDn before the picture kept, Home back | -
+kitty__1080p__font11__tmux-passthrough__long__scroll_pending__default | PASS | placeholders under tmux: early PgDn kept | -
+kitty__1080p__font11__notmux__wide3k__pan__sc2 | PASS | scale 2: cut at 1748 CSS px of 3000 (documented), large crisp text, pans correct | -
+kitty__1080p__font11__notmux__wide3k__pan__default__rel | PASS | release copy, looked at: same as debug — Right / Right x5 / Shift+Right (edge `RIGHT EDGE ▶|`, footer `↔ 2133–3000 of 3000 px`) / Left / Shift+Left / h-wheel / Shift+wheel all pan by the right amount; crisp; back identical | -
+kitty__1080p__font11__notmux__wide20k__pan__default__rel | PASS | release copy, looked at: same as debug — 20 000 px page: `Page cut at 6990 px of 20000 px wide` row; edge pan stops at x=6990; all pan inputs work; crisp | -
+kitty__1080p__font11__notmux__wide3k__pan_resize__default__rel | PASS | release copy, looked at: same as debug — pan during the pending re-render after a resize: old picture kept, the pan is applied with the new render (t1 s), crisp; Shift+Left back | -
+kitty__1080p__font11__notmux__wide3k__pan_pending__default__rel | PASS | release copy, looked at: same as debug — Right x3 before the first picture: the first picture already lands panned (`T EDGE…`), Shift+Left back to the left edge, crisp | -
+kitty__1080p__font11__notmux__wide3k__font_zoom_inout__default__rel | PASS | release copy, looked at: same as debug — zoom in/out on a wide page: re-rendered for the new cell, crisp, back identical | -
+kitty__1080p__font11__tmux-passthrough__wide3k__pan__default__rel | PASS | release copy, looked at: same as debug — placeholders under tmux: key pans right/edge/left/start all correct and crisp (no mouse under tmux); debug: the first frame of every pan step is the half-block stand-in (~0.25 s) before the crisp picture (release: crisp first frames, one small torn patch at the Shift+Left step) | -
+xterm__1080p__font11__notmux__wide3k__pan__default__rel | PASS | release copy, looked at: same as debug — Sixel: keys and h-wheel pan correctly; Shift+wheel does nothing (xterm keeps Shift+mouse for itself) | limit: xterm Shift+wheel
+xterm__1080p__font11__notmux__wide20k__pan__default__rel | PASS | release copy, looked at: same as debug — same; cut row at 6990 | limit: xterm Shift+wheel
+xterm__1080p__font11__notmux__wide3k__pan_resize__default__rel | PASS | release copy, looked at: same as debug — pan during pending re-render: applied, crisp, no stale Sixel | -
+xterm__1080p__font11__notmux__wide3k__pan_pending__default__rel | PASS | release copy, looked at: same as debug — early pan kept (first picture panned) | -
+xterm__1080p__font11__notmux__wide3k__font_zoom_inout__default__rel | PASS | release copy, looked at: same as debug — zoom in/out: crisp, back identical (out-0.4 s is xterm reshaping its window) | -
+xterm__1080p__font11__tmux-passthrough__wide3k__pan__default__rel | PASS | release copy, looked at: same as debug — Sixel through tmux: key pans correct, no leftovers | -
+foot__1080p__font11__notmux__wide3k__pan__default__rel | PASS | release copy, looked at: same as debug — keys, h-wheel (SGR 66/67), Shift+wheel all pan; crisp; back identical | -
+foot__1080p__font11__notmux__wide20k__pan__default__rel | PASS | release copy, looked at: same as debug — same with cut row at 6990 | -
+foot__1080p__font11__notmux__wide3k__pan_resize__default__rel | PASS | release copy, looked at: same as debug — pan during pending resize re-render: applied, crisp | -
+foot__1080p__font11__notmux__wide3k__pan_pending__default__rel | PASS | release copy, looked at: same as debug — early pan kept | -
+foot__1080p__font11__notmux__wide3k__font_zoom_inout__default__rel | PASS | release copy, looked at: same as debug — output scale 2 then 1 on a wide page: re-rendered, crisp, back identical | -
+foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel | PASS | release copy, looked at: same as debug — Sixel through tmux into foot: key pans correct, crisp, no leftovers | -
+wezterm__1080p__font11__notmux__wide3k__pan__fiterm2__rel | PASS | release copy, looked at: same as debug — iTerm2: keys and Shift+wheel pan correctly, crisp; the horizontal wheel does nothing (WezTerm 20240203 does not report buttons 6/7; the same input pans in kitty, xterm, foot) | limit: WezTerm h-wheel
+wezterm__1080p__font11__notmux__wide20k__pan__fiterm2__rel | PASS | release copy, looked at: same as debug — same; cut row at 6990 | limit: WezTerm h-wheel
+wezterm__1080p__font11__notmux__wide3k__pan_resize__fiterm2__rel | PASS | release copy, looked at: same as debug — pan during pending re-render applied, crisp | -
+wezterm__1080p__font11__notmux__wide3k__pan_pending__fiterm2__rel | PASS | release copy, looked at: same as debug — early pan kept | -
+wezterm__1080p__font11__notmux__wide3k__font_zoom_inout__fiterm2__rel | PASS | release copy, looked at: same as debug — zoom in/out: crisp, back identical | -
+wezterm__1080p__font11__tmux-passthrough__wide3k__pan__fiterm2__rel | PASS | release copy, looked at: same as debug — through tmux: key pans correct, crisp | -
+kitty__1080p__font11__notmux__widelong__pan_scroll__default__rel | PASS | release copy, looked at: same as debug — wide AND long: `Page cut at 5592 px of 20000 px` (the 16 Mpx budget shared with the 3000 px width, as documented); End/Shift+Right/PgUp/Left/Home/Shift+Left all land on the right slice (labels y=4900 x=2000 etc. agree), crisp | design: 16 Mpx budget
+xterm__1080p__font11__notmux__widelong__pan_scroll__default__rel | PASS | release copy, looked at: same as debug — same, Sixel | design: 16 Mpx budget
+wezterm__1080p__font11__notmux__widelong__pan_scroll__fiterm2__rel | PASS | release copy, looked at: same as debug — same, iTerm2 | design: 16 Mpx budget
+foot__1080p__font11__notmux__widelong__pan_scroll__default__rel | PASS | release copy, looked at: same as debug — same, foot | design: 16 Mpx budget
+kitty__4k__font20__notmux__wide20k__pan__default__rel | PASS | release copy, looked at: same as debug — 4K scale auto (2): `Page cut at 1748 px of 20000 px wide` (budget at DPR 2, as documented); pans right, crisp | -
+kitty__1080p__font11__tmux-passthrough__wide20k__pan__kph__rel | PASS | release copy, looked at: same as debug — placeholders under tmux on 20 000 px page: pans correct, edge at the 6990 cut; debug: the first frame of every pan step is the half-block stand-in (~0.25 s) before the crisp picture (release: crisp first frames, one small torn patch at the Shift+Left step) | -
+kitty__1080p__font11__tmux-plain__wide3k__pan__default__rel | FAIL* | release copy, looked at: same as debug — tmux without passthrough: half blocks, pan moves them correctly | half blocks by design: limit: tmux allow-passthrough off
+foot__1080p__font11__notmux__long__scroll_pending__default__rel | PASS | release copy, looked at: same as debug — foot: PgDn before the picture kept, Home back | -
+kitty__1080p__font11__tmux-passthrough__long__scroll_pending__default__rel | PASS | release copy, looked at: same as debug — placeholders under tmux: early PgDn kept | -
+kitty__1080p__font11__notmux__wide3k__pan__sc2__rel | PASS | release copy, looked at: same as debug — scale 2: cut at 1748 CSS px of 3000 (documented), large crisp text, pans correct | -

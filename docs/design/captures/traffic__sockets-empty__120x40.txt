@@ -1,4 +1,4 @@
- Traffic  all  proxy  sockets   / filter…                                                both ways all types edited hex
+ Traffic ▾ all  proxy  sockets   / filter…                                               both ways all types edited hex
 
 
 
@@ -37,4 +37,4 @@
 
 
 
- WebSockets history │ Intercept off       Enter open · ^G go to · F8 mode · v peek · / filter · ^P palette · Space menu
+ WebSockets history │ Intercept off       Enter open · F8 mode · v peek · / filter · ^G go to · ^P palette · Space menu

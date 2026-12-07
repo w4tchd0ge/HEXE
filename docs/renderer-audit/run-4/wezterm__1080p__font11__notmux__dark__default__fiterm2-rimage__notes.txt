@@ -1,0 +1,102 @@
+case: wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage
+terminal: wezterm (wezterm 20240203-110809-5046fc22)
+tmux: none  font: 11 pt  screen: [1920, 1080]  window: [1920, 1080]
+content: dark  layout: default
+settings: {"protocol": "iterm2", "image_backend": "ratatui-image"}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/target-rimage/debug/hexe
+tty size (cols, rows): (213, 60)  real cell px (window/cells): (9, 18)
+curl: photo=- page=200
+render wait: 3.5 s, first picture at 1.8 s after render.toggle
+truth viewport (CSS px, from the marker): [873, 800]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:34879"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "iterm2"
+image_backend = "ratatui-image"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+wezterm --config-file /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/wezterm.lua start --always-new-process -- sh -c sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/target-rimage/debug/hexe --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/log
+
+--- keys/events ---
+07:15:07 window resize 1920x1080
+07:15:10 key down x1
+07:15:10 key enter x1
+07:15:11 key alt+r x1
+07:15:19 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [1789, 62, 1908, 181], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [1044, 54, 1916, 853], "W_css_est": 873.0, "hexe_bg": [22, 24, 29]}
+final: {"marker": [1789, 62, 1908, 181], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [1044, 54, 1916, 853], "W_css_est": 873.0, "hexe_bg": [22, 24, 29]}
+
+--- result / metrics ---
+{
+ "id": "wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   1789,
+   62,
+   1908,
+   181
+  ],
+  "marker_wh": [
+   120,
+   120
+  ],
+  "sx": 1.0,
+  "sy": 1.0,
+  "aspect": 1.0,
+  "pane": [
+   1044,
+   54,
+   1916,
+   853
+  ],
+  "W_css_est": 873.0,
+  "hexe_bg": [
+   22,
+   24,
+   29
+  ]
+ },
+ "extra": {},
+ "metrics": {
+  "ssim_vs_dpr1": 1.0,
+  "psnr_vs_dpr1": 0.0,
+  "ssim_vs_ideal": 0.969731,
+  "psnr_vs_ideal": 26.8882,
+  "edge_pane": 10.476,
+  "edge_ideal": 11.073,
+  "sharpness_ratio": 0.946,
+  "colors_pane": 1673,
+  "colors_ideal": 4365
+ }
+}
+layout extra: {}
+elapsed: 14.9 s
+
+--- hexe log (render-related lines) ---
+2026-11-30T06:15:07.902798Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/log/crash
+2026-11-30T06:15:07.902807Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/cfg files=["config.toml"]
+2026-11-30T06:15:07.903749Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/data
+2026-11-30T06:15:07.918969Z  INFO main hexe: project opened project=temporary id=129062f0-fb93-4569-be7d-44be92ebe5d2 dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/data/temporary/20261130-061507-43e906e6 temporary=true
+2026-11-30T06:15:07.919277Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases4/wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage/data/temporary/20261130-061507-43e906e6 why="named on the command line"
+2026-11-30T06:15:07.989621Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T06:15:08.006467Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: true, sixel: true, tmux_sixel: false, cell: Some((9, 18)), window: Some((1917, 1080)), kitty_passthrough: false, tmux_passthrough: None, tmux_client: None }
+2026-11-30T06:15:08.006853Z  INFO            main hexe::app: render graphics measured again protocol="iterm2" cell=(9, 18) cell_source="tty" measured=Some((9, 18))
+2026-11-30T06:15:08.006897Z  INFO            main hexe::app: render graphics protocol="iterm2" cell=(9, 18) cell_source="reported" measured=Some((9, 18)) source="[render] protocol" tmux=false passthrough_off=false
+2026-11-30T06:15:08.006949Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-30T06:15:11.746285Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-346507-D0wihm", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]

@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/quick_cast_qc4_tests.rs
+assertion_line: 537
 expression: app.screen()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
@@ -21,7 +22,7 @@ expression: app.screen()
 │                                                          ││                                                          │
 │                                                          ││                                                          │
 │                                                          ││                                                          │
-│                                                  ┏ Apprentice · main ━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓│
+│                                                  ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓│
 │                                                  ┃ about  selection q                                               ┃│
 │                                                  ┃                                                                  ┃│
 │                                                  ┃ Cast  "Quote breakers"                                3 requests ┃│

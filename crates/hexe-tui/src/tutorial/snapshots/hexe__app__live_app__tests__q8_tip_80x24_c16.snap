@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 681
 expression: app.styled_at(depth)
 ---
- Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
-    · 0-1 @surface r | 1-9 accent@surface br | 9-10 @surface | 10-15 text_muted@surface | 15-22 text@surface bu | 22-32 text_muted@surface | 32-34 key@surface b | 34-50 text_disabled@surface | 50-80 text_muted@surface
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
+    · 0-1 @surface r | 1-9 accent@surface br | 9-16 text_muted@surface | 16-23 text@surface bu | 23-33 text_muted@surface | 33-35 key@surface b | 35-50 text_disabled@surface | 50-80 text_muted@surface
 
 
 
@@ -34,5 +35,5 @@ expression: app.styled_at(depth)
     · 1-71 text
  [ OK ]  [ Don't show again ]                     ^P palette › Don't show again
     · 1-7 accent | 9-29 text | 50-79 text_muted
- HTTP history │ Intercept off      / filter · . pivot · ^P palette · Space menu
-    · 0-1 @surface | 1-14 text@surface | 14-35 text_muted@surface | 35-37 key@surface b | 37-44 text@surface | 44-46 border@surface | 46-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface
+ HTTP history │ Intercept off     / filter · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-14 text@surface | 14-34 text_muted@surface | 34-36 key@surface b | 36-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

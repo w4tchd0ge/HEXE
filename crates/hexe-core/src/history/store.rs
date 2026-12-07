@@ -116,6 +116,22 @@ pub struct StoredExchange {
     pub pending: bool,
 }
 
+/// One stored row as [`HistoryStore::for_each_message_with_target`] reads
+/// it: where it went and its messages (each cut at the walk's cap).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredMessage {
+    /// The row.
+    pub id: HistoryId,
+    /// Which tool recorded it.
+    pub source: ToolSource,
+    /// Where it was sent (the connection target).
+    pub target: crate::net::Target,
+    /// The request bytes.
+    pub request: Vec<u8>,
+    /// The response bytes, if any.
+    pub response: Option<Vec<u8>>,
+}
+
 /// A hook called once per inserted history row, with the row's raw request and
 /// response bytes in hand (the one place every producer's traffic enters the
 /// store, F1). Implementations must be quick and must not block: the call runs
@@ -422,6 +438,21 @@ impl HistoryStore {
     {
         let inner = Arc::clone(&self.inner);
         run_blocking(move || inner.for_each_message(f)).await
+    }
+
+    /// [`Self::for_each_message`] with each row's target (scheme, host,
+    /// port: what scope and the scheme-bound passive checks read, SC2 / plan
+    /// §17.9), each message cut at `cap` bytes, oldest first. Rows are read
+    /// in pages of at most 200 rows or 8 MiB of messages, so the store is
+    /// free between pages (inserts never wait for a whole sweep) and memory
+    /// stays bounded; `f` returning [`std::ops::ControlFlow::Break`] stops
+    /// the walk (a cancelled sweep). Returns the rows handed to `f`.
+    pub async fn for_each_message_with_target<F>(&self, cap: usize, f: F) -> HistoryResult<u64>
+    where
+        F: FnMut(StoredMessage) -> std::ops::ControlFlow<()> + Send + 'static,
+    {
+        let inner = Arc::clone(&self.inner);
+        run_blocking(move || inner.for_each_message_with_target(cap, f)).await
     }
 
     /// One bounded page of stored exchanges for the entity graph (EG2):
@@ -922,6 +953,83 @@ impl Inner {
             n += 1;
         }
         Ok(n)
+    }
+
+    fn for_each_message_with_target<F>(&self, cap: usize, mut f: F) -> HistoryResult<u64>
+    where
+        F: FnMut(StoredMessage) -> std::ops::ControlFlow<()>,
+    {
+        const PAGE: i64 = 200;
+        // A page also ends once it holds this many message bytes (plan §19:
+        // large bodies keep the sweep's memory bounded, not 200 × cap).
+        const PAGE_BYTES: usize = 8 << 20;
+        let cap_i = i64::try_from(cap).unwrap_or(i64::MAX);
+        let mut after = 0i64;
+        let mut n = 0u64;
+        loop {
+            let page = {
+                let conn = self.read();
+                let mut stmt = conn.prepare_cached(
+                    "SELECT e.id, e.source, e.scheme, e.host, e.port, \
+                     CASE WHEN rb.len <= ?2 THEN rb.bytes END, \
+                     CASE WHEN rb.len > ?2 THEN rb.rowid END, \
+                     CASE WHEN sb.len <= ?2 THEN sb.bytes END, \
+                     CASE WHEN sb.len > ?2 THEN sb.rowid END \
+                     FROM entries e \
+                     JOIN messages m ON m.id = e.id \
+                     JOIN blobs rb ON rb.hash = m.req_hash \
+                     LEFT JOIN blobs sb ON sb.hash = m.resp_hash \
+                     WHERE e.outcome != 'pending' AND e.id > ?1 \
+                     ORDER BY e.id ASC LIMIT ?3",
+                )?;
+                let mut rows = stmt.query(rusqlite::params![after, cap_i, PAGE])?;
+                let mut blob = None;
+                let mut page = Vec::new();
+                let mut held = 0usize;
+                while held < PAGE_BYTES {
+                    let Some(r) = rows.next()? else {
+                        break;
+                    };
+                    let request = match (r.get::<_, Option<Vec<u8>>>(5)?, r.get(6)?) {
+                        (Some(bytes), _) => bytes,
+                        (None, Some(rowid)) => blob_start(&conn, &mut blob, rowid, cap)?,
+                        (None, None) => Vec::new(),
+                    };
+                    let response = match (r.get::<_, Option<Vec<u8>>>(7)?, r.get(8)?) {
+                        (Some(bytes), _) => Some(bytes),
+                        (None, Some(rowid)) => Some(blob_start(&conn, &mut blob, rowid, cap)?),
+                        (None, None) => None,
+                    };
+                    held = held
+                        .saturating_add(request.len())
+                        .saturating_add(response.as_ref().map_or(0, Vec::len));
+                    let scheme: String = r.get(2)?;
+                    page.push(StoredMessage {
+                        id: HistoryId(r.get(0)?),
+                        source: ToolSource::from_db(&r.get::<_, String>(1)?),
+                        target: crate::net::Target::new(
+                            crate::net::Scheme::from_bytes(scheme.as_bytes())
+                                .unwrap_or(crate::net::Scheme::Http),
+                            r.get::<_, String>(3)?,
+                            u16::try_from(r.get::<_, i64>(4)?).unwrap_or(0),
+                        ),
+                        request,
+                        response,
+                    });
+                }
+                page
+            };
+            let Some(last) = page.last().map(|m| m.id.0) else {
+                return Ok(n);
+            };
+            after = last;
+            for m in page {
+                n += 1;
+                if f(m).is_break() {
+                    return Ok(n);
+                }
+            }
+        }
     }
 
     fn exchanges(

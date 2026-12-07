@@ -1,0 +1,152 @@
+case: xterm__1080p__font11__notmux__text__font_zoom_inout__default
+terminal: xterm-sixel (XTerm(398))
+tmux: none  font: 11 pt  screen: [1920, 1080]  window: [1920, 1080]
+content: text  layout: font_zoom_inout
+settings: {}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe
+tty size (cols, rows): (213, 60)  real cell px (window/cells): (9, 18)
+curl: photo=- page=200
+render wait: 2.9 s, first picture at 1.8 s after render.toggle
+truth viewport (CSS px, from the marker): [873, 990]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:37883"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "auto"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+xterm -fa DejaVu Sans Mono -fs 11 -geometry 80x24+0+0 -xrm XTerm*metaSendsEscape: true -xrm XTerm*internalBorder: 0 -xrm XTerm*scrollBar: false -xrm XTerm*allowWindowOps: true -xrm XTerm*disallowedWindowOps:  -xrm XTerm*termName: xterm-256color -bg black -fg white -ti vt340 -xrm XTerm*numColorRegisters: 1024 -xrm XTerm*maxGraphicSize: 4096x4096 -xrm XTerm*sixelScrolling: true -e sh -c sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/log
+
+--- keys/events ---
+10:07:35 window resize 1920x1080
+10:07:39 key down x1
+10:07:39 key enter x1
+10:07:40 key alt+r x1
+10:07:44 zoom shift+KP_Add x3
+10:07:45 window resize 1920x1080
+10:07:51 zoom shift+KP_Subtract x3
+10:07:51 window resize 1920x1080
+10:07:57 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [1790, 63, 1909, 182], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [1045, 55, 1917, 1044], "W_css_est": 873.0, "hexe_bg": [28, 28, 28]}
+final: {"marker": [1790, 63, 1909, 182], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [1045, 55, 1917, 1044], "W_css_est": 873.0, "hexe_bg": [28, 28, 28]}
+
+--- result / metrics ---
+{
+ "id": "xterm__1080p__font11__notmux__text__font_zoom_inout__default",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   1790,
+   63,
+   1909,
+   182
+  ],
+  "marker_wh": [
+   120,
+   120
+  ],
+  "sx": 1.0,
+  "sy": 1.0,
+  "aspect": 1.0,
+  "pane": [
+   1045,
+   55,
+   1917,
+   1044
+  ],
+  "W_css_est": 873.0,
+  "hexe_bg": [
+   28,
+   28,
+   28
+  ]
+ },
+ "extra": {
+  "shot_times_s": {
+   "during": 1.33,
+   "zoom-t1s": 1.39,
+   "zoom-t3s": 3.0
+  },
+  "zoomed_geometry": {
+   "marker": [
+    1784,
+    84,
+    1903,
+    203
+   ],
+   "marker_wh": [
+    120,
+    120
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "aspect": 1.0,
+   "pane": [
+    963,
+    76,
+    1911,
+    1025
+   ],
+   "W_css_est": 949.0,
+   "hexe_bg": [
+    28,
+    28,
+    28
+   ]
+  },
+  "tty_after_zoom": [
+   213,
+   60
+  ],
+  "shot_times_out_s": {
+   "out-0.4s": 1.32,
+   "out-t1s": 1.46
+  },
+  "identical_after_return": true
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 0.999974,
+  "psnr_vs_dpr1": 55.7111,
+  "ssim_vs_ideal": 0.851825,
+  "psnr_vs_ideal": 18.5151,
+  "edge_pane": 23.154,
+  "edge_ideal": 22.572,
+  "sharpness_ratio": 1.026,
+  "colors_pane": 236,
+  "colors_ideal": 1088
+ }
+}
+layout extra: {"shot_times_s": {"during": 1.33, "zoom-t1s": 1.39, "zoom-t3s": 3.0}, "zoomed_geometry": {"marker": [1784, 84, 1903, 203], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [963, 76, 1911, 1025], "W_css_est": 949.0, "hexe_bg": [28, 28, 28]}, "tty_after_zoom": [213, 60], "shot_times_out_s": {"out-0.4s": 1.32, "out-t1s": 1.46}, "identical_after_return": true}
+elapsed: 23.2 s
+
+--- hexe log (render-related lines) ---
+2026-11-30T09:07:36.714947Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/log/crash
+2026-11-30T09:07:36.714962Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/cfg files=["config.toml"]
+2026-11-30T09:07:36.715837Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/data
+2026-11-30T09:07:36.727740Z  INFO main hexe: project opened project=temporary id=ae7c4db8-562e-471e-96ea-d29f977f3615 dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/data/temporary/20261130-090736-ad7a25f9 temporary=true
+2026-11-30T09:07:36.727952Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/xterm__1080p__font11__notmux__text__font_zoom_inout__default/data/temporary/20261130-090736-ad7a25f9 why="named on the command line"
+2026-11-30T09:07:36.795445Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T09:07:36.796755Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: false, sixel: true, tmux_sixel: false, cell: Some((9, 18)), window: Some((1920, 1080)), kitty_passthrough: false, tmux_passthrough: None, tmux_client: None, tmux_pane: None }
+2026-11-30T09:07:36.796892Z  INFO            main hexe::app: render graphics measured again protocol="halfblocks" cell=(9, 18) cell_source="tty" measured=Some((9, 18))
+2026-11-30T09:07:36.796940Z  INFO            main hexe::app: render graphics protocol="sixel" cell=(9, 18) cell_source="reported" measured=Some((9, 18)) source="detected" tmux=false passthrough_off=false
+2026-11-30T09:07:36.796995Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-30T09:07:40.399413Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-1092439-QKgdbe", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]
+2026-11-30T09:07:43.782517Z  INFO            main hexe::app: render graphics measured again protocol="sixel" cell=(10, 20) cell_source="reported" measured=Some((10, 20))
+2026-11-30T09:07:44.409452Z  INFO            main hexe::app: render graphics measured again protocol="sixel" cell=(13, 25) cell_source="reported" measured=Some((13, 25))
+2026-11-30T09:07:50.079081Z  INFO            main hexe::app: render graphics measured again protocol="sixel" cell=(10, 20) cell_source="reported" measured=Some((10, 20))
+2026-11-30T09:07:50.735834Z  INFO            main hexe::app: render graphics measured again protocol="sixel" cell=(9, 18) cell_source="reported" measured=Some((9, 18))

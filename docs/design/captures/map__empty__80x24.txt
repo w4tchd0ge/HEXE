@@ -1,4 +1,4 @@
- Map  surface  scope  creds   / filter…       in scope hide:404 hide:static   0
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   0 hosts
 
 
 
@@ -21,4 +21,4 @@
 
 
 
- Map │ Intercept off  Enter open · v peek · a include · ^P palette · Space menu
+ Map │ Intercept off   Enter open · v peek · ^G go to · ^P palette · Space menu

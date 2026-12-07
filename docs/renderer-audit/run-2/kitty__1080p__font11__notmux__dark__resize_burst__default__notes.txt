@@ -1,0 +1,109 @@
+case: kitty__1080p__font11__notmux__dark__resize_burst__default
+terminal: kitty (kitty 0.41.1 created by Kovid Goyal)
+tmux: none  font: 11 pt  screen: [1920, 1080]  window: [1920, 1080]
+content: dark  layout: resize_burst
+settings: {}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe
+tty size (cols, rows): (213, 60)  real cell px (window/cells): (9, 18)
+curl: photo=- page=200
+render wait: 3.0 s, first picture at 1.8 s after render.toggle
+truth viewport (CSS px, from the marker): [873, 803]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:33185"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "auto"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+kitty --config NONE -o font_size=11 -o font_family=DejaVu Sans Mono -o remember_window_size=no -o initial_window_width=1920 -o initial_window_height=1080 -o window_padding_width=0 -o placement_strategy=top-left -o confirm_os_window_close=0 -o enable_audio_bell=no -o linux_display_server=x11 sh -c sleep 1.5; stty size > .ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/ttysize.txt; exec env HOME=.ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/home XDG_CONFIG_HOME=.ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/xdg/config XDG_DATA_HOME=.ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/xdg/data XDG_STATE_HOME=.ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/xdg/state XDG_CACHE_HOME=.ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe --temp --config-dir .ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/cfg --data-dir .ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/data --log-dir .ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/log
+
+--- keys/events ---
+02:39:15 window resize 1920x1080
+02:39:18 key down x1
+02:39:18 key enter x1
+02:39:19 key alt+r x1
+02:39:22 window resize 1152x810
+02:39:23 window resize 1728x972
+02:39:23 window resize 1344x648
+02:39:23 window resize 1920x1080
+02:39:30 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [1789, 62, 1908, 182], "marker_wh": [120, 121], "sx": 1.0, "sy": 1.0083, "aspect": 0.9917, "pane": [1044, 54, 1916, 863], "W_css_est": 873.0, "hexe_bg": [22, 24, 29]}
+final: {"marker": [1789, 62, 1908, 182], "marker_wh": [120, 121], "sx": 1.0, "sy": 1.0083, "aspect": 0.9917, "pane": [1044, 54, 1916, 863], "W_css_est": 873.0, "hexe_bg": [22, 24, 29]}
+
+--- result / metrics ---
+{
+ "id": "kitty__1080p__font11__notmux__dark__resize_burst__default",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   1789,
+   62,
+   1908,
+   182
+  ],
+  "marker_wh": [
+   120,
+   121
+  ],
+  "sx": 1.0,
+  "sy": 1.0083,
+  "aspect": 0.9917,
+  "pane": [
+   1044,
+   54,
+   1916,
+   863
+  ],
+  "W_css_est": 873.0,
+  "hexe_bg": [
+   22,
+   24,
+   29
+  ]
+ },
+ "extra": {
+  "identical_after_return": true
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 0.866628,
+  "psnr_vs_dpr1": 20.4246,
+  "ssim_vs_ideal": 0.868827,
+  "psnr_vs_ideal": 20.5043,
+  "edge_pane": 10.57,
+  "edge_ideal": 10.945,
+  "sharpness_ratio": 0.966,
+  "colors_pane": 3346,
+  "colors_ideal": 4613
+ }
+}
+layout extra: {"identical_after_return": true}
+elapsed: 18.2 s
+
+--- hexe log (render-related lines) ---
+2026-11-30T01:39:16.159469Z  INFO main hexe::logging: terminal term=xterm-kitty colorterm=truecolor term_program=<unset>
+2026-11-30T01:39:16.159478Z  INFO main hexe::logging: diagnostics locations log_dir=.ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/log crash_dir=.ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/log/crash
+2026-11-30T01:39:16.159496Z  INFO main hexe: config loaded dir=.ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/cfg files=["config.toml"]
+2026-11-30T01:39:16.160524Z  INFO main hexe: data directory dir=.ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/data
+2026-11-30T01:39:16.173468Z  INFO main hexe: project opened project=temporary id=f27fdaf2-6771-4fb5-a6d2-198196166c6d dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/data/temporary/20261130-013916-d2c9df3a temporary=true
+2026-11-30T01:39:16.173829Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/kitty__1080p__font11__notmux__dark__resize_burst__default/data/temporary/20261130-013916-d2c9df3a why="named on the command line"
+2026-11-30T01:39:16.243654Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T01:39:16.246775Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=true background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: true, sixel: false, cell: Some((9, 18)), window: Some((1917, 1080)) }
+2026-11-30T01:39:16.246945Z  INFO            main hexe::app: render graphics measured again protocol="halfblocks" cell=(9, 18) cell_source="tty" measured=Some((9, 18))
+2026-11-30T01:39:16.247014Z  INFO            main hexe::app: render graphics protocol="kitty" cell=(9, 18) cell_source="reported" measured=Some((9, 18)) source="detected" tmux=false
+2026-11-30T01:39:16.247069Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=true flags=31
+2026-11-30T01:39:19.672484Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-3176049-nRopoL", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]

@@ -160,7 +160,7 @@ fn alt_i_on_a_recast_selection_sends_a_point() {
     app.act(Action::SelectTab(TabId(2)))
         .keys("ctrl+home right right right right right right right right");
     app.keys("shift+right shift+right shift+right alt+i");
-    assert_eq!(app.toast(), "Ritual #1 · 1 §");
+    assert_eq!(app.toast(), "Ritual #1 · 1 § · goes to Ritual");
     app.act(Action::SelectTab(TabId(3)));
     let screen = app.screen();
     assert!(screen.contains("Template · 1 §"), "{screen}");
@@ -618,6 +618,63 @@ fn hostile_results_render_escaped() {
 
 // ---- dialogs ------------------------------------------------------------------
 
+/// UX-01-04 (F-KC-07): Start → `Replace N results?` → yes → the engine's
+/// out-of-scope question → Esc keeps the old results; they go only when
+/// the attack really starts.
+#[test]
+fn old_results_survive_a_declined_scope_confirm() {
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    feed(
+        &mut i,
+        vec![result(0, "a", Some(200)), result(1, "b", Some(404))],
+        2,
+    );
+    assert_eq!(tab(&i).results.total(), 2);
+    // What `start` leaves after the replace question was answered yes.
+    let t = tab_mut(&mut i);
+    t.attack = AttackState::Starting(7);
+    t.reset_on_start = true;
+    let mut c = cx();
+    i.on_engine(
+        &EngineNotice::ritual(
+            7,
+            RitualUpdate::NeedsConfirmation {
+                target: target(),
+                total: 3,
+            },
+        ),
+        &mut c,
+    );
+    let dialog = c
+        .take_requests()
+        .into_iter()
+        .find_map(|r| match r {
+            AppRequest::ConfirmWhenFree(d) => Some(d),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no scope dialog"));
+    assert_eq!(
+        tab(&i).results.total(),
+        2,
+        "kept while the question is open"
+    );
+    let mut c = cx();
+    i.on_dialog(dialog.id, false, &mut c);
+    assert_eq!(tab(&i).attack, AttackState::Idle);
+    assert_eq!(tab(&i).results.total(), 2, "Esc keeps the old results");
+    assert!(!tab(&i).reset_on_start);
+    // A start that goes ahead clears them when it starts.
+    let t = tab_mut(&mut i);
+    t.attack = AttackState::Starting(8);
+    t.reset_on_start = true;
+    let mut c = cx();
+    i.on_engine(
+        &EngineNotice::ritual(8, RitualUpdate::Started { total: 3 }),
+        &mut c,
+    );
+    assert_eq!(tab(&i).results.total(), 0);
+}
+
 #[test]
 fn out_of_scope_confirm_names_host_and_port_and_defaults_to_cancel() {
     let (mut i, _) = with_positions(vec![span_of("abc")]);
@@ -915,6 +972,32 @@ async fn a_result_menu_opened_while_loading_keeps_the_finding_rows() {
     for a in [create, add] {
         assert_eq!(state(&app, &a), Some(None), "{a:?} after the record");
     }
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// SCOPE-MAN (unchanged path): with manual scope enforcement off, an
+/// out-of-scope attack still asks `Attack a host out of scope?`, and Esc
+/// sends nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ritual_still_asks_with_manual_enforcement_off() {
+    let mut rig = RealEngine::start().await;
+    let origin = echo_origin().await;
+    let mut app = App::sized(120, 40);
+    app.attach(&rig);
+    app.state.sync_manual_enforcement(false);
+    app.request(AppRequest::SendToRitual {
+        request: request(),
+        target: echo_target(origin.port()),
+        positions: vec![span_of("abc")],
+    });
+    app.act(Action::SelectTab(TabId(3))).keys("alt+right");
+    app.paste("one");
+    app.keys("f4");
+    app.wait_for_screen(&mut rig, "Attack a host out of scope?")
+        .await;
+    app.keys("esc");
+    app.pump(&mut rig, Duration::from_millis(200)).await;
+    assert!(!app.screen().contains("finished"), "{}", app.screen());
     rig.shutdown(Duration::from_secs(3)).await;
 }
 
@@ -1488,4 +1571,143 @@ fn the_saved_recipe_field_uses_a_fresh_library_read() {
         &mut c,
     );
     assert!(tab(&i).recipe_list.is_none());
+}
+
+/// F-KC-14 (ux-loop iter 2): the empty `+ Add item` field that reopens
+/// after each item is not an item; Start with it open adds nothing, so
+/// the header's count is what runs.
+#[test]
+fn start_with_the_empty_add_field_open_adds_no_item() {
+    let (mut i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
+    tab_mut(&mut i).view = RitualView::Payloads;
+    let mut c = cx();
+    i.handle(&Action::Paste("aaa".into()), &mut c);
+    assert_eq!(tab(&i).setup.sets[0].items.len(), 1);
+    if let Some(f) = tab_mut(&mut i).forms.get_mut(0) {
+        f.edit = Some((super::form::Field::ItemAdd, LineInput::new("")));
+    }
+    i.handle(&Action::Ritual(RitualCmd::Start), &mut c);
+    assert_eq!(tab(&i).setup.sets[0].items.len(), 1, "no empty item");
+    assert_eq!(tab(&i).setup.estimate(2).label(), "2 requests");
+}
+
+/// F-KC-15 (ux-loop iter 2): an idle tab that keeps old rows says
+/// `not started · N results kept`, never `0/0 · idle` over them.
+#[test]
+fn an_idle_tab_with_kept_results_says_so() {
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    feed(
+        &mut i,
+        vec![result(0, "a", Some(200)), result(1, "b", Some(404))],
+        2,
+    );
+    tab_mut(&mut i).attack = AttackState::Idle;
+    tab_mut(&mut i).view = RitualView::Results;
+    let mut app = App::sized(120, 40);
+    app.install(Box::new(i));
+    app.act(Action::SelectTab(TabId(3)));
+    let screen = app.screen();
+    assert!(screen.contains("not started · 2 results kept"), "{screen}");
+    assert!(!screen.contains("0/0 · idle"), "{screen}");
+}
+
+/// UX-02-01 (ux-loop iter 2): a mouse user steps a payload Type both ways
+/// with single clicks on `‹` / `›` (wrapping), with no key event.
+#[test]
+fn a_click_on_an_arrow_steps_the_value_both_ways() {
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    tab_mut(&mut i).view = RitualView::Payloads;
+    let mut app = App::sized(120, 40);
+    app.install(Box::new(i));
+    app.act(Action::SelectTab(TabId(3)));
+    let arrow = |app: &App, fwd: bool| -> (u16, u16) {
+        app.hits()
+            .regions()
+            .iter()
+            .find_map(|(r, t)| match t {
+                HitTarget::Button(a) => match **a {
+                    Action::Ritual(RitualCmd::FormStep(_, f))
+                        if f == fwd
+                            && app
+                                .screen()
+                                .lines()
+                                .nth(usize::from(r.y))
+                                .is_some_and(|l| l.contains("Type")) =>
+                    {
+                        Some((r.x, r.y))
+                    }
+                    _ => None,
+                },
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("no arrow target: {}", app.screen()))
+    };
+    let (x, y) = arrow(&app, true);
+    let row_text = |app: &App| -> String {
+        let s = app.screen();
+        let line = s.lines().nth(usize::from(y)).unwrap_or_default();
+        line.split('‹').nth(1).unwrap_or_default().to_owned()
+    };
+    let type_line = row_text;
+    let first = type_line(&app);
+    app.click(x, y);
+    let second = type_line(&app);
+    assert_ne!(first, second, "› steps forward");
+    let (x, y) = arrow(&app, false);
+    app.click(x, y);
+    assert_eq!(type_line(&app), first, "‹ steps back");
+    app.click(x, y);
+    assert_ne!(type_line(&app), first, "‹ wraps from the first value");
+}
+
+/// UX-03-06 #3 (F-KC-08): editing the target from a view that does not
+/// draw it switches to Positions, so the field is never invisible.
+#[test]
+fn the_target_edit_is_never_an_invisible_field() {
+    for from in [
+        RitualView::Payloads,
+        RitualView::Options,
+        RitualView::Results,
+    ] {
+        let mut app = App::sized(120, 40);
+        app.install(Box::new(preloaded()));
+        app.act(Action::SelectTab(TabId(3)));
+        app.act(Action::Ritual(RitualCmd::Show(from)));
+        app.act(Action::Ritual(RitualCmd::EditTarget));
+        let screen = app.screen();
+        assert!(screen.contains("Target"), "{from:?}\n{screen}");
+        assert!(
+            screen.contains("Enter"),
+            "the field's own keys: {from:?}\n{screen}"
+        );
+    }
+}
+
+/// UX-03-05 #3 (F-MC-06): every `‹` / `›` step target sits on the arrow
+/// drawn there, selected row or not, so the first click steps.
+#[test]
+fn every_step_target_is_on_its_drawn_arrow() {
+    for view in [RitualView::Payloads, RitualView::Options] {
+        let (mut i, _) = with_positions(vec![span_of("abc")]);
+        tab_mut(&mut i).view = view;
+        let mut app = App::sized(120, 40);
+        app.install(Box::new(i));
+        app.act(Action::SelectTab(TabId(3)));
+        let screen = app.screen();
+        let lines: Vec<&str> = screen.lines().collect();
+        let mut seen = 0;
+        for (r, t) in app.hits().regions() {
+            let HitTarget::Button(a) = t else { continue };
+            let Action::Ritual(RitualCmd::FormStep(_, fwd)) = **a else {
+                continue;
+            };
+            seen += 1;
+            let glyph = lines
+                .get(usize::from(r.y))
+                .and_then(|l| l.chars().nth(usize::from(r.x)));
+            let want = if fwd { '›' } else { '‹' };
+            assert_eq!(glyph, Some(want), "{view:?} at {r:?}\n{screen}");
+        }
+        assert!(seen >= 2, "{view:?}: arrows drawn\n{screen}");
+    }
 }

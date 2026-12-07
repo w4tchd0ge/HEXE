@@ -1,15 +1,16 @@
- ◆               │ Settings  / filter…
+ ◆               │ Settings ▾ / filter…
                  │━ ▸ Sections ━━━━━━━━━━━━━│─ Proxy · [proxy] · restart ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   Traffic      – │ ▸ Proxy                  │ ▸ Listen address        127.0.0.1:8080                            ip:port   Address the intercepting proxy listens on
-  Held         0 │   Browser                │   Intercept on start    [ ] off                                             Start with interception turned on
-  Map          0 │   Display                │   Verify upstream TLS   [x] on                                       asks   Verify the certificates of the servers you test
-  Findings     – │   Mouse                  │
-  Signals      0 │   Clipboard              │
-  Jobs         0 │   Render                 │
+  Held         0 │   Scope                  │   Intercept on start    [ ] off                                             Start with interception turned on
+  Map          0 │   Browser                │   Verify upstream TLS   [x] on                                       asks   Verify the certificates of the servers you test
+  Findings     – │   Display                │
+  Signals      0 │   Mouse                  │
+  Jobs         0 │   Clipboard              │
+                 │   Render                 │
                  │   Oracle                 │
-                 │   Apprentice             │
-  Bench          │   Scanner                │
-  nothing pinned │   Jobs                   │
+  Bench          │   Apprentice             │
+  nothing pinned │   Scanner                │
+                 │   Jobs                   │
                  │   Findings               │
                  │   Target                 │
                  │   Wordlists              │
@@ -48,7 +49,6 @@
                  │                          │
                  │                          │
                  │                          │
-                 │                          │
   Apprentice   0 │                          │
   ○ off          │                          │
                  │                          │
@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │                          │ [proxy] listen ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     :8080        │                          │ Address the intercepting proxy listens on
   Intercept off  │                          │ Default 127.0.0.1:8080 · No config.toml yet · your first change creates it · restart
- Settings › Sections │ Intercept off                                                                                                  Enter open · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu
+ Settings › Sections │ Intercept off                                                                                                Enter open · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

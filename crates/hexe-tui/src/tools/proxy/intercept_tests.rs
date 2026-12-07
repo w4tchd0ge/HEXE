@@ -213,7 +213,7 @@ fn act(p: &mut Proxy, fake: &Fake, action: Action) -> (Handled, Vec<AppRequest>)
 fn toasts(reqs: &[AppRequest]) -> Vec<String> {
     reqs.iter()
         .filter_map(|r| match r {
-            AppRequest::Toast(t, _) => Some(t.clone()),
+            AppRequest::Toast(t, _) | AppRequest::ToastWithKeys(t, _) => Some(t.clone()),
             _ => None,
         })
         .collect()
@@ -682,7 +682,11 @@ fn ctrl_t_round_trips_and_off_sends_edits_first() {
         ),
         "{calls:?}"
     );
-    assert_eq!(toasts(&reqs), ["Sent 1 edited message · intercept is off"]);
+    // UX-03-03 #4: names what turning it off forwarded.
+    assert_eq!(
+        toasts(&reqs),
+        ["Intercept off · 2 held forwarded, 1 edited · {lens.traffic} shows it"]
+    );
     assert!(!p.intercept.enabled());
     assert!(p.intercept.queue().is_empty());
     // Without an engine the app keeps the wish: the tool passes.
@@ -2050,7 +2054,10 @@ fn intercept_off_with_an_edited_item_already_gone_sends_the_rest() {
         matches!(calls.as_slice(), [Call::Forward(InterceptId(2), Some(b)), Call::Toggle(false)] if b.starts_with(b"YGET /b")),
         "{calls:?}"
     );
-    assert_eq!(toasts(&reqs), ["Sent 1 edited message · intercept is off"]);
+    assert_eq!(
+        toasts(&reqs),
+        ["Intercept off · 1 held forwarded, 1 edited · {lens.traffic} shows it"]
+    );
     // Item 1's notice comes after the mirror was cleared: the lost edits
     // are still named.
     let resolved = |id| EngineNotice::InterceptResolved {

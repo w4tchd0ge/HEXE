@@ -2,14 +2,14 @@
 source: crates/hexe-tui/src/shell/ui_tests.rs
 expression: app.styled()
 ---
- Jobs  tools  scans · 2 tasks                                         1 running
-    · 0-1 @accent | 1-6 accent_fg@accent b | 6-7 @surface | 7-13 text_muted@surface | 13-14 @selection | 14-20 selection_fg@selection b | 20-22 border@surface | 22-70 text@surface | 70-72 text@surface b | 72-80 text_muted@surface
+ Jobs ▾ tools  scans · 2 tasks                          source: all   1 running
+    · 0-1 @accent | 1-6 accent_fg@accent b | 6-14 text_muted@surface | 14-15 @selection | 15-21 selection_fg@selection b | 21-23 border@surface | 23-56 text@surface | 56-70 text_muted@surface | 70-72 text@surface b | 72-80 text_muted@surface
 ━ ▸ Scan tasks · 1 running ━━━━━━━│─ Issues (1) · Path traversal (Unix) ────────
     · 0-1 border_focus | 2-14 accent b | 15-26 text_muted | 27-34 border_focus | 34-36 border | 37-47 text | 48-71 text_muted | 72-80 border
-  #     Check           Requests  │  sev  conf     # payload
-    · 2-32 text_muted | 34-35 border | 37-60 text_muted
-▸     ✓ Path traversal… 7         │  high  90%  #204 –
-    · 0-34 selection_fg@selection | 34-35 border | 35-37 @selection | 37-43 selection_fg@selection b | 43-53 selection_fg@selection | 53-80 accent@selection
+  #     Check           Requests  │   sev  conf s   × check
+    · 2-32 text_muted | 34-35 border | 38-59 text_muted
+▸     ✓ Path traversal… 7         │ ▸ high   90 A   · Path traversal (Unix)
+    · 0-34 selection_fg@selection | 34-35 border | 35-36 @selection | 36-38 selection_fg@selection | 38-45 selection_fg@selection b | 45-80 selection_fg@selection
       ↻ Reflected input 0         │
     · 6-25 text | 34-35 border
                                   │
@@ -42,5 +42,5 @@ expression: app.styled()
 
 
 
- 1/2 │ Intercept off  Del cancel · ^G go to · x clear · ^P palette · Space menu
-    · 0-1 @surface | 1-5 text@surface | 5-22 text_muted@surface | 22-26 key@surface b | 26-33 text@surface | 33-35 border@surface | 35-38 key@surface b | 38-44 text@surface | 44-46 border@surface | 46-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface
+ 1/2 │ Intercept off     x clear · F8 mode · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-5 text@surface | 5-25 text_muted@surface | 25-27 key@surface b | 27-33 text@surface | 33-35 border@surface | 35-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

@@ -275,6 +275,16 @@ impl ScanRunner {
         scan_id: &str,
         cancel: &CancellationToken,
     ) -> Result<RunReport, ScanError> {
+        // A passive check judges observed traffic (SC2): it has no steps to
+        // run and sends nothing.
+        if check.is_passive() {
+            return Ok(self.not_applicable(
+                check,
+                0,
+                Vec::new(),
+                "a passive check reads observed traffic; it sends nothing".to_owned(),
+            ));
+        }
         let cfg = check.run_config();
         let max = cfg.max_requests;
         let mut requests = 0usize;
@@ -312,10 +322,10 @@ impl ScanRunner {
         let detect = scaled.as_ref().unwrap_or_else(|| check.detect());
 
         // --- Preconditions on the request (nothing is sent) ---
-        if let Some(reason) = check
-            .when()
-            .and_then(|w| w.request_mismatch(&insertion.template, insertion.point.as_ref()))
-        {
+        if let Some(reason) = check.when().and_then(|w| {
+            w.scheme_mismatch(insertion.target.scheme)
+                .or_else(|| w.request_mismatch(&insertion.template, insertion.point.as_ref()))
+        }) {
             return Ok(self.not_applicable(check, 0, Vec::new(), reason));
         }
 

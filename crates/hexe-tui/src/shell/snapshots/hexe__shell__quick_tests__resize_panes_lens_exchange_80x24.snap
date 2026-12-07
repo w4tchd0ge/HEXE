@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
-assertion_line: 814
 expression: a.screen()
 ---
- Traffic  #2 · proxy · 11-14 22:13 UTC                                          
+ Traffic ▾ ‹ back │ #2 · proxy · 11-14 22:13 UTC                                
 ━ ▸ Request · 103 B ━━━━━ brief  raw  hex ━┃─ Response ────── raw  hex  render ─
   1 GET /api/v1/users/42 HTTP/1.1          ┃  1 HTTP/1.1 200 OK                 
   2 Host: www.example.com                  ┃  2 Content-Type: text/html         

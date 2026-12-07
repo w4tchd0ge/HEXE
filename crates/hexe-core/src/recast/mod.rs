@@ -53,7 +53,9 @@ pub mod template;
 
 pub use curl::to_curl;
 
-pub use engine::{RecastEngine, RecastEvent, SendError, SendHandle, SendOutcome, SendSummary};
+pub use engine::{
+    CastGate, RecastEngine, RecastEvent, SendError, SendHandle, SendOutcome, SendSummary,
+};
 pub use group::{
     CaptureDef, CaptureError, CaptureWhere, GroupError, GroupId, GroupMember, GroupMode,
     RecastGroup,
@@ -98,6 +100,16 @@ pub enum RecastError {
     /// The redirect hop's target is out of scope; nothing was sent.
     #[error("redirect to {0} is out of scope")]
     OutOfScope(String),
+    /// SCOPE-MAN: a single cast whose target (as rendered) is out of the
+    /// engine's scope, sent without the operator's acceptance of that
+    /// target. Nothing was sent. Carries the target's host.
+    #[error("{0} is out of scope · nothing was sent")]
+    CastOutOfScope(String),
+    /// A single cast while manual scope enforcement is on, to a request an
+    /// exclude rule matches: refused whatever the operator accepted
+    /// (SCOPE-MAN, orchestrator decision 2026-12-07). Carries the host.
+    #[error("{0} is excluded from the scope · nothing was sent")]
+    CastExcluded(String),
     /// The redirect hop needs a yes first (QA-1849): another host, or an
     /// internal address. Nothing was sent.
     #[error("not followed without a confirm · {0}")]

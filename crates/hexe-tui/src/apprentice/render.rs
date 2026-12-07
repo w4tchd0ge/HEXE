@@ -370,6 +370,9 @@ pub fn place_label(state: &AppState) -> Option<String> {
     })
 }
 
+/// The window's halt button (UX-02-03 #5).
+const HALT_BUTTON: &str = "[ Halt ]";
+
 /// The top edge: ` Apprentice `, the `━` fill, the tier chip, ` · local `.
 fn edge(state: &AppState, place: Placement, y: u16, frame: &mut Frame, hits: &mut HitMap) {
     let theme = &state.theme;
@@ -423,17 +426,43 @@ fn edge(state: &AppState, place: Placement, y: u16, frame: &mut Frame, hits: &mu
     let fill = rect
         .width
         .saturating_sub(width(lead) + width(title) + right_w);
-    let spans = vec![
+    // UX-02-03 #5 (ux-loop iter 2): halting is a button inside the window
+    // (`[ Halt ]` on its edge while the server runs), never only a status
+    // hint beside the anchors a misclick could hit.
+    let halt = state.apprentice_snapshot.running && fill >= width(HALT_BUTTON) + 2;
+    let (pre, post) = if halt {
+        (1, fill - 1 - width(HALT_BUTTON))
+    } else {
+        (fill, 0)
+    };
+    let mut spans = vec![
         Span::styled(lead, rule),
         Span::styled(title, theme.accented().bg(theme.surface)),
-        Span::styled("━".repeat(usize::from(fill)), rule),
+        Span::styled("━".repeat(usize::from(pre)), rule),
+    ];
+    if halt {
+        let x = rect.x + width(lead) + width(title) + pre;
+        spans.push(Span::styled(
+            HALT_BUTTON,
+            Style::default()
+                .fg(theme.danger)
+                .add_modifier(Modifier::BOLD)
+                .bg(theme.surface),
+        ));
+        spans.push(Span::styled("━".repeat(usize::from(post)), rule));
+        hits.push(
+            Rect::new(x, y, width(HALT_BUTTON), 1),
+            HitTarget::Button(Box::new(Action::Apprentice(ApprenticeCmd::Halt))),
+        );
+    }
+    spans.extend([
         Span::styled(" ", rule),
         Span::styled(chip_text.clone(), chip_style.bg(theme.surface)),
         Span::styled(" · ", theme.muted().bg(theme.surface)),
         Span::styled(local.clone(), local_style),
         Span::styled(" ", rule),
         Span::styled(tail, rule),
-    ];
+    ]);
     frame.render_widget(
         Paragraph::new(Line::from(spans)),
         Rect::new(rect.x, y, rect.width, 1),

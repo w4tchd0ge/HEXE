@@ -22,7 +22,7 @@ expression: app.screen()
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                                  ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━┓│
+│                                                  ┏ Apprentice ━[ Halt ]━━━━━━━━━━━ Tier 2 scope-caged send · local ━┓│
 │                                                  ┃ about  no selection attached                                     ┃│
 └──────────────────────────────────────────────────┃                                                                  ┃┘
 ┌ Request ─────────────────────────────────────────┃ send_request · waiting for you                                   ┃┐

@@ -1,4 +1,4 @@
- ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │
   Held         0 │                                                              │
@@ -19,19 +19,19 @@
                  │                                                              │
                  │                                                              │
                  │                                                              │
-                 │                                                              │
-                 │                                               ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 9 done ━┓
+                 │                                               ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 10 done ━┓
                  │                                               ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
                  │                                               ┃                                                                    ┃
                  │                                               ┃▸ [ ] Find the request that redirects                     [ Hint ]  ┃
                  │                                               ┃  [ ] Read an account you should not                      [ Hint ]  ┃
-                 │                        No traffic yet         ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃
-                 │             Point your browser at 127.0.0.1:80┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃
-                 │     Get the CA certificate at http://127.0.0.1┃  [ ] Decode a value and edit it                          [ Hint ]  ┃
-                 │                   Ctrl+T toggles intercept    ┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃─────────────────────────────────────────────────────────────────
-                 │         Select a row · . pivots to every next ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃
-                 │                                               ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
+                 │                                               ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃
+                 │                        No traffic yet         ┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃
+                 │             Point your browser at 127.0.0.1:80┃  [ ] Decode a value and edit it                          [ Hint ]  ┃
+                 │     Get the CA certificate at http://127.0.0.1┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃
+                 │                   Ctrl+T toggles intercept    ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃─────────────────────────────────────────────────────────────────
+                 │         Select a row · . pivots to every next ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
                  │                                               ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
+                 │                                               ┃  [ ] Find a passive issue in the demo shop               [ Hint ]  ┃
                  │                                               ┃                                                                    ┃
                  │                                               ┃  [ Close ]                                                         ┃
                  │                                               ┃                                                                    ┃

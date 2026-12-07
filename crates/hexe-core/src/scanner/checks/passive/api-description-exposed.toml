@@ -1,0 +1,28 @@
+# api-description-exposed — an OpenAPI / Swagger document (JSON or YAML) or a
+# WSDL is served: the whole API surface, ready to explore.
+[check]
+id = "api-description-exposed"
+name = "API description exposed"
+kind = "passive"
+severity = "info"
+tags = ["passive", "surface"]
+description = "The server hands out a machine-readable description of its API (OpenAPI/Swagger or WSDL), listing every operation and parameter."
+remediation = "Serve API descriptions only where they are meant to be public, or behind authentication."
+references = ["CWE-200"]
+
+[check.detect]
+mode = "any"
+  # JSON: a top-level `"openapi": "3…"` / `"swagger": "2…"`.
+  [[check.detect.of]]
+  type = "signature"
+  patterns = ['\A\s*\{[^{]{0,512}?"(openapi|swagger)"\s*:\s*"[23]\.[0-9.]*"']
+
+  # YAML.
+  [[check.detect.of]]
+  type = "signature"
+  patterns = ["\\A(\\s*#[^\\n]*\\n)*\\s*(openapi|swagger)\\s*:\\s*[\"']?[23]\\.[0-9]"]
+
+  # WSDL.
+  [[check.detect.of]]
+  type = "signature"
+  patterns = ['<(\w+:)?definitions\b[^>]*xmlns(:\w+)?\s*=\s*"http://schemas\.xmlsoap\.org/wsdl/"']

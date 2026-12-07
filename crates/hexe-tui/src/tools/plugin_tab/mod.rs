@@ -39,6 +39,8 @@ mod render;
 pub(crate) mod text;
 
 #[cfg(test)]
+mod corpus_pins;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_tv5;

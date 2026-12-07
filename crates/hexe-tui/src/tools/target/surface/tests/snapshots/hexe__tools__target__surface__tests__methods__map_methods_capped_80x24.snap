@@ -1,9 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/methods.rs
-assertion_line: 387
+assertion_line: 403
 expression: a.screen()
 ---
- Map  surface  scope  creds   / filter…  in scope hide:404 hide:static   1 host 
+ Map ▾ surface  scope  creds   / filter…          hide:404 hide:static   1 host 
    Host, service, path                                          Req Status Sev. 
    ▼ a.test                                                      24 ▄▄▄▄▄▄      
      ▼ 443 https                                                 24 ▄▄▄▄▄▄      
@@ -26,4 +26,4 @@ expression: a.screen()
            M14                                                    1 ▄▄▄▄▄▄      
            M15                                                    1 ▄▄▄▄▄▄      
            OTHER                                                  7 ▄▄▄▄▄▄      
- Map │ Intercept off  Enter open · ^R recast · t traffic · . pivot · Space menu
+ /api │ Intercept off           Enter open · ^G go to · ^P palette · Space menu

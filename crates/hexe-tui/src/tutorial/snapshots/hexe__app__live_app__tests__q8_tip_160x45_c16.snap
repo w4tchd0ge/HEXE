@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 681
 expression: app.styled_at(depth)
 ---
- ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │
-    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-27 text@surface bu | 27-29 key@surface b | 29-50 text_disabled@surface | 50-80 text_muted@surface | 80-81 border
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
+    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-25 text@surface bu | 25-29 text_muted@surface | 29-31 key@surface b | 31-50 text_disabled@surface | 50-80 text_muted@surface | 80-81 border
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
     · 17-82 border | 83-90 text | 91-160 border
 ▸ Traffic      – │                                                              │
@@ -90,5 +91,5 @@ expression: app.styled_at(depth)
     · 1-71 text
  [ OK ]  [ Don't show again ]                                                                                any key carries on · ^P palette › Don't show again
     · 1-7 accent | 9-29 text | 109-159 text_muted
- HTTP history │ Intercept off  / filter · ^G go to · F8 mode · . pivot · ^R recast · ^T intercept · h highlight · c comment · ^Q quit · ^P palette · Space menu
-    · 0-1 @surface | 1-14 text@surface | 14-31 text_muted@surface | 31-33 key@surface b | 33-40 text@surface | 40-42 border@surface | 42-45 key@surface b | 45-51 text@surface | 51-53 border@surface | 53-56 key@surface b | 56-61 text@surface | 61-63 border@surface | 63-65 key@surface b | 65-71 text@surface | 71-73 border@surface | 73-76 key@surface b | 76-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-98 text@surface | 98-100 border@surface | 100-102 key@surface b | 102-112 text@surface | 112-114 border@surface | 114-116 key@surface b | 116-124 text@surface | 124-126 border@surface | 126-129 key@surface b | 129-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface
+ HTTP history │ Intercept off            / filter · F8 mode · . pivot · ^R recast · ^T intercept · h highlight · c comment · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-14 text@surface | 14-41 text_muted@surface | 41-43 key@surface b | 43-50 text@surface | 50-52 border@surface | 52-55 key@surface b | 55-60 text@surface | 60-62 border@surface | 62-64 key@surface b | 64-70 text@surface | 70-72 border@surface | 72-75 key@surface b | 75-82 text@surface | 82-84 border@surface | 84-87 key@surface b | 87-97 text@surface | 97-99 border@surface | 99-101 key@surface b | 101-111 text@surface | 111-113 border@surface | 113-115 key@surface b | 115-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface

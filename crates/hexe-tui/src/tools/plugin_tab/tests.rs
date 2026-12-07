@@ -1579,7 +1579,11 @@ fn the_space_menu_lists_the_views_actions_on_a_plugin_tab_only() {
         // Another tab: no plugin rows.
         app.act(Action::SelectTab(ToolId::Proxy.tab())).settle();
         let menu = app.state.quick_rows(QuickKind::Space);
-        assert!(menu.group_headings.is_empty());
+        // Only the tool's own rows (UX-01-05), no plugin heading.
+        assert!(!menu
+            .group_headings
+            .iter()
+            .any(|(_, _, h)| h.contains("Host notes")));
         assert!(!menu
             .rows
             .iter()

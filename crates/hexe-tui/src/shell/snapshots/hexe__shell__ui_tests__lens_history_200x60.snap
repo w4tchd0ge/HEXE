@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/shell/ui_tests.rs
 assertion_line: 155
 expression: app.screen()
 ---
- ◆               │ proxy   / filter…   2xx 3xx 4xx 5xx  static scope   20 flows │ #2 · proxy · 11-14 22:13 UTC                                                                                          
+ ◆               │ proxy ▾   / filter…       2xx 3xx 4xx 5xx  static scope   20 │ #2 · proxy · 11-14 22:13 UTC                                                                                          
                  │    # Method Host             Path               Status  Size │─ Request · 103 B ─────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
 ▸ Traffic     20 │    1 POST   www.example.com  /login?next=/account  302  1037 │  1 GET /api/v1/users/42 HTTP/1.1                                                                                      
   Held         0 │▸   2 GET    www.example.com  /api/v1/users/42      404  1074 │  2 Host: www.example.com                                                                                              
@@ -62,4 +62,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                              │                                                                                                                       
     :8080        │                                                              │                                                                                                                       
   Intercept off  │                                                              │                                                                                                                       
- Traffic › 2/20 │ Intercept off                                           Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · ^Q quit · ^P palette · Space menu
+ Traffic › 2/20 │ Intercept off                               Enter open · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

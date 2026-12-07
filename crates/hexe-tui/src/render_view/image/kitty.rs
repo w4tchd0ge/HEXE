@@ -6,6 +6,12 @@
 //! leaves the screen. Inside tmux each escape is wrapped for passthrough
 //! (it only shows when the user enabled `allow-passthrough`; hexe never
 //! changes that setting).
+//!
+//! Inside tmux (and with `[render] kitty_placeholders`) the picture is not
+//! placed at the cursor, which there is the outer terminal's, not the
+//! pane's (renderer audit D4). [`encode_virtual`] transmits it with a
+//! **virtual placement** (`U=1`) and the cells show it through Unicode
+//! placeholders ([`super::placeholder`]).
 
 use std::io::Write as _;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -55,6 +61,33 @@ pub fn wrap(seq: &[u8], tmux: bool) -> Vec<u8> {
 /// The escapes that show `rgb` (`w × h` pixels, 3 bytes each) as image
 /// `id` over `cols × rows` cells at the cursor.
 pub fn encode(rgb: &[u8], w: u32, h: u32, cols: u16, rows: u16, id: u32, tmux: bool) -> Vec<u8> {
+    transmit(rgb, (w, h), (cols, rows), id, tmux, false)
+}
+
+/// The escapes that transmit `rgb` as image `id` with a virtual placement
+/// of `cols × rows` cells (`U=1`): nothing is drawn until placeholder
+/// cells carrying `id` are on screen ([`super::placeholder`]).
+pub fn encode_virtual(
+    rgb: &[u8],
+    w: u32,
+    h: u32,
+    cols: u16,
+    rows: u16,
+    id: u32,
+    tmux: bool,
+) -> Vec<u8> {
+    transmit(rgb, (w, h), (cols, rows), id, tmux, true)
+}
+
+/// [`encode`] or, with `placeholders`, [`encode_virtual`].
+fn transmit(
+    rgb: &[u8],
+    (w, h): (u32, u32),
+    (cols, rows): (u16, u16),
+    id: u32,
+    tmux: bool,
+    placeholders: bool,
+) -> Vec<u8> {
     let (payload, compressed) = if rgb.len() > COMPRESS_OVER {
         let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
         match z.write_all(rgb).and_then(|()| z.finish()) {
@@ -77,9 +110,10 @@ pub fn encode(rgb: &[u8], w: u32, h: u32, cols: u16, rows: u16, id: u32, tmux: b
         let mut seq = Vec::with_capacity(chunk.len() + 64);
         if i == 0 {
             let z = if compressed { ",o=z" } else { "" };
+            let u = if placeholders { ",U=1" } else { "" };
             let _ = write!(
                 seq,
-                "\x1b_Ga=T,f=24,s={w},v={h},i={id},c={cols},r={rows},C=1,q=2{z},m={more};"
+                "\x1b_Ga=T{u},f=24,s={w},v={h},i={id},c={cols},r={rows},C=1,q=2{z},m={more};"
             );
         } else {
             let _ = write!(seq, "\x1b_Gm={more},q=2;");
@@ -91,7 +125,31 @@ pub fn encode(rgb: &[u8], w: u32, h: u32, cols: u16, rows: u16, id: u32, tmux: b
     out
 }
 
-/// Deletes image `id` and frees its data.
+/// `seq` (from [`encode`]) with its size in cells changed from `old` to
+/// `new` (`cols, rows`): the terminal scales the same pixels to the new
+/// cells (audit D7, the picture shown while a new size is encoded).
+/// `None` when the header is not where [`encode`] puts it.
+pub fn resized(seq: &[u8], old: (u16, u16), new: (u16, u16)) -> Option<Vec<u8>> {
+    let from = format!(",c={},r={},C=1", old.0, old.1);
+    let to = format!(",c={},r={},C=1", new.0, new.1);
+    replace_in_head(seq, from.as_bytes(), to.as_bytes())
+}
+
+/// `seq` with the first `from` in its first [`HEAD`] bytes replaced by
+/// `to`.
+pub(super) fn replace_in_head(seq: &[u8], from: &[u8], to: &[u8]) -> Option<Vec<u8>> {
+    /// Both encoders' headers end well before this.
+    const HEAD: usize = 256;
+    let head = seq.get(..seq.len().min(HEAD))?;
+    let at = head.windows(from.len().max(1)).position(|w| w == from)?;
+    let mut out = Vec::with_capacity(seq.len() + to.len());
+    out.extend_from_slice(seq.get(..at)?);
+    out.extend_from_slice(to);
+    out.extend_from_slice(seq.get(at + from.len()..)?);
+    Some(out)
+}
+
+/// Deletes image `id`, its placements (virtual ones too) and its data.
 pub fn delete(id: u32, tmux: bool) -> Vec<u8> {
     wrap(format!("\x1b_Ga=d,d=I,i={id},q=2\x1b\\").as_bytes(), tmux)
 }

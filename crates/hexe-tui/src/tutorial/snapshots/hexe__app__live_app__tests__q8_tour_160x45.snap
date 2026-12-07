@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 675
 expression: app.screen()
 ---
- ◆               │ Transmuter  │ panels  recipe                                                                                                                 
+ ◆               │ Transmuter ▾ │ panels  recipe                                                                                                                
                  │━ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┏ Tour · Transmuter ━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │ Text  Hex   Decode as ▾  Encode as ▾  ┃ Paste a value here, or send one from any request. Alt+S      ┃                                       
   Held         0 │                                       ┃ peels the layers it recognises, one step of a chain at a     ┃                                       
@@ -46,4 +47,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                                                                                                              
     :8080        │                                                                                                                                              
   Intercept off  │                                                                                                                                              
- Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/0 B                                                   ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu
+ Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/0 B                                                 F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

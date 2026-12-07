@@ -1,4 +1,4 @@
- Traffic  proxy · 127.0.0.1:9000   / api/v1  static scope clear   9 of 20 flows
+ Traffic ▾ proxy ▾   / api/v1      2xx 3xx 4xx 5xx  static scope clear  9 of 20
     # Method Path                                  Status  Size      Type  Time
     7 GET    /api/v1/users/42                         200   266 ▌    json  4 ms
     8 GET    /api/v1/users/1                          403   219 ▍    json 17 ms
@@ -21,4 +21,4 @@
 
 
 
- 0/9 │ Intercept off   Enter open · ^G go to · v peek · ^P palette · Space menu
+ 0/9 │ Intercept off   Enter open · v peek · ^G go to · ^P palette · Space menu

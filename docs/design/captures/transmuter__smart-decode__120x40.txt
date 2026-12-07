@@ -1,4 +1,4 @@
- Transmuter  │ panels  recipe
+ Transmuter ▾ │ panels  recipe
 ━ ▸ Input · 124 B · JWT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  Text  Hex  JWT   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
  Header · alg HS256 · typ JWT
@@ -37,4 +37,4 @@
 
 
 
- Transmuter │ Intercept off                                                     Looks like a JWT · showing the JWT view
+ Transmuter │ Intercept off                Looks like a JWT · showing the JWT view · ^G go to · ^P palette · M-; menu

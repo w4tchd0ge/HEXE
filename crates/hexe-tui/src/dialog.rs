@@ -91,6 +91,10 @@ pub enum Purpose {
     /// finished handoffs, AP2); the app holds what it asks
     /// ([`crate::apprentice::Ask`]).
     Apprentice,
+    /// A quick scan to a target out of scope (SCOPE-MAN,
+    /// [`crate::scope_gate`]): confirming runs it once; the extra button
+    /// turns manual enforcement off and runs it; the app holds the scan.
+    ScopeScan,
 }
 
 /// Identifies one dialog; its answer carries it back to the tool that

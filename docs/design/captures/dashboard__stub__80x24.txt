@@ -1,4 +1,4 @@
- Dashboard
+ Dashboard ▾
 ━ ▸ Tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -21,4 +21,4 @@
 
 
 
- Dashboard │ Intercept off  ? help · ^G go to · F8 mode · ^P palette · M-; menu
+ Dashboard › Tasks │ Intercept off  ? help · ^G go to · ^P palette · M-; menu

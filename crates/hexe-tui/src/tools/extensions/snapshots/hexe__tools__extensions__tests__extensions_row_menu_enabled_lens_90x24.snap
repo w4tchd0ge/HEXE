@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/extensions/tests.rs
 expression: app.screen()
 ---
- Extensions                                                                               
+ Extensions ▾                                                                             
 ─ Extensions (4) ────────────────────────│─ Details ──────────────────────────────────────
 ▸ ● ENABLED  Demo                        │Demo                                            
   ○ DISABLED Demo (Rhai)                 │id       hexe.demo                              

@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │
     :8080        │
   Intercept off  │
- Signals │ Intercept off                                                                                                                           ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu
+ Signals │ Intercept off                                                                                                             F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu

@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 610
 expression: styled
 ---
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
-    · 0-1 @surface | 1-10 accent@surface | 10-16 text@surface | 16-18 border@surface | 18-34 text@surface | 34-36 key@surface | 36-46 text_disabled@surface | 46-77 text_muted@surface | 77-80 text@surface
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
+    · 0-1 @surface | 1-9 accent@surface | 9-11 text_muted@surface | 11-17 text@surface | 17-21 text_muted@surface | 21-23 key@surface | 23-39 text_disabled@surface | 39-71 text_muted@surface | 71-74 text@surface | 74-80 text_muted@surface
     # Method Path                                  Status  Size      Type  Time
     · 4-79 text_muted
     1 GET    /                                        200   914 █▊   html  0 ms
@@ -44,9 +45,9 @@ expression: styled
     · 3-5 text_muted b | 6-27 text b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
    19 GET    /account                                 200   815 █▋   html  0 ms
     · 3-5 text_muted b | 6-21 text b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
-   20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
-    · 3-5 text_muted b | 6-20 text b | 20-45 text_muted b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
+▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
+    · 0-79 text br
  Someone browsed the Acme demo shop… [ Show me ]   [ Next ]  [ Back ]  [ Skip ]
     · 0-1 @surface | 1-37 text@surface | 37-80 accent@surface
- Tutorial │ Recording the example session…                            Esc leave
-    · 0-1 @surface | 1-10 accent@surface b | 10-70 text@surface b | 70-74 key@surface b | 74-80 text@surface
+ Tutorial │ example project · nothing leaves this machine             Esc leave
+    · 0-1 @surface | 1-10 accent@surface b | 10-70 text@surface | 70-74 key@surface b | 74-80 text@surface

@@ -1,4 +1,4 @@
- Traffic  proxy   / filter…                 static scope │
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
                                                          │─ Request ────────────────────────────────────────────────────
                                                          │
                                                          │
@@ -37,4 +37,4 @@
                                                          │
                                                          │
                                                          │
- HTTP history │ Intercept off             / filter · ^G go to · F8 mode · . pivot · ^R recast · ^P palette · Space menu
+ HTTP history │ Intercept off             / filter · F8 mode · . pivot · ^R recast · ^G go to · ^P palette · Space menu

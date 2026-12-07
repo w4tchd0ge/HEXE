@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/brief_tests.rs
+assertion_line: 36
 expression: screen
 ---
- Recast  1 POST /api/login  to https://shop.test:443             attempts 1 200 
+ Recast ▾ 1 POST /api/login  to https://shop.test:443            attempts 1 200 
  [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 144 B ━━ brief  raw  hex ━│─ Response · 97 B ─────── raw  render ─
   1 POST /api/login HTTP/1.1            │  1 HTTP/1.1 200 OK                    
@@ -25,4 +26,4 @@ expression: screen
                                         │                                       
                                         │                                       
                                         │                                       
- Recast › Request │ Intercept off  1:1      ^Space cast · ^P palette · M-; menu
+ Recast │ Intercept off  1:1   ^Space cast · ^G go to · ^P palette · M-; menu

@@ -229,6 +229,29 @@ pub fn check_first(
     Some(format!("Another {what} is {verb} now · check it first"))
 }
 
+/// `Start the Apprentice at Tier 2?` (user decision 2026-12-06): `[ Start
+/// at Tier 2 ]` · `[ Cancel ]`, Cancel the default and Esc.
+pub(crate) fn tier2_confirm() -> crate::dialog::Dialog {
+    let mut d = crate::dialog::Dialog::confirm(
+        crate::tools::ToolId::Transmuter,
+        TIER2_TITLE,
+        vec![TIER2_BODY.to_owned()],
+        "Y starts it · Enter or Esc cancels".to_owned(),
+        TIER2_START,
+        false,
+    )
+    .sized_to_content();
+    d.selected = crate::dialog::Button::Cancel;
+    d
+}
+
+/// The Tier 2 confirm's title.
+pub(crate) const TIER2_TITLE: &str = "Start the Apprentice at Tier 2?";
+/// Its body.
+pub(crate) const TIER2_BODY: &str = "It can send requests to in-scope hosts.";
+/// Its confirming button.
+pub(crate) const TIER2_START: &str = "Start at Tier 2";
+
 /// What a Transmuter chain for a recipe is, computed when the snapshot is
 /// read (never while rendering): the transforms, or why there is none.
 pub type ChainPlan = Result<Vec<Transform>, String>;
@@ -265,6 +288,13 @@ pub enum Ask {
     /// Let the observer upload traffic digests to a remote model this
     /// session (AP6 §15, `observe_remote = true`).
     ObserveConsent,
+    /// Start the Apprentice at Tier 2 (user decision 2026-12-06: every
+    /// Tier 2 start asks, Cancel the default); `open` shows the window
+    /// after (a start from outside it).
+    StartTier2 {
+        /// Open the window once it started.
+        open: bool,
+    },
 }
 
 /// The last halt (the `halted` state, §5).

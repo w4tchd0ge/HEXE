@@ -1,0 +1,114 @@
+case: wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel
+terminal: wezterm (wezterm 20240203-110809-5046fc22)
+tmux: none  font: 11 pt  screen: [1920, 1080]  window: [1920, 1080]
+content: dark  layout: overlay_resize
+settings: {"protocol": "iterm2"}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe
+tty size (cols, rows): (213, 60)  real cell px (window/cells): (9, 18)
+curl: photo=- page=200
+render wait: 2.8 s, first picture at 1.7 s after render.toggle
+truth viewport (CSS px, from the marker): [630, 774]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:41261"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "iterm2"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+wezterm --config-file /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/wezterm.lua start --always-new-process -- sh -c sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/log
+
+--- keys/events ---
+10:29:56 window resize 1920x1080
+10:29:59 key down x1
+10:29:59 key enter x1
+10:30:00 key alt+r x1
+10:30:03 window resize 1440x864
+10:30:04 key ctrl+p x1
+10:30:07 key esc x1
+10:30:13 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [1789, 62, 1908, 182], "marker_wh": [120, 121], "sx": 1.0, "sy": 1.0083, "aspect": 0.9917, "pane": [1044, 54, 1916, 863], "W_css_est": 873.0, "hexe_bg": [22, 24, 29]}
+final: {"marker": [1312, 62, 1431, 181], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [810, 54, 1439, 827], "W_css_est": 630.0, "hexe_bg": [22, 24, 29]}
+
+--- result / metrics ---
+{
+ "id": "wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   1312,
+   62,
+   1431,
+   181
+  ],
+  "marker_wh": [
+   120,
+   120
+  ],
+  "sx": 1.0,
+  "sy": 1.0,
+  "aspect": 1.0,
+  "pane": [
+   810,
+   54,
+   1439,
+   827
+  ],
+  "W_css_est": 630.0,
+  "hexe_bg": [
+   22,
+   24,
+   29
+  ]
+ },
+ "extra": {
+  "shot_times_s": {
+   "overlay": 0.6,
+   "overlay-3s": 3.0
+  },
+  "shot_times_closed_s": {
+   "closed-0.3s": 0.3,
+   "closed-1s": 1.0
+  }
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 1.0,
+  "psnr_vs_dpr1": 0.0,
+  "ssim_vs_ideal": 0.955502,
+  "psnr_vs_ideal": 25.1084,
+  "edge_pane": 14.908,
+  "edge_ideal": 15.643,
+  "sharpness_ratio": 0.953,
+  "colors_pane": 1673,
+  "colors_ideal": 4272
+ }
+}
+layout extra: {"shot_times_s": {"overlay": 0.6, "overlay-3s": 3.0}, "shot_times_closed_s": {"closed-0.3s": 0.3, "closed-1s": 1.0}}
+elapsed: 19.5 s
+
+--- hexe log (render-related lines) ---
+2026-11-30T09:29:56.889400Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/log/crash
+2026-11-30T09:29:56.889403Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/cfg files=["config.toml"]
+2026-11-30T09:29:56.890078Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/data
+2026-11-30T09:29:56.907889Z  INFO main hexe: project opened project=temporary id=005a0a35-c066-400a-bddb-6bf4e585d14e dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/data/temporary/20261130-092956-eb5d10d7 temporary=true
+2026-11-30T09:29:56.908011Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel/data/temporary/20261130-092956-eb5d10d7 why="named on the command line"
+2026-11-30T09:29:56.915225Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T09:29:56.918647Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: true, sixel: true, tmux_sixel: false, cell: Some((9, 18)), window: Some((1917, 1080)), kitty_passthrough: false, tmux_passthrough: None, tmux_client: None, tmux_pane: None }
+2026-11-30T09:29:56.918673Z  INFO            main hexe::app: render graphics measured again protocol="iterm2" cell=(9, 18) cell_source="tty" measured=Some((9, 18))
+2026-11-30T09:29:56.918684Z  INFO            main hexe::app: render graphics protocol="iterm2" cell=(9, 18) cell_source="reported" measured=Some((9, 18)) source="[render] protocol" tmux=false passthrough_off=false
+2026-11-30T09:29:56.918692Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-30T09:30:00.716204Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-1247145-lW0dza", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]

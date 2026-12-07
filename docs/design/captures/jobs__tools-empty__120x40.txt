@@ -1,4 +1,4 @@
- Jobs  tools  scans                                                                                              0 jobs
+ Jobs ▾ tools  scans                                                                                             0 jobs
 ━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
 
 
@@ -37,4 +37,4 @@
 
 
 
- 0/0 │ Intercept off                                     n run · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu
+ 0/0 │ Intercept off                         n run · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

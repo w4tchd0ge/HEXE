@@ -34,6 +34,7 @@ pub mod profile;
 pub mod raw_paste;
 pub mod reader;
 pub mod sgr;
+pub mod tmux;
 
 use std::io::{self, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -80,6 +81,47 @@ pub fn note_kitty_pictures(tmux: bool) {
     KITTY_PICTURES.fetch_max(if tmux { 2 } else { 1 }, Ordering::SeqCst);
 }
 
+/// Most virtual kitty images remembered for [`restore`] (far more than a
+/// screen shows at once; one past that would stay in the terminal's image
+/// cache until it evicts it).
+const KITTY_VIRTUAL_SLOTS: usize = 32;
+/// kitty images transmitted with a virtual placement (shown through
+/// Unicode placeholders): the id, plus [`VIRTUAL_TMUX`] when it was sent
+/// through tmux passthrough; 0: free slot. "Delete all placements" never
+/// touches those, so [`restore`] deletes them one by one. Atomics, not the
+/// image layer's list, so the panic hook can read them.
+static KITTY_VIRTUAL: [std::sync::atomic::AtomicU64; KITTY_VIRTUAL_SLOTS] =
+    [const { std::sync::atomic::AtomicU64::new(0) }; KITTY_VIRTUAL_SLOTS];
+/// The bit of a [`KITTY_VIRTUAL`] slot that says "through tmux".
+const VIRTUAL_TMUX: u64 = 1 << 32;
+
+/// Records that kitty image `id` was transmitted with a virtual placement
+/// (`tmux`: wrapped for passthrough), for [`restore`].
+pub fn note_kitty_virtual(id: u32, tmux: bool) {
+    if id == 0 {
+        return;
+    }
+    forget_kitty_virtual(id);
+    let entry = u64::from(id) | if tmux { VIRTUAL_TMUX } else { 0 };
+    for slot in &KITTY_VIRTUAL {
+        if slot
+            .compare_exchange(0, entry, Ordering::SeqCst, Ordering::SeqCst)
+            .is_ok()
+        {
+            return;
+        }
+    }
+}
+
+/// Image `id` was deleted: [`restore`] need not.
+pub fn forget_kitty_virtual(id: u32) {
+    for slot in &KITTY_VIRTUAL {
+        for entry in [u64::from(id), u64::from(id) | VIRTUAL_TMUX] {
+            let _ = slot.compare_exchange(entry, 0, Ordering::SeqCst, Ordering::SeqCst);
+        }
+    }
+}
+
 /// Deletes every kitty placement on the (alternate) screen and frees its
 /// data: all of them are hexe's.
 fn kitty_delete_all(tmux: bool) -> Vec<u8> {
@@ -113,6 +155,68 @@ pub fn note_late_kitty_keyboard_reply() {
 /// a terminal that does not support it.
 pub async fn late_kitty_keyboard_reply() {
     late_kitty_notify().notified().await;
+}
+
+/// The size queries sent again after a resize (renderer audit D2): cell
+/// size (`CSI 16 t`), then text-area pixels (`CSI 14 t`). Their answers
+/// come back through the input reader ([`size_reports`]).
+pub const SIZE_QUERIES: &[u8] = b"\x1b[16t\x1b[14t";
+
+/// Size reports the input reader decoded and the event loop has not taken.
+static SIZE_REPORTS: Mutex<Vec<decode::SizeReport>> = Mutex::new(Vec::new());
+/// Notified when [`SIZE_REPORTS`] got something.
+static SIZE_NOTIFY: OnceLock<Notify> = OnceLock::new();
+
+/// Most reports kept for the event loop (a terminal that floods them
+/// cannot grow the list).
+const MAX_SIZE_REPORTS: usize = 16;
+
+/// Hands size reports from the input reader (any thread) to the event
+/// loop and wakes it.
+pub fn note_size_reports(reports: Vec<decode::SizeReport>) {
+    if reports.is_empty() {
+        return;
+    }
+    {
+        let mut held = SIZE_REPORTS
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        held.extend(reports);
+        let over = held.len().saturating_sub(MAX_SIZE_REPORTS);
+        held.drain(..over);
+    }
+    SIZE_NOTIFY.get_or_init(Notify::new).notify_one();
+}
+
+/// Resolves with the size reports seen since the last call, oldest first;
+/// never on a terminal that answers none.
+pub async fn size_reports() -> Vec<decode::SizeReport> {
+    loop {
+        SIZE_NOTIFY.get_or_init(Notify::new).notified().await;
+        let taken = std::mem::take(
+            &mut *SIZE_REPORTS
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        );
+        if !taken.is_empty() {
+            return taken;
+        }
+    }
+}
+
+/// The tty's own pixel size (`TIOCGWINSZ` `ws_xpixel` × `ws_ypixel`), when
+/// the terminal fills it in; `None` for zeros (most ssh sessions) or off
+/// unix. One ioctl, never blocks.
+pub fn tty_pixels() -> Option<(u16, u16)> {
+    #[cfg(unix)]
+    {
+        let s = crossterm::terminal::window_size().ok()?;
+        (s.width > 0 && s.height > 0).then_some((s.width, s.height))
+    }
+    #[cfg(not(unix))]
+    {
+        None
+    }
 }
 
 /// Kitty keyboard flags we push when the probe found the protocol:
@@ -181,7 +285,7 @@ impl TerminalGuard {
         let mut out = io::stdout();
         out.write_all(&queries.bytes())?;
         out.flush()?;
-        Ok(Some(probe::spawn_reader()))
+        Ok(Some(probe::spawn_reader(queries)))
     }
 
     /// Saves the terminal's title and shows `title` instead (OSC 2), until
@@ -439,6 +543,14 @@ fn restore_to<W: Write>(out: &mut W) -> io::Result<()> {
         0 => {}
         n => note(out.write_all(&kitty_delete_all(n == 2))),
     }
+    for slot in &KITTY_VIRTUAL {
+        let entry = slot.swap(0, Ordering::SeqCst);
+        // The low half is the id (the cast keeps exactly that).
+        let (id, tmux) = (entry as u32, entry & VIRTUAL_TMUX != 0);
+        if id != 0 {
+            note(out.write_all(&crate::render_view::image::kitty::delete(id, tmux)));
+        }
+    }
     note(execute!(out, LeaveAlternateScreen));
     note(execute!(out, cursor::Show));
     note(disable_raw_mode());
@@ -635,6 +747,28 @@ mod tests {
             let del = k.find(want).unwrap_or_else(|| panic!("deleted: {k:?}"));
             assert!(del < k.find("\x1b[?1049l").unwrap_or(0), "{k:?}");
         }
+
+        // Audit D4: kitty images with a virtual placement (placeholder
+        // cells) are not reached by "delete all": each is deleted by id,
+        // wrapped the way it was sent; a forgotten one is not.
+        ACTIVE.store(true, Ordering::SeqCst);
+        note_kitty_virtual(0x7e00_0021, false);
+        note_kitty_virtual(0x7e00_0022, true);
+        note_kitty_virtual(0x7e00_0023, true);
+        note_kitty_virtual(0x7e00_0023, true);
+        forget_kitty_virtual(0x7e00_0021);
+        let mut vbuf = Vec::new();
+        let _ = restore_to(&mut vbuf);
+        let v = String::from_utf8_lossy(&vbuf);
+        let gone = |id: u32| format!("\x1b\x1b_Ga=d,d=I,i={id},q=2\x1b\x1b\\");
+        assert!(!v.contains(&format!("i={}", 0x7e00_0021_u32)), "{v:?}");
+        assert!(v.contains(&gone(0x7e00_0022)), "{v:?}");
+        assert_eq!(v.matches(&gone(0x7e00_0023)).count(), 1, "{v:?}");
+        ACTIVE.store(true, Ordering::SeqCst);
+        let mut again = Vec::new();
+        let _ = restore_to(&mut again);
+        let again = String::from_utf8_lossy(&again);
+        assert!(!again.contains(&gone(0x7e00_0022)), "once: {again:?}");
 
         // Second call: no-op again.
         let mut buf2 = Vec::new();

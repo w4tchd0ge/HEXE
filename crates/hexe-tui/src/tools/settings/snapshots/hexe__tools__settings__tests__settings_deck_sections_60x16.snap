@@ -1,10 +1,12 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
+assertion_line: 234
 expression: app.screen()
 ---
 ‹  Oracle  Canary  Extensions  Settings  Apprentice         
 ┏ ▸ Sections │ Settings · Mouse ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃   Proxy                                                  ┃
+┃   Scope                                                  ┃
 ┃   Browser                                                ┃
 ┃   Display                                             •1 ┃
 ┃ ▸ Mouse                                               •1 ┃
@@ -15,6 +17,5 @@ expression: app.screen()
 ┃   Scanner                                                ┃
 ┃   Jobs                                                   ┃
 ┃   Findings                                               ┃
-┃   Target                                                 ┃
-┗ ↓ 11 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┗ ↓ 12 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings │ Intercept off           Enter open · ^P palette

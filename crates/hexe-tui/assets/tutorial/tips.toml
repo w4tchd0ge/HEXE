@@ -112,3 +112,11 @@ id = "transmuter-suggest"
 moment = "transmuter-suggest"
 text = "Unknown encoding? {transmuter.recipe.suggest} guesses the layers."
 short = "Guess the layers: {transmuter.recipe.suggest}."
+
+# SC2 (`scanner-issues.md` tutorial checklist): the first passive issue while
+# the Scanner is not on screen. The key only filters the list.
+[[tip]]
+id = "passive-issue"
+moment = "passive-issue-elsewhere"
+text = "Passive issue found, nothing sent · {scanner.source_passive}"
+short = "Passive issue · {scanner.source_passive}"

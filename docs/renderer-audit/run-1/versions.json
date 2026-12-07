@@ -1,0 +1,10 @@
+{
+ "chromium": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+ "kitty": "kitty 0.41.1 created by Kovid Goyal",
+ "xterm": "XTerm(398)",
+ "foot": "foot version: 1.21.0 +pgo +ime +graphemes -assertions",
+ "wezterm": "wezterm 20240203-110809-5046fc22",
+ "tmux": "tmux 3.5a",
+ "cage": "Cage version 0.2.0",
+ "Xvfb": "Unrecognized option: -version"
+}

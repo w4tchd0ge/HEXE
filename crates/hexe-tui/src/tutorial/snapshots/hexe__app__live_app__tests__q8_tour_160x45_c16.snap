@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 681
 expression: app.styled_at(depth)
 ---
- ◆               │ Transmuter  │ panels  recipe
-    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface r | 19-30 accent@surface br | 30-31 @surface | 31-33 border@surface b | 33-41 text@surface bu | 41-160 text_muted@surface b
+ ◆               │ Transmuter ▾ │ panels  recipe
+    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface r | 19-30 accent@surface br | 30-32 text_muted@surface b | 32-34 border@surface b | 34-42 text@surface bu | 42-160 text_muted@surface b
                  │━ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┏ Tour · Transmuter ━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     · 17-18 border | 18-19 border_focus | 20-27 accent b | 28-57 border_focus | 57-59 border_focus@surface | 59-77 accent@surface b | 77-121 border_focus@surface | 121-160 border_focus
   Traffic      – │ Text  Hex   Decode as ▾  Encode as ▾  ┃ Paste a value here, or send one from any request. Alt+S      ┃
@@ -90,5 +91,5 @@ expression: app.styled_at(depth)
     · 4-9 text | 17-18 border
   Intercept off  │
     · 2-15 text | 17-18 border
- Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/0 B                                                   ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu
-    · 0-1 @surface | 1-12 accent@surface b | 12-107 text_muted@surface | 107-110 key@surface b | 110-116 text@surface | 116-118 border@surface | 118-121 key@surface b | 121-126 text@surface | 126-128 border@surface | 128-131 key@surface b | 131-136 text@surface | 136-138 border@surface | 138-141 key@surface b | 141-149 text@surface | 149-151 border@surface | 151-155 key@surface b | 155-160 text@surface
+ Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/0 B                                                 F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-105 text_muted@surface | 105-108 key@surface b | 108-113 text@surface | 113-115 border@surface | 115-118 key@surface b | 118-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-153 key@surface b | 153-160 text@surface

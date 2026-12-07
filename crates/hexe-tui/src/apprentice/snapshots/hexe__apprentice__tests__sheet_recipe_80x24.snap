@@ -14,7 +14,7 @@ expression: app.screen()
 │                           Ctrl+T toggles intercept                           │
 │                 Select a row · . pivots to every next action                 │
 │                                                                              │
-━ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━
+━ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━
  about  no selection attached                                                   
  cook_recipe · ok                                                               
  ▸ Recipe  "url2-base32"                                                 3 steps

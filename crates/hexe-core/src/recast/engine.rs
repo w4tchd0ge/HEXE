@@ -306,6 +306,9 @@ pub struct RecastEngine {
     /// The user's variables (P0.2) with the scope that gates them
     /// (QA-2431), substituted into a request as it is cast.
     vars: Option<crate::vars::UserVars>,
+    /// SCOPE-MAN: the scope a single cast is checked against right before
+    /// it is sent (on the bytes that go out); `None` checks nothing.
+    scope: Option<crate::scope::SharedScope>,
 }
 
 /// A group cast's lineage columns for one member's history rows (Q3).
@@ -355,7 +358,21 @@ impl RecastEngine {
             next_cast: Arc::new(AtomicU64::new(1)),
             guarded: false,
             vars: None,
+            scope: None,
         }
+    }
+
+    /// SCOPE-MAN: checks every single cast against `scope` (the app's
+    /// reading: no include rule means everything not excluded) right
+    /// before it is sent, on the bytes that go out. A cast out of scope is
+    /// sent only when the call carries the operator's acceptance of its
+    /// target ([`send_accepting`](Self::send_accepting)); otherwise nothing
+    /// is sent ([`RecastError::CastOutOfScope`]). Group casts keep their
+    /// own per-member gate.
+    #[must_use]
+    pub fn with_scope(mut self, scope: crate::scope::SharedScope) -> Self {
+        self.scope = Some(scope);
+        self
     }
 
     /// Substitutes the user's variables (P0.2) into every request cast: a
@@ -404,6 +421,23 @@ impl RecastEngine {
     /// [`RecastTab::finish_send`](super::RecastTab::finish_send)) to
     /// record it in the tab.
     pub fn send(&self, set: &mut RecastSet, tab: TabId) -> Result<SendHandle, RecastError> {
+        self.send_accepting(set, tab, CastGate::Enforced(None))
+    }
+
+    /// [`send`](Self::send) through the operator's scope gate (SCOPE-MAN).
+    /// With a scope attached ([`with_scope`](Self::with_scope)) and
+    /// [`CastGate::Enforced`], a cast whose bytes as they go out an exclude
+    /// rule matches is never sent ([`RecastError::CastExcluded`]), and one
+    /// otherwise out of scope is sent only when the accepted target is
+    /// exactly its target (scheme, host and port), else
+    /// [`RecastError::CastOutOfScope`]. [`CastGate::Unchecked`] (manual
+    /// enforcement off) sends as before.
+    pub fn send_accepting(
+        &self,
+        set: &mut RecastSet,
+        tab: TabId,
+        gate: CastGate<'_>,
+    ) -> Result<SendHandle, RecastError> {
         let rt = tokio::runtime::Handle::try_current().map_err(|_| RecastError::NoRuntime)?;
         let t = set.tab_mut(tab).ok_or(RecastError::NoSuchTab(tab))?;
         if t.is_sending() {
@@ -411,7 +445,21 @@ impl RecastEngine {
         }
         let send = SendId(self.next_send.fetch_add(1, Ordering::Relaxed));
         let spec = t.begin_send(send)?;
-        self.spawn(rt, t, spec)
+        let spec = self.prepare(t, spec)?;
+        if let (Some(scope), CastGate::Enforced(accepted)) = (&self.scope, gate) {
+            let scope = scope.get();
+            if scope.excluding_rule(&spec.target, &spec.request).is_some() {
+                t.finish_send(send, None);
+                return Err(RecastError::CastExcluded(spec.target.host.clone()));
+            }
+            let ok = scope.request_in_scope_or_everything(&spec.target, &spec.request)
+                || accepted.is_some_and(|a| same_target(a, &spec.target));
+            if !ok {
+                t.finish_send(send, None);
+                return Err(RecastError::CastOutOfScope(spec.target.host.clone()));
+            }
+        }
+        Ok(self.launch(rt, spec))
     }
 
     /// Follows the shown attempt's redirect by hand (Q4, `follow redirect`
@@ -514,17 +562,6 @@ impl RecastEngine {
         })
     }
 
-    /// Prepares `spec`'s request, emits `Started` and runs the send.
-    fn spawn(
-        &self,
-        rt: tokio::runtime::Handle,
-        t: &mut super::RecastTab,
-        spec: SendSpec,
-    ) -> Result<SendHandle, RecastError> {
-        let spec = self.prepare(t, spec)?;
-        Ok(self.launch(rt, spec))
-    }
-
     /// The bytes `spec` sends: `{{name}}` values, the framing, then the
     /// pre-send hooks (run here, once per request sent). A failure ends the
     /// tab's send.
@@ -600,6 +637,15 @@ impl RecastEngine {
             if !filled.used.is_empty() {
                 built.written = Some(std::mem::replace(&mut built.request, filled.request));
             }
+        }
+        // UX-01-04 (F-KC-09): a `{{name}}` nothing defines is sent as typed,
+        // and the attempt says so (as for a defined one left out).
+        let undefined = crate::vars::undefined_in(built.request.as_bytes(), &built.withheld);
+        if !undefined.is_empty() {
+            if built.withheld.is_empty() {
+                built.withheld_why = Some(crate::vars::WithheldWhy::Undefined);
+            }
+            built.withheld.extend(undefined);
         }
         // The protocol first, then the pre-send hooks, then the tab's
         // `Content-Length` fix, so the length counts a body a hook changed
@@ -985,6 +1031,23 @@ impl RecastEngine {
             Err(e) => tracing::warn!(error = %e, "could not record Recast send in history"),
         }
     }
+}
+
+/// How a single cast meets the operator's scope gate (SCOPE-MAN,
+/// [`RecastEngine::send_accepting`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CastGate<'a> {
+    /// `[scope] manual_enforcement` off: not checked.
+    Unchecked,
+    /// On: excluded never sends; out of scope sends only to the accepted
+    /// target (`None`: nothing accepted).
+    Enforced(Option<&'a Target>),
+}
+
+/// The same service: scheme, host (case-insensitive) and port. The SNI
+/// override is not part of what the operator accepted.
+fn same_target(a: &Target, b: &Target) -> bool {
+    a.scheme == b.scheme && a.port == b.port && a.host.eq_ignore_ascii_case(&b.host)
 }
 
 fn status(msg: &HttpMessage) -> u16 {

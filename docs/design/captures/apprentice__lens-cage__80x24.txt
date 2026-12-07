@@ -1,4 +1,4 @@
- Apprentice  inbox  thread  activity  cage  memory
+ Apprentice ▾ inbox  thread  activity  cage  memory
  your pentest data never leaves this box
  Tier     off · no tier is in force
  Tools    none · the Apprentice is off
@@ -21,4 +21,4 @@
 
 
 
- Apprentice off │ Intercept off          M-Right view · ^P palette · Space menu
+ Apprentice │ Intercept off   M-Right view · ^G go to · ^P palette · Space menu

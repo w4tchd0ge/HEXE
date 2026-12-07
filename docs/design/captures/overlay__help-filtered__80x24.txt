@@ -1,4 +1,4 @@
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
 ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃› filter                                                                      ┃
 ┃ Here: global > proxy > history > list                                        ┃

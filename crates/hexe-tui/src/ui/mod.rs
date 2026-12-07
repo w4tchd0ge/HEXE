@@ -36,6 +36,10 @@ pub(crate) fn status_hint_verbs(state: &AppState) -> Vec<&'static str> {
 mod hover_tests;
 #[cfg(test)]
 mod selection_tests;
+#[cfg(test)]
+mod ux02_tests;
+#[cfg(test)]
+mod ux03_tests;
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Alignment, Constraint, Layout, Position, Rect};
@@ -60,6 +64,10 @@ pub const MIN_HEIGHT: u16 = 16;
 
 /// The layout note slot carrying the frame's size ([`AppState::drawn`]).
 pub const SCREEN_NOTE: usize = usize::MAX - 1;
+
+/// The [`SCREEN_NOTE`] slot carrying the status line's rect (UX-03-01:
+/// [`AppState::drawn`] keys its buttons for the settle rule).
+pub const STATUS_SLOT: usize = 1;
 
 /// Draws the whole UI for `state` into `frame` and returns its hit regions.
 pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
@@ -216,6 +224,11 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
                         if list_col.is_none() && !rail_on {
                             ex.chip = line.lens.map(|l| l.title().to_owned());
                         }
+                        // UX-01-03: an opened exchange shows a clickable
+                        // way back.
+                        if list_col.is_none() && tool.lens_data().is_some_and(|l| l.drilled_in()) {
+                            ex.back = Some(Action::Shell(crate::shell::quick_menu::ShellCmd::Back));
+                        }
                         crate::shell::exchange_line::render(
                             &ex,
                             rect,
@@ -231,6 +244,11 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
                 }
             }
         }
+        hits.note(
+            SCREEN_NOTE,
+            STATUS_SLOT,
+            crate::hit::LayoutNote::Area(status),
+        );
         status_bar::render(
             state,
             status,
@@ -279,6 +297,7 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             overlay::render(state, overlay, area, frame, &mut hits);
         }
     }
+    hits.flush_on_top();
     // Q6: the tutorial's layer (anchor lit, the rest dimmed, the callout)
     // over everything, resolved from this frame's hit map.
     tutorial::render(state, frame, &mut hits);

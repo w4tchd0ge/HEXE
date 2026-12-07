@@ -69,7 +69,7 @@ pub use query::{
 pub use recorder::{EventSource, HistoryRecorder, RecorderConfig, RecorderStats, TryRecv};
 pub use store::{
     ExchangePage, HistoryStore, InsertObserver, InsertObservers, StoreOptions, StoredExchange,
-    INTERRUPTED,
+    StoredMessage, INTERRUPTED,
 };
 pub use websocket::{
     NewWsMessage, WsConnection, WsKinds, WsMessageId, WsQuery, WsRecord, WsSummary,

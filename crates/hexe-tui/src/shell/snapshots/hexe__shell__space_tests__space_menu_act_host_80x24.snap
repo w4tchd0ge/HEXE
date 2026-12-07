@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
+assertion_line: 820
 expression: a.screen()
 ---
- Map  surface  scope  creds   / filter…       in scope hide:404 hide:static   3 
+ Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
    Host, service, path                                          Req Status Sev. 
 ▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
    ▶ 192.0.2.20  25 smtp · 53/udp domain                                        
    ▶ internal.example                                                           
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Go                  Act on www.example  Find                App               
-  Traffic       20  ▸ include             / filter            bench          0  
-  Held           0    exclude             ; search bodies     event log         
-  Map            3    o run ▸             . pivot             extensions        
-  Findings            w in Traffic        go to id…           , settings        
-  Signals        0                        palette             variables…        
-  Jobs           0                                            hooks…            
-  Apprentice     0                                            ? keys            
+  Traffic       20  ▸ include             / filter            modes…            
+  Held           0    exclude             ; search bodies     bench          0  
+  Map            3    o run ▸             . pivot             event log         
+  Findings            w in Traffic        go to id…           extensions        
+  Signals        0                        palette             , settings        
+  Jobs           0                                            variables…        
+  Apprentice     0                                            hooks…            
+  views…                                                      projects…         
+                                                              ? keys            
                                                               quit              
+                                                                                
+                                                              Map               
+                                                              scan with nmap…   
+                                                              import scan…      
  Map › Space │ Intercept off                             letter run · Esc close

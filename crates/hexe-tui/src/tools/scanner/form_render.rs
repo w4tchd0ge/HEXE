@@ -177,12 +177,14 @@ fn draw_field(
     } else {
         Style::default()
     };
-    hits.push(
-        r,
-        HitTarget::Button(Box::new(Action::Scanner(ScannerCmd::FormField(
-            field.index(),
-        )))),
-    );
+    // UX-03-08 #4 (F-MC-…): a dropdown field is a field of the form, not
+    // a label: a click anywhere on its row opens its picker, as Enter does.
+    let press = if field.is_dropdown() {
+        ScannerCmd::FormOpen(field.index())
+    } else {
+        ScannerCmd::FormField(field.index())
+    };
+    hits.push(r, HitTarget::Button(Box::new(Action::Scanner(press))));
     let marker = if focused { "▸ " } else { "  " };
     let mut spans = vec![
         Span::styled(marker, theme.base().patch(band)),

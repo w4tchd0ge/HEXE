@@ -399,6 +399,12 @@ struct Catalog {
 /// The recipe view.
 #[derive(Debug)]
 pub struct RecipeView {
+    /// The last single click on a catalog row added it (UX-02-01): the
+    /// double click that follows does not add it twice.
+    click_acted: bool,
+    /// The catalog row the last click selected (a keyboard move does not
+    /// count, so a first click never adds the preselected row).
+    click_row: Option<usize>,
     recipe: Recipe,
     /// The recipe as last opened, saved or made new (decides `•`).
     clean: Recipe,
@@ -485,6 +491,8 @@ fn editor_options(mode: ViewMode, read_only: bool) -> EditorOptions {
 impl Default for RecipeView {
     fn default() -> Self {
         let mut v = Self {
+            click_acted: false,
+            click_row: None,
             recipe: Recipe::default(),
             clean: Recipe::default(),
             saved: None,
@@ -3338,12 +3346,18 @@ impl RecipeView {
         let row = usize::try_from(row).unwrap_or(usize::MAX);
         match pane {
             CATALOG => {
+                // UX-02-01: a click on the operation already selected adds
+                // it, as Enter does; a double click on any row adds once.
+                let again = self.click_row == Some(row) && self.catalog.sel == row;
+                self.click_row = Some(row);
                 if !self.picker {
                     self.panes.set_focus(CATALOG);
                 }
                 self.catalog.sel = row;
                 self.catalog.help = false;
-                if double {
+                let act = if double { !self.click_acted } else { again };
+                self.click_acted = !double && again;
+                if act {
                     self.catalog_add(cx);
                 }
                 true

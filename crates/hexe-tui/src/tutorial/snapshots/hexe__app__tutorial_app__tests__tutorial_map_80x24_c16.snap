@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 610
 expression: styled
 ---
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
-    · 0-1 @surface r | 1-9 border@surface br | 9-10 @surface | 10-16 border@surface bu | 16-34 border@surface | 34-36 border@surface b | 36-77 border@surface | 77-80 border@surface b
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
+    · 0-1 @surface r | 1-9 border@surface br | 9-11 border@surface | 11-17 border@surface bu | 17-21 border@surface | 21-23 border@surface b | 23-71 border@surface | 71-74 border@surface b | 74-80 border@surface
     # Method Path                                  Status  Size      Type  Time
     · 4-79 border b
     1 GET    /                                        200   914 █▊   html  0 ms
@@ -44,8 +45,8 @@ expression: styled
     · 3-5 border | 6-9 border b | 13-27 border | 54-57 border b | 60-79 border
    19 GET    /account                                 200   815 █▋   html  0 ms
     · 3-5 border | 6-9 border b | 13-21 border | 54-57 border b | 60-79 border
-   20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
-    · 3-5 border | 6-9 border b | 13-45 border | 54-57 border b | 60-79 border
+▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
+    · 0-5 border | 6-9 border b | 13-45 border | 54-57 border b | 60-79 border
 
  Tutorial │ example project · nothing leaves this m… Enter continue · Esc close
     · 0-1 @surface | 1-10 accent@surface b | 10-80 text@surface

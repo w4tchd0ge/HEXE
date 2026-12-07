@@ -1493,8 +1493,13 @@ mod tests {
         let mut s = app();
         let info = temporary_app().project;
         s.start_project(info, false);
-        let toast = s.toast.as_ref().map(|t| t.text.clone()).unwrap_or_default();
-        assert_eq!(toast, crate::app::TEMPORARY_HINT);
+        // UX-03-01 #3: a muted start-up note, not a toast.
+        let note = s
+            .start_note
+            .as_ref()
+            .map(|(t, _)| t.clone())
+            .unwrap_or_default();
+        assert_eq!(note, crate::app::TEMPORARY_HINT);
     }
 
     #[test]

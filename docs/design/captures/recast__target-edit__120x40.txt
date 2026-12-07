@@ -1,4 +1,4 @@
- Recast  1 POST /api/v1/cart  to http://127.0.0.1:9000
+ Recast ▾ 1 POST /api/v1/cart  to http://127.0.0.1:9000
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
 ─ Request · 245 B ──────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
   1 POST /api/v1/cart HTTP/1.1                              │
@@ -37,4 +37,4 @@
                                                             │
                                                             │
                                                             │
- Recast › Target │ Intercept off                      Esc cancel · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu
+ Recast › Target │ Intercept off                    Esc cancel · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

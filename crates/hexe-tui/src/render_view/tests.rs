@@ -375,6 +375,7 @@ fn drawing_a_pending_render_never_blocks_the_frame() {
         images: image::ImageCx::default(),
         level: Default::default(),
         now: crate::tools::wall_now(),
+        scope_enforced: true,
     };
     let mut term = Terminal::new(TestBackend::new(80, 24)).unwrap();
 
@@ -439,6 +440,35 @@ fn draw(p: &RenderPane) -> (String, HitMap) {
 
 /// [`draw`] with pictures drawn from `images` (R3).
 fn draw_with(p: &RenderPane, images: image::ImageCx<'_>) -> (String, HitMap) {
+    draw_in(p, images, Rect::new(15, 2, 50, 14))
+}
+
+/// [`draw_with`] with the pane at `rect` of the 80 × 24 screen.
+fn draw_in(p: &RenderPane, images: image::ImageCx<'_>, rect: Rect) -> (String, HitMap) {
+    let (buf, hits) = draw_buf(p, images, rect);
+    let mut out = String::new();
+    for y in 0..buf.area.height {
+        let mut skip = 0;
+        for x in 0..buf.area.width {
+            if skip > 0 {
+                skip -= 1;
+                continue;
+            }
+            let sym = buf[(x, y)].symbol();
+            skip = unicode_width::UnicodeWidthStr::width(sym).saturating_sub(1);
+            out.push_str(sym);
+        }
+        out.push('\n');
+    }
+    (out, hits)
+}
+
+/// [`draw_in`], as the frame's cells (their colours too).
+fn draw_buf(
+    p: &RenderPane,
+    images: image::ImageCx<'_>,
+    rect: Rect,
+) -> (ratatui::buffer::Buffer, HitMap) {
     let km = Keymap::defaults().unwrap();
     let theme = crate::theme::Theme::dark();
     let cx = RenderCx {
@@ -456,11 +486,11 @@ fn draw_with(p: &RenderPane, images: image::ImageCx<'_>) -> (String, HitMap) {
         images,
         level: Default::default(),
         now: crate::tools::wall_now(),
+        scope_enforced: true,
     };
     let mut term = Terminal::new(TestBackend::new(80, 24)).unwrap();
     let mut hits = HitMap::new();
     term.draw(|f| {
-        let rect = Rect::new(15, 2, 50, 14);
         let block = pane_block("Response · 200 · 1 KiB", true, &theme);
         let inner = block.inner(rect);
         f.render_widget(block, rect);
@@ -475,22 +505,197 @@ fn draw_with(p: &RenderPane, images: image::ImageCx<'_>) -> (String, HitMap) {
         }
     })
     .unwrap();
-    let buf = term.backend().buffer();
-    let mut out = String::new();
-    for y in 0..buf.area.height {
-        let mut skip = 0;
-        for x in 0..buf.area.width {
-            if skip > 0 {
-                skip -= 1;
-                continue;
-            }
-            let sym = buf[(x, y)].symbol();
-            skip = unicode_width::UnicodeWidthStr::width(sym).saturating_sub(1);
-            out.push_str(sym);
+    (term.backend().buffer().clone(), hits)
+}
+
+/// Audit D7, R11: after a resize the old encoding stays on screen at its
+/// own size, cut off at the new rect (half blocks in the frame, that part
+/// of the kitty picture placed by the terminal layer), until the new one
+/// lands. The spinner is only for a response that never had a picture,
+/// and another response never shows this one's.
+#[test]
+fn a_resized_picture_keeps_the_old_encoding_until_the_new_one_lands() {
+    use hexe_core::render::GraphicsProtocol as G;
+    let mut p = picture_pane(picture(240, 120));
+    let mut store = image::ImageStore::default();
+    let mode = image::ImageMode {
+        protocol: G::Kitty,
+        ..image::ImageMode::default()
+    };
+    fn cx(store: &image::ImageStore, mode: image::ImageMode) -> image::ImageCx<'_> {
+        image::ImageCx {
+            store: Some(store),
+            mode,
+            notice: None,
+            ..Default::default()
         }
-        out.push('\n');
     }
-    (out, hits)
+    let screen_area = Rect::new(0, 0, 80, 24);
+    // Never drawn: the spinner.
+    let (screen, hits) = draw_with(&p, cx(&store, mode));
+    assert!(screen.contains("Scaling the picture…"), "{screen}");
+    assert!(hits.images()[0].spinning() && hits.images()[0].wanted());
+    image::encode_all(&mut store, &hits);
+    let (_, hits) = draw_with(&p, cx(&store, mode));
+    let first = hits.images()[0].clone();
+    assert!(first.ready && first.stale.is_none());
+    assert_eq!((first.key.cols, first.key.rows), (24, 6));
+    let id = store.get(&first.key).and_then(|e| e.kitty_id).unwrap();
+    let mut layer = image::layer::ImageLayer::default();
+    let mut out = Vec::new();
+    layer
+        .sync(screen_area, hits.images(), &store, &mut out)
+        .unwrap();
+    // The pane shrinks: the new size is not encoded yet.
+    let small = Rect::new(15, 2, 20, 9);
+    let (screen, hits) = draw_in(&p, cx(&store, mode), small);
+    assert!(!screen.contains("Scaling"), "{screen}");
+    let [now] = hits.images() else {
+        panic!("one placement: {:?}", hits.images());
+    };
+    assert!(!now.ready && now.wanted() && !now.spinning());
+    assert_ne!(now.key, first.key, "a new size is asked for");
+    let stale = now.stale.clone().expect("the old encoding stands in");
+    assert_eq!(stale.key, first.key);
+    assert!(stale.pixels);
+    assert_eq!(stale.rect.intersection(now.rect), stale.rect, "inside it");
+    // Cut off, not scaled: as many of its 24 × 6 cells as the rect holds.
+    assert_eq!(
+        (stale.rect.width, stale.rect.height),
+        (now.rect.width.min(24), now.rect.height.min(6))
+    );
+    assert!(stale.rect.width < 24, "the pane is narrower than it");
+    // Its half blocks are in the frame, in the new rect.
+    let rows: Vec<&str> = screen.lines().collect();
+    let row = rows[usize::from(stale.rect.y)];
+    let cells: String = row
+        .chars()
+        .skip(usize::from(stale.rect.x))
+        .take(usize::from(stale.rect.width))
+        .collect();
+    assert_eq!(cells, "▀".repeat(usize::from(stale.rect.width)), "{screen}");
+    // The terminal layer places that part of the old picture: the pixels
+    // under those cells (10 × 20 px each), over those cells.
+    out.clear();
+    assert!(layer
+        .sync(screen_area, hits.images(), &store, &mut out)
+        .unwrap());
+    let wire = String::from_utf8_lossy(&out).into_owned();
+    assert!(wire.contains(&format!("\x1b[{};{}H", stale.rect.y + 1, stale.rect.x + 1)));
+    assert!(
+        wire.contains(&format!(
+            "i={id},w={},h={},c={},r={},C=1",
+            u32::from(stale.rect.width) * 10,
+            u32::from(stale.rect.height) * 20,
+            stale.rect.width,
+            stale.rect.height
+        )),
+        "{:.120}",
+        wire
+    );
+    // Drawn again while waiting: nothing is written twice.
+    let (_, hits) = draw_in(&p, cx(&store, mode), small);
+    out.clear();
+    assert!(!layer
+        .sync(screen_area, hits.images(), &store, &mut out)
+        .unwrap());
+    // The new encoding lands: it replaces the old picture.
+    image::encode_all(&mut store, &hits);
+    let (_, hits) = draw_in(&p, cx(&store, mode), small);
+    assert!(hits.images()[0].ready && hits.images()[0].stale.is_none());
+    out.clear();
+    assert!(layer
+        .sync(screen_area, hits.images(), &store, &mut out)
+        .unwrap());
+    let wire = String::from_utf8_lossy(&out).into_owned();
+    assert!(wire.contains(&format!("a=d,d=I,i={id}")), "old one deleted");
+    assert_eq!(layer.shown(), 1);
+    // A re-render of the same response (new settings) keeps it too, under
+    // the status row.
+    p.state = State::Pending {
+        request: 9,
+        since: Instant::now(),
+    };
+    let (screen, hits) = draw_in(&p, cx(&store, mode), small);
+    assert!(screen.contains("Rendering"), "{screen}");
+    let [held] = hits.images() else {
+        panic!("one placement: {:?}", hits.images());
+    };
+    assert!(!held.ready && !held.wanted() && !held.spinning());
+    assert!(screen.contains('▀'), "{screen}");
+    // Another response: nothing of this one is shown.
+    let mut tcx = ToolCx::default();
+    p.set_subject(Some(&png_response(2, 2)), &mut tcx);
+    assert!(p.last_picture().is_none());
+}
+
+/// How pictures are drawn on a terminal speaking `protocol` (10 × 20 px
+/// cells), from `store`.
+fn images_for(
+    store: &image::ImageStore,
+    protocol: hexe_core::render::GraphicsProtocol,
+) -> image::ImageCx<'_> {
+    image::ImageCx {
+        store: Some(store),
+        mode: image::ImageMode {
+            protocol,
+            ..image::ImageMode::default()
+        },
+        notice: None,
+        ..Default::default()
+    }
+}
+
+/// R6, R11: coming back to a tab whose pane kept its size draws the
+/// picture from the store in the first frame: nothing is encoded again
+/// and no older picture or spinner stands in.
+#[test]
+fn a_tab_return_with_the_same_rect_reuses_the_encoding() {
+    use hexe_core::render::GraphicsProtocol as G;
+    for protocol in [G::Kitty, G::Sixel, G::Iterm2, G::Halfblocks] {
+        let mut p = picture_pane(picture(240, 120));
+        let mut store = image::ImageStore::default();
+        let screen_area = Rect::new(0, 0, 80, 24);
+        let (_, hits) = draw_with(&p, images_for(&store, protocol));
+        image::encode_all(&mut store, &hits);
+        let (before, hits) = draw_with(&p, images_for(&store, protocol));
+        let first = hits.images()[0].clone();
+        assert!(first.ready, "{protocol:?}");
+        let mut layer = image::layer::ImageLayer::default();
+        let mut shown = Vec::new();
+        layer
+            .sync(screen_area, hits.images(), &store, &mut shown)
+            .unwrap();
+        let held = store.len();
+        // Away: the tool is hidden and the other tab's frame has no picture.
+        let mut tcx = ToolCx::default();
+        p.on_hidden(&mut tcx);
+        let mut out = Vec::new();
+        layer.sync(screen_area, &[], &store, &mut out).unwrap();
+        assert_eq!(layer.shown(), 0);
+        // Back, the same rect: the first frame is the picture.
+        p.attach(&mut tcx);
+        let (screen, hits) = draw_with(&p, images_for(&store, protocol));
+        let [back] = hits.images() else {
+            panic!("one placement: {:?}", hits.images());
+        };
+        assert_eq!(screen, before, "{protocol:?}: the frame it left");
+        assert!(back.ready && !back.wanted() && !back.spinning());
+        assert!(back.stale.is_none(), "{protocol:?}: nothing stands in");
+        assert_eq!((back.key, back.rect), (first.key, first.rect));
+        // Nothing to encode: no job is asked for.
+        assert_eq!(hits.images().iter().filter(|p| p.wanted()).count(), 0);
+        image::encode_all(&mut store, &hits);
+        assert_eq!(store.len(), held, "{protocol:?}");
+        assert!(!store.is_pending(first.key.id));
+        // The terminal layer writes the stored bytes again, as they were.
+        out.clear();
+        let wrote = layer
+            .sync(screen_area, hits.images(), &store, &mut out)
+            .unwrap();
+        assert_eq!(wrote, protocol != G::Halfblocks, "{protocol:?}");
+        assert_eq!(out, shown, "{protocol:?}: the cached encoding");
+    }
 }
 
 /// Draws `p`'s body into a bare `w × h` area (no pane block), for the
@@ -513,6 +718,7 @@ fn draw_body(p: &RenderPane, images: image::ImageCx<'_>, w: u16, h: u16) -> Stri
         images,
         level: Default::default(),
         now: crate::tools::wall_now(),
+        scope_enforced: true,
     };
     let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
     let mut hits = HitMap::new();
@@ -742,12 +948,14 @@ fn qa620_a_pinned_renderer_is_named_in_a_fresh_pending_label() {
     // A fresh HTML response: the pending label names Chromium.
     let html = Subject {
         message: response("<p>x"),
+        url: None,
     };
     assert_eq!(p.pinned_name(&html).as_deref(), Some("Chromium"));
     // A body of another category (classified, not by the header) keeps the
     // bare label, as the HTML pin does not apply to it.
     let other = Subject {
         message: response("hello, world — plain text"),
+        url: None,
     };
     assert_eq!(p.pinned_name(&other), None);
     // A content-encoded body is left unnamed: the engine classifies the
@@ -757,6 +965,7 @@ fn qa620_a_pinned_renderer_is_named_in_a_fresh_pending_label() {
             b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Encoding: gzip\r\n\r\n\x1f\x8b\x08\x00"
                 .to_vec(),
         ),
+        url: None,
     };
     assert_eq!(p.pinned_name(&encoded), None);
     // Pure `auto` (the default) stays bare too.
@@ -1246,4 +1455,109 @@ fn select_all_takes_the_body_only() {
     p.show_for_test(&msg, State::Idle);
     p.select_all();
     assert_eq!(p.selection(), None);
+}
+/// Renderer audit run 3, S3: a kitty picture shown through placeholder
+/// cells (inside tmux, or `[render] kitty_placeholders`) is cropped after
+/// a shrink, not squeezed. Its virtual placement stays the box it was
+/// made for; the frame holds the placeholder cells of the old picture's
+/// top-left part, numbered from its own corner, so the terminal draws
+/// those parts at the old scale. Nothing is transmitted again.
+#[test]
+fn a_placeholder_picture_is_cropped_by_its_cells_after_a_shrink() {
+    use super::image::placeholder;
+    use hexe_core::render::GraphicsProtocol as G;
+    let p = picture_pane(picture(240, 120));
+    let mut store = image::ImageStore::default();
+    let mode = image::ImageMode {
+        protocol: G::Kitty,
+        tmux: true,
+        placeholders: true,
+        ..image::ImageMode::default()
+    };
+    fn cx(store: &image::ImageStore, mode: image::ImageMode) -> image::ImageCx<'_> {
+        image::ImageCx {
+            store: Some(store),
+            mode,
+            ..Default::default()
+        }
+    }
+    let screen_area = Rect::new(0, 0, 80, 24);
+    let (_, hits) = draw_with(&p, cx(&store, mode));
+    image::encode_all(&mut store, &hits);
+    let (_, hits) = draw_with(&p, cx(&store, mode));
+    let first = hits.images()[0].clone();
+    assert!(first.ready);
+    assert_eq!((first.key.cols, first.key.rows), (24, 6));
+    let id = store.get(&first.key).and_then(|e| e.kitty_id).unwrap();
+    let mut layer = image::layer::ImageLayer::default();
+    let mut out = Vec::new();
+    assert!(layer
+        .sync_virtual(screen_area, hits.images(), &store, &mut out)
+        .unwrap());
+    let sent = String::from_utf8_lossy(&out).into_owned();
+    assert!(
+        sent.contains(&format!("i={id},c=24,r=6,C=1")),
+        "{sent:.120}"
+    );
+    // The pane shrinks: the new size is not encoded yet.
+    let small = Rect::new(15, 2, 20, 9);
+    let (screen, hits) = draw_in(&p, cx(&store, mode), small);
+    let [now] = hits.images() else {
+        panic!("one placement: {:?}", hits.images());
+    };
+    assert!(!now.ready && now.wanted() && !now.spinning());
+    let stale = now.stale.clone().expect("the old encoding stands in");
+    assert_eq!(stale.key, first.key);
+    assert!(stale.pixels);
+    let (w, h) = (stale.rect.width, stale.rect.height);
+    assert!(w < 24 && h <= 6, "{:?}", stale.rect);
+    // The frame: the old picture's own cells, from its top-left corner
+    // to where the rect ends, and none past it.
+    for (row, col) in [(0, 0), (0, w - 1), (h - 1, 0), (h - 1, w - 1)] {
+        let cell = placeholder::symbol(row, col, id).unwrap();
+        assert!(screen.contains(&cell), "({row}, {col}): {screen}");
+    }
+    let past = placeholder::symbol(0, w, id).unwrap();
+    assert!(!screen.contains(&past), "nothing right of the cut");
+    // The terminal has the picture, in the box it was made for: nothing
+    // is sent, so nothing can squeeze it into the smaller rect.
+    out.clear();
+    assert!(!layer
+        .sync_virtual(screen_area, hits.images(), &store, &mut out)
+        .unwrap());
+    assert!(out.is_empty());
+    // The window shrank too (the screen was cleared): the same bytes
+    // again, after the delete, still 24 × 6 cells.
+    let smaller = Rect::new(0, 0, 70, 24);
+    assert!(layer
+        .sync_virtual(smaller, hits.images(), &store, &mut out)
+        .unwrap());
+    let wire = String::from_utf8_lossy(&out).into_owned();
+    assert!(wire.ends_with(&sent), "{wire:.160}");
+    assert!(!wire.contains(",w="), "{wire:.160}");
+    // The new size lands: its own picture and box.
+    image::encode_all(&mut store, &hits);
+    let (_, hits) = draw_in(&p, cx(&store, mode), small);
+    assert!(hits.images()[0].ready && hits.images()[0].stale.is_none());
+    out.clear();
+    assert!(layer
+        .sync_virtual(smaller, hits.images(), &store, &mut out)
+        .unwrap());
+    let wire = String::from_utf8_lossy(&out).into_owned();
+    assert!(wire.contains(&format!("a=d,d=I,i={id}")), "old one deleted");
+    assert!(wire.contains(&format!(",c={w},r=")), "{wire:.160}");
+}
+/// Renderer audit run 5, R5-4: a scroll key pressed before a text render
+/// lands moves the text that lands (it used to be dropped).
+#[test]
+fn scrolling_before_the_text_lands_is_kept() {
+    let msg = response("<p>x");
+    let mut p = pending_pane(&msg);
+    p.scroll_by(1);
+    answer(&mut p, Ok(ready(vec![], vec![])));
+    assert_eq!(p.scroll(), 1);
+    let mut p = pending_pane(&msg);
+    assert!(scroll_action(&mut p, &Action::ScrollBottom));
+    answer(&mut p, Ok(ready(vec![], vec![])));
+    assert_eq!(p.scroll(), 2, "End: the last line");
 }

@@ -2,12 +2,12 @@
                  │━ ▸ Scope · 2 include · 1 exclude ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │ + Include  + Exclude  Edit  Remove  Import…  Export…
   Held         0 │
-▸ Map          3 │ ▸ [x] 192.0.2.0/24
-  Findings     – │   [x] *.acme.test
-  Signals      0 │
-  Jobs         0 │ Exclude (1)
+▸ Map          3 │ Include (2)
+  Findings     – │ ▸ [x] 192.0.2.0/24
+  Signals      0 │   [x] *.acme.test
+  Jobs         0 │
+                 │ Exclude (1)
                  │   [x] cdn.acme.test
-                 │
   Bench          │
   nothing pinned │
                  │
@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │
     :8080        │
   Intercept off  │
- Scope │ Intercept off                                                                         a include · ^G go to · F8 mode · e exclude · Space toggle · Del remove · ^Q quit · ^P palette · M-; menu
+ Scope │ Intercept off                                                           a include · F8 mode · e exclude · Space toggle · Del remove · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu

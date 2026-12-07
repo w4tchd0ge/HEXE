@@ -298,7 +298,13 @@ impl Entry {
 /// Drops leading, trailing and doubled separators. A header already divides,
 /// so a separator right before one is dropped too (and a header never trails).
 fn clean(entries: Vec<Entry>) -> Vec<Entry> {
-    let is_div = |e: &Entry| matches!(e, Entry::Separator | Entry::Header(_));
+    // A blank header is a reserved, empty row (the pivot section's, UX-01-08),
+    // content for this purpose: it neither divides nor is dropped.
+    let is_div = |e: &Entry| match e {
+        Entry::Separator => true,
+        Entry::Header(h) => !h.is_empty(),
+        _ => false,
+    };
     let mut out: Vec<Entry> = Vec::with_capacity(entries.len());
     for e in entries {
         if e == Entry::Separator {
@@ -307,7 +313,7 @@ fn clean(entries: Vec<Entry>) -> Vec<Entry> {
             if out.last().is_none_or(is_div) {
                 continue;
             }
-        } else if matches!(e, Entry::Header(_)) {
+        } else if matches!(&e, Entry::Header(h) if !h.is_empty()) {
             // A header supersedes a trailing separator above it.
             while out.last() == Some(&Entry::Separator) {
                 out.pop();
@@ -1098,6 +1104,17 @@ impl Menu {
                         }
                         Outcome::Open
                     }
+                    // The second half of a double click whose first click
+                    // opened this menu (UX-02-01: a click on the selected
+                    // row acts) does not close it again.
+                    // UX-03-05 #2 (F-MB3-08): a click then a double click
+                    // arrives as click, double, triple: the triple is that
+                    // double click's second half and keeps the menu too.
+                    Some(HitTarget::Backdrop)
+                        if matches!(action, Action::DoubleClick(_) | Action::TripleClick(_)) =>
+                    {
+                        Outcome::Open
+                    }
                     Some(HitTarget::Backdrop) => Outcome::Close,
                     _ => Outcome::Open,
                 }
@@ -1125,11 +1142,16 @@ impl Menu {
             Action::Scroll { at, dir } => {
                 if let Some(HitTarget::MenuRow { level, .. }) = at.target {
                     self.keep_levels(level);
-                    match dir {
-                        ScrollDir::Up => return self.step(-1),
-                        ScrollDir::Down => return self.step(1),
-                        ScrollDir::Left | ScrollDir::Right => {}
-                    }
+                } else if at.target.is_none() {
+                    // UX-02-07: the wheel off a row (the frame, a `▾ N
+                    // more` cue, a gap) scrolls the top level too.
+                } else if !matches!(at.target, Some(HitTarget::Overlay)) {
+                    return Outcome::Open;
+                }
+                match dir {
+                    ScrollDir::Up => return self.step(-1),
+                    ScrollDir::Down => return self.step(1),
+                    ScrollDir::Left | ScrollDir::Right => {}
                 }
                 Outcome::Open
             }
@@ -1343,6 +1365,41 @@ pub fn pivot_entries_for(
         .cloned()
         .collect();
     pivot_entries(Some(&kept))
+}
+
+/// Rows the pivot section holds from the first frame (UX-01-08): the
+/// `loading…` row and blank rows until the pivots land, then the pivots,
+/// so no row below moves under the pointer when they do.
+pub const PIVOT_ROWS: usize = 7;
+
+/// Fits a pivot section (from [`pivot_entries_for`]) to [`PIVOT_ROWS`]
+/// rows plus its separator: blank rows pad a short one; a long one keeps
+/// its first rows and puts the rest under `More pivots ▸`. An empty
+/// loaded section is the one row `No pivots here` (UX-02-07). `alone`: the menu has no
+/// other rows, so nothing can move and nothing is reserved.
+pub fn reserve_pivots(section: Vec<Entry>, alone: bool) -> Vec<Entry> {
+    if alone {
+        return section;
+    }
+    let mut rows = section;
+    while rows.last() == Some(&Entry::Separator) {
+        rows.pop();
+    }
+    // UX-02-07 (ux-loop iter 2, menu-layout §7.2 note): a loaded section
+    // with no pivots is one `No pivots here` row, not seven: the reserved
+    // height is kept only while loading and when pivots exist.
+    if rows.is_empty() {
+        return vec![Entry::Header("No pivots here".to_owned()), Entry::Separator];
+    }
+    if rows.len() > PIVOT_ROWS {
+        let rest = rows.split_off(PIVOT_ROWS - 1);
+        rows.push(Submenu::new("More pivots", rest).into());
+    }
+    while rows.len() < PIVOT_ROWS {
+        rows.push(Entry::Header(String::new()));
+    }
+    rows.push(Entry::Separator);
+    rows
 }
 
 /// The pivot-popup section (M9b): the derived next actions for the node under

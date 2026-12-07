@@ -1,4 +1,4 @@
- ◆               │ Ritual  1 POST /login?q=abc ↻  +                                                                                                                                           3 results
+ ◆               │ Ritual ▾ 1 POST /login?q=abc ↻  +                                                                                                                                          3 results
                  │ Positions  Payloads  Options  Results 3                                                                                                               3/6  ⏸ Pause M-P  ■ Cancel M-K
   Traffic      – │━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Held         0 │ █████░░░░░ 3/6 · running · 1 err                                                                                                    differs refl outliers 2xx 3xx 4xx 5xx error match
@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │                                                                                           │
     :8080        │                                                                                           │
   Intercept off  │                                                                                           │
- Ritual › Results │ Intercept off                                                                            s sort · ^G go to · F8 mode · ^R recast · M-Right view · ^Q quit · ^P palette · Space menu
+ Ritual › Results │ Intercept off                                                                            s sort · F8 mode · ^R recast · M-Right view · ^Q quit · ^G go to · ^P palette · Space menu

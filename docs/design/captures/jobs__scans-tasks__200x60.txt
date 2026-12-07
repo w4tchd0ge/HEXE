@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │
     :8080        │
   Intercept off  │
- Jobs › 1/4 │ Intercept off                                                                                               Del cancel · ^G go to · F8 mode · x clear · ^Q quit · ^P palette · Space menu
+ Jobs › 1/4 │ Intercept off                                                                                                x clear · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

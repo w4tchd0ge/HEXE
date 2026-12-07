@@ -1,4 +1,4 @@
- Ritual  + New tab
+ Ritual ▾ + New tab
 ━ ▸ Template ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Positions ───────────────────
                                                 │
                                                 │
@@ -21,4 +21,4 @@
                                                 │
                                                 │
                                                 │
- Ritual │ Intercept off           ^N new tab · ^G go to · ^P palette · M-; menu
+ Ritual │ Intercept off         ^N new tab · ^G go to · ^P palette · M-; menu

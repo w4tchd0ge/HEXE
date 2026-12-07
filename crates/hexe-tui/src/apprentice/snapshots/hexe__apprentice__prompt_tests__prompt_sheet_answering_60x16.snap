@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
+assertion_line: 293
 expression: app.screen()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner       ›
@@ -9,7 +10,7 @@ expression: app.screen()
 │           Point your browser at 127.0.0.1:8080           │
 │   Get the CA certificate at http://127.0.0.1:8080/cert   │
 │                 Ctrl+T toggles intercept                 │
-━ Apprentice · main ━━━━━━━━━━━━━ Tier 1 read-only · local ━
+━ Apprentice · main ━[ Halt ]━━━━ Tier 1 read-only · local ━
  about  #23                                                 
  query_history · ok                                         
  cook_recipe · running                                      

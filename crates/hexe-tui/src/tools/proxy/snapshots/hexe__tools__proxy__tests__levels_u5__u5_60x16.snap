@@ -1,9 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/levels_tests.rs
-assertion_line: 238
+assertion_line: 237
 expression: app.screen()
 ---
- Traffic  proxy · 127.0.0.1:9000  / filter…      static  20 
+ Traffic ▾ proxy ▾   /    2xx 3xx 4xx 5xx  static scope  20 
     # Method Path                            Status  Size   
     8 GET    /api/v1/users/1                    403   219  ▀
     9 GET    /api/v1/users/9001                 404   196  ▀
@@ -18,4 +18,4 @@ expression: app.screen()
    18 GET    /api/v1/orders                     200  2299  ▀
    19 GET    /account                           200   441  ▀
    20 GET    /search?q=shoes&sort=name&page=2   200  2844  ▀
- 11/20 │ Intercept off              Enter open · Space menu
+ 11/20 │ Intercept off       Enter open · v peek · ^G go to

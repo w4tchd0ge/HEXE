@@ -35,7 +35,13 @@ pub struct ExchangeLine {
     /// The lens chip (`Traffic`), drawn first when the line stands alone
     /// (an opened exchange, no rail); set by the app, never by the tool.
     pub chip: Option<String>,
+    /// The exchange is opened over the list (UX-01-03): the line starts
+    /// with a clickable `‹ back` that runs `back`; set by the app.
+    pub back: Option<Action>,
 }
+
+/// The way-back label of an opened exchange (UX-01-03).
+pub const BACK_LABEL: &str = "‹ back";
 
 /// Fewest cells a comment keeps before it drops.
 const MIN_COMMENT: u16 = 3;
@@ -104,12 +110,18 @@ pub fn render(line: &ExchangeLine, area: Rect, buf: &mut Buffer, hits: &mut HitM
     // The lens chip at the left edge (mock 5: ` Traffic  #11 …`), as on
     // the list's line; the header then keeps its own one-cell padding.
     if let Some(chip) = &line.chip {
+        // UX-01-01: the chip opens the lens menu, so it ends in `▾`.
         let text = format!(" {chip} ");
-        let w = width(&text).min(row.width);
+        let w = width(&text)
+            .saturating_add(width(super::context_line::MENU_MARK))
+            .min(row.width);
         buf.set_line(
             row.x,
             row.y,
-            &Line::from(Span::styled(text, theme.active_tab())),
+            &Line::from(vec![
+                Span::styled(text, theme.active_tab()),
+                Span::styled(super::context_line::MENU_MARK, theme.muted()),
+            ]),
             w,
         );
         hits.push(
@@ -118,6 +130,27 @@ pub fn render(line: &ExchangeLine, area: Rect, buf: &mut Buffer, hits: &mut HitM
         );
         row.x = row.x.saturating_add(w);
         row.width = row.width.saturating_sub(w);
+    }
+    // UX-01-03: an opened exchange starts with a clickable `‹ back` (the
+    // same action as the status line's `Esc back`).
+    if let Some(back) = &line.back {
+        let w = width(BACK_LABEL).saturating_add(1).min(row.width);
+        buf.set_line(
+            row.x.saturating_add(1),
+            row.y,
+            &Line::from(Span::styled(BACK_LABEL, theme.accented())),
+            w.saturating_sub(1),
+        );
+        hits.push(
+            Rect::new(row.x.saturating_add(1), row.y, w.saturating_sub(1), 1),
+            HitTarget::Button(Box::new(back.clone())),
+        );
+        row.x = row.x.saturating_add(w).saturating_add(1);
+        row.width = row.width.saturating_sub(w.saturating_add(1));
+        let sep = Span::styled("│", Style::default().fg(theme.border));
+        buf.set_line(row.x, row.y, &Line::from(sep), 1.min(row.width));
+        row.x = row.x.saturating_add(1);
+        row.width = row.width.saturating_sub(1);
     }
     // One cell of padding at each end (mock 1: ` #11 …`).
     let room = row.width.saturating_sub(2);
@@ -161,6 +194,7 @@ mod tests {
             time: "13:46:10".into(),
             comment: comment.map(str::to_owned),
             chip: None,
+            back: None,
         }
     }
 
@@ -174,9 +208,9 @@ mod tests {
             chip: Some("Traffic".into()),
             ..line(None)
         };
-        assert_eq!(l.text(80, &t), " Traffic  #11 · proxy · 13:46:10");
-        assert_eq!(l.text(24, &t), " Traffic  #11 · proxy");
-        assert_eq!(l.text(14, &t), " Traffic  #11");
+        assert_eq!(l.text(80, &t), " Traffic ▾ #11 · proxy · 13:46:10");
+        assert_eq!(l.text(24, &t), " Traffic ▾ #11 · proxy");
+        assert_eq!(l.text(15, &t), " Traffic ▾ #11");
         let mut buf = Buffer::empty(Rect::new(0, 0, 40, 1));
         let mut hits = HitMap::new();
         render(&l, Rect::new(0, 0, 40, 1), &mut buf, &mut hits, &t);
@@ -191,6 +225,26 @@ mod tests {
         if let Some(bg) = chip.bg {
             assert_eq!(buf[(2, 0)].bg, bg, "the chip is active_tab()");
         }
+    }
+
+    /// UX-01-03: an opened exchange starts with a clickable `‹ back` that
+    /// runs the way back (the status line's `Esc back`).
+    #[test]
+    fn an_opened_exchange_has_a_clickable_back() {
+        let t = Theme::default();
+        let l = ExchangeLine {
+            back: Some(Action::Cancel),
+            ..line(None)
+        };
+        assert_eq!(l.text(60, &t), " ‹ back │ #11 · proxy · 13:46:10");
+        let mut buf = Buffer::empty(Rect::new(0, 0, 60, 1));
+        let mut hits = HitMap::new();
+        render(&l, Rect::new(0, 0, 60, 1), &mut buf, &mut hits, &t);
+        assert_eq!(
+            hits.hit(2, 0),
+            Some(&HitTarget::Button(Box::new(Action::Cancel)))
+        );
+        assert!(hits.hover_at(2, 0).is_some());
     }
 
     #[test]

@@ -11,7 +11,7 @@
 > scanner **Detector** and active-check surfaces are *reserved* (metadata
 > defined, engine post-launch). Sections below mark what is **built** versus
 > **reserved/not yet implemented**. The boundary is versioned ([`ApiVersion`],
-> current `1.2`) and meant to stay small and additive.
+> current `1.3`) and meant to stay small and additive.
 
 ## The Extensions tab (I2)
 
@@ -83,6 +83,13 @@ the proxy path** (rule 5), each hook contained (rule 6):
 - **`PassiveCheck`** — each observed exchange is inspected; the findings a check
   raises are surfaced as drafts in the activity log (a tester promotes them with
   "Create finding from this" — a plugin never writes findings directly).
+  Since SC2 its hits are also scanner **passive issues** (Scanner › Issues,
+  source `passive`). A check runs **once per row**: on an in-scope row with
+  passive checks on, the scanner's passive runner runs it (`observe`) and its
+  result feeds both the issue book and the activity log; any other proxied
+  exchange (out of scope, or `[scanner] passive = false`) is inspected by the
+  hook dispatcher for the activity log only. A sweep over old history books
+  issues but does not repeat log lines.
 - **`ContextMenuContributor`** — loaded contributors add items to the
   right-click / keyboard context menu (built from the current selection); an
   item's `invoke` returns `PluginEffect`s (notice / clipboard / open-Transmuter
@@ -152,12 +159,19 @@ takes down the app. A misbehaving plugin disables its failing hook, not the
 workbench.
 
 **Versioning.** The boundary carries an `ApiVersion` (`plugin::API_VERSION`,
-currently **`1.2`**) that is **independent of the crate semver** — it is bumped
+currently **`1.3`**) that is **independent of the crate semver** — it is bumped
 only when the boundary types change (major on a breaking change, minor on an
-additive one). The host refuses a plugin whose required major differs, or whose
+additive one). **1.3** (SC2) added `PassiveCheck::observe` (a defaulted method:
+a plugin that only implements `inspect` has each finding filed as a firm hit,
+confidence 0.7) with `PassiveInput` and `PassiveHit`; a 1.0–1.2 plugin loads
+unchanged. The host refuses a plugin whose required major differs, or whose
 required minor is newer than the host's, with a clear
 `PluginError::IncompatibleApi` at load time (`PluginHost::load`), rather than
 letting it misbehave later. The same check runs per surface in the registry.
+
+**Compatibility corpus.** The plugins that loaded at API 1.2 are kept frozen in
+`crates/hexe-core/tests/plugin_corpus/` with pins of what they register and how
+their views look; every later minor of major 1 must pass them unedited.
 
 **Budgets (Rhai).** Every Rhai hook runs under a `rhai_bridge::Budget`:
 `max_operations` (deterministic op cap), `max_time` (a wall-clock deadline

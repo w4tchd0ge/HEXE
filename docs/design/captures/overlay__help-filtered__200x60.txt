@@ -1,4 +1,4 @@
- ◆               │ proxy · 127.0.0.1:9000   / filter…   static scope   20 flows │ #11 · proxy · 13:41:17 UTC                                                                      coupon applied twice?
+ ◆               │ proxy ▾   / filter…  2xx 3xx 4xx 5xx  static scope  20 flows │ #11 · proxy · 13:41:17 UTC                                                                      coupon applied twice?
                  │    # Method Path               ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓──────────────────────────────── brief  raw  hex ─
 ▸ Traffic     20 │    1 GET    /                  ┃› filter                                                                                          ┃
   Held         0 │    2 GET    /static/app.js     ┃ Here: global > proxy > history > list                                                            ┃

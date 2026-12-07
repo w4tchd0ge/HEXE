@@ -1,4 +1,4 @@
- Traffic  proxy · 127.0.0.1:9000  / filter…   static  20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
     # Method Path                           Status  Size │━ ▸ Request · 245 B ━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━
     1 GET    /                                 200   481 │ POST /api/v1/cart HTTP/1.1
     2 GET    /static/app.js                    200  3784 │ Cookie: sid=c0ffee1234
@@ -37,4 +37,4 @@
                                                          │
                                                          │
                                                          │
- 11/20 │ Intercept off       ^R recast · ^G go to · F8 mode · M-I ritual · F9 points · Esc back · ^P palette · M-; menu
+ 11/20 │ Intercept off     ^R recast · F8 mode · M-I ritual · F9 points · Esc back · ^G go to · ^P palette · M-; menu

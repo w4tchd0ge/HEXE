@@ -3,10 +3,10 @@ source: crates/hexe-tui/src/tools/scanner/tests.rs
 expression: app.screen()
 ---
 ‹  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger        ›
-┌ Scan tasks · 2 running ────────┐┏ ▸ Issues (2) · 2 marked · Reflected input… ┓
-│  #     Check         Requests  │┃  sev  conf     # payload                   ┃
-│▸     ✓ Path travers… 7         │┃A high  90%  #204 –                         ┃
-│      ↻ Reflected in… 0         │┃B high  90%  #205 –                         ┃
+┌ Scan tasks · 2 running ────────┐┏ ▸ Issues (2) · 2 marked · source: all ━━━━━┓
+│  #     Check         Requests  │┃   sev  conf s   × check                    ┃
+│▸     ✓ Path travers… 7         │┃A▸ high   90 A   · Path traversal (Unix)    ┃
+│      ↻ Reflected in… 0         │┃B▸ high   90 A   · Reflected input (unencod…┃
 │      ↻ Host header … 0         │┃                                            ┃
 │                                │┃                                            ┃
 │                                │┃                                            ┃

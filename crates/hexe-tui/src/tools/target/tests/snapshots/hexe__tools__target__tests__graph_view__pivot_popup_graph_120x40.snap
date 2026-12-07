@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/graph_view.rs
-assertion_line: 244
 expression: mask_ports(&app.screen())
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
@@ -13,7 +12,7 @@ expression: mask_ports(&app.screen())
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                         ┏ Pivot · shop.example ━━━━━━━━━━━┓                                          │
+│                                         ┏ shop.example ━━━━━━━━━━━━━━━━━━━┓                                          │
 │                                         ┃  Related                        ┃                                          │
 │                                         ┃▸ → requests to shop.example (2) ┃                                          │
 │                                         ┃  Edit                           ┃                                          │

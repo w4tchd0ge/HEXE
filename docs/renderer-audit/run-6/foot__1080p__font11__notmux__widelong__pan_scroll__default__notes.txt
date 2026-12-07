@@ -1,0 +1,179 @@
+case: foot__1080p__font11__notmux__widelong__pan_scroll__default
+terminal: foot (foot version: 1.21.0 +pgo +ime +graphemes -assertions)
+tmux: none  font: 11 pt  screen: [1920, 1080]  window: [1920, 1080]
+content: widelong  layout: pan_scroll
+settings: {}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/bin/hexe-debug
+tty size (cols, rows): (213, 60)  real cell px (window/cells): (9, 18)
+curl: photo=- page=200
+render wait: 4.2 s, first picture at 3.1 s after render.toggle
+truth viewport (CSS px, from the marker): [873, 972]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:38657"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "auto"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+foot -o font=DejaVu Sans Mono:size=11 -o pad=0x0 -o dpi-aware=no sh -c python3 -I /home/user/HEXE/.claude/worktrees/renderer-audit/docs/renderer-audit/tools/ptyrelay.py /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/keys.fifo -- sh -c 'sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/bin/hexe-debug --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/log'
+
+--- keys/events ---
+12:25:41 key down x1
+12:25:41 key enter x1
+12:25:42 key alt+r x1
+12:25:47 key tab x1
+12:25:47 key end x1
+12:25:49 key shift+right x1
+12:25:51 key pgup x1
+12:25:52 key left x2
+12:25:54 key home x1
+12:25:56 key shift+left x1
+12:26:03 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [1789, 80, 1908, 199], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [1044, 72, 1916, 1043], "W_css_est": 873.0, "hexe_bg": [22, 24, 29]}
+final: {"marker": [1789, 80, 1908, 199], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [1044, 72, 1916, 1043], "W_css_est": 873.0, "hexe_bg": [22, 24, 29]}
+
+--- result / metrics ---
+{
+ "id": "foot__1080p__font11__notmux__widelong__pan_scroll__default",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   1789,
+   80,
+   1908,
+   199
+  ],
+  "marker_wh": [
+   120,
+   120
+  ],
+  "sx": 1.0,
+  "sy": 1.0,
+  "aspect": 1.0,
+  "pane": [
+   1044,
+   72,
+   1916,
+   1043
+  ],
+  "W_css_est": 873.0,
+  "hexe_bg": [
+   22,
+   24,
+   29
+  ]
+ },
+ "extra": {
+  "pan_timings": {
+   "end-v": {
+    "first_change_s": 0.66,
+    "settled_s": 0.98,
+    "distinct_frames": 1,
+    "changed": true,
+    "input_sent_s": 0.05
+   },
+   "end-h": {
+    "first_change_s": 0.49,
+    "settled_s": 0.84,
+    "distinct_frames": 1,
+    "changed": true,
+    "input_sent_s": 0.05
+   },
+   "pgup": {
+    "first_change_s": 0.6,
+    "settled_s": 0.93,
+    "distinct_frames": 1,
+    "changed": true,
+    "input_sent_s": 0.06
+   },
+   "left": {
+    "first_change_s": 0.82,
+    "settled_s": 1.26,
+    "distinct_frames": 1,
+    "changed": true,
+    "input_sent_s": 0.15
+   },
+   "home": {
+    "first_change_s": 0.66,
+    "settled_s": 0.99,
+    "distinct_frames": 1,
+    "changed": true,
+    "input_sent_s": 0.05
+   },
+   "start": {
+    "first_change_s": 0.15,
+    "settled_s": 0.52,
+    "distinct_frames": 1,
+    "changed": true,
+    "input_sent_s": 0.05
+   }
+  },
+  "pan_box": [
+   1044,
+   72,
+   1916,
+   1043
+  ],
+  "identical_after_return": true
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 0.999978,
+  "psnr_vs_dpr1": 57.0172,
+  "ssim_vs_ideal": 0.932437,
+  "psnr_vs_ideal": 23.8894,
+  "edge_pane": 11.461,
+  "edge_ideal": 11.032,
+  "sharpness_ratio": 1.039,
+  "colors_pane": 254,
+  "colors_ideal": 3447
+ }
+}
+layout extra: {"pan_timings": {"end-v": {"first_change_s": 0.66, "settled_s": 0.98, "distinct_frames": 1, "changed": true, "input_sent_s": 0.05}, "end-h": {"first_change_s": 0.49, "settled_s": 0.84, "distinct_frames": 1, "changed": true, "input_sent_s": 0.05}, "pgup": {"first_change_s": 0.6, "settled_s": 0.93, "distinct_frames": 1, "changed": true, "input_sent_s": 0.06}, "left": {"first_change_s": 0.82, "settled_s": 1.26, "distinct_frames": 1, "changed": true, "input_sent_s": 0.15}, "home": {"first_change_s": 0.66, "settled_s": 0.99, "distinct_frames": 1, "changed": true, "input_sent_s": 0.05}, "start": {"first_change_s": 0.15, "settled_s": 0.52, "distinct_frames": 1, "changed": true, "input_sent_s": 0.05}}, "pan_box": [1044, 72, 1916, 1043], "identical_after_return": true}
+elapsed: 26.6 s
+
+--- hexe log (render-related lines) ---
+2026-11-30T11:25:39.241880Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/log/crash
+2026-11-30T11:25:39.241899Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/cfg files=["config.toml"]
+2026-11-30T11:25:39.243736Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/data
+2026-11-30T11:25:39.268065Z  INFO main hexe: project opened project=temporary id=f9d44ebf-c149-41b0-8dba-2e11d7d7bbcd dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/data/temporary/20261130-112539-fe97045e temporary=true
+2026-11-30T11:25:39.269289Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__notmux__widelong__pan_scroll__default/data/temporary/20261130-112539-fe97045e why="named on the command line"
+2026-11-30T11:25:39.344107Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T11:25:39.344459Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=true background=Some("#242424") answered=true graphics=GraphicsReplies { kitty: false, sixel: true, tmux_sixel: false, cell: Some((9, 18)), window: Some((1917, 1080)), kitty_passthrough: false, tmux_passthrough: None, tmux_client: None, tmux_pane: None }
+2026-11-30T11:25:39.344599Z  INFO            main hexe::app: render graphics measured again protocol="halfblocks" cell=(9, 18) cell_source="tty" measured=Some((9, 18))
+2026-11-30T11:25:39.344648Z  INFO            main hexe::app: render graphics protocol="sixel" cell=(9, 18) cell_source="reported" measured=Some((9, 18)) source="detected" tmux=false passthrough_off=false
+2026-11-30T11:25:39.344705Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=true flags=31
+2026-11-30T11:25:42.771925Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-1812623-7IDkoQ", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]
+2026-11-30T11:25:43.528780Z DEBUG tokio-rt-worker hexe::render: Chromium screenshot width=1024 shot_ms=721 png_bytes=162692 decode_ms=36
+2026-11-30T11:25:43.937664Z DEBUG tokio-rt-worker hexe::render: picture encoded cols=97 rows=54 protocol="sixel" bytes=111672 ms=403
+2026-11-30T11:25:43.959976Z DEBUG            main hexe::render: pictures written ms=5
+2026-11-30T11:25:44.217788Z DEBUG tokio-rt-worker hexe::render: Chromium screenshot width=873 shot_ms=637 png_bytes=162697 decode_ms=45
+2026-11-30T11:25:44.539819Z DEBUG tokio-rt-worker hexe::render: picture encoded cols=97 rows=54 protocol="sixel" bytes=114475 ms=312
+2026-11-30T11:25:44.556010Z DEBUG            main hexe::render: pictures written ms=7
+2026-11-30T11:25:48.286516Z DEBUG tokio-rt-worker hexe::render: picture encoded cols=97 rows=54 protocol="sixel" bytes=9481 ms=376
+2026-11-30T11:25:48.309349Z DEBUG            main hexe::render: pictures written ms=0
+2026-11-30T11:25:49.861745Z DEBUG tokio-rt-worker hexe::render: picture encoded cols=97 rows=54 protocol="sixel" bytes=2969 ms=343
+2026-11-30T11:25:49.871240Z DEBUG            main hexe::render: pictures written ms=0
+2026-11-30T11:25:51.330919Z DEBUG tokio-rt-worker hexe::render: picture encoded cols=97 rows=54 protocol="sixel" bytes=2461 ms=316
+2026-11-30T11:25:51.340514Z DEBUG            main hexe::render: pictures written ms=0
+2026-11-30T11:25:52.839724Z DEBUG tokio-rt-worker hexe::render: picture encoded cols=97 rows=54 protocol="sixel" bytes=7508 ms=299
+2026-11-30T11:25:52.957425Z DEBUG tokio-rt-worker hexe::render: picture encoded cols=97 rows=54 protocol="sixel" bytes=10160 ms=327
+2026-11-30T11:25:52.968469Z DEBUG            main hexe::render: pictures written ms=0
+2026-11-30T11:25:54.695729Z DEBUG tokio-rt-worker hexe::render: picture encoded cols=97 rows=54 protocol="sixel" bytes=68938 ms=322
+2026-11-30T11:25:54.720490Z DEBUG            main hexe::render: pictures written ms=14
+2026-11-30T11:25:56.040707Z DEBUG            main hexe::render: pictures written ms=7
+2026-11-30T11:26:02.970428Z DEBUG            main hexe::render: pictures written ms=9

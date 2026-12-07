@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
-assertion_line: 415
 expression: app.screen()
 ---
- Recast  1 GET /search?q=%3Cscr…  2 GET /search?q=%3Cscr…  to http://127.0.0.1:9000                                     
+ Recast ▾ 1 GET /search?q=%3Cscr…  2 GET /search?q=%3Cscr…  to http://127.0.0.1:9000                                    
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
 ─ Request · 134 B ──────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
   1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1          │                                                           

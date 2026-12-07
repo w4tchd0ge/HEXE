@@ -341,6 +341,15 @@ impl AppState {
                     self.offer_tip(Moment::ScanDoneElsewhere);
                 }
             }
+            // SC2: a passive issue appeared while the Scanner is not on
+            // screen (`scanner-issues.md` tutorial checklist).
+            EngineNotice::PassiveIssue { new: true, .. } if self.live_on() => {
+                let here = self.active == ToolId::Scanner.tab()
+                    || self.lens_shown() == Some(crate::shell::lens::Lens::Jobs);
+                if !here {
+                    self.offer_tip(Moment::PassiveIssueElsewhere);
+                }
+            }
             // TV4: the first error pane of a plugin tab on screen, and the
             // first suggested key that lost, each bring their tip once it
             // can show.
@@ -1060,6 +1069,7 @@ impl AppState {
     /// config in effect is kept and Settings previews; on any way out (the
     /// closing line, `Esc`, `[ Skip ]`, a panic) it is put back at once.
     pub(crate) fn preview_sync(&mut self) {
+        self.scan_quiet_sync();
         let on = self.on_preview_chapter();
         match (on, self.tutorial.preview.is_some()) {
             (true, false) => {
@@ -1077,6 +1087,25 @@ impl AppState {
             }
             (false, true) => self.preview_end(),
             _ => {}
+        }
+    }
+
+    /// SC2: while a chapter runs, the Scanner lists active issues only, so
+    /// chapter 6's `One issue` is the scan it ran; the demo shop's passive
+    /// issues show once the chapter ends (the practice task finds one).
+    fn scan_quiet_sync(&mut self) {
+        let quiet = self.tutorial.running();
+        if quiet == self.tutorial.scan_quiet {
+            return;
+        }
+        self.tutorial.scan_quiet = quiet;
+        if let Some(t) = self
+            .tools
+            .get_mut(ToolId::Scanner.index())
+            .and_then(|t| t.tutorial_mut())
+        {
+            t.tutorial_running(quiet);
+            self.dirty = true;
         }
     }
 

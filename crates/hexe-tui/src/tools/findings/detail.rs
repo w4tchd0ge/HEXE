@@ -105,6 +105,9 @@ pub struct Shape {
     pub cvss_open: bool,
     /// The optional metric groups are shown.
     pub cvss_more: bool,
+    /// A vector is being previewed, not set (UX-01-04: opening the CVSS
+    /// editor on a finding with none writes nothing until a pick).
+    pub cvss_preview: bool,
 }
 
 /// The rows of `d`, top to bottom.
@@ -118,7 +121,7 @@ pub fn rows(d: &FindingDraft, shape: Shape) -> Vec<Row> {
         v.push(Row::MoreDuplicates);
     }
     v.extend([Row::Title, Row::Status, Row::Severity, Row::Cvss]);
-    if shape.cvss_open && d.cvss.is_some() {
+    if shape.cvss_open && (d.cvss.is_some() || shape.cvss_preview) {
         v.extend(
             METRICS
                 .iter()

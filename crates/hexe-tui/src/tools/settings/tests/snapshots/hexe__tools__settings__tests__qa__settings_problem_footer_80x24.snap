@@ -1,11 +1,13 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/qa.rs
+assertion_line: 64
 expression: app.screen()
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
 ┌ Sections ────────┐┏ ▸ Problems ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │ ▸   Problems   1 │┃ ▸ ! config.toml:2  [ui] theme `sepia` is not auto, graph…┃
 │   Proxy          │┃                                                          ┃
+│   Scope          │┃                                                          ┃
 │   Browser        │┃                                                          ┃
 │   Display     •1 │┃                                                          ┃
 │   Mouse          │┃                                                          ┃
@@ -20,9 +22,8 @@ expression: app.screen()
 │   Wordlists      │┃                                                          ┃
 │   Startup        │┃                                                          ┃
 │     Tutorial     │┃                                                          ┃
-│   Logging        │┃                                                          ┃
-│   Keymap         │┃ config.toml:2 · Enter goes to Display › Theme ───────────┃
-│ ── read-only ──  │┃ [ui] theme `sepia` is not auto, graphite(-light),        ┃
-│   Editors        │┃ nightshade, high-contrast(-light) or ansi; using auto    ┃
-└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│   Logging        │┃ config.toml:2 · Enter goes to Display › Theme ───────────┃
+│   Keymap         │┃ [ui] theme `sepia` is not auto, graphite(-light),        ┃
+│ ── read-only ──  │┃ nightshade, high-contrast(-light) or ansi; using auto    ┃
+└ ↓ 5 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings › Problems │ Intercept off        Enter go to · M-M menu · ^P palette

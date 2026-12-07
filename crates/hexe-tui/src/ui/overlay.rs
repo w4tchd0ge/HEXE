@@ -162,9 +162,22 @@ pub fn render(
         Overlay::Menu(_) | Overlay::Apprentice(_) | Overlay::Colours(_)
     ) && beneath.is_none()
     {
+        // Audit D5: a picture's half blocks are dimmed in both halves
+        // (the backdrop's foreground-only dim striped them).
+        let theme = &state.theme;
+        let saved =
+            crate::render_view::image::save_half_blocks(hits.images(), under, frame.buffer_mut());
         frame
             .buffer_mut()
-            .set_style(under, Style::default().fg(state.theme.border));
+            .set_style(under, Style::default().fg(theme.border));
+        crate::render_view::image::dim_half_blocks(
+            &saved,
+            frame.buffer_mut(),
+            theme.bg,
+            theme.depth(),
+            theme.variant() == crate::theme::Variant::Light,
+            |_| true,
+        );
     }
     match overlay {
         // The window leaves the status line to its hints (they are its keys
@@ -302,10 +315,12 @@ fn render_palette(state: &AppState, p: &Palette, area: Rect, frame: &mut Frame, 
             .saturating_add(u16::try_from(row).unwrap_or(u16::MAX));
         let row_rect = Rect::new(list.x, y, list.width, 1);
         let is_sel = i == selected;
-        let base = if is_sel {
-            theme.selected()
-        } else {
-            Style::default().fg(theme.text)
+        // UX-03-03 #1: a disabled row is `text_disabled` and names why.
+        let why = p.disabled_reason(&entry.action);
+        let base = match (is_sel, why) {
+            (true, _) => theme.selected(),
+            (false, Some(_)) => Style::default().fg(theme.text_disabled),
+            (false, None) => Style::default().fg(theme.text),
         };
 
         // Right: bindings for the chain under the palette (a merged row
@@ -321,7 +336,13 @@ fn render_palette(state: &AppState, p: &Palette, area: Rect, frame: &mut Frame, 
             chords = labels.order(&chords);
         }
         let mut keys: Vec<Span> = Vec::new();
-        if chords.is_empty() {
+        if let Some(why) = why {
+            chords.clear();
+            keys.push(Span::styled(
+                format!("· {why}"),
+                Style::default().fg(theme.text_disabled),
+            ));
+        } else if chords.is_empty() {
             let away = state.elsewhere_shown(&entry.action, &chain, &drawn);
             let first = away.first().and_then(|(ctx, cs)| {
                 labels
@@ -1212,7 +1233,28 @@ fn draw_buttons(state: &AppState, d: &Dialog, inner: Rect, frame: &mut Frame, hi
         let destructive = *button == Button::Confirm && d.destructive;
         let style = theme.button(destructive, selected);
         let r = Rect::new(x, y, w, 1);
-        frame.render_widget(Paragraph::new(Span::styled(text, style)), r);
+        // An extra button's letter is drawn the way the quick menus draw
+        // theirs (accent, bold, underlined), so the key shows on screen
+        // (SCOPE-MAN UX review: `T` in `[ Turn enforcement off ]`).
+        let key = match button {
+            Button::Extra(n) => d.extras.get(usize::from(*n)).map(|e| e.key),
+            _ => None,
+        };
+        let line = match key {
+            Some(k) => {
+                let mark = crate::ui::quick_menu::letter_style(style, theme, selected, true);
+                let label = text
+                    .strip_prefix("[ ")
+                    .and_then(|t| t.strip_suffix(" ]"))
+                    .unwrap_or(&text);
+                let mut spans = vec![Span::styled("[ ", style)];
+                spans.extend(crate::ui::quick_menu::lettered(label, Some(k), style, mark));
+                spans.push(Span::styled(" ]", style));
+                Line::from(spans)
+            }
+            None => Line::from(Span::styled(text, style)),
+        };
+        frame.render_widget(Paragraph::new(line), r);
         hits.push(
             r,
             HitTarget::ReleaseButton(Box::new(d.button_action(*button))),

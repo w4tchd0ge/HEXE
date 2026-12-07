@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/hexe-core", "crates/hexe-tui", "crates/hexe-oracle"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "Apache-2.0"
 rust-version = "1.88"
@@ -71,6 +71,12 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.image]
+opt-level = 3
+
+# The PNG encoder's fast deflate (iTerm2 pictures): a part of an older
+# picture is framed again in the draw step (renderer audit run 3, S4), so
+# it must not be many times slower in dev builds.
+[profile.dev.package.fdeflate]
 opt-level = 3
 
 # TX-T1R: the key derivations (pbkdf2, bcrypt, scrypt, argon2) cannot be

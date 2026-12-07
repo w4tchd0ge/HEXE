@@ -707,7 +707,7 @@ fn a_word_comparison_on_screen() {
     for (w, h) in [(80, 24), (200, 60)] {
         let mut app = comparer_app(w, h);
         send(&mut app, REQ_A, "Proxy #3 · request");
-        assert_eq!(app.toast(), "Sent to Comparer #1");
+        assert_eq!(app.toast(), "Sent to Comparer #1 · goes to Comparer");
         send(&mut app, REQ_B, "Recast › Request");
         let screen = app.screen();
         assert!(screen.contains("Alt+W words · Alt+B bytes"), "{screen}");
@@ -896,13 +896,13 @@ fn send_to_comparer_from_a_recast_editor_and_its_menu() {
     app.act(Action::SelectTab(TabId(2))).keys("ctrl+n");
     app.type_text("GET /?q=1 HTTP/1.1");
     app.act(Action::SendToComparer);
-    assert_eq!(app.toast(), "Sent to Comparer #1");
+    assert_eq!(app.toast(), "Sent to Comparer #1 · goes to Comparer");
     assert_eq!(app.active(), ToolId::Recast, "never switches by itself");
     // A selection, via the editor menu.
     app.keys("shift+home alt+m");
     let (x, y) = app.find_text("Send to Comparer");
     app.click(x, y);
-    assert_eq!(app.toast(), "Sent to Comparer #2");
+    assert_eq!(app.toast(), "Sent to Comparer #2 · goes to Comparer");
     app.act(Action::SelectTab(TabId(7)));
     app.resize(200, 40);
     let screen = app.screen();

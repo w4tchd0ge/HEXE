@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 681
 expression: app.styled_at(depth)
 ---
- Transmuter  │ panels  recipe
-    · 0-1 @accent | 1-12 accent_fg@accent b | 12-13 @surface | 13-14 border@surface | 14-15 @selection | 15-22 selection_fg@selection b | 22-23 @surface | 23-80 text_muted@surface
+ Transmuter ▾ │ panels  recipe
+    · 0-1 @accent | 1-12 accent_fg@accent b | 12-14 text_muted@surface | 14-15 border@surface | 15-16 @selection | 16-23 selection_fg@selection b | 23-24 @surface | 24-80 text_muted@surface
 ━ ▸ Inpu┏ Tour · Transmuter ━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━━━━━━━
     · 0-1 border_focus | 2-8 accent b | 8-10 border_focus@surface | 10-28 accent@surface b | 28-72 border_focus@surface | 72-80 border_focus
  Text  H┃ Paste a value here, or send one from any request. Alt+S      ┃
@@ -36,5 +37,5 @@ expression: app.styled_at(depth)
 
 
 
- Transmuter │ Intercept off  1:1     ^G go to · F8 mode · ^P palette · M-; menu
-    · 0-1 @surface | 1-12 accent@surface b | 12-29 text_muted@surface | 29-37 text@surface | 37-40 key@surface b | 40-46 text@surface | 46-48 border@surface | 48-51 key@surface b | 51-56 text@surface | 56-58 border@surface | 58-61 key@surface b | 61-69 text@surface | 69-71 border@surface | 71-75 key@surface b | 75-80 text@surface
+ Transmuter │ Intercept off  1:1   F8 mode · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-29 text_muted@surface | 29-35 text@surface | 35-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-73 key@surface b | 73-80 text@surface

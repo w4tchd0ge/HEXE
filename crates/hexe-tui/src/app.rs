@@ -666,6 +666,12 @@ pub struct AppState {
     pivot: Option<PivotState>,
     /// Status-bar toast, if one is showing.
     pub toast: Option<Toast>,
+    /// Work in progress named on the status line's left, muted, until the
+    /// work ends (UX-02-03 #3: progress is an indicator, not a toast).
+    pub progress: Option<String>,
+    /// UX-03-01 #3: a start-up note (`Temporary · …`) on the status line's
+    /// left, muted, until the instant given; it takes no hint cells.
+    pub start_note: Option<(String, Instant)>,
     /// Toasts shown so far (tests count them: one toast per event).
     #[cfg(test)]
     pub toasts_shown: usize,
@@ -673,6 +679,10 @@ pub struct AppState {
     /// every menu's rows and check the row's own action ran).
     #[cfg(test)]
     pub menu_runs: Vec<Action>,
+    /// Every action [`Self::apply`] received, in order (UX-03-01 tests:
+    /// the action sink).
+    #[cfg(test)]
+    pub applied: Vec<Action>,
     /// Proxy listener, intercept and history state.
     pub proxy: ProxyStatus,
     /// Oracle health (K4); [`OastHealth::Off`] hides the indicator.
@@ -736,6 +746,11 @@ pub struct AppState {
     /// A fixed "now" for input timing (dialog grace); `None` reads the
     /// clock. The test driver keeps it at its fake clock.
     pub clock: Option<Instant>,
+    /// UX-03-01: the status line's buttons in the last frame, keyed
+    /// `(rect, action)` ([`StatusKey`]). A press on one that took the cells
+    /// of another key the user could aim at, younger than
+    /// [`STATUS_SETTLE`], does nothing ([`Self::status_unsettled`]).
+    status_keys: Vec<StatusKey>,
     /// Set while an action chosen in the palette runs (an insert from the
     /// palette explains itself instead of copying, `oracle.md` §8).
     from_palette: bool,
@@ -751,6 +766,29 @@ pub struct AppState {
     /// The probe's graphics replies (`None`: not asked or not over), kept
     /// so a changed `[render] graphics` re-detects without asking again.
     pub graphics_replies: Option<GraphicsReplies>,
+    /// The terminal's size in cells when the window-pixels reply in
+    /// [`Self::graphics_replies`] came (what it is divided by).
+    pub window_cells: Option<(u16, u16)>,
+    /// One cell by the tty's own pixels (`TIOCGWINSZ`), read at startup
+    /// and after each resize; `None` when the tty reports no pixels.
+    pub tty_cell: Option<(u16, u16)>,
+    /// A resize happened: the event loop measures the cell again
+    /// ([`Self::take_remeasure`]).
+    pub remeasure: bool,
+    /// The size queries sent after a resize are not answered yet: the
+    /// cell may have changed (a font zoom). iTerm2 pictures are then
+    /// written to fill their cells exactly (run 4, R4-6).
+    pub cell_pending: bool,
+    /// The measured cell changed while pictures may be on screen: the
+    /// event loop clears the terminal and draws everything again before
+    /// the next frame ([`Self::take_clear_screen`]; renderer audit run 5,
+    /// R5-2).
+    pub clear_screen: bool,
+    /// The `[render] cell_px` value the mismatch toast was shown for
+    /// (once per value and session).
+    pub cell_mismatch_noted: Option<(u16, u16)>,
+    /// The "tmux passthrough is off" note was shown (once per session).
+    pub tmux_passthrough_noted: bool,
     /// Encoded pictures for the Render view (R3).
     pub images: render_view::image::ImageStore,
     /// What the terminal shows besides ratatui's cells (builtin pixel
@@ -820,6 +858,14 @@ pub struct AppState {
     /// The open project's folder is known to be gone (CQ-1): nothing may
     /// claim the project is saved.
     pub project_gone: bool,
+    /// `[scope] manual_enforcement` in effect (SCOPE-MAN): the config's,
+    /// or off at once after the dialog's `Turn enforcement off`. The
+    /// engine keeps a copy the tools read.
+    pub manual_enforcement: bool,
+    /// The quick scan waiting on its `<host> is out of scope` question.
+    pub scope_scan: Option<Box<scope_gate_app::PendingScan>>,
+    /// The `[scope] manual_enforcement = false` write in flight.
+    pub scope_write: Option<crate::engine::RequestId>,
     /// The config in effect (J5: a reload with the same texts is a no-op,
     /// so Settings' explicit reload and the watcher's never apply twice).
     pub config: Option<Arc<Config>>,
@@ -1074,10 +1120,14 @@ impl AppState {
             apprentice: crate::apprentice::Extras::default(),
             pivot: None,
             toast: None,
+            progress: None,
+            start_note: None,
             #[cfg(test)]
             toasts_shown: 0,
             #[cfg(test)]
             menu_runs: Vec::new(),
+            #[cfg(test)]
+            applied: Vec::new(),
             proxy: ProxyStatus::default(),
             oast: OastHealth::Off,
             oast_unseen: 0,
@@ -1102,11 +1152,19 @@ impl AppState {
             external: None,
             full_redraw: false,
             clock: None,
+            status_keys: Vec::new(),
             from_palette: false,
             render: RenderOptions::default(),
             project_render: toml::Table::new(),
             graphics: Graphics::default(),
             graphics_replies: None,
+            window_cells: None,
+            tty_cell: None,
+            remeasure: false,
+            cell_pending: false,
+            clear_screen: false,
+            cell_mismatch_noted: None,
+            tmux_passthrough_noted: false,
             images: render_view::image::ImageStore::default(),
             image_layer: std::sync::Mutex::default(),
             image_session: None,
@@ -1134,6 +1192,9 @@ impl AppState {
             example: None,
             example_exit: None,
             project_gone: false,
+            manual_enforcement: true,
+            scope_scan: None,
+            scope_write: None,
             config: None,
             config_broken: Vec::new(),
             mouse_changed: false,
@@ -1245,6 +1306,7 @@ impl AppState {
             self.run_requests(cx.take_requests(), 0);
         }
         self.apply_layouts(&config);
+        self.sync_manual_enforcement(config.settings.scope.manual_enforcement);
         // `[browser]` (Q10): the next launch reads it; a running browser's
         // block_out_of_scope changes at once.
         if let Some(e) = &self.engine {
@@ -1252,6 +1314,12 @@ impl AppState {
             // `[transmutations]` (TX-T10): the operator's plugin opt-in.
             e.ops().set_plugins_outside_workbench(
                 config.settings.transmutations.plugin_ops_outside_workbench,
+            );
+            // `[scanner] passive` / `trusted_origins` (SC2): a reload applies
+            // at once (the start applied them before the observer chain).
+            e.configure_passive(
+                config.settings.scanner.passive,
+                config.settings.scanner.trusted_origins.clone(),
             );
         }
         self.config = Some(config);
@@ -1473,6 +1541,8 @@ impl AppState {
         }
         if !quiet {
             self.note_pictures_unconfirmed();
+            self.note_cell_mismatch();
+            self.note_tmux_passthrough();
         }
         self.dirty = true;
         let mut warnings = config.warnings.iter();
@@ -1520,18 +1590,170 @@ impl AppState {
         warnings
     }
 
-    /// The graphics from the probe's replies, the environment,
-    /// `[render] protocol` and `[render] cell_px`.
+    /// The graphics from the terminal's replies, the tty's pixels, the
+    /// environment, `[render] protocol` and `[render] cell_px`.
     fn detect_graphics(&self) -> Graphics {
-        let cells = crossterm::terminal::size().ok();
+        let env = render_view::graphics::GraphicsEnv {
+            // Run 3 S1: the user's word that placeholders work here.
+            kitty_placeholders: self.render.kitty_placeholders,
+            ..render_view::graphics::GraphicsEnv::from_snapshot(&self.terminal.env)
+        };
         render_view::graphics::detect_with(
             self.graphics_replies.as_ref(),
-            &render_view::graphics::GraphicsEnv::from_snapshot(&self.terminal.env),
-            cells,
+            &env,
+            self.window_cells,
             self.protocol_session.unwrap_or(self.render.graphics),
             self.terminal.iterm2_pictures(),
             self.render.cell_px,
+            self.tty_cell,
         )
+    }
+
+    /// Detects the graphics again and, when they changed, re-renders with
+    /// them; says once when `[render] cell_px` is far from the measured
+    /// cell.
+    fn refresh_graphics(&mut self) {
+        let g = self.detect_graphics();
+        if g != self.graphics {
+            // Run 5, R5-2: pictures already on screen were laid out for
+            // the old cell; the terminal may have grown them past their
+            // rect (WezTerm re-lays an iTerm2 picture at the new cell),
+            // over rows whose text did not change and so is never written
+            // again. A cell change is rare: everything is redrawn.
+            if g.cell != self.graphics.cell
+                && (g.protocol != hexe_core::render::GraphicsProtocol::Halfblocks
+                    || self.graphics.protocol != hexe_core::render::GraphicsProtocol::Halfblocks)
+            {
+                self.clear_screen = true;
+            }
+            tracing::info!(
+                protocol = g.protocol.key(),
+                cell = ?g.cell,
+                cell_source = g.cell_source,
+                measured = ?g.measured,
+                "render graphics measured again"
+            );
+            self.graphics = g;
+            self.push_render();
+        }
+        self.note_cell_mismatch();
+    }
+
+    /// Audit D4: inside tmux pictures are half blocks because
+    /// `allow-passthrough` is off. Logged, and said in one toast per
+    /// session that names the tmux setting; the Render footer keeps
+    /// saying it. True if it showed the toast.
+    fn note_tmux_passthrough(&mut self) -> bool {
+        if self.tmux_passthrough_noted || !self.graphics.passthrough_off {
+            return false;
+        }
+        self.tmux_passthrough_noted = true;
+        tracing::warn!(
+            target: "hexe::render",
+            protocol = self.graphics.protocol.key(),
+            tmux_setting = ?self.graphics_replies.and_then(|r| r.tmux_passthrough),
+            "tmux passthrough is off: pictures are drawn as half blocks; \
+             `set -g allow-passthrough on` in tmux and restart hexe for kitty or iTerm2 pictures"
+        );
+        self.toast(
+            render_view::graphics::PASSTHROUGH_OFF_NOTE,
+            ToastLevel::Info,
+        );
+        true
+    }
+
+    /// Audit D2: `[render] cell_px` is more than 15 % away from what the
+    /// terminal measured. Logged, and said in one toast per value, naming
+    /// the measured cell (and which one is used).
+    fn note_cell_mismatch(&mut self) {
+        let g = self.graphics;
+        let (Some(cfg), Some(m)) = (g.cell_mismatch, g.measured) else {
+            return;
+        };
+        if self.cell_mismatch_noted == Some(cfg) {
+            return;
+        }
+        self.cell_mismatch_noted = Some(cfg);
+        let kept = g.cell == cfg;
+        tracing::warn!(
+            target: "hexe::render",
+            configured = ?cfg,
+            measured = ?m,
+            used = ?g.cell,
+            cell_source = g.cell_source,
+            "[render] cell_px differs from the measured cell by more than 15 %"
+        );
+        let who = if g.tmux { "tmux" } else { "terminal" };
+        let text = if kept {
+            format!(
+                "cell_px {}×{} kept · {who} says {}×{}",
+                cfg.0, cfg.1, m.0, m.1
+            )
+        } else {
+            format!(
+                "cell_px {}×{} ignored · {who} says {}×{}",
+                cfg.0, cfg.1, m.0, m.1
+            )
+        };
+        self.toast(text, ToastLevel::Warn);
+    }
+
+    /// Takes the "clear the terminal and draw everything again" flag a
+    /// change of the measured cell set (run 5, R5-2).
+    pub fn take_clear_screen(&mut self) -> bool {
+        std::mem::take(&mut self.clear_screen)
+    }
+
+    /// Takes the "measure the cell again" flag a resize set.
+    pub fn take_remeasure(&mut self) -> bool {
+        std::mem::take(&mut self.remeasure)
+    }
+
+    /// True when the terminal answered a size query at startup, so asking
+    /// again after a resize gets an answer (and never prints garbage on a
+    /// terminal that does not know the queries).
+    pub fn answers_size_queries(&self) -> bool {
+        self.graphics_replies
+            .is_some_and(|r| r.cell.is_some() || r.window.is_some())
+    }
+
+    /// The tty's pixel size as read now (`None`: it reports none), with
+    /// the terminal's size in cells: the fallback measurement, taken at
+    /// startup and after every resize.
+    pub fn set_tty_pixels(&mut self, px: Option<(u16, u16)>, cells: Option<(u16, u16)>) {
+        let cell = render_view::graphics::per_cell(px, cells);
+        if cell != self.tty_cell {
+            self.tty_cell = cell;
+            self.refresh_graphics();
+        }
+    }
+
+    /// Size reports that came through the input reader (the answers to
+    /// the queries sent after a resize): the cell is measured again, the
+    /// pictures follow (audit D2). `cells` is the terminal's size now.
+    pub fn size_reported(
+        &mut self,
+        reports: &[terminal::decode::SizeReport],
+        cells: Option<(u16, u16)>,
+    ) {
+        use terminal::decode::SizeReport;
+        // Only what was asked for: a terminal that was never probed for
+        // graphics does not get them from an unasked report.
+        let Some(mut r) = self.graphics_replies else {
+            return;
+        };
+        for report in reports {
+            match *report {
+                SizeReport::Cell { width, height } => r.cell = Some((width, height)),
+                SizeReport::Window { width, height } => {
+                    r.window = Some((width, height));
+                    self.window_cells = cells;
+                }
+            }
+        }
+        self.graphics_replies = Some(r);
+        self.cell_pending = false;
+        self.refresh_graphics();
     }
 
     /// How the Render view draws pictures now (R3): the backend that
@@ -1548,6 +1770,12 @@ impl AppState {
             self.render.allow_tmux_passthrough,
         );
         let light = self.theme.variant() == crate::theme::Variant::Light;
+        // Audit D4: inside tmux a kitty picture placed at the cursor lands
+        // at the outer terminal's cursor, so it is shown through
+        // placeholder cells there (and wherever the user asks for them).
+        let placeholders = backend == render_view::image::ImageBackend::Builtin
+            && self.graphics.protocol == hexe_core::render::GraphicsProtocol::Kitty
+            && (self.graphics.tmux || self.render.kitty_placeholders);
         render_view::image::ImageCx {
             store: Some(&self.images),
             mode: ImageMode {
@@ -1558,8 +1786,10 @@ impl AppState {
                 bg: render_view::image::rgb_of(self.theme.bg, light),
                 light,
                 tmux: self.graphics.tmux,
+                placeholders,
             },
             notice,
+            why: self.graphics.why(),
             spin: self.scaling.frame(),
             covered: self.overlay.is_some(),
         }
@@ -1609,12 +1839,15 @@ impl AppState {
                     .unwrap_or_default();
                 self.protocol_session = Some(next);
                 self.graphics = self.detect_graphics();
+                // Audit D4: a kitty or iTerm2 pick tmux will not let
+                // through says why it is half blocks (once).
+                let noted = self.note_tmux_passthrough();
                 let shown = match next {
                     GraphicsChoice::Auto => format!("auto ({})", self.graphics.protocol.key()),
                     GraphicsChoice::Fixed(p) => p.key().to_owned(),
                 };
                 // Not over a shown picture: see NextImageBackend.
-                if !self.picture_shown {
+                if !self.picture_shown && !noted {
                     self.toast(
                         format!("Image protocol: {shown} (session)"),
                         ToastLevel::Info,
@@ -1638,12 +1871,23 @@ impl AppState {
         }
     }
 
-    /// Asks for the encodings a frame needed and did not find (R3), one
-    /// job per picture at a time.
+    /// Asks for the encodings a frame needed and did not find (R3), at
+    /// most `MAX_JOBS` per picture at a time.
     fn request_images(&mut self, hits: &HitMap) {
         let Some(engine) = &self.engine else { return };
+        // Run 4, R4-1: the part a stand-in shows comes first (it is what
+        // the pane shows until the new encoding lands).
         for p in hits.images() {
-            if p.ready || self.images.is_pending(p.key.id) || self.images.is_failed(&p.key) {
+            let (Some(part), Some(s)) = (p.part_wanted(), p.stale.as_ref()) else {
+                continue;
+            };
+            if self.images.can_start_part(&part) {
+                self.images.start_part(part);
+                engine.cut_image(part, Arc::clone(&s.enc));
+            }
+        }
+        for p in hits.images() {
+            if !p.wanted() || !self.images.can_start(&p.key) || self.images.is_failed(&p.key) {
                 continue;
             }
             self.images.start(p.key);
@@ -1655,13 +1899,16 @@ impl AppState {
     /// graphics were not asked about) and re-render with them.
     pub fn set_graphics(&mut self, replies: Option<GraphicsReplies>) {
         self.graphics_replies = replies;
+        self.window_cells = crossterm::terminal::size().ok();
         let g = self.detect_graphics();
         tracing::info!(
             protocol = g.protocol.key(),
             cell = ?g.cell,
             cell_source = g.cell_source,
+            measured = ?g.measured,
             source = g.source,
             tmux = g.tmux,
+            passthrough_off = g.passthrough_off,
             "render graphics"
         );
         if g != self.graphics {
@@ -1669,6 +1916,8 @@ impl AppState {
             self.push_render();
         }
         self.note_pictures_unconfirmed();
+        self.note_cell_mismatch();
+        self.note_tmux_passthrough();
     }
 
     /// Hands `[render]` and the graphics to the engine and tells every
@@ -1952,6 +2201,19 @@ impl AppState {
     }
 
     /// Shows `text` in the status bar until it expires.
+    /// Drops the shown toast when `stale` says it describes something over
+    /// (UX-02-03 #3); an error toast stays until it expires.
+    pub fn clear_stale_toast(&mut self, stale: impl Fn(&str) -> bool) {
+        if self
+            .toast
+            .as_ref()
+            .is_some_and(|t| t.level != ToastLevel::Error && stale(&t.text))
+        {
+            self.toast = None;
+            self.dirty = true;
+        }
+    }
+
     pub fn toast(&mut self, text: impl Into<String>, level: ToastLevel) {
         #[cfg(test)]
         {
@@ -2021,6 +2283,14 @@ impl AppState {
 
     /// Drops an expired toast; true (and dirty) if one was dropped.
     pub fn expire_toasts(&mut self, now: Instant) -> bool {
+        if self
+            .start_note
+            .as_ref()
+            .is_some_and(|(_, until)| now >= *until)
+        {
+            self.start_note = None;
+            self.dirty = true;
+        }
         let expired = self.toast.as_ref().is_some_and(|t| t.is_expired(now));
         if expired {
             self.toast = None;
@@ -2038,6 +2308,7 @@ impl AppState {
             .iter()
             .filter_map(|t| t.lifecycle().and_then(|l| l.deadline()))
             .chain(self.toast.as_ref().map(|t| t.expires))
+            .chain(self.start_note.as_ref().map(|(_, until)| *until))
             .chain(self.pending_toast_due())
             .chain(self.scaling.deadline())
             .chain(self.scry.as_ref().and_then(|s| s.deadline()))
@@ -2123,6 +2394,65 @@ impl AppState {
         self.wheel_only_dirty = false;
     }
 
+    /// UX-03-01: keys the status line's buttons of `hits` by `(rect,
+    /// action)`, keeping when each first showed. A new key must settle
+    /// when it took cells a different key had shown on for at least
+    /// [`STATUS_AIM`] (a click there was aimed at that key); one on cells
+    /// nothing clickable had, or in the first frame, is live at once.
+    fn note_status_keys(&mut self, hits: &HitMap) {
+        let Some(status) = hits
+            .notes_for(crate::ui::SCREEN_NOTE)
+            .find_map(|(slot, n)| match n {
+                hit::LayoutNote::Area(r) if slot == crate::ui::STATUS_SLOT => Some(r),
+                _ => None,
+            })
+        else {
+            return;
+        };
+        let now = self.now();
+        let old = std::mem::take(&mut self.status_keys);
+        self.status_keys = hits
+            .regions()
+            .iter()
+            .filter_map(|(r, t)| match t {
+                HitTarget::Button(a) if r.y == status.y && r.intersects(status) => {
+                    let key = match old.iter().find(|k| k.rect == *r && k.action == **a) {
+                        Some(k) => k.clone(),
+                        None => StatusKey {
+                            rect: *r,
+                            action: (**a).clone(),
+                            shown: now,
+                            settles: old.iter().any(|k| {
+                                k.rect.intersects(*r)
+                                    && now.saturating_duration_since(k.shown) >= STATUS_AIM
+                            }),
+                        },
+                    };
+                    Some(key)
+                }
+                _ => None,
+            })
+            .collect();
+    }
+
+    /// UX-03-01: true when the press at `(column, row)` lands on a status
+    /// line button that took another key's cells less than
+    /// [`STATUS_SETTLE`] ago: the cell changed its action under the
+    /// pointer, so the press does nothing (no toast). Every other target
+    /// is live.
+    pub fn status_unsettled(&self, hits: &HitMap, (column, row): (u16, u16)) -> bool {
+        let Some((rect, HitTarget::Button(a))) = hits.region_at(column, row) else {
+            return false;
+        };
+        let now = self.now();
+        self.status_keys.iter().any(|k| {
+            k.rect == rect
+                && k.action == **a
+                && k.settles
+                && now.saturating_duration_since(k.shown) < STATUS_SETTLE
+        })
+    }
+
     /// Records a drawn frame and hands its layout feedback to the active
     /// tool (embedded editors learn their geometry this way). Stays dirty
     /// if that changed what the tool would draw.
@@ -2140,11 +2470,12 @@ impl AppState {
                 .collect();
             m.note_drawn(&rows);
         }
+        self.note_status_keys(hits);
         self.request_images(hits);
         let waiting = hits
             .images()
             .iter()
-            .any(|p| !p.ready && !self.images.is_failed(&p.key));
+            .any(|p| p.spinning() && !self.images.is_failed(&p.key));
         let now = self.now();
         self.scaling.drawn(waiting, now);
         self.picture_shown = !hits.images().is_empty();
@@ -2293,6 +2624,8 @@ impl AppState {
 
     /// Applies one action. The only way input changes state.
     pub fn apply(&mut self, action: Action) {
+        #[cfg(test)]
+        self.applied.push(action.clone());
         // CQ-9: a redraw is never held up (a dialog, a menu, the tutorial's
         // gate): it changes nothing but what the terminal shows.
         if action == Action::Redraw {
@@ -2381,6 +2714,9 @@ impl AppState {
                 let (width, height) = terminal::clamp::clamp_dim(*width, *height);
                 self.screen = Some(ratatui::layout::Rect::new(0, 0, width, height));
                 self.dirty = true;
+                // The font may have changed with the size: the event loop
+                // measures the cell again (audit D2).
+                self.remeasure = true;
                 self.scry_resized(width, height);
                 // The run panel's rows moved: approves wait to settle again.
                 self.apprentice_tier3_unsettle();
@@ -2621,6 +2957,13 @@ impl AppState {
                 palette::Outcome::Open => {}
                 palette::Outcome::Close => self.overlay = None,
                 palette::Outcome::Quit => self.overlay = Some(Overlay::Dialog(self.quit_dialog())),
+                palette::Outcome::Run(run) if p.disabled_reason(&run).is_some() => {
+                    // UX-03-03 #1: a disabled row says why; it never runs.
+                    let why = p.disabled_reason(&run).unwrap_or_default();
+                    let text = format!("{} · {why}", run.title());
+                    self.overlay = None;
+                    self.toast(text, ToastLevel::Info);
+                }
                 palette::Outcome::Run(run) => {
                     self.overlay = None;
                     self.apprentice_restore();
@@ -2668,6 +3011,9 @@ impl AppState {
                         if purpose == dialog::Purpose::TransmuteRecipe {
                             self.recipe_answer(recipe_app::RecipeAnswer::Extra(n));
                         }
+                        if purpose == dialog::Purpose::ScopeScan {
+                            self.scope_scan_answer(scope_gate_app::Answer::Extra(n));
+                        }
                         if purpose == (dialog::Purpose::Example { tutorial: true }) {
                             self.walk_forget();
                             self.example_here();
@@ -2704,6 +3050,9 @@ impl AppState {
                             dialog::Purpose::Vars => {}
                             dialog::Purpose::TransmuteRecipe => {
                                 self.recipe_answer(recipe_app::RecipeAnswer::Close);
+                            }
+                            dialog::Purpose::ScopeScan => {
+                                self.scope_scan_answer(scope_gate_app::Answer::Cancel);
                             }
                         }
                     }
@@ -2755,6 +3104,10 @@ impl AppState {
                     dialog::Outcome::Confirmed(dialog::Purpose::Vars) => {
                         self.overlay = None;
                         self.vars_reload();
+                    }
+                    dialog::Outcome::Confirmed(dialog::Purpose::ScopeScan) => {
+                        self.overlay = None;
+                        self.scope_scan_answer(scope_gate_app::Answer::Once);
                     }
                     dialog::Outcome::Confirmed(dialog::Purpose::TransmuteRecipe) => {
                         self.overlay = None;
@@ -3319,9 +3672,17 @@ impl AppState {
         let selection = self
             .active_tool()
             .and_then(|t| crate::tools::sources_of(t).graph_selection());
+        // UX-01-08: a right press on a control (a column header, a chip, a
+        // button) opens that control's menu, never the selected row's
+        // pivots under the row's name.
+        let on_control = matches!(
+            &target,
+            MenuTarget::Pointer(at) if matches!(at.target, Some(HitTarget::Button(_)))
+        );
         let entity = self
             .active_tool()
-            .and_then(|t| crate::tools::sources_of(t).graph_node());
+            .and_then(|t| crate::tools::sources_of(t).graph_node())
+            .filter(|_| !on_control);
         if let (Some(engine), Some(entity)) = (self.engine.as_ref(), entity) {
             if engine.graph().available() {
                 let request = match selection {
@@ -3348,10 +3709,13 @@ impl AppState {
         };
         menu.chain = self.tool_chain();
         menu.target = Some(target.clone());
-        // M9b: name the node the pivot popup stands on in the menu title, so it
-        // reads `Pivot · request #204` even while the pivots are still loading.
-        if let Some(pivot) = &self.pivot {
-            menu.title = Some(format!("Pivot · {}", pivot_entity_title(&pivot.entity)));
+        // M9b: name the node the menu stands on in its title, so it reads
+        // `request #204` even while the pivots are still loading (UX-01-08:
+        // the menu is titled with the thing it acts on; `Pivot` only on the
+        // section).
+        // A tool's own title (a scan task, UX-02-07) wins.
+        if let Some(pivot) = self.pivot.as_ref().filter(|_| menu.title.is_none()) {
+            menu.title = Some(pivot_entity_title(&pivot.entity));
         }
         match &target {
             MenuTarget::Pointer(at) => {
@@ -3391,7 +3755,7 @@ impl AppState {
     /// crumb the pointer is on while it is on the context line (a click
     /// there opened it), else under the first crumb (the palette, a key),
     /// else under the switcher.
-    fn open_rows_menu(&mut self, entries: Vec<crate::menu::Entry>) {
+    pub(crate) fn open_rows_menu(&mut self, entries: Vec<crate::menu::Entry>) {
         use crate::shell::context_line::{CRUMB_SLOT, SWITCHER_SLOT};
         if entries.is_empty() {
             return;
@@ -3495,6 +3859,7 @@ impl AppState {
             images: self.image_cx(),
             level: crate::shell::levels::Level::of(self.screen.map_or(0, |r| r.width)),
             now: crate::tools::wall_now(),
+            scope_enforced: self.manual_enforcement,
         }
     }
 
@@ -3536,6 +3901,21 @@ impl AppState {
         self.overlay = Some(Overlay::Menu(menu));
     }
 
+    /// UX-01-02: the focused list's column menu, by keyboard (the header's
+    /// right-press menu), titled with its column.
+    fn open_column_menu(&mut self) {
+        let Some((title, mut menu)) = self.active_tool().and_then(|t| t.column_menu()) else {
+            self.toast("No columns here", ToastLevel::Info);
+            return;
+        };
+        menu.chain = self.tool_chain();
+        menu.title = Some(title);
+        menu.anchor = Some(self.context_anchor(crate::shell::context_line::SWITCHER_SLOT));
+        menu.select_first();
+        self.pivot = None;
+        self.overlay = Some(Overlay::Menu(menu));
+    }
+
     // ---- Insertion-reveal mode (M6) --------------------------------------
 
     /// Gives insertion mode first refusal on an action. Returns true when it
@@ -3567,6 +3947,15 @@ impl AppState {
                         self.insertion_open_at(index);
                         true
                     }
+                    // UX-03-06 #2: a click on the host request's other
+                    // text keeps the mode and says why nothing opened.
+                    None if self.insertion.as_ref().is_some_and(|v| {
+                        at.target.as_ref().and_then(HitTarget::pane) == Some((v.tool(), v.pane()))
+                    }) =>
+                    {
+                        self.toast("Not an insertion point · Esc leaves", ToastLevel::Info);
+                        true
+                    }
                     None => {
                         self.leave_insertion();
                         false
@@ -3588,6 +3977,17 @@ impl AppState {
         // Q1: one mode at a time.
         self.leave_mode();
         let active = self.active;
+        // UX-03-03 #2: from the Traffic list, the selected row's exchange
+        // opens on its request first (one action, no `focus one`).
+        if let Some(tool) = self.tools.view_mut(active) {
+            let no_host = tool
+                .sources_mut()
+                .and_then(|s| s.insertion_host())
+                .is_none();
+            if no_host && tool.lens_data_mut().is_some_and(|l| l.open_for_insertion()) {
+                self.dirty = true;
+            }
+        }
         // Three outcomes, kept apart so the toast is accurate (QA-1152): the
         // focused pane is not a request editor (`NoHost`), the request has no
         // insertion points (`NoPoints`), or the view is `Ready`.
@@ -3955,7 +4355,9 @@ impl AppState {
     /// Fires `check` at `point` of `template` going to `target` through the
     /// engine's quick scan (**scope always attached**, `scan_quick`), and
     /// says where the results show. `row` is the history row the request
-    /// came from (the scan task's base row), if any.
+    /// came from (the scan task's base row), if any. SCOPE-MAN: a target
+    /// out of scope asks first while manual enforcement is on
+    /// ([`scope_gate_app`]); an excluded one is refused.
     fn fire_scan_with(
         &mut self,
         engine: &EngineHandle,
@@ -3965,9 +4367,22 @@ impl AppState {
         check: hexe_core::scanner::Check,
         row: Option<i64>,
     ) {
-        engine.scan_quick(
-            crate::engine::ScanRequest::new(target, template, point, check).with_base_row(row),
-        );
+        let request =
+            crate::engine::ScanRequest::new(target, template, point, check).with_base_row(row);
+        self.gate_scan(engine, request);
+    }
+
+    /// Starts `request` (its scope already settled), ends the insertion
+    /// mode and says where the results show.
+    fn launch_scan(&mut self, engine: &EngineHandle, request: crate::engine::ScanRequest) {
+        engine.scan_quick(request);
+        // UX-03-06 #2: the mode ends where the work starts. Not while an
+        // armed quick scan still waits for its recipe (TX-REV #4): that one
+        // fires at the mode's hot point when its read lands, and the mode
+        // ends with the last of them.
+        if self.armed_fire.is_empty() {
+            self.leave_insertion();
+        }
         let go = self.key_hint(&Action::Scanner(crate::action::ScannerCmd::Show));
         self.toast(
             format!("Scanning… · {go} watches results"),
@@ -4521,7 +4936,13 @@ impl AppState {
                     .cloned()
                     .collect::<Vec<_>>()
             });
-            menu.prepend(menu::pivot_entries_for(here.as_deref(), &offered));
+            // UX-01-08: the section keeps a fixed height from the first
+            // frame (rows fill in place when the pivots land).
+            let alone = menu.is_empty();
+            menu.prepend(menu::reserve_pivots(
+                menu::pivot_entries_for(here.as_deref(), &offered),
+                alone,
+            ));
         }
         // A pivot-only menu whose pivots came back empty has nothing to show.
         if menu.is_empty() {
@@ -4908,11 +5329,16 @@ impl AppState {
             _ => None,
         };
         self.refresh_menu();
-        if let (Some(t), Some(Overlay::Menu(m))) = (title, self.overlay.as_mut()) {
-            m.title = Some(format!(
-                "Pivot · {}",
-                crate::tools::proxy::columns::clean(&t)
-            ));
+        let titled = match &self.overlay {
+            Some(Overlay::Menu(m)) => m
+                .target
+                .as_ref()
+                .and_then(|t| self.active_tool().and_then(|tool| tool.context_menu(t)))
+                .is_some_and(|tm| tm.title.is_some()),
+            _ => false,
+        };
+        if let (Some(t), Some(Overlay::Menu(m)), false) = (title, self.overlay.as_mut(), titled) {
+            m.title = Some(crate::tools::proxy::columns::clean(&t));
         }
         // M9b (QA-1261): a keyboard menu held its selection back while the
         // pivots loaded; land it on the first pivot now, never a tool row.
@@ -5637,13 +6063,27 @@ impl AppState {
                         .with_unbound_here(unbound)
                         .with_bound_elsewhere(elsewhere)
                         .with_recipe_adds(in_recipe)
-                        .with_runtime(runtime),
+                        .with_runtime(runtime)
+                        .with_disabled(self.disabled_actions()),
                 ));
             }
-            Action::GoLens(lens) => self.apply_global(lens.opens()),
+            // UX-01-03: re-selecting the lens shown returns it to its top
+            // (an opened exchange closes) instead of doing nothing.
+            Action::GoLens(lens) => {
+                // UX-02-03 #3: a toast about the lens left is stale on
+                // another lens (an error stays until it expires).
+                if self.lens_shown() != Some(lens) {
+                    self.clear_stale_toast(|_| true);
+                }
+                if self.lens_shown() == Some(lens) && self.pop_lens_top() {
+                    return;
+                }
+                self.apply_global(lens.opens());
+            }
             Action::Shell(cmd) => self.shell_action(cmd),
             Action::LensMenu => self.open_lens_menu(),
             Action::ViewMenu => self.open_view_menu(),
+            Action::ColumnMenu => self.open_column_menu(),
             Action::TabNext => self.select_tool(self.tools.step(self.active, true)),
             Action::TabPrev => self.select_tool(self.tools.step(self.active, false)),
             Action::SelectTab(i) => self.select_tool(i),
@@ -6836,7 +7276,7 @@ impl AppState {
             // The one thing to know about it, once: how to keep it. Not
             // over a warning already showing (CQ-19: a config value that
             // was ignored was only in the log, the hint replaced its toast).
-            self.start_notice(TEMPORARY_HINT.to_owned(), ToastLevel::Info);
+            self.show_start_note(TEMPORARY_HINT);
         } else if switched && !info.name.is_empty() {
             let prefix = "Opened project ";
             let room = 44u16.saturating_sub(crate::ui::width(prefix));
@@ -6847,6 +7287,23 @@ impl AppState {
             tool.project_shown(&info.name, info.dir.as_deref());
         }
         self.project = info;
+    }
+
+    /// UX-03-03 #1: actions that cannot run here, by id, with the reason
+    /// a menu or the palette shows on their disabled row.
+    pub fn disabled_actions(&self) -> Vec<(&'static str, &'static str)> {
+        let mut out = Vec::new();
+        if self.in_example() {
+            out.push((Action::ProjectSaveAs.id(), EXAMPLE_NO_SAVE_AS));
+        }
+        out
+    }
+
+    /// UX-03-01 #3: shows `text` as the muted start-up note for
+    /// [`START_NOTE_FOR`].
+    pub fn show_start_note(&mut self, text: &str) {
+        self.start_note = Some((text.to_owned(), self.now() + START_NOTE_FOR));
+        self.dirty = true;
     }
 
     /// Toasts a start-up notice (e.g. an in-app project switch) unless a
@@ -6924,6 +7381,7 @@ impl AppState {
             );
         }
         self.plugin_registry = Some(engine.plugin_registry());
+        engine.set_manual_enforcement(self.manual_enforcement);
         self.engine = Some(engine);
         self.dirty = true;
         self.sync_ws_intercept();
@@ -6954,6 +7412,14 @@ impl AppState {
     /// Applies an engine notice to state, then shows it to every tool.
     pub fn handle_notice(&mut self, notice: EngineNotice) {
         self.dirty = true;
+        // UX-02-03 #3: `Scanning…` goes when the scan it names ends.
+        if let EngineNotice::Scan {
+            update: crate::engine::ScanUpdate::Ended { .. } | crate::engine::ScanUpdate::Rejected(_),
+            ..
+        } = &notice
+        {
+            self.clear_stale_toast(|t| t.starts_with("Scanning…"));
+        }
         // TX-T9 (QA #2): the bake of `Transmute with recipe…` is taken by
         // value (its output moves into the preview, never copied); no tool
         // owns that id.
@@ -7098,6 +7564,9 @@ impl AppState {
                 // Dropped when nobody waits for it (settings changed).
                 self.images.finish(*key, result.clone());
             }
+            EngineNotice::ImageCut { part, result } => {
+                self.images.finish_part(*part, result.clone());
+            }
             EngineNotice::ImageDefaultsSaved {
                 backend,
                 protocol,
@@ -7116,6 +7585,7 @@ impl AppState {
                 self.colours_saved(*request, result);
                 self.tutorial_mode_saved(*request, result);
                 self.shell_note_saved(*request, result);
+                self.scope_enforcement_saved(*request, result);
             }
             // Split pane layout persistence (resizable panes): silent on
             // success (the resize itself is the feedback), a quiet log on
@@ -7206,6 +7676,9 @@ impl AppState {
             | EngineNotice::Ritual { .. }
             | EngineNotice::RitualFile { .. }
             | EngineNotice::Scan { .. }
+            | EngineNotice::PassiveIssue { .. }
+            | EngineNotice::PassiveSweep { .. }
+            | EngineNotice::PassiveSwitched { .. }
             | EngineNotice::ScanTasks(_)
             | EngineNotice::ScanForm { .. }
             | EngineNotice::Transmuted { .. }
@@ -7373,8 +7846,12 @@ impl AppState {
                     replace,
                 } => self.save_wordlist(name, path, replace),
                 AppRequest::ToastWithKeys(text, level) => {
+                    let link = crate::toast::link_of(&text);
                     let text = self.fill_toast_keys(&text);
                     self.toast(text, level);
+                    if let Some(t) = self.toast.as_mut() {
+                        t.link = link;
+                    }
                 }
                 AppRequest::ToastWithKey {
                     text,
@@ -7526,6 +8003,7 @@ impl AppState {
                 // Q10: a host HEXE's browser refused goes into scope through
                 // Target's scope path (asks first, undoable); the user stays
                 // where the list was.
+                AppRequest::ScopeEnforcementOff => self.turn_scope_enforcement_off(),
                 AppRequest::IncludeHost(_) => {
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     let taken = self
@@ -7673,6 +8151,16 @@ pub const TEMPORARY_LOST: &str = "The temporary project will be deleted";
 pub const PROJECT_GONE_SAVE_AS: &str =
     "Project folder is gone · not saved; traffic since is lost on quit if it was deleted";
 
+/// UX-03-03 #1: why Save project as… is disabled in the example project.
+pub const EXAMPLE_NO_SAVE_AS: &str = "not in the example project";
+
+/// UX-03-01 #3: how long the start-up note shows.
+pub const START_NOTE_FOR: Duration = Duration::from_secs(5);
+
+/// UX-03-03 #1: the start-up note in the example project (never `Save
+/// project as…`, which the example refuses).
+pub const EXAMPLE_NOTE: &str = "Example project · changes are not kept";
+
 /// [`TEMPORARY_LOST`] in the example project's quit dialog (CQ-15).
 pub const EXAMPLE_LOST: &str = "The example project and its traffic are discarded";
 
@@ -7735,6 +8223,29 @@ fn is_wheel(event: &Event) -> bool {
     )
 }
 
+/// UX-03-01: one status-line button of the last frame.
+#[derive(Debug, Clone)]
+struct StatusKey {
+    /// Its cells.
+    rect: ratatui::layout::Rect,
+    /// What a press runs.
+    action: Action,
+    /// When this `(rect, action)` first showed.
+    shown: Instant,
+    /// It took the cells of a key shown long enough to be aimed at.
+    settles: bool,
+}
+
+/// UX-03-01: how long a key must have shown before a click on its cells
+/// counts as aimed at it (below this nobody could have aimed: a frame
+/// that only flickered through does not arm the settle rule).
+pub const STATUS_AIM: std::time::Duration = std::time::Duration::from_millis(100);
+
+/// UX-03-01: how long a status-line button must have shown before a press
+/// on it runs (a hint cell never changes its action in the half second
+/// before it is clicked).
+pub const STATUS_SETTLE: std::time::Duration = std::time::Duration::from_millis(600);
+
 /// Handles one terminal event. A mouse event arriving while state is dirty
 /// first redraws via `draw`, so it resolves against the HitMap of what is
 /// actually on screen, not the previous frame's. The exception is a wheel
@@ -7758,6 +8269,16 @@ pub fn process_event<C: Clock>(
     if matches!(event, Event::Mouse(_)) && state.dirty && !(wheel && state.wheel_only_dirty) {
         *hits = draw(state)?;
         state.drawn(hits);
+    }
+    // UX-03-01: a press on a status-line button that just changed under
+    // the pointer does nothing (the user aimed at what was there before).
+    if let Event::Mouse(m) = &event {
+        if matches!(m.kind, MouseEventKind::Down(_))
+            && state.status_unsettled(hits, (m.column, m.row))
+        {
+            clicks.forget_press();
+            return Ok(());
+        }
     }
     let was_dirty = state.dirty;
     let chain = state.chain();
@@ -7922,6 +8443,12 @@ pub fn driver_config(c: &crate::config::ApprenticeConfig) -> engine::apprentice:
     let usable = c.driver_usable();
     engine::apprentice::DriverConfig {
         endpoint: c.parsed_endpoint().and_then(Result::ok).filter(|_| usable),
+        key_account: c
+            .parsed_endpoint()
+            .and_then(Result::ok)
+            .filter(|_| !c.secret_in_config)
+            .as_ref()
+            .map(engine::apprentice::account_for),
         model: c.model.clone().filter(|_| usable),
         allow_remote: c.allow_remote,
         allow_remote_plaintext: c.allow_remote_plaintext,
@@ -8114,11 +8641,17 @@ pub async fn run(
         .ok()
         .and_then(|v| v.parse::<u64>().ok())
         .map(std::time::Duration::from_millis);
+    // SC2: `[scanner] passive` / `trusted_origins`, applied before the
+    // passive runner joins the history observer chain.
+    let passive = engine::PassiveConfig {
+        enabled: config.settings.scanner.passive,
+        trusted_origins: config.settings.scanner.trusted_origins.clone(),
+    };
     let start = tokio::spawn(async move {
         if let Some(d) = delay {
             tokio::time::sleep(d).await;
         }
-        Engine::start(options, notice_tx).await
+        Engine::start_with(options, notice_tx, passive).await
     });
     let mut engine = EngineSlot::Starting(start);
 
@@ -8289,29 +8822,103 @@ fn draw_frame(
 ) -> io::Result<HitMap> {
     let mut hits = HitMap::new();
     let mut area = ratatui::layout::Rect::default();
-    term.draw(|f| {
-        hits = ui::render(state, f);
-        area = f.area();
-        // R3: pictures something was drawn over (an overlay, a toast) get
-        // no pixels until uncovered.
-        render_view::image::mark_occluded(hits.images_mut(), f.buffer_mut(), &state.images);
-        if state.overlay.is_some() {
-            for p in hits.images_mut() {
-                p.occluded = true;
-            }
-        }
-    })?;
-    // R3: builtin pixel protocols are written after the frame, by the
-    // terminal layer (rendering stays pure).
     let mut layer = state
         .image_layer
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
+    // A resize clears the screen; that goes out now, so nothing of it is
+    // still buffered when the pictures below are written.
+    term.autoresize()?;
+    io::Write::flush(term.backend_mut())?;
+    let mut sent = Ok(());
+    let completed = term.draw(|f| {
+        hits = ui::render(state, f);
+        area = f.area();
+        // R3: pictures something was drawn over (an overlay's box, a
+        // menu, a toast) get no pixels until uncovered; the ones beside it
+        // stay (audit D5).
+        settle_pictures(&mut hits, f.buffer_mut(), &state.images);
+        // Audit D4: kitty images shown through placeholder cells are
+        // transmitted before ratatui flushes those cells (right after
+        // this closure), so the terminal knows them when it draws the
+        // cells. Rendering is over; this is the terminal layer's step.
+        let mut out = io::stdout().lock();
+        sent = layer
+            .sync_virtual(area, hits.images(), &state.images, &mut out)
+            .and_then(|wrote| match wrote {
+                true => io::Write::flush(&mut out),
+                false => Ok(()),
+            });
+    })?;
+    // Run 4, R4-3: the cells a Sixel or iTerm2 picture leaves may be
+    // written again from this frame (below); kept only while one is shown.
+    let flushed = layer.may_erase().then(|| completed.buffer.clone());
+    sent?;
+    // R3: builtin pixel protocols are written after the frame, by the
+    // terminal layer (rendering stays pure).
     let writer = term.backend_mut();
-    if layer.sync(area, hits.images(), &state.images, writer)? {
+    // Run 4, R4-6: until the cell is measured again after a resize, an
+    // iTerm2 picture fills its cells exactly (never past them).
+    layer.set_exact_box(state.remeasure || state.cell_pending);
+    // Run 5, R5-2: and a picture made for another cell than the one now
+    // (a stand-in while the new cell's render is pending).
+    layer.set_cell(state.graphics.cell);
+    // Run 4, R4-6: a resize (a font zoom step) that landed while this
+    // frame was drawn makes its rects wrong for the terminal: a picture
+    // sized for the old rows ran past the pane and was never erased. No
+    // pixels then; the resize's own frame writes them again.
+    let now = ratatui::backend::Backend::size(writer).ok();
+    if now.is_some_and(|s| (s.width, s.height) != (area.width, area.height)) {
+        if layer.reset(writer)? {
+            io::Write::flush(writer)?;
+        }
+        return Ok(hits);
+    }
+    let started = std::time::Instant::now();
+    let mut wrote = layer.sync(area, hits.images(), &state.images, writer)?;
+    let repaint = layer.take_repaint();
+    if let (Some(buf), false) = (flushed, repaint.is_empty()) {
+        // The cursor (and its colours) stay where ratatui left them.
+        io::Write::write_all(writer, b"\x1b7")?;
+        let cells = repaint.iter().flat_map(|r| {
+            let buf = &buf;
+            r.positions()
+                .filter_map(move |at| buf.cell(at).map(|c| (at.x, at.y, c)))
+        });
+        ratatui::backend::Backend::draw(writer, cells)?;
+        io::Write::write_all(writer, b"\x1b8")?;
+        wrote = true;
+    }
+    if wrote {
         io::Write::flush(writer)?;
+        // Run 5, R5-6: where a refit's time goes (debug log).
+        tracing::debug!(
+            target: "hexe::render",
+            ms = started.elapsed().as_millis(),
+            "pictures written"
+        );
     }
     Ok(hits)
+}
+
+/// After a frame is drawn: settles its pictures against what was drawn
+/// over them ([`render_view::image::settle`]; the overlay boxes are the
+/// frame's [`HitTarget::Overlay`] regions).
+pub fn settle_pictures(
+    hits: &mut HitMap,
+    buf: &ratatui::buffer::Buffer,
+    store: &render_view::image::ImageStore,
+) {
+    if hits.images().is_empty() {
+        return;
+    }
+    let overlays: Vec<ratatui::layout::Rect> = hits
+        .regions()
+        .iter()
+        .filter(|(_, t)| *t == HitTarget::Overlay)
+        .map(|(r, _)| *r)
+        .collect();
+    render_view::image::settle(hits.images_mut(), &overlays, buf, store);
 }
 
 /// Next config event, or never when hot reload is off or the watcher quit.
@@ -8446,6 +9053,7 @@ fn probe_queries(state: &AppState) -> Queries {
     // Only unix has a reader for the replies (`probe::spawn_reader`);
     // elsewhere they would be left for crossterm to misparse.
     let answers = cfg!(unix) && terminal::term_may_support_kitty(term);
+    let env = render_view::graphics::GraphicsEnv::from_snapshot(&state.terminal.env);
     Queries {
         kitty: answers,
         background: answers && state.theme_inputs.needs_background(),
@@ -8459,6 +9067,10 @@ fn probe_queries(state: &AppState) -> Queries {
                 != crate::config::render::GraphicsChoice::Fixed(
                     hexe_core::render::GraphicsProtocol::Halfblocks,
                 ),
+        // Audit D4: inside tmux the terminal around it is asked too,
+        // through passthrough, and tmux for its `allow-passthrough`.
+        tmux: env.tmux(),
+        tmux_server: env.tmux_var,
     }
 }
 
@@ -8608,6 +9220,7 @@ async fn event_loop(
     let mut events = match probe {
         Some(_) => None,
         None => {
+            state.set_tty_pixels(terminal::tty_pixels(), crossterm::terminal::size().ok());
             state.set_graphics(None);
             Some(InputReader::spawn().context("failed to start reading terminal input")?)
         }
@@ -8680,6 +9293,7 @@ async fn event_loop(
                 )?,
                 ProbeEvent::Done(result) => {
                     probe = None;
+                    state.set_tty_pixels(terminal::tty_pixels(), crossterm::terminal::size().ok());
                     state.set_graphics(queries.graphics.then_some(result.graphics));
                     if let Some(rgb) = result.background {
                         state.set_background(rgb);
@@ -8690,7 +9304,15 @@ async fn event_loop(
                     let shown = state.toast.is_some();
                     state.keyboard_negotiated(terminal::keyboard_enhanced(), shown);
                     // Unanswered: a reply may still come, through crossterm.
-                    if !result.answered && (queries.background || queries.graphics) {
+                    // So may the outer terminal's answer through tmux
+                    // (audit D4) when it missed the probe's grace.
+                    let outer_due = queries.graphics
+                        && queries.tmux
+                        && !result.graphics.kitty_passthrough
+                        && result.graphics.tmux_passthrough != Some(false);
+                    if (!result.answered && (queries.background || queries.graphics))
+                        || outer_due
+                    {
                         late.arm(Instant::now());
                     }
                     events = Some(
@@ -8761,8 +9383,26 @@ async fn event_loop(
                     }
                 }
             }
+            // Audit D2: the answers to the size queries sent after a resize.
+            reports = terminal::size_reports() => {
+                state.size_reported(&reports, crossterm::terminal::size().ok());
+            }
             () = terminal::panic_signalled() => {}
             () = signals.recv() => state.should_quit = true,
+        }
+        // Audit D2: after a resize the cell is measured again. The tty's
+        // own pixels are read now (one ioctl); the terminal is asked again
+        // only when it answered at startup, and only once the probe is over
+        // and the input reader (which takes the answers) is running.
+        if probe.is_none() && events.is_some() && state.take_remeasure() {
+            state.set_tty_pixels(terminal::tty_pixels(), crossterm::terminal::size().ok());
+            if state.answers_size_queries() {
+                let out = term.backend_mut();
+                io::Write::write_all(out, terminal::SIZE_QUERIES)
+                    .and_then(|()| io::Write::flush(out))
+                    .context("failed to query the terminal")?;
+                state.cell_pending = true;
+            }
         }
         // J5: a reload Settings asked for may have changed `[mouse]`.
         if state.take_mouse_changed() {
@@ -8801,6 +9441,14 @@ async fn event_loop(
             reset_pictures(term, state)?;
             signals.forget_interrupts();
             state.finish_external(&launch, outcome);
+        }
+        // Run 5, R5-2: the measured cell changed. Pixels the terminal laid
+        // out for the old cell may cover cells outside any picture's rect
+        // (the key-hint row); ratatui would never write those again.
+        if state.take_clear_screen() {
+            force_full_redraw(term).context("failed to redraw after a cell change")?;
+            reset_pictures(term, state)?;
+            state.dirty = true;
         }
         // CQ-9: `Redraw the screen` clears the terminal and sends every
         // cell (and every picture) again. Not while the probe waits for its
@@ -8859,6 +9507,10 @@ pub(crate) mod quick_cast_ask;
 mod quick_menus;
 #[path = "shell/app_rail.rs"]
 mod rail_app;
+/// Manual scope enforcement (SCOPE-MAN): the quick scan's question, the
+/// setting's state and its write.
+#[path = "scope_gate_app.rs"]
+pub(crate) mod scope_gate_app;
 /// The selection verbs' app-side handling (P0.1): the focused surface's
 /// subject and running a verb on it.
 #[path = "verbs/app.rs"]
@@ -9931,16 +10583,53 @@ mod tests {
         // Wheel moves the selection by the configured step.
         h.mouse(MouseEventKind::ScrollDown, row3);
         assert_eq!(sel(&h), 3);
-        // Press on a row selects it; release on it runs it.
+        // Press on a row leaves the selection (UX-01-11: the list never
+        // scrolls under the pointer); release on it runs it.
         let row1 = h.find(|t| *t == HitTarget::PaletteRow(1));
         let want = entry(&h, 1);
         h.press(row1);
-        assert_eq!(sel(&h), 1);
+        assert_eq!(sel(&h), 3);
         // Opened over Proxy: Proxy rows come first, row 1 is Forward.
         assert_eq!(want, Action::Forward);
         h.release(row1);
         assert!(h.state.overlay.is_none());
         assert_eq!(h.toast(), "Nothing intercepted");
+    }
+
+    /// UX-01-11 regression: with the list scrolled (the selection near the
+    /// bottom), one click on a row higher up runs that row; the press used
+    /// to select it, which scrolled the list so the release missed.
+    #[test]
+    fn one_click_runs_a_row_of_a_scrolled_palette() {
+        let mut h = Harness::new();
+        h.ctrl('p');
+        h.draw();
+        for _ in 0..60 {
+            h.plain(KeyCode::Down);
+        }
+        h.draw();
+        let row = h.find(|t| matches!(t, HitTarget::PaletteRow(_)));
+        let i = match h.hits.hit(row.0, row.1) {
+            Some(HitTarget::PaletteRow(i)) => *i,
+            other => panic!("{other:?}"),
+        };
+        let want = match &h.state.overlay {
+            Some(Overlay::Palette(p)) => p.entries()[i].action.clone(),
+            _ => panic!("palette closed"),
+        };
+        assert!(i > 0, "the list is scrolled");
+        h.press(row);
+        h.draw();
+        assert_eq!(
+            h.hits.hit(row.0, row.1),
+            Some(&HitTarget::PaletteRow(i)),
+            "the row stayed under the pointer"
+        );
+        h.release(row);
+        assert!(
+            !matches!(h.state.overlay, Some(Overlay::Palette(_))),
+            "{want:?} ran on the first click"
+        );
     }
 
     /// QA A4 review: the release runs the row that was pressed, even if the
@@ -11526,7 +12215,8 @@ mod tests {
                 assert_eq!(level, ToastLevel::Warn, "{bad}");
             }
         }
-        // Without a warning the hint shows as before.
+        // Without a warning the hint shows as before (UX-03-01 #3: as the
+        // muted start-up note, not a toast).
         let config = match config_from("", "") {
             Ok(c) => c,
             Err(e) => panic!("{e}"),
@@ -11539,8 +12229,9 @@ mod tests {
             },
             false,
         );
+        assert!(state.toast.is_none());
         assert_eq!(
-            state.toast.as_ref().map(|t| t.text.as_str()),
+            state.start_note.as_ref().map(|(t, _)| t.as_str()),
             Some(TEMPORARY_HINT)
         );
     }
@@ -11707,23 +12398,25 @@ mod tests {
         h.press((1, 1));
     }
 
-    /// `[render] cell_px` wins over the probe's cell-size reply, and the
-    /// resolved cell is what image encoding and Chromium's viewport use.
+    /// Audit D2: the measured cell wins over `[render] cell_px`, and the
+    /// resolved cell is what image encoding and Chromium's viewport use;
+    /// a `cell_px` far from it is said once, naming the measured value.
     #[test]
-    fn configured_cell_px_reaches_images_and_chromium() {
+    fn the_measured_cell_reaches_images_and_chromium() {
         use crate::render_view::image::{target_px, ImageKey};
         let mut h = Harness::sized(80, 24);
-        h.state.render.cell_px = Some((20, 40));
-        h.state.set_graphics(Some(GraphicsReplies {
+        h.state.render.cell_px = Some((64, 64));
+        let reply = GraphicsReplies {
             kitty: true,
             cell: Some((10, 20)),
             ..GraphicsReplies::default()
-        }));
-        assert_eq!(h.state.graphics.cell, (20, 40));
-        assert_eq!(h.state.graphics.cell_source, "[render] cell_px");
+        };
+        h.state.set_graphics(Some(reply));
+        assert_eq!(h.state.graphics.cell, (10, 20));
+        assert_eq!(h.state.graphics.cell_source, "reported");
         // `push_render` hands this env to the engine; Chromium's `auto`
         // viewport is pane cells × `cell_px.0`.
-        assert_eq!(h.state.graphics.env().cell_px, (20, 40));
+        assert_eq!(h.state.graphics.env().cell_px, (10, 20));
         let mode = h.state.image_cx().mode;
         let key = ImageKey {
             id: 1,
@@ -11731,15 +12424,189 @@ mod tests {
             rows: 5,
             mode,
             crop: None,
+            clip: None,
         };
-        assert_eq!(target_px(&key), (200, 200));
-        // Auto: the reply again.
+        assert_eq!(target_px(&key), (100, 100));
+        // The mismatch is said once, with the measured value.
+        let toast = h.state.toast.as_ref().map(|t| t.text.clone());
+        assert_eq!(
+            toast.as_deref(),
+            Some("cell_px 64×64 ignored · terminal says 10×20")
+        );
+        let shown = h.state.toasts_shown;
+        h.state.set_graphics(Some(reply));
+        h.state.size_reported(
+            &[terminal::decode::SizeReport::Cell {
+                width: 10,
+                height: 20,
+            }],
+            Some((80, 24)),
+        );
+        assert_eq!(h.state.toasts_shown, shown, "one toast per value");
+        // Nothing measured: `cell_px` is the fallback (no toast).
+        h.state.set_graphics(Some(GraphicsReplies::default()));
+        assert_eq!(h.state.graphics.cell, (64, 64));
+        assert_eq!(h.state.graphics.cell_source, "[render] cell_px");
+        assert_eq!(h.state.toasts_shown, shown);
+        // A close value is not a mismatch.
+        let mut h = Harness::sized(80, 24);
+        h.state.render.cell_px = Some((10, 21));
+        h.state.set_graphics(Some(reply));
+        assert_eq!(h.state.graphics.cell, (10, 20));
+        assert!(h.state.toast.is_none());
+        // Auto: the reply.
         h.state.render.cell_px = None;
         h.state.set_graphics(Some(GraphicsReplies {
             cell: Some((10, 20)),
             ..GraphicsReplies::default()
         }));
         assert_eq!(h.state.graphics.cell, (10, 20));
+    }
+
+    /// Audit D2 (foot scrolled its whole screen): with `cell_px` far too
+    /// large, a Sixel picture is still encoded for the measured cell, so
+    /// it is never wider than its rect or taller than its rows.
+    #[test]
+    fn a_sixel_picture_never_outgrows_its_cells() {
+        use crate::render_view::image::{encode, ImageKey};
+        use hexe_core::render::{GraphicsProtocol as G, PixelPage};
+        let mut h = Harness::sized(80, 24);
+        h.state.render.cell_px = Some((64, 64));
+        h.state.render.graphics = crate::config::render::GraphicsChoice::Fixed(G::Sixel);
+        h.state.set_graphics(Some(GraphicsReplies {
+            sixel: true,
+            cell: Some((8, 16)),
+            ..GraphicsReplies::default()
+        }));
+        let page = PixelPage {
+            id: 9,
+            width: 300,
+            height: 200,
+            rgba: vec![200; 300 * 200 * 4],
+            format: "PNG",
+            source: (300, 200),
+            text_not_drawn: false,
+            page: None,
+        };
+        let (cols, rows) = (30u16, 7u16);
+        let key = ImageKey {
+            id: 9,
+            cols,
+            rows,
+            mode: h.state.image_cx().mode,
+            crop: None,
+            clip: None,
+        };
+        let enc = encode(&page, &key);
+        let seq = String::from_utf8(enc.escape.expect("a Sixel escape")).unwrap();
+        // Raster attributes: `"1;1;<width>;<height>`.
+        let raster = seq.split('"').nth(1).unwrap();
+        let mut nums = raster
+            .split(|c: char| !c.is_ascii_digit())
+            .filter_map(|n| n.parse::<u32>().ok());
+        let (_, _, w, hh) = (nums.next(), nums.next(), nums.next(), nums.next());
+        assert_eq!((w, hh), (Some(240), Some(112)), "cols × 8, rows × 16");
+        // The data has no more bands than the height needs.
+        let bands = seq.matches('-').count() + 1;
+        assert!(bands * 6 < 112 + 6, "{bands} bands");
+    }
+
+    /// Audit D2: a resize asks for a new measurement; the answers (through
+    /// the input reader) and the tty's pixels replace the old cell, and a
+    /// stale window size is never divided by the new cell count.
+    #[test]
+    fn a_resize_measures_the_cell_again() {
+        use terminal::decode::SizeReport;
+        let mut h = Harness::sized(80, 24);
+        assert!(!h.state.answers_size_queries(), "not probed: never asked");
+        h.state.set_graphics(Some(GraphicsReplies {
+            kitty: true,
+            cell: Some((10, 20)),
+            ..GraphicsReplies::default()
+        }));
+        assert!(h.state.answers_size_queries());
+        assert!(!h.state.take_remeasure());
+        h.state.apply(Action::Resize {
+            width: 100,
+            height: 30,
+        });
+        assert!(h.state.take_remeasure(), "the loop asks again");
+        assert!(!h.state.take_remeasure());
+        // Run 4, R4-6: the loop marks the cell pending once it asked; the
+        // answer ends that (iTerm2 pictures keep their aspect again).
+        h.state.cell_pending = true;
+        // The font grew with the resize: the new reply is used.
+        h.state.size_reported(
+            &[SizeReport::Cell {
+                width: 16,
+                height: 32,
+            }],
+            Some((100, 30)),
+        );
+        assert_eq!(h.state.graphics.cell, (16, 32));
+        assert_eq!(h.state.image_cx().mode.cell, (16, 32));
+        assert!(!h.state.cell_pending);
+        // Run 5, R5-2: a new cell clears the terminal before the next
+        // frame (once); the same cell reported again does not.
+        assert!(h.state.take_clear_screen(), "the cell changed");
+        assert!(!h.state.take_clear_screen());
+        h.state.size_reported(
+            &[SizeReport::Cell {
+                width: 16,
+                height: 32,
+            }],
+            Some((100, 30)),
+        );
+        assert!(!h.state.take_clear_screen(), "same cell");
+        // A terminal that only reports its window: divided by the cells
+        // it had when it answered, also after a later resize.
+        let mut h = Harness::sized(80, 24);
+        h.state.set_graphics(Some(GraphicsReplies::default()));
+        h.state.window_cells = Some((80, 24));
+        h.state.graphics_replies = Some(GraphicsReplies {
+            window: Some((800, 480)),
+            ..GraphicsReplies::default()
+        });
+        h.state.refresh_graphics();
+        assert_eq!(h.state.graphics.cell, (10, 20));
+        h.state.apply(Action::Resize {
+            width: 160,
+            height: 48,
+        });
+        h.state.set_tty_pixels(None, Some((160, 48)));
+        h.state.refresh_graphics();
+        assert_eq!(h.state.graphics.cell, (10, 20), "not 800 ÷ 160");
+        h.state.size_reported(
+            &[SizeReport::Window {
+                width: 1920,
+                height: 960,
+            }],
+            Some((160, 48)),
+        );
+        assert_eq!(
+            (h.state.graphics.cell, h.state.graphics.cell_source),
+            ((12, 20), "window")
+        );
+        // No reply at all: the tty's own pixels, re-read on resize.
+        let mut h = Harness::sized(80, 24);
+        h.state.set_graphics(Some(GraphicsReplies::default()));
+        h.state.set_tty_pixels(Some((640, 384)), Some((80, 24)));
+        assert_eq!(
+            (h.state.graphics.cell, h.state.graphics.cell_source),
+            ((8, 16), "tty")
+        );
+        h.state.set_tty_pixels(Some((1600, 768)), Some((80, 24)));
+        assert_eq!(h.state.graphics.cell, (20, 32));
+        // Unasked reports change nothing.
+        let mut h = Harness::sized(80, 24);
+        h.state.size_reported(
+            &[SizeReport::Cell {
+                width: 16,
+                height: 32,
+            }],
+            None,
+        );
+        assert_eq!(h.state.graphics_replies, None);
     }
 
     /// R3: the image palette commands switch this session only, say so in
@@ -11796,6 +12663,131 @@ mod tests {
 
         h.state.apply(Action::Render(RenderCmd::SaveImageDefaults));
         assert_eq!(h.toast(), "Cannot save: no config file here");
+    }
+
+    /// Audit D4: inside tmux (`$TMUX`) the outer terminal is asked through
+    /// passthrough and tmux for its setting; with passthrough off pictures
+    /// are half blocks and the tmux setting is named in one toast per
+    /// session; with the outer terminal's answer kitty draws through
+    /// placeholders, which outside tmux is opt-in.
+    #[test]
+    fn inside_tmux_passthrough_decides_and_is_said_once() {
+        use crate::render_view::graphics::PASSTHROUGH_OFF_NOTE;
+        use hexe_core::render::GraphicsProtocol as G;
+        let mut h = Harness::sized(80, 24);
+        h.state.theme_inputs.env.term = Some("xterm-256color".into());
+        h.state.terminal.env.term = Some("xterm-256color".into());
+        let q = probe_queries(&h.state);
+        assert!(!q.tmux && !q.tmux_server);
+        h.state.terminal.env.tmux = Some("/tmp/tmux-1000/default,4242,0".into());
+        let q = probe_queries(&h.state);
+        assert_eq!(
+            (q.graphics, q.tmux, q.tmux_server),
+            (cfg!(unix), true, true)
+        );
+
+        // tmux says off: half blocks, said once, also on a later detection.
+        let off = GraphicsReplies {
+            tmux_passthrough: Some(false),
+            ..GraphicsReplies::default()
+        };
+        let shown = h.state.toasts_shown;
+        h.state.set_graphics(Some(off));
+        assert!(h.state.graphics.tmux && h.state.graphics.passthrough_off);
+        assert_eq!(h.state.graphics.protocol, G::Halfblocks);
+        assert_eq!(h.toast(), PASSTHROUGH_OFF_NOTE);
+        // The footer's reason, for as long as it holds.
+        assert_eq!(h.state.image_cx().why, Some("tmux passthrough off"));
+        assert_eq!(h.state.toasts_shown, shown + 1);
+        h.state.set_graphics(Some(off));
+        h.state.refresh_graphics();
+        assert_eq!(h.state.toasts_shown, shown + 1, "once");
+        // A forced kitty is not sent into the void either.
+        h.state.render.graphics = crate::config::render::GraphicsChoice::Fixed(G::Kitty);
+        h.state.graphics = h.state.detect_graphics();
+        assert_eq!(h.state.graphics.protocol, G::Halfblocks);
+        assert!(!h.state.image_cx().mode.builtin_pixels());
+        h.state.render.graphics = crate::config::render::GraphicsChoice::Auto;
+
+        // The outer terminal answered through tmux and tmux says it is
+        // kitty: kitty, as placeholders.
+        use crate::terminal::tmux::{Client, Outer};
+        let through = GraphicsReplies {
+            kitty_passthrough: true,
+            tmux_passthrough: Some(true),
+            tmux_client: Some(Client {
+                terminal: Outer::Kitty,
+                sixel: false,
+            }),
+            ..GraphicsReplies::default()
+        };
+        h.state.set_graphics(Some(through));
+        let mode = h.state.image_cx().mode;
+        assert_eq!(mode.protocol, G::Kitty);
+        assert!(mode.tmux && mode.kitty_placeholders());
+        assert!(!h.state.graphics.passthrough_off);
+        assert_eq!(h.state.image_cx().why, None);
+
+        // Run 3 S1: WezTerm answers too, but has no placeholders: iTerm2
+        // pictures through passthrough, never placeholder cells.
+        let wezterm = GraphicsReplies {
+            tmux_client: Some(Client {
+                terminal: Outer::WezTerm,
+                sixel: false,
+            }),
+            ..through
+        };
+        h.state.set_graphics(Some(wezterm));
+        let mode = h.state.image_cx().mode;
+        assert_eq!(mode.protocol, G::Iterm2);
+        assert!(mode.tmux && !mode.kitty_placeholders() && mode.builtin_pixels());
+        assert_eq!(h.state.image_cx().why, None);
+        // A terminal tmux cannot name: half blocks, and the footer says why.
+        let unknown = GraphicsReplies {
+            tmux_client: None,
+            ..through
+        };
+        let shown = h.state.toasts_shown;
+        h.state.set_graphics(Some(unknown));
+        let mode = h.state.image_cx().mode;
+        assert_eq!(mode.protocol, G::Halfblocks);
+        assert!(!mode.kitty_placeholders() && !mode.builtin_pixels());
+        assert_eq!(
+            h.state.image_cx().why,
+            Some("kitty placeholders unconfirmed")
+        );
+        assert_eq!(h.state.toasts_shown, shown, "no passthrough toast");
+        // The user's word turns them on there (as does a forced protocol).
+        h.state.render.kitty_placeholders = true;
+        h.state.refresh_graphics();
+        let mode = h.state.image_cx().mode;
+        assert_eq!(mode.protocol, G::Kitty);
+        assert!(mode.kitty_placeholders());
+        assert_eq!(h.state.image_cx().why, None);
+        h.state.render.kitty_placeholders = false;
+        h.state.render.graphics = crate::config::render::GraphicsChoice::Fixed(G::Kitty);
+        h.state.refresh_graphics();
+        assert!(h.state.image_cx().mode.kitty_placeholders());
+        assert_eq!(h.state.image_cx().why, None);
+
+        // Outside tmux: placed directly, unless the setting asks.
+        let mut h = Harness::sized(80, 24);
+        h.state.set_graphics(Some(GraphicsReplies {
+            kitty: true,
+            ..GraphicsReplies::default()
+        }));
+        let mode = h.state.image_cx().mode;
+        assert_eq!(mode.protocol, G::Kitty);
+        assert!(!mode.tmux && !mode.kitty_placeholders());
+        assert!(h.state.toast.is_none(), "{}", h.toast());
+        h.state.render.kitty_placeholders = true;
+        assert!(h.state.image_cx().mode.kitty_placeholders());
+        // Never for another protocol.
+        h.state.set_graphics(Some(GraphicsReplies {
+            sixel: true,
+            ..GraphicsReplies::default()
+        }));
+        assert!(!h.state.image_cx().mode.kitty_placeholders());
     }
 
     /// CQ-9: the startup prompt is drawn by its own `Terminal`; the app's

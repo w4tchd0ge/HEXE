@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+assertion_line: 1208
 expression: s
 ---
- Map › shop.acme.test:443/api/v1/cart │ Intercept off                   Enter open exchange · ^G go to · F8 mode · Esc back · ^Q quit · ^P palette · Space menu
+ Map › shop.acme.test:443/api/v1/cart │ Intercept off       Enter open exchange · F8 mode · Esc back · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

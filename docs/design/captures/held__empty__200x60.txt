@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │─ Pending ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     :8080        │                                                                                    Nothing pending
  Intercept on · 0│
- Held │ Intercept on                                                                                                                ^T intercept · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu
+ Held │ Intercept on                                                                                                  ^T intercept · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu

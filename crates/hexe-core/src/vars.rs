@@ -468,6 +468,36 @@ pub enum WithheldWhy {
     RequestOutOfScope,
     /// The name is bound only in another origin's target table.
     OtherOrigin,
+    /// No variable of that name is defined anywhere (UX-01-04): the
+    /// placeholder is sent as typed, and the attempt says so.
+    Undefined,
+}
+
+/// The `{{name}}`s still in `bytes` (after filling) that are not in
+/// `left` (left as typed for a reason already given): names nothing
+/// defines, in first-use order, each once (UX-01-04). Only names that look
+/// like a variable (`[A-Za-z_][A-Za-z0-9_.-]*`) count: a template probe
+/// such as `{{7*7}}` is payload text, not a missing variable.
+pub fn undefined_in(bytes: &[u8], left: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for p in placeholders(bytes) {
+        if looks_like_a_name(p.name)
+            && !left.iter().any(|l| l == p.name)
+            && !out.iter().any(|o| o == p.name)
+        {
+            out.push(p.name.to_owned());
+        }
+    }
+    out
+}
+
+/// True for `[A-Za-z_][A-Za-z0-9_.-]*`: what a variable name looks like.
+fn looks_like_a_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
 }
 
 fn has(sorted: &[String], name: &str) -> bool {
@@ -744,6 +774,20 @@ pub fn substitute(
 mod tests {
     use super::*;
     use crate::net::Scheme;
+
+    /// UX-01-04: names nothing defines, in first-use order, each once;
+    /// names already left for a reason are not repeated.
+    #[test]
+    fn undefined_names_are_listed_once_in_order() {
+        let left = vec!["tok".to_owned()];
+        assert_eq!(
+            undefined_in(b"{{b}} {{tok}} {{a}} {{b}}", &left),
+            ["b", "a"]
+        );
+        assert!(undefined_in(b"no placeholders {{", &left).is_empty());
+        // A template probe is payload text, not a missing variable.
+        assert!(undefined_in(b"{{7*7}} {{ 1 }}", &left).is_empty());
+    }
 
     fn api() -> Target {
         Target::new(Scheme::Https, "api.example.com", 443)

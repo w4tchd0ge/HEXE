@@ -61,6 +61,9 @@ pub enum Band {
     Firm,
     /// < 0.6.
     Tentative,
+    /// ≤ 0.6: a lead one exchange cannot confirm (plan §19: a CORS
+    /// reflection seen on a single exchange claims no more than that).
+    Lead,
 }
 
 impl Band {
@@ -70,6 +73,7 @@ impl Band {
             Self::Certain => c >= 0.9,
             Self::Firm => (0.6..0.9).contains(&c),
             Self::Tentative => c < 0.6,
+            Self::Lead => c <= 0.6,
         }
     }
 }

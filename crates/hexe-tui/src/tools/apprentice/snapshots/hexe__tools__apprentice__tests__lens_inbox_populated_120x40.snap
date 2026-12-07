@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
+assertion_line: 437
 expression: app.screen()
 ---
- Apprentice  inbox                                 2 new │ Recipe "url2-base32"                           new · 1 m ago 
+ Apprentice ▾ inbox ▾                              2 new │ Recipe "url2-base32"                           new · 1 m ago 
  tool results went to your MCP client                    │─ Asked ──────────────────────────────────────────────────────
  temporary project · handoffs are not kept               │  > cook a recipe for url encoding the payload twice and      
     Kind    What                      State         Age  │    then base32 encoding it                                   
@@ -41,4 +42,4 @@ expression: app.screen()
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              
- Tier 1 read-only · local │ Intercept off       Enter open · ^G go to · i import · Sh-F9 halt · ^P palette · Space menu
+ Tier 1 read-only · local │ Intercept off        Enter open · F8 mode · Sh-F9 halt · ^G go to · ^P palette · Space menu

@@ -4,14 +4,14 @@ assertion_line: 89
 expression: at_every_size(&mut l)
 ---
 80x24:
- Traffic  all   / filter…    from proxy recast ritual ffuf  2xx 3xx 4xx 5xx  24 
- 2/24 │ Intercept off  Enter open · ^G go to · v peek · ^P palette · Space menu 
+ Traffic ▾ all ▾       from proxy recast ritual ffuf  2xx 3xx 4xx 5xx pause  24 
+ 2/24 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu 
 120x40:
- Traffic  all   / filter…   from proxy recast ritual  24 │ #2 · ritual · 11-14 22:13 UTC                                
- 2/24 │ Intercept off    Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · F9 points · ^P palette · Space menu 
+ Traffic ▾ all ▾       from proxy recast ritual ffuf  24 │ #2 · ritual · 11-14 22:13 UTC                                
+ 2/24 │ Intercept off    Enter open · F8 mode · ^R recast · M-I ritual · F9 points · ^G go to · ^P palette · Space menu 
 200x60:
- ◆               │ all   / filter…   from proxy recast ritual ffuf  2xx 3xx  24 │ #2 · ritual · 11-14 22:13 UTC                                                                                         
- Traffic › 2/24 │ Intercept off                                           Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · ^Q quit · ^P palette · Space menu 
+ ◆               │ all ▾     from proxy recast ritual ffuf  2xx 3xx 4xx 5xx  24 │ #2 · ritual · 11-14 22:13 UTC                                                                                         
+ Traffic › 2/24 │ Intercept off                               Enter open · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
- Traffic  all   / filter…      from proxy recast ritual  24 
- 2/24 │ Intercept off  Enter open · ^P palette · Space menu
+ Traffic ▾ all ▾     from proxy recast ritual ffuf  2xx  24 
+ 2/24 │ Intercept off        Enter open · v peek · ^G go to

@@ -139,6 +139,10 @@ pub struct Palette {
     /// step: …` rows match a query (TX-T8 U11). Never with an empty query
     /// nor elsewhere: the Operations picker is the way in.
     pub recipe_adds: bool,
+    /// UX-03-03 #1: rows shown disabled with their reason (`Save project
+    /// as…` in the example project): a disabled row is listed but never
+    /// runs; Enter or a click says why.
+    pub disabled: Vec<(&'static str, &'static str)>,
 }
 
 /// One of the recipe view's `Add step: <operation>` rows.
@@ -222,6 +226,21 @@ impl Palette {
     pub fn with_unbound_here(mut self, unbound: BTreeSet<&'static str>) -> Self {
         self.unbound_here = unbound;
         self
+    }
+
+    /// Rows shown disabled with a reason (UX-03-03 #1).
+    pub fn with_disabled(mut self, disabled: Vec<(&'static str, &'static str)>) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// Why `action`'s row is disabled, if it is (UX-03-03 #1).
+    pub fn disabled_reason(&self, action: &Action) -> Option<&'static str> {
+        let id = action.id();
+        self.disabled
+            .iter()
+            .find(|(d, _)| *d == id)
+            .map(|(_, why)| *why)
     }
 
     /// Records which actions are bound only in other contexts (a subset of
@@ -427,7 +446,12 @@ impl Palette {
             }
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
                 match at.target {
-                    Some(HitTarget::PaletteRow(i)) => self.selected = i,
+                    // UX-01-11: a press on a row leaves the selection (and so
+                    // the list's scroll) alone; its release runs that row
+                    // (`ActivateRow`). Selecting on the press scrolled the
+                    // list under the pointer, so the release missed it and a
+                    // second click hit another row.
+                    Some(HitTarget::PaletteRow(_)) => {}
                     Some(HitTarget::Backdrop) => return Outcome::Close,
                     _ => {}
                 }
@@ -778,10 +802,14 @@ mod tests {
     #[test]
     fn mouse_selects_scrolls_and_backdrop_closes() {
         let mut p = Palette::new();
+        // UX-01-11: a press never moves the selection (the list must not
+        // scroll under the pointer); the release runs the row.
         p.handle(&Action::Click(at(HitTarget::PaletteRow(4))), 3);
+        assert_eq!(p.selected, 0);
+        let want = p.entries()[4].action.clone();
+        assert_eq!(p.handle(&Action::ActivateRow(4), 3), Outcome::Run(want));
         assert_eq!(p.selected, 4);
-        p.handle(&Action::Click(at(HitTarget::PaletteRow(2))), 3);
-        assert_eq!(p.selected, 2);
+        p.selected = 2;
         p.handle(
             &Action::Scroll {
                 at: at(HitTarget::PaletteRow(0)),
@@ -815,6 +843,7 @@ mod tests {
         let mut p = Palette::new();
         let want = p.entries()[3].action.clone();
         p.handle(&Action::Click(at(HitTarget::PaletteRow(3))), 3);
+        p.selected = 3;
         // The wheel moves the selection while the button is held.
         p.handle(
             &Action::Scroll {

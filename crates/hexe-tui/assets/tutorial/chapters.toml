@@ -46,6 +46,7 @@ last_keys = [
   { action = "recast.send_to", does = "recast a request" },
   { action = "recast.cast", does = "cast" },
   { action = "insertion.toggle", does = "insertion points" },
+  { action = "scanner.source_next", does = "issue source" },
 ]
 
 # ---- 1 · Look around --------------------------------------------------------
@@ -80,11 +81,13 @@ introduces = ["top line"]
 kind = "press"
 anchors = ["region:list"]
 words = "Move with the arrows or the wheel. A click selects."
-plain = "Press the down arrow once, or click a row of the list."
-nudge = "{nav.down@list} moves the selection in the list"
+# UX-01-07: the list starts on its newest row, the last one, so the step
+# moves up (down would have nowhere to go).
+plain = "Press the up arrow once, or click a row of the list."
+nudge = "{nav.up@list} moves the selection in the list"
 check = "selection is moved"
-show_me = ["act nav.down"]
-show_me_says = "Moved down one row · that is what {nav.down@list} does"
+show_me = ["act nav.up"]
+show_me_says = "Moved up one row · that is what {nav.up@list} does"
 
 # One idea per step (UX review): the bottom line is its own Look, after a
 # Press so that no three Looks run in a row.
@@ -630,7 +633,7 @@ title = "Scan"
 minutes = 2
 summary = "run a check, read the evidence"
 sends = true
-learned = "Learned · the reflected input check · the scan on the bench · evidence · {scanner.rerun} rerun"
+learned = "Learned · the reflected input check · the scan on the bench · evidence · {scanner.rerun} rerun · {scanner.source_next} active or passive"
 # QA-2051: the search request of chapter 6, whatever was left open:
 # closed, the search request opened, its points shown on param.value q
 # (two `Esc`s close a menu and leave insertion mode, or go back; `wait`
@@ -727,9 +730,12 @@ show_me_says = "Made a finding and went to Findings"
 
 [[chapter.step]]
 kind = "look"
+# SC2 step 4b (`scanner-issues.md` tutorial checklist) is folded into this
+# Look: a new step cannot go after step 4 without moving the steps the
+# mouse plan walks, nor after this one (two Looks before the closing line).
 anchors = ["button:scanner.rerun", "region:selected task"]
 setup = ["act scanner.show"]
-words = "A scan can run again from its task, with other settings if you like."
+words = "A scan runs again from its task, with other settings if you like; a rerun counts on the same issue row."
 plain = "Look at the lit buttons, then press {tutorial.next}."
 nudge = "{tutorial.next} goes on"
 show_me_says = "Went on · that is what {tutorial.next} does"

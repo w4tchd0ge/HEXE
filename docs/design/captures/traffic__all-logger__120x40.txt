@@ -1,4 +1,4 @@
- Traffic  all   / filter…   from proxy recast ritual  24 │ #2 · ritual · 11-14 22:13 UTC
+ Traffic ▾ all ▾       from proxy recast ritual ffuf  24 │ #2 · ritual · 11-14 22:13 UTC
     # Tool    Method Host             Path  Status  Size │─ Request · 70 B ─────────────────────────── brief  raw  hex ─
     1 Recast  GET    api.shop.test    /login   302   501 │  1 GET /api/users/42 HTTP/1.1
 ▸   2 Ritual  GET    shop.test        /api/us… 404   502 │  2 Host: shop.test
@@ -37,4 +37,4 @@
                                                          │
                                                          │
                                                          │
- 2/24 │ Intercept off    Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · F9 points · ^P palette · Space menu
+ 2/24 │ Intercept off    Enter open · F8 mode · ^R recast · M-I ritual · F9 points · ^G go to · ^P palette · Space menu

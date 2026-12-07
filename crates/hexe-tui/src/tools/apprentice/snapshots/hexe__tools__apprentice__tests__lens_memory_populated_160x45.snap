@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
+assertion_line: 437
 expression: app.screen()
 ---
  ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  2 new 
@@ -46,4 +47,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                                                                                                              
     :8080        │                                                                                                                                              
   Intercept off  │                                                                                                                                              
- Apprentice › Tier 1 read-only · local │ Intercept off      Right version · ^G go to · F8 mode · x delete · M-Right view · Sh-F9 halt · ^P palette · Space menu
+ Apprentice › Tier 1 read-only · local │ Intercept off      Right version · F8 mode · x delete · M-Right view · Sh-F9 halt · ^G go to · ^P palette · Space menu

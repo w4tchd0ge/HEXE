@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 204
+assertion_line: 212
 expression: app.screen()
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
 ┌ Sections ────────┐┏ ▸ Render · [render] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │   Proxy          │┃   Render view        [x] on                              ┃
-│   Browser        │┃   Image backend      [builtin]  ratatui-image     1 of 2 ┃
-│   Display        │┃ ▸ Protocol         • ‹ sixel ›                    4 of 5 ┃
-│   Mouse          │┃   tmux passthrough   [ ] off                        asks ┃
-│   Clipboard      │┃   Cache              128 MiB                      1–1024 ┃
-│ ▸ Render      •2 │┃                                                          ┃
-│   Oracle         │┃   Renderers ────────────────────────────────────────     ┃
-│   Apprentice     │┃   HTML               ‹ auto ›                     1 of 6 ┃
-│   Scanner        │┃   PDF                ‹ auto ›                     1 of 7 ┃
-│   Jobs           │┃   Images             [auto]  off  image  body     1 of 4 ┃
-│   Findings       │┃   SVG                ‹ auto ›                     1 of 5 ┃
-│   Target         │┃                                                          ┃
-│   Wordlists      │┃   Chromium ────────────────────────────────────────      ┃
-│   Startup        │┃   Binary             unset · searches PATH               ┃
-│     Tutorial     │┃   Timeout            10 s                           1–30 ┃
-│   Logging        │┃   Viewport           auto                       320–2560 ┃
-│   Keymap         │┃   Images             none  [history-only]         2 of 2 ┃
-│ ── read-only ──  │┃ [render] protocol ───────────────────────────────────────┃
-│   Editors        │┃ How pictures reach the terminal                          ┃
-│     Tools        │┃ Default auto · set in config.toml:2 · [ Reset to auto ]  ┃
-└ ↓ 3 more ────────┘┗ ↓ 11 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│   Scope          │┃   Image backend      [builtin]  ratatui-image     1 of 2 ┃
+│   Browser        │┃ ▸ Protocol         • ‹ sixel ›                    4 of 5 ┃
+│   Display        │┃   tmux passthrough   [ ] off                        asks ┃
+│   Mouse          │┃   Cache              128 MiB                      1–1024 ┃
+│   Clipboard      │┃                                                          ┃
+│ ▸ Render      •2 │┃   Renderers ────────────────────────────────────────     ┃
+│   Oracle         │┃   HTML               ‹ auto ›                     1 of 6 ┃
+│   Apprentice     │┃   PDF                ‹ auto ›                     1 of 7 ┃
+│   Scanner        │┃   Images             [auto]  off  image  body     1 of 4 ┃
+│   Jobs           │┃   SVG                ‹ auto ›                     1 of 5 ┃
+│   Findings       │┃                                                          ┃
+│   Target         │┃   Chromium ────────────────────────────────────────      ┃
+│   Wordlists      │┃   Binary             unset · searches PATH               ┃
+│   Startup        │┃   Timeout            10 s                           1–30 ┃
+│     Tutorial     │┃   Viewport           auto                       320–2560 ┃
+│   Logging        │┃   Images             none  [history-only]         2 of 2 ┃
+│   Keymap         │┃ [render] protocol ───────────────────────────────────────┃
+│ ── read-only ──  │┃ How pictures reach the terminal                          ┃
+│   Editors        │┃ Default auto · set in config.toml:2 · [ Reset to auto ]  ┃
+└ ↓ 4 more ────────┘┗ ↓ 11 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings │ Intercept off    Right next · Left prev · Enter values · ^P palette

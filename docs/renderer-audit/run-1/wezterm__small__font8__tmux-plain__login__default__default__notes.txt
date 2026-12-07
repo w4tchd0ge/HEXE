@@ -1,0 +1,115 @@
+case: wezterm__small__font8__tmux-plain__login__default__default
+terminal: wezterm (wezterm 20240203-110809-5046fc22)
+tmux: plain  font: 8 pt  screen: [800, 600]  window: [800, 600]
+content: login  layout: default
+settings: {}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-chromium
+tty size (cols, rows): (114, 46)  real cell px (window/cells): (7, 13)
+curl: photo=- page=200
+render wait: 30.1 s, first picture at None s after render.toggle
+truth viewport (CSS px, from the marker): None
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:52725"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "auto"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+wezterm --config-file /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/wezterm.lua start --always-new-process -- sh -c tmux -L ra2421679_4401 -f /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/tmux.conf new-session -s ra 'sh -c '"'"'sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-chromium --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/log'"'"''
+
+--- keys/events ---
+23:58:25 window resize 800x600
+23:58:29 key down x1
+23:58:29 key enter x1
+23:58:30 key alt+r x1
+23:59:00 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: null
+final: null
+
+--- result / metrics ---
+{
+ "id": "wezterm__small__font8__tmux-plain__login__default__default",
+ "ok": false,
+ "geometry": null,
+ "extra": {},
+ "error": "no rendered page found (aspect marker missing)"
+}
+layout extra: {}
+elapsed: 37.0 s
+
+--- tmux capture-pane (text) ---
+ Traffic  #1 · proxy · 22:58:28 UTC
+━ ▸ Request · 119 B ━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 200 OK · 1.4 KiB · 0 ms  raw  hex  render ─
+  1 GET /login.html HTTP/1.1                             │HTML · HTML text ▸ · Alt+N / F6 source
+  2 Host: 127.0.0.1:55179                                │## Sign in to Example
+  3 User-Agent: curl/8.14.1                              │
+  4 Accept: */*                                          │form GET
+  5 Proxy-Connection: Keep-Alive                         │Username or email[input: text=alice@example.test]
+  6                                                      │Password[password: password] [checkbox: checkbox=on]
+  7                                                      │Remember me[button: Sign in]
+                                                         │
+                                                         │Forgot password? · Create account
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+ 1/1 │ Intercept off  1:1          ^R recast · ^G go to · F8 mode · M-I ritual · Esc back · ^P palette · M-; menu
+
+
+--- hexe log (render-related lines) ---
+2026-11-29T22:58:26.325433Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/log/crash
+2026-11-29T22:58:26.325447Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/cfg files=["config.toml"]
+2026-11-29T22:58:26.326615Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/data
+2026-11-29T22:58:26.348154Z  INFO main hexe: project opened project=temporary id=4ed647be-1f75-46f6-b8f8-757ec060928d dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/data/temporary/20261129-225826-4bfbca60 temporary=true
+2026-11-29T22:58:26.348514Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/wezterm__small__font8__tmux-plain__login__default__default/data/temporary/20261129-225826-4bfbca60 why="named on the command line"
+2026-11-29T22:58:26.451607Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-29T22:58:26.454605Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: false, sixel: false, cell: Some((7, 13)), window: Some((798, 598)) }
+2026-11-29T22:58:26.454799Z  INFO            main hexe::app: render graphics protocol="halfblocks" cell=(7, 13) cell_source="reported" source="detected" tmux=true
+2026-11-29T22:58:26.454906Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+
+--- truth rendered separately at 1024x800 CSS px (no measurable marker) ---

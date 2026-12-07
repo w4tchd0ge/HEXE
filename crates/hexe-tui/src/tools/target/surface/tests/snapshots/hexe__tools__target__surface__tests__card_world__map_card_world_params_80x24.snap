@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
+assertion_line: 665
 expression: app.screen()
 ---
- Map  surface  scope 3  creds   / filter…     in scope hide:404 hide:static   3 
+ Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
 ─ GET /search ─────────────────────── endpoint · shop.acme.test:443 · in scope ─
 ─ Requests 3 · GET ─────────────────────────────────────────────────────────────
   #19  200  1.1 KiB  proxy                                                      
@@ -25,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- Map │ Intercept off            Enter open · Esc back · ^P palette · Space menu
+ Map │ Intercept off            Enter open · ^G go to · ^P palette · Space menu

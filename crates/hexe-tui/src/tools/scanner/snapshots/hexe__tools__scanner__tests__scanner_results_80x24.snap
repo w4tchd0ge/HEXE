@@ -2,9 +2,9 @@
 source: crates/hexe-tui/src/tools/scanner/tests.rs
 expression: "draw_tool(&tool, 80, 24)"
 ---
-┏ ▸ Scan tasks · 1 running ━━━━━━┓┌ Issues (1) · Path traversal (Unix) ────────┐
-┃  #     Check         Requests  ┃│  sev  conf     # payload                   │
-┃▸     ✓ Path travers… 7         ┃│  high  90%  #204 –                         │
+┏ ▸ Scan tasks · 1 running ━━━━━━┓┌ Issues (1) · source: all ──────────────────┐
+┃  #     Check         Requests  ┃│   sev  conf s   × check                    │
+┃▸     ✓ Path travers… 7         ┃│ ▸ high   90 A   · Path traversal (Unix)    │
 ┃      ↻ Reflected in… 0         ┃│                                            │
 ┃                                ┃│                                            │
 ┃                                ┃│                                            │

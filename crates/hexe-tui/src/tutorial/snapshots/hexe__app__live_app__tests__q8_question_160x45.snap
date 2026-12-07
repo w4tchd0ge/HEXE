@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.screen()
 ---
- ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │                                                                               
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │                                                                               
   Held         0 │                                                              │                                                                               

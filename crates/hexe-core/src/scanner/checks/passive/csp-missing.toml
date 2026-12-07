@@ -1,0 +1,28 @@
+# csp-missing — an HTML response with no Content-Security-Policy, neither as a
+# header nor as a <meta http-equiv>. A report-only policy does not count.
+[check]
+id = "csp-missing"
+name = "Content-Security-Policy missing"
+kind = "passive"
+severity = "low"
+tags = ["passive", "headers"]
+description = "An HTML page is served without a Content-Security-Policy (a Content-Security-Policy-Report-Only header only reports, it does not enforce)."
+remediation = "Send an enforcing Content-Security-Policy header on HTML responses, starting from default-src 'self'."
+references = ["CWE-1021", "https://www.w3.org/TR/CSP3/"]
+
+[check.when]
+media_type = ["text/html", "application/xhtml+xml"]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  header = "Content-Security-Policy"
+  missing = true
+
+  # No policy in a <meta http-equiv> either.
+  [[check.detect.of]]
+  type = "signature"
+  negate = true
+  case_insensitive = true
+  patterns = ["<meta[^>]+http-equiv\\s*=\\s*[\"']?content-security-policy[\"'\\s>]"]

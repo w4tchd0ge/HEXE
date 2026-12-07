@@ -27,7 +27,7 @@ expression: app.screen()
 │                                                                                                                                                              │
 │                                                                                                                                                              │
 │                                                                                                                                                              │
-└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice ━━━━━━━━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━┓┘
+└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice ━[ Halt ]━━━━━━━━━━━ Tier 2 scope-caged send · local ━┓┘
 ┌ Request ─────────────────────────────────────────────────────────────────────┐┌ Response ┃ about  no selection attached                                     ┃┐
 │                                                                              ││          ┃                                                                  ┃│
 │                                                                              ││          ┃ send_request · waiting for you                                   ┃│

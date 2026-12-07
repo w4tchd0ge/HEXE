@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │
     :8080        │
   Intercept off  │
- Apprentice › Apprentice off │ Intercept off                                                                           / filter · ^G go to · F8 mode · M-Right view · ^Q quit · ^P palette · Space menu
+ Apprentice › Apprentice off │ Intercept off                                                                           / filter · F8 mode · M-Right view · ^Q quit · ^G go to · ^P palette · Space menu

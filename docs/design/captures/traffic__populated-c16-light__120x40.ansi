@@ -1,4 +1,4 @@
-[1;7;35m Traffic [0m[1;4m proxy [0m[90m· [0m127.0.0.1:9000  [0m[1m/[0m[90m filter…[0m   [0m[90mstatic[0m  [0m[1m20[0m [0m[90m│[0m [0m[1m#11[0m[90m · proxy · 13:41:17 UTC[0m             [0m[90mcoupon applied twice?[0m [0m
+[1;7;35m Traffic [0m[90m▾[0m[1;4m proxy [0m[90m▾[0m   [0m[1m/[0m  [0m[90m2xx[0m [0m[90m3xx[0m [0m[90m4xx[0m [0m[90m5xx[0m [0m[90mscope[0m   [0m[1m20[0m[90m flows[0m [0m[90m│[0m [0m[1m#11[0m[90m · proxy · 13:41:17 UTC[0m             [0m[90mcoupon applied twice?[0m [0m
 [1;90m    # Method Path                           Status  Size [0m[90m│─[0m Request[0m[90m · 245 B[0m [0m[90m────────────────────────── brief [0m[1;4m raw [0m[90m hex ─[0m
 [1;35m [0m [0m[90m  1[0m [0m[1mGET   [0m /                                 [0m[1;32m200[0m   481 [0m[90m│  1[0m [0m[1;35mPOST[0m /api/v1/cart [0m[90mHTTP/1.1[0m                                [0m
 [1;35m [0m [0m[90m  2[0m [0m[1mGET   [0m /static/app.js                    [0m[1;32m200[0m  3784 [0m[90m│  2[0m [0m[34mHost[0m[90m: [0m127.0.0.1:9000                                      [0m
@@ -37,4 +37,4 @@
                                                          [0m[90m│[0m                                                              [0m
                                                          [0m[90m│[0m                                                              [0m
                                                          [0m[90m│[0m                                                              [0m
- 11/20 [0m[90m│ Intercept off[0m   [0m[1mEnter[0m open[0m[90m · [0m[1m^G[0m go to[0m[90m · [0m[1mF8[0m mode[0m[90m · [0m[1m^R[0m recast[0m[90m · [0m[1mM-I[0m ritual[0m[90m · [0m[1mF9[0m points[0m[90m · [0m[1m^P[0m palette[0m[90m · [0m[1mSpace[0m menu [0m
+ 11/20 [0m[90m│ Intercept off[0m   [0m[1mEnter[0m open[0m[90m · [0m[1mF8[0m mode[0m[90m · [0m[1m^R[0m recast[0m[90m · [0m[1mM-I[0m ritual[0m[90m · [0m[1mF9[0m points [0m[90m· [0m[1m^G[0m go to[0m[90m · [0m[1m^P[0m palette[0m[90m · [0m[1mSpace[0m menu [0m

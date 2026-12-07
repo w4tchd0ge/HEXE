@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
-assertion_line: 492
+assertion_line: 493
 expression: app.screen()
 ---
  ◇ Host notes    host-notes                                                     
@@ -26,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- ◇ Host notes │ Intercept off      ^G go to · F8 mode · ^P palette · Space menu
+ ◇ Host notes │ Intercept off      F8 mode · ^G go to · ^P palette · Space menu

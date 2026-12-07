@@ -1,0 +1,96 @@
+# passive-baseline.profile.toml — a built-in scan profile of **passive checks
+# only** (plan §5): every member reads observed, in-scope traffic and sends
+# nothing. The passive runner runs these on every recorded row; this profile
+# names the set so it can be picked and shared like any other. Run as an
+# active scan it fires no probes (its members are not probe checks).
+[profile]
+id = "passive-baseline"
+name = "Passive baseline"
+description = "Every built-in passive check: headers, cookies, CORS, disclosure and secrets in observed traffic. Zero requests."
+
+[[profile.check]]
+id = "hsts-missing"
+
+[[profile.check]]
+id = "csp-missing"
+
+[[profile.check]]
+id = "csp-weak"
+
+[[profile.check]]
+id = "framing-missing"
+
+[[profile.check]]
+id = "referrer-policy-missing"
+
+[[profile.check]]
+id = "http-no-https-redirect"
+
+[[profile.check]]
+id = "cookie-flags"
+
+[[profile.check]]
+id = "cookie-domain-broad"
+
+[[profile.check]]
+id = "cookie-prefix-violation"
+
+[[profile.check]]
+id = "cors-reflected-origin"
+
+[[profile.check]]
+id = "cors-null-origin"
+
+[[profile.check]]
+id = "cors-wildcard-credentials"
+
+[[profile.check]]
+id = "cacheable-sensitive"
+
+[[profile.check]]
+id = "version-banner"
+
+[[profile.check]]
+id = "error-text-in-traffic"
+
+[[profile.check]]
+id = "internal-address-disclosure"
+
+[[profile.check]]
+id = "source-map-reference"
+
+[[profile.check]]
+id = "directory-listing"
+
+[[profile.check]]
+id = "secret-in-response"
+
+[[profile.check]]
+id = "credentials-in-url"
+
+[[profile.check]]
+id = "jwt-in-query"
+
+[[profile.check]]
+id = "jwt-weak-claims"
+
+[[profile.check]]
+id = "basic-auth-over-http"
+
+[[profile.check]]
+id = "password-in-get"
+
+[[profile.check]]
+id = "form-without-csrf-token"
+
+[[profile.check]]
+id = "reflection-inventory"
+
+[[profile.check]]
+id = "graphql-surface"
+
+[[profile.check]]
+id = "api-description-exposed"
+
+[[profile.check]]
+id = "broad-allow"

@@ -386,10 +386,10 @@ impl RerunForm {
         if let Err(e) = self.max_value() {
             return Some(e);
         }
-        match &self.env.scope {
-            ScopeState::Bad(e) => return Some(format!("Target: {e}")),
-            ScopeState::Out => return Some("Target out of scope · add it in Map › scope".into()),
-            _ => {}
+        // SCOPE-MAN: out of scope no longer blocks the form; Run asks
+        // (manual enforcement on) or runs held to that one target.
+        if let ScopeState::Bad(e) = &self.env.scope {
+            return Some(format!("Target: {e}"));
         }
         None
     }

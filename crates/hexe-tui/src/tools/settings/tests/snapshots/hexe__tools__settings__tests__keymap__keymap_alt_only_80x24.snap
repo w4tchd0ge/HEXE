@@ -1,18 +1,19 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/keymap.rs
-assertion_line: 688
+assertion_line: 690
 expression: app.screen()
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
 ┌ Sections ────────┐┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │   Proxy          │┃   Context               ‹ Recast ›   [recast] · inherit… ┃
-│   Browser        │┃   Search                "recast.template_change" · 1 ma… ┃
-│   Display        │┃   Default keys · no keymap.toml yet, your first change c…┃
-│   Mouse          │┃                                                          ┃
-│   Clipboard      │┃   Bound here ────────────────────────────────────────    ┃
-│   Render         │┃ ▸ Change request tem…   [Alt+T] + add                    ┃
-│   Oracle         │┃                                                          ┃
-│   Apprentice     │┃   [ Show keyboard shortcuts ]                            ┃
+│   Scope          │┃   Search                "recast.template_change" · 1 ma… ┃
+│   Browser        │┃   Default keys · no keymap.toml yet, your first change c…┃
+│   Display        │┃                                                          ┃
+│   Mouse          │┃   Bound here ────────────────────────────────────────    ┃
+│   Clipboard      │┃ ▸ Change request tem…   [Alt+T] + add                    ┃
+│   Render         │┃                                                          ┃
+│   Oracle         │┃   [ Show keyboard shortcuts ]                            ┃
+│   Apprentice     │┃                                                          ┃
 │   Scanner        │┃                                                          ┃
 │   Jobs           │┃                                                          ┃
 │   Findings       │┃                                                          ┃
@@ -21,9 +22,8 @@ expression: app.screen()
 │   Startup        │┃                                                          ┃
 │     Tutorial     │┃                                                          ┃
 │   Logging        │┃                                                          ┃
-│ ▸ Keymap         │┃                                                          ┃
-│ ── read-only ──  │┃ [recast] "recast.template_change" ───────────────────────┃
-│   Editors        │┃ Change request template · Alt-only: unreliable on macOS …┃
-│     Tools        │┃ Default Alt+T · not in keymap.toml                       ┃
-└ ↓ 3 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│ ▸ Keymap         │┃ [recast] "recast.template_change" ───────────────────────┃
+│ ── read-only ──  │┃ Change request template · Alt-only: unreliable on macOS …┃
+│   Editors        │┃ Default Alt+T · not in keymap.toml                       ┃
+└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings │ Intercept off     Enter change · Del remove · / search · ^P palette

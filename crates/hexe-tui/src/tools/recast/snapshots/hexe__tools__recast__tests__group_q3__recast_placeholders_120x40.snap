@@ -1,9 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
-assertion_line: 1030
+assertion_line: 1029
 expression: screen
 ---
- Recast  1 GET /login  2 GET /account  to http://127.0.0.1:9000                                                         
+ Recast ▾ 1 GET /login  2 GET /account  to http://127.0.0.1:9000                                                        
  [ Cast ]  [ Cast group ]  group flow · 2 of 2 · sequence, one connection ▾    [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 102 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
   1 GET /account HTTP/1.1                                   │                                                           
@@ -42,4 +42,4 @@ expression: screen
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           
- Recast › flow · 2 of 2 │ Intercept off  4:13   ! nope: no capture                  ^Space cast · ^P palette · M-; menu
+ Recast › flow · 2 of 2 │ Intercept off  4:13   ! nope: no capture     ^Space cast · ^G go to · ^P palette · M-; menu

@@ -1,0 +1,151 @@
+case: wezterm__small__font8__tmux-plain__login__default__default
+terminal: wezterm (wezterm 20240203-110809-5046fc22)
+tmux: plain  font: 8 pt  screen: [800, 600]  window: [800, 600]
+content: login  layout: default
+settings: {}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe
+tty size (cols, rows): (114, 46)  real cell px (window/cells): (7, 13)
+curl: photo=- page=200
+render wait: 2.5 s, first picture at 1.6 s after render.toggle
+truth viewport (CSS px, from the marker): [392, 532]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:45921"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "auto"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+wezterm --config-file /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/wezterm.lua start --always-new-process -- sh -c tmux -L ra921758_9_wezterm__small__font8__tmux-plain__login -f /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/tmux.conf new-session -s ra 'sh -c '"'"'sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/log'"'"''
+
+--- keys/events ---
+09:51:26 window resize 800x600
+09:51:30 key down x1
+09:51:30 key enter x1
+09:51:31 key alt+r x1
+09:51:36 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [670, 47, 789, 165], "marker_wh": [120, 119], "sx": 1.0, "sy": 0.9917, "aspect": 1.0084, "pane": [406, 39, 797, 566], "W_css_est": 392.0, "hexe_bg": [28, 28, 28]}
+final: {"marker": [670, 47, 789, 165], "marker_wh": [120, 119], "sx": 1.0, "sy": 0.9917, "aspect": 1.0084, "pane": [406, 39, 797, 566], "W_css_est": 392.0, "hexe_bg": [28, 28, 28]}
+
+--- result / metrics ---
+{
+ "id": "wezterm__small__font8__tmux-plain__login__default__default",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   670,
+   47,
+   789,
+   165
+  ],
+  "marker_wh": [
+   120,
+   119
+  ],
+  "sx": 1.0,
+  "sy": 0.9917,
+  "aspect": 1.0084,
+  "pane": [
+   406,
+   39,
+   797,
+   566
+  ],
+  "W_css_est": 392.0,
+  "hexe_bg": [
+   28,
+   28,
+   28
+  ]
+ },
+ "extra": {},
+ "metrics": {
+  "ssim_vs_dpr1": 0.967386,
+  "psnr_vs_dpr1": 21.0392,
+  "ssim_vs_ideal": 0.956258,
+  "psnr_vs_ideal": 20.7282,
+  "edge_pane": 11.17,
+  "edge_ideal": 10.327,
+  "sharpness_ratio": 1.082,
+  "colors_pane": 228,
+  "colors_ideal": 936
+ }
+}
+layout extra: {}
+elapsed: 11.6 s
+
+--- tmux capture-pane (text) ---
+ Traffic  #1 · proxy · 08:51:29 UTC
+━ ▸ Request · 119 B ━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 200 OK · 1.4 KiB · 1 ms  raw  hex  render ─
+  1 GET /login.html HTTP/1.1                             │HTML · Chromium ▸ · Alt+N / F6 text
+  2 Host: 127.0.0.1:54955                                │
+  3 User-Agent: curl/8.14.1                              │
+  4 Accept: */*                                          │
+  5 Proxy-Connection: Keep-Alive                         │
+  6                                                      │
+  7                                                      │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │
+                                                         │HTML · 392 × 800 px · 2 requests blocked · sixel ▸
+ 1/1 │ Intercept off  1:1          ^R recast · ^G go to · F8 mode · M-I ritual · Esc back · ^P palette · M-; menu
+
+
+--- hexe log (render-related lines) ---
+2026-11-30T08:51:27.690522Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/log/crash
+2026-11-30T08:51:27.690539Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/cfg files=["config.toml"]
+2026-11-30T08:51:27.691543Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/data
+2026-11-30T08:51:27.705885Z  INFO main hexe: project opened project=temporary id=b4879569-2c6d-48f7-8659-d541f924d598 dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/data/temporary/20261130-085127-d2a6cbce temporary=true
+2026-11-30T08:51:27.706159Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__small__font8__tmux-plain__login__default__default/data/temporary/20261130-085127-d2a6cbce why="named on the command line"
+2026-11-30T08:51:27.772125Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T08:51:27.811079Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: false, sixel: false, tmux_sixel: true, cell: Some((7, 13)), window: Some((798, 598)), kitty_passthrough: false, tmux_passthrough: Some(false), tmux_client: Some(Client { terminal: WezTerm, sixel: true }), tmux_pane: Some(true) }
+2026-11-30T08:51:27.811216Z  INFO            main hexe::app: render graphics measured again protocol="halfblocks" cell=(7, 13) cell_source="tty" measured=Some((7, 13))
+2026-11-30T08:51:27.811285Z  INFO            main hexe::app: render graphics protocol="sixel" cell=(7, 13) cell_source="reported" measured=Some((7, 13)) source="detected" tmux=true passthrough_off=false
+2026-11-30T08:51:27.811341Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-30T08:51:31.499230Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-961272-Iuece5", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]

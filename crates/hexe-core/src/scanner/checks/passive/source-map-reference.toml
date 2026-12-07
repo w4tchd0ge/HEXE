@@ -1,0 +1,27 @@
+# source-map-reference — a script or stylesheet names its source map (a
+# `sourceMappingURL` comment, or a SourceMap / X-SourceMap header), which can
+# hand out the original, unminified source.
+[check]
+id = "source-map-reference"
+name = "Source map referenced"
+kind = "passive"
+severity = "info"
+tags = ["passive", "disclosure"]
+description = "A script or stylesheet points at its source map, which may expose the original source code, comments and internal paths."
+remediation = "Do not deploy source maps to production, or keep them behind authentication."
+references = ["CWE-540"]
+
+[check.detect]
+mode = "any"
+  # A comment on a line of its own (not prose mentioning one).
+  [[check.detect.of]]
+  type = "signature"
+  patterns = ['(?m)^[ \t]*(//|/\*)[ \t]*[#@][ \t]*sourceMappingURL=[^\s*]+']
+
+  [[check.detect.of]]
+  type = "signature"
+  header = "SourceMap"
+
+  [[check.detect.of]]
+  type = "signature"
+  header = "X-SourceMap"

@@ -275,7 +275,18 @@ fn draw(state: &AppState, frame: &mut Frame, hits: &mut HitMap) {
         );
     }
     let lit_rects: Vec<Rect> = [lit, also].into_iter().flatten().collect();
+    // Audit D5: a picture's half blocks are dimmed in both halves.
+    let saved =
+        crate::render_view::image::save_half_blocks(hits.images(), area, frame.buffer_mut());
     dim(frame.buffer_mut(), area, status, &lit_rects, theme);
+    crate::render_view::image::dim_half_blocks(
+        &saved,
+        frame.buffer_mut(),
+        theme.bg,
+        theme.depth(),
+        theme.variant() == crate::theme::Variant::Light,
+        |at| at.y != status.y && !lit_rects.iter().any(|r| r.contains(at)),
+    );
     for r in &lit_rects {
         mark_lit(frame.buffer_mut(), *r, area, theme);
     }

@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/shell/default_tests.rs
 expression: app.screen()
 ---
- Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope 
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
                                                                                 
 ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃

@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/shell/default_note.rs
+assertion_line: 329
 expression: screen
 ---
- Traffic  proxy   / filter…   2xx 3xx 4xx 5xx  static scope 
+ Traffic ▾ proxy ▾   /        2xx 3xx 4xx 5xx  static scope 
                                                             
                                                             
  ┏ The lens shell is now the default ━━━━━━━━━━━━━━━━━━━━━┓ 

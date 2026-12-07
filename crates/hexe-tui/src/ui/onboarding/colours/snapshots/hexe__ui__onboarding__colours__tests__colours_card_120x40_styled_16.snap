@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/ui/onboarding/colours/tests.rs
+assertion_line: 62
 expression: app.styled_at(depth)
 ---
- Traffic  proxy   / filter…                 static scope │
-    · 0-1 @surface r | 1-9 accent@surface br | 9-10 @surface | 10-18 text@surface bu | 18-20 key@surface b | 20-44 text_disabled@surface | 44-57 text_muted@surface | 57-58 border
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
+    · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-17 text@surface bu | 17-21 text_muted@surface | 21-27 key@surface b | 27-57 text_muted@surface | 57-58 border
                                                          │─ Request ────────────────────────────────────────────────────
     · 57-59 border | 60-67 text | 68-120 border
                                                          │

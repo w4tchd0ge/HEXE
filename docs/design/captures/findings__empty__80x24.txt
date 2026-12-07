@@ -1,4 +1,4 @@
- Findings
+ Findings ▾
 ━ ▸ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail ──────────────────────────────
  / filter                               │
                                         │
@@ -21,4 +21,4 @@
                                         │
                                         │
                                         │
- Findings │ Intercept off          / filter · . pivot · ^P palette · Space menu
+ Findings │ Intercept off         / filter · ^G go to · ^P palette · Space menu

@@ -233,6 +233,9 @@ enum Ask {
 #[derive(Debug)]
 pub struct Logger {
     panes: PaneSet,
+    /// UX-03-02: a second click on the selected row peeks once the
+    /// double click it may begin has had its time (the row, when).
+    pending_peek: Option<(u64, std::time::Instant)>,
     /// Resizable split panes: the log-list height vs the request/response
     /// detail (boundary 0), and request vs response within it (boundary 1).
     detail_split: SplitPct,
@@ -297,6 +300,7 @@ impl Default for Logger {
         let mut table = HistoryTable::default();
         table.filter.structured = true;
         Self {
+            pending_peek: None,
             panes: PaneSet::new(PANES, Split::Rows(&[55, 45])),
             detail_split: SplitPct::new(55),
             rr_split: SplitPct::new(50),
@@ -1090,13 +1094,32 @@ impl Logger {
         match action {
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
                 let double = !matches!(action, Action::Click(_));
+                // UX-03-02: any click (a double click's second half too)
+                // cancels a peek still waiting for its time.
+                self.pending_peek = None;
                 return match at.target {
                     Some(HitTarget::Row { pane: LOG, row, .. }) => {
+                        // UX-03-02: a second click on the selected row in
+                        // one column (<100 cells) toggles the peek.
+                        let again = !double
+                            && self.panes.focus() == LOG
+                            && self.table.selected() == Some(row);
                         self.close_input(Close::Keep, api, cx.now());
                         self.panes.set_focus(LOG);
                         self.table.select(row, api);
                         if double {
                             self.open_exchange();
+                        } else if again
+                            && self.lens.drawn
+                            && !self.traffic.exchange
+                            && !self.traffic.previewing()
+                        {
+                            // As the action itself (a tutorial Press step
+                            // sees it).
+                            // Waits for a double click (which opens the row,
+                            // on the layout it was aimed at); `on_tick` peeks.
+                            self.pending_peek =
+                                Some((row, cx.now() + crate::tools::peek::PEEK_CLICK_DELAY));
                         }
                         true
                     }
@@ -1594,6 +1617,9 @@ impl Logger {
             EngineNotice::HistoryAdded { summary, total } => {
                 self.seen(Some(summary.id));
                 self.table.on_added(summary, *total, now, api);
+                if self.lens.drawn {
+                    self.table.select_newest_if_untouched(api);
+                }
             }
             // CQ-5: a pending row got its end: the row changes in place and
             // the exchange shown for it is read again.
@@ -1620,6 +1646,9 @@ impl Logger {
                     // QA-2464: a Show in Traffic's existence check.
                 } else if !self.seek.on_page(&mut self.table, *request, result, api) {
                     self.table.on_page(*request, result, tally.as_ref(), api);
+                    if self.lens.drawn {
+                        self.table.select_newest_if_untouched(api);
+                    }
                 }
             }
             EngineNotice::HistoryCount { request, result } => {
@@ -1676,6 +1705,17 @@ impl Logger {
             .map(|h| highlight_item(h, current))
             .collect();
         let mut entries = menu::send_entries(blocked);
+        // UX-03-02: the peek has a menu row at every width (a mouse user's
+        // route at 80x24, where `v peek` may not fit on the status line).
+        if self.lens.drawn && row.is_some() {
+            let peek = Item::new(Action::View(crate::action::ViewCmd::Peek));
+            let peek = if self.traffic.peek.open {
+                peek.label("Close peek")
+            } else {
+                peek.label("Peek")
+            };
+            entries.splice(0..0, [peek.into(), Entry::Separator]);
+        }
         let loaded = self.selected_record();
         let request = blocked.or(loaded.is_none().then_some("loading"));
         let response = request.or(loaded
@@ -1705,6 +1745,10 @@ impl Logger {
             Entry::Separator,
         ]);
         entries.extend(self.log_entries());
+        // UX-01-02: the header's menu, by keyboard.
+        if row.is_some() {
+            entries.push(Item::new(Action::ColumnMenu).into());
+        }
         Menu::new(entries)
     }
 
@@ -1859,8 +1903,12 @@ impl ToolView for Logger {
         let api = api_of(cx);
         let api = api.as_ref().map(|a| a as &dyn HistoryApi);
         match &at.target {
-            Some(HitTarget::Row { pane: LOG, .. }) => {
-                self.dispatch(&Action::Click(at.clone()), api, cx);
+            Some(HitTarget::Row { pane: LOG, row, .. }) => {
+                // Selects only: a right press never toggles the peek
+                // (UX-03-02's second click is a left click's).
+                self.close_input(Close::Keep, api, cx.now());
+                self.panes.set_focus(LOG);
+                self.table.select(*row, api);
             }
             Some(HitTarget::Pane { pane, .. }) if *pane != LOG => {
                 let ed = self.loaded.as_mut().and_then(|l| match *pane {
@@ -1898,6 +1946,14 @@ impl ToolView for Logger {
             return true;
         }
         false
+    }
+
+    fn column_menu(&self) -> Option<(String, Menu)> {
+        if self.input.is_some() {
+            return None;
+        }
+        let (c, _) = self.table.sort();
+        Some((c.header().to_owned(), self.header_menu(c)))
     }
 
     fn context_menu(&self, at: &MenuTarget) -> Option<Menu> {
@@ -1955,6 +2011,17 @@ impl ToolView for Logger {
             context: crate::config::EditorContext::Other,
             stem,
         })
+    }
+
+    fn hint_enabled(&self, action: &Action) -> bool {
+        // UX-03-03 #2/#3: `F9 points` needs a request: the selected row's
+        // (it opens the exchange) or the one shown.
+        match action {
+            Action::Insertion(crate::tools::insertion::InsertionCmd::Toggle) => {
+                self.selected_record().is_some()
+            }
+            _ => true,
+        }
     }
 
     fn hints(&self) -> &'static [Hint] {
@@ -2151,10 +2218,28 @@ impl crate::tools::Modal for Logger {
 
 impl crate::tools::Lifecycle for Logger {
     fn deadline(&self) -> Option<Instant> {
-        self.table.deadline()
+        [self.table.deadline(), self.pending_peek.map(|(_, at)| at)]
+            .into_iter()
+            .flatten()
+            .min()
     }
 
     fn on_tick(&mut self, now: Instant, cx: &mut ToolCx) {
+        // UX-03-02: the second click's peek once no double click came.
+        if let Some((row, at)) = self.pending_peek {
+            if now >= at {
+                self.pending_peek = None;
+                if self.table.selected() == Some(row)
+                    && self.lens.drawn
+                    && !self.traffic.exchange
+                    && !self.traffic.previewing()
+                {
+                    cx.request(AppRequest::Run(Box::new(Action::View(
+                        crate::action::ViewCmd::Peek,
+                    ))));
+                }
+            }
+        }
         let api = api_of(cx);
         let api = api.as_ref().map(|a| a as &dyn HistoryApi);
         self.table.on_tick(now, api);
@@ -2173,8 +2258,53 @@ impl crate::tools::Lifecycle for Logger {
 }
 
 impl crate::tools::LensData for Logger {
+    fn open_for_insertion(&mut self) -> bool {
+        // UX-03-03 #2: `F9 points` from the list opens the selected row's
+        // exchange on its request (one action, not a `focus one` refusal).
+        if !self.lens.drawn || self.selected_record().is_none() {
+            return false;
+        }
+        if !self.traffic.exchange {
+            self.open_exchange();
+            return true;
+        }
+        if self.panes.focus() != REQUEST {
+            self.panes.set_focus(REQUEST);
+            return true;
+        }
+        false
+    }
+
     fn set_level(&mut self, level: crate::shell::levels::Level) {
         self.traffic.level = level;
+    }
+
+    fn pop_top(&mut self) -> bool {
+        if self.traffic.exchange {
+            self.close_exchange();
+            return true;
+        }
+        if self.panes.focus() != LOG {
+            self.panes.set_focus(LOG);
+            return true;
+        }
+        false
+    }
+
+    fn drilled_in(&self) -> bool {
+        self.traffic.exchange
+    }
+    fn space_tool_rows(&self) -> Vec<(Action, &'static str)> {
+        // UX-03-02: the peek (and the view switch while one is open);
+        // the peek exists under the lens shell only.
+        if !self.lens.drawn {
+            return crate::tools::SCRY_SPACE_ROWS.to_vec();
+        }
+        super::peek::space_rows(
+            self.traffic.peek.open,
+            self.traffic.peek.open || self.traffic.exchange,
+            &crate::tools::SCRY_SPACE_ROWS,
+        )
     }
 
     fn exchange_line(

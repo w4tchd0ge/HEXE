@@ -1,4 +1,4 @@
- Traffic  #7 · proxy · 13:40:49 UTC
+ Traffic ▾ ‹ back │ #7 · proxy · 13:40:49 UTC
 ━ ▸ Request · 109 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ! · 95 B · 4 ms ───────────── raw  hex  render ─
   1 POST /upload?name=\xff\xfe\x00 HTTP/1.1                 │  1 HTTP/1.1 200 OK
   2 Host: 127.0.0.1:9000                                    │  2 Content-Type: application/octet-stream
@@ -37,4 +37,4 @@
                                                             │
                                                             │
                                                             │
- 7/20 │ Intercept off  1:1   Binary body · hex view           ^R recast · M-I ritual · Esc back · ^P palette · M-; menu
+ 7/20 │ Intercept off  1:1   Binary body · hex view           ^R recast · Esc back · ^G go to · ^P palette · M-; menu

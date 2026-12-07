@@ -429,9 +429,9 @@ fn every_letter_maps_to_one_row_and_every_row_is_a_palette_action() {
                 // A default letter is a letter of the name, or a digit cell;
                 // the `Learn` rows' provisional letters draw as a key cell
                 // before the name (`shell.md` L20, keybindings §3.11).
-                let learn = super::quick_menu::go_learn_rows(false)
+                let learn = super::quick_menu::go_learn_rows(false, false)
                     .into_iter()
-                    .chain(super::quick_menu::go_learn_rows(true))
+                    .chain(super::quick_menu::go_learn_rows(true, false))
                     .any(|(a, _)| a == row.action);
                 if let Some(c) = super::quick_menu::key_char(&key).filter(|_| !learn) {
                     assert!(

@@ -1,0 +1,1738 @@
+plugin: script.limits
+source: Rhai
+loaded as plugin API: 1.2
+state: ENABLED
+
+[surfaces]
+in registration order: Http, InsertionDetector, GraphComponent, GraphRelation, GraphSystem, GraphPivot, View, Operation
+Http: 1
+Passive: 0
+ContextMenu: 0
+InsertionDetector: 1
+Matcher: 0
+View: 1
+GraphComponent: 1
+GraphRelation: 1
+GraphSystem: 1
+GraphPivot: 1
+Operation: 1
+Register: 0
+handlers in the registry: 2
+
+[views]
+view over
+  title: "Limits: a view title that is lon"
+  pane 0: List "Rows over the cap, under"
+  pane 1: Table "Columns"
+  pane 2: Text "Newer widget"
+  pane 3: KeyValue "Store"
+  split: Rows []
+  lens hint: -
+  suggested key: "f" -> flood
+  suggested key: "a-key-text-that-is-much-longer-t" -> mixed
+  config key: "plugin-script-limits-over"
+view v1
+  title: "View 1"
+  pane 0: Text "Only"
+  split: Cols []
+  lens hint: -
+  suggested keys: none
+  config key: "plugin-script-limits-v1"
+view v2
+  title: "View 2"
+  pane 0: Text "Only"
+  split: Cols []
+  lens hint: -
+  suggested keys: none
+  config key: "plugin-script-limits-v2"
+view v3
+  title: "View 3"
+  pane 0: Text "Only"
+  split: Cols []
+  lens hint: -
+  suggested keys: none
+  config key: "plugin-script-limits-v3"
+view v4
+  title: "View 4"
+  pane 0: Text "Only"
+  split: Cols []
+  lens hint: -
+  suggested keys: none
+  config key: "plugin-script-limits-v4"
+view v5
+  title: "View 5"
+  pane 0: Text "Only"
+  split: Cols []
+  lens hint: -
+  suggested keys: none
+  config key: "plugin-script-limits-v5"
+view v6
+  title: "View 6"
+  pane 0: Text "Only"
+  split: Cols []
+  lens hint: -
+  suggested keys: none
+  config key: "plugin-script-limits-v6"
+view v7
+  title: "View 7"
+  pane 0: Text "Only"
+  split: Cols []
+  lens hint: -
+  suggested keys: none
+  config key: "plugin-script-limits-v7"
+refused view "entry 3": malformed: a view is a map
+refused view "entry 4": malformed: no `id`
+refused view "Bad-Id": bad id (use a-z, 0-9, _ up to 32)
+refused view "missing": malformed: no `panes`
+refused view "nokind": malformed: a pane has no `kind`
+refused view "badlens": bad lens name (use up to 16 letters)
+refused view "badaxis": malformed: `split.axis` is "cols" or "rows"
+refused view "over": duplicate id
+refused view "nopanes": no panes
+refused view "wide": more than 4 panes
+refused view "v8": too many views (8 per plugin)
+refused view "v9": too many views (8 per plugin)
+
+[operations]
+operation plugin.script.limits.limit-ok (alive: true)
+  id: plugin.script.limits.limit-ok
+  title: "Limits: accepted"
+  group: Plugins
+  help: "Returns its input, in upper case when asked"
+  description: "The one operation of limits.rhai that hexe accepts."
+  names: ["Limits accepted"]
+  keywords: ["corpus", "limits"]
+  flow: false, plugin: true
+  argument mode: label "Mode", help "What to do with ASCII letters", secret false, required false, random None, Choice { choices: [Choice { value: "keep", label: "keep" }, Choice { value: "upper", label: "upper" }], default: "keep" }
+  argument tag: label "Tag", help "Appended to the output", secret false, required false, random None, text up to 16, default "!"
+  argument twice: label "Twice", help "Append the tag twice", secret false, required false, random None, bool, default false
+  run on "Hello, HEXE! \x00\x7f\xff" with the defaults: Ran, output "Hello, HEXE! \x00\x7f\xff!"
+refused operation "plugin.script.limits.limit-ok": "plugin.script.limits.limit-ok" is taken (built-ins cannot be replaced)
+refused operation "Bad Name": the name must be lower-case words joined by - (no dots)
+refused operation "a-name-that-is-much-longer-than-the-forty-eight-bytes-a-name-may-have": the name is 1 to 48 bytes
+refused operation "no-title": the title is 1 to 64 characters on one line
+refused operation "no-help": the help line is 1 to 160 characters on one line
+refused operation "no-arg-help": argument k: the help line is 1 to 160 characters
+refused operation "odd-key": unknown key "colour"
+refused operation "bad-kind": k: unknown kind "matrix"
+refused operation "bad-cost": cost is 1 to 1024
+refused operation "big-text": t: max is 1 to 65536
+refused operation "plugin.script.limits.takes-a-name": "To Base64" is taken (built-ins cannot be replaced)
+refused operation "#13": not a map
+
+[matchers]
+none
+
+[graph declarations]
+component plugin.script.limits.seen, title "Seen (limits)"
+relation plugin.script.limits.linked
+systems: 1
+pivot providers: 1
+
+[context menu]
+request pane, "sid=abc123" selected:
+  items: none
+request pane, nothing selected:
+  items: none
+response pane, "sid=abc123" selected:
+  items: none
+response pane, nothing selected:
+  items: none
+list row, "sid=abc123" selected:
+  items: none
+list row, nothing selected:
+  items: none
+
+[insertion points]
+request `login`: 0..3 Plugin("vendor.limits") "the first three bytes", base "GET", encoding None
+request `cart`: 0..3 Plugin("vendor.limits") "the first three bytes", base "POS", encoding None
+request `root`: 0..3 Plugin("vendor.limits") "the first three bytes", base "GET", encoding None
+
+[traffic]
+exchange `login`:
+  on request: nothing
+  on response:
+    annotation 0..4 Warn "in range"
+    annotation 5..999999 Info "out of range"
+    annotation 0..1 Info "a level hexe does not know"
+    note "limits saw 200"
+  passive findings: none
+  views marked dirty: none
+exchange `cart`:
+  on request: nothing
+  on response:
+    annotation 0..4 Warn "in range"
+    annotation 5..999999 Info "out of range"
+    annotation 0..1 Info "a level hexe does not know"
+    note "limits saw 404"
+  passive findings: none
+  views marked dirty: none
+exchange `root`:
+  on request: nothing
+  on response:
+    annotation 0..4 Warn "in range"
+    annotation 5..999999 Info "out of range"
+    annotation 0..1 Info "a level hexe does not know"
+    note "limits saw 302"
+  passive findings: none
+  views marked dirty: none
+
+[view over after the traffic]
+rev: 1
+status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+pane 0: List, title -, truncated Rows
+  5000 rows, the first two and the last two:
+  row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+  row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+  row: Plain"row 4998"
+  row: Plain"row 4999"
+pane 1: Table, title "Seventeen columns", truncated Columns
+  16 columns, the first two and the last two:
+  column: "c0", align Right
+  column: "c1", align -
+  column: "c14", align -
+  column: "c15", align -
+  row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+  row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+pane 2: Unsupported "gauge", title "A gauge", truncated -
+pane 3: KeyValue, title -, truncated -
+  pair: "store" = Muted"not tried yet"
+action flood: "Twelve effects", enabled, reason -
+action mixed: "Effects that cannot all be carried out", enabled, reason -
+action store: "Overflow the store", enabled, reason -
+panes truncated: true, actions truncated: false
+
+[view over events]
+event opened:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 2
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event select pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 3
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event activate pane 0 row 0:
+    answer model:
+      rev: 4
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"the model of an answer"
+      31 actions, the first two and the last two:
+      action an_action_id_that_is_longer_than: "Long id", enabled, reason -
+      action wordy: "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL", disabled, reason "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+      action a27: "Action 27", enabled, reason -
+      action a28: "Action 28", enabled, reason -
+      panes truncated: false, actions truncated: true
+    answer effect notify: "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+    answer effect finding:
+      finding "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+        severity: Info, side: Request, span: -
+        detail: "a long title"
+    answer effect recast: host "shop.test", port 8443, tls true, request "GET / HTTP/1.1\r\nHost: shop.test\r\n\r\n"
+    views marked dirty: none
+    the view then:
+      rev: 5
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event select pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 6
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event activate pane 0 row 1:
+    answer model:
+      rev: 7
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"the model of an answer"
+      31 actions, the first two and the last two:
+      action an_action_id_that_is_longer_than: "Long id", enabled, reason -
+      action wordy: "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL", disabled, reason "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+      action a27: "Action 27", enabled, reason -
+      action a28: "Action 28", enabled, reason -
+      panes truncated: false, actions truncated: true
+    answer effect notify: "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+    answer effect finding:
+      finding "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+        severity: Info, side: Request, span: -
+        detail: "a long title"
+    answer effect recast: host "shop.test", port 8443, tls true, request "GET / HTTP/1.1\r\nHost: shop.test\r\n\r\n"
+    views marked dirty: none
+    the view then:
+      rev: 8
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event select pane 0 row 1000:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 9
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event activate pane 9 row 0:
+    answer model:
+      rev: 10
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"the model of an answer"
+      31 actions, the first two and the last two:
+      action an_action_id_that_is_longer_than: "Long id", enabled, reason -
+      action wordy: "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL", disabled, reason "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+      action a27: "Action 27", enabled, reason -
+      action a28: "Action 28", enabled, reason -
+      panes truncated: false, actions truncated: true
+    answer effect notify: "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+    answer effect finding:
+      finding "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+        severity: Info, side: Request, span: -
+        detail: "a long title"
+    answer effect recast: host "shop.test", port 8443, tls true, request "GET / HTTP/1.1\r\nHost: shop.test\r\n\r\n"
+    views marked dirty: none
+    the view then:
+      rev: 11
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event input pane 0 "corpus":
+    answer model: none
+    answer effect notify: "input: corpus"
+    views marked dirty: none
+    the view then:
+      rev: 12
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event invoke an action it never offered:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 13
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event closed:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 14
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event opened again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 15
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event select pane 0 row 0 again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 16
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event invoke flood:
+    answer model: none
+    answer effect open exchange: 7
+    answer effect notify: "notice 1"
+    answer effect notify: "notice 2"
+    answer effect notify: "notice 3"
+    answer effect notify: "notice 4"
+    answer effect notify: "notice 5"
+    answer effect notify: "notice 6"
+    answer effect notify: "notice 7"
+    views marked dirty: none
+    the view then:
+      rev: 17
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event invoke mixed:
+    answer model: none
+    answer effect notify: "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+    answer effect finding:
+      finding "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+        severity: Info, side: Request, span: -
+        detail: "a long title"
+    answer effect recast: host "shop.test", port 8443, tls true, request "GET / HTTP/1.1\r\nHost: shop.test\r\n\r\n"
+    views marked dirty: none
+    the view then:
+      rev: 18
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "store" = Muted"not tried yet"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+event invoke store:
+    answer model: none
+    answer effect notify: "store tried"
+    views marked dirty: script.limits/over, script.limits/nopanes, script.limits/wide, script.limits/v1, script.limits/v2, script.limits/v3, script.limits/v4, script.limits/v5, script.limits/v6, script.limits/v7, script.limits/v8, script.limits/v9
+    the view then:
+      rev: 19
+      status: Plain"status " Warn"ssssssssssssssss"…"ssssssss" (505 bytes, 505 chars)
+      pane 0: List, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row: 32 spans: Code"s0" Code"s1" … Code"s30" Code"s31"
+        row: Plain"cccccccccccccccc"…"cccccccc" (512 bytes, 512 chars)
+        row: Plain"row 4998"
+        row: Plain"row 4999"
+      pane 1: Table, title "Seventeen columns", truncated Columns
+        16 columns, the first two and the last two:
+        column: "c0", align Right
+        column: "c1", align -
+        column: "c14", align -
+        column: "c15", align -
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+        row: 16 cells: Plain"0" | Plain"1" | … | Plain"14" | Plain"15"
+      pane 2: Unsupported "gauge", title "A gauge", truncated -
+      pane 3: KeyValue, title -, truncated -
+        pair: "key of 65 bytes" = Plain"state_set: a key is 1 to 64 bytes"
+        pair: "empty key" = Plain"state_set: a key is 1 to 64 bytes"
+        pair: "17 levels" = Plain"state_set: the value is over 262144 bytes, nested too deep or not text, a number, a blob, an array or a map"
+        pair: "70 keys" = Plain"state_set: at most 64 keys"
+        pair: "keys kept of 70" = Plain"64"
+        pair: "2 x 200000 bytes" = Plain"state_set: the store holds at most 262144 bytes"
+      action flood: "Twelve effects", enabled, reason -
+      action mixed: "Effects that cannot all be carried out", enabled, reason -
+      action store: "Overflow the store", enabled, reason -
+      panes truncated: true, actions truncated: false
+
+[view v1 after the traffic]
+rev: 20
+status: -
+pane 0: Text, title -, truncated -
+  line: Plain"view v1"
+actions: none
+panes truncated: false, actions truncated: false
+
+[view v1 events]
+event opened:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 21
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v1"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 22
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v1"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 23
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v1"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 24
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v1"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 25
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v1"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1000:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 26
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v1"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 9 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 27
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v1"
+      actions: none
+      panes truncated: false, actions truncated: false
+event input pane 0 "corpus":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 28
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v1"
+      actions: none
+      panes truncated: false, actions truncated: false
+event invoke an action it never offered:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 29
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v1"
+      actions: none
+      panes truncated: false, actions truncated: false
+event closed:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 30
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v1"
+      actions: none
+      panes truncated: false, actions truncated: false
+event opened again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 31
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v1"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0 again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 32
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v1"
+      actions: none
+      panes truncated: false, actions truncated: false
+
+[view v2 after the traffic]
+rev: 33
+status: -
+pane 0: Text, title -, truncated -
+  line: Plain"view v2"
+actions: none
+panes truncated: false, actions truncated: false
+
+[view v2 events]
+event opened:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 34
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v2"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 35
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v2"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 36
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v2"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 37
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v2"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 38
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v2"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1000:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 39
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v2"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 9 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 40
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v2"
+      actions: none
+      panes truncated: false, actions truncated: false
+event input pane 0 "corpus":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 41
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v2"
+      actions: none
+      panes truncated: false, actions truncated: false
+event invoke an action it never offered:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 42
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v2"
+      actions: none
+      panes truncated: false, actions truncated: false
+event closed:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 43
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v2"
+      actions: none
+      panes truncated: false, actions truncated: false
+event opened again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 44
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v2"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0 again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 45
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v2"
+      actions: none
+      panes truncated: false, actions truncated: false
+
+[view v3 after the traffic]
+rev: 46
+status: -
+pane 0: Text, title -, truncated -
+  line: Plain"view v3"
+actions: none
+panes truncated: false, actions truncated: false
+
+[view v3 events]
+event opened:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 47
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v3"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 48
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v3"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 49
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v3"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 50
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v3"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 51
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v3"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1000:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 52
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v3"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 9 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 53
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v3"
+      actions: none
+      panes truncated: false, actions truncated: false
+event input pane 0 "corpus":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 54
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v3"
+      actions: none
+      panes truncated: false, actions truncated: false
+event invoke an action it never offered:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 55
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v3"
+      actions: none
+      panes truncated: false, actions truncated: false
+event closed:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 56
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v3"
+      actions: none
+      panes truncated: false, actions truncated: false
+event opened again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 57
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v3"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0 again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 58
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v3"
+      actions: none
+      panes truncated: false, actions truncated: false
+
+[view v4 after the traffic]
+rev: 59
+status: -
+pane 0: Text, title -, truncated -
+  line: Plain"view v4"
+actions: none
+panes truncated: false, actions truncated: false
+
+[view v4 events]
+event opened:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 60
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v4"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 61
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v4"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 62
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v4"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 63
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v4"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 64
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v4"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1000:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 65
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v4"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 9 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 66
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v4"
+      actions: none
+      panes truncated: false, actions truncated: false
+event input pane 0 "corpus":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 67
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v4"
+      actions: none
+      panes truncated: false, actions truncated: false
+event invoke an action it never offered:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 68
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v4"
+      actions: none
+      panes truncated: false, actions truncated: false
+event closed:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 69
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v4"
+      actions: none
+      panes truncated: false, actions truncated: false
+event opened again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 70
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v4"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0 again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 71
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v4"
+      actions: none
+      panes truncated: false, actions truncated: false
+
+[view v5 after the traffic]
+rev: 72
+status: -
+pane 0: Text, title -, truncated -
+  line: Plain"view v5"
+actions: none
+panes truncated: false, actions truncated: false
+
+[view v5 events]
+event opened:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 73
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v5"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 74
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v5"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 75
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v5"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 76
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v5"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 77
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v5"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1000:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 78
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v5"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 9 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 79
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v5"
+      actions: none
+      panes truncated: false, actions truncated: false
+event input pane 0 "corpus":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 80
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v5"
+      actions: none
+      panes truncated: false, actions truncated: false
+event invoke an action it never offered:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 81
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v5"
+      actions: none
+      panes truncated: false, actions truncated: false
+event closed:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 82
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v5"
+      actions: none
+      panes truncated: false, actions truncated: false
+event opened again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 83
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v5"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0 again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 84
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v5"
+      actions: none
+      panes truncated: false, actions truncated: false
+
+[view v6 after the traffic]
+rev: 85
+status: -
+pane 0: Text, title -, truncated -
+  line: Plain"view v6"
+actions: none
+panes truncated: false, actions truncated: false
+
+[view v6 events]
+event opened:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 86
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v6"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 87
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v6"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 88
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v6"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 89
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v6"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 90
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v6"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1000:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 91
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v6"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 9 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 92
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v6"
+      actions: none
+      panes truncated: false, actions truncated: false
+event input pane 0 "corpus":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 93
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v6"
+      actions: none
+      panes truncated: false, actions truncated: false
+event invoke an action it never offered:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 94
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v6"
+      actions: none
+      panes truncated: false, actions truncated: false
+event closed:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 95
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v6"
+      actions: none
+      panes truncated: false, actions truncated: false
+event opened again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 96
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v6"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0 again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 97
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v6"
+      actions: none
+      panes truncated: false, actions truncated: false
+
+[view v7 after the traffic]
+rev: 98
+status: -
+pane 0: Text, title -, truncated -
+  line: Plain"view v7"
+actions: none
+panes truncated: false, actions truncated: false
+
+[view v7 events]
+event opened:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 99
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v7"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 100
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v7"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 101
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v7"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 102
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v7"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 103
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v7"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1000:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 104
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v7"
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 9 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 105
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v7"
+      actions: none
+      panes truncated: false, actions truncated: false
+event input pane 0 "corpus":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 106
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v7"
+      actions: none
+      panes truncated: false, actions truncated: false
+event invoke an action it never offered:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 107
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v7"
+      actions: none
+      panes truncated: false, actions truncated: false
+event closed:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 108
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v7"
+      actions: none
+      panes truncated: false, actions truncated: false
+event opened again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 109
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v7"
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0 again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 110
+      status: -
+      pane 0: Text, title -, truncated -
+        line: Plain"view v7"
+      actions: none
+      panes truncated: false, actions truncated: false
+
+[graph run]
+systems to resync: 1
+first resync: 1 batches applied
+finding 1 found on the host: offered to 1 systems, 1 batches applied
+finding 2 found on the host: offered to 1 systems, 1 batches applied
+stats: runs 3, strikes 1, refused 1, missing 0, applied 4, resyncs 1
+on host:ip:10.0.0.5: plugin.script.limits.seen = {"by":"finding:02020202-0202-0202-0202-020202020202"}
+pivot Related "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP", disabled -
+  plugin script.limits, item "long_label", on host:ip:10.0.0.5
+  effect notice "long_label on host:ip:10.0.0.5"
+pivot Related "Pivot row 2", disabled -
+  plugin script.limits, item "row2", on host:ip:10.0.0.5
+  effect notice "row2 on host:ip:10.0.0.5"
+pivot Related "Pivot row 3", disabled -
+  plugin script.limits, item "row3", on host:ip:10.0.0.5
+  effect notice "row3 on host:ip:10.0.0.5"
+pivot Related "Pivot row 4", disabled -
+  plugin script.limits, item "row4", on host:ip:10.0.0.5
+  effect notice "row4 on host:ip:10.0.0.5"
+pivot Related "Pivot row 5", disabled -
+  plugin script.limits, item "row5", on host:ip:10.0.0.5
+  effect notice "row5 on host:ip:10.0.0.5"
+pivot Related "Pivot row 6", disabled -
+  plugin script.limits, item "row6", on host:ip:10.0.0.5
+  effect notice "row6 on host:ip:10.0.0.5"
+pivot Related "Pivot row 7", disabled -
+  plugin script.limits, item "row7", on host:ip:10.0.0.5
+  effect notice "row7 on host:ip:10.0.0.5"
+pivot Related "Pivot row 8", disabled -
+  plugin script.limits, item "row8", on host:ip:10.0.0.5
+  effect notice "row8 on host:ip:10.0.0.5"
+pivot Related "Pivot row 9", disabled -
+  plugin script.limits, item "row9", on host:ip:10.0.0.5
+  effect notice "row9 on host:ip:10.0.0.5"
+pivot Related "Pivot row 10", disabled -
+  plugin script.limits, item "row10", on host:ip:10.0.0.5
+  effect notice "row10 on host:ip:10.0.0.5"
+pivot Related "Pivot row 11", disabled -
+  plugin script.limits, item "row11", on host:ip:10.0.0.5
+  effect notice "row11 on host:ip:10.0.0.5"
+pivot Related "Pivot row 12", disabled -
+  plugin script.limits, item "row12", on host:ip:10.0.0.5
+  effect notice "row12 on host:ip:10.0.0.5"
+pivot Related "Pivot row 13", disabled -
+  plugin script.limits, item "row13", on host:ip:10.0.0.5
+  effect notice "row13 on host:ip:10.0.0.5"
+pivot Related "Pivot row 14", disabled -
+  plugin script.limits, item "row14", on host:ip:10.0.0.5
+  effect notice "row14 on host:ip:10.0.0.5"
+pivot Related "Pivot row 15", disabled -
+  plugin script.limits, item "row15", on host:ip:10.0.0.5
+  effect notice "row15 on host:ip:10.0.0.5"
+
+[end]
+state: ENABLED
+faults: none

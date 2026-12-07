@@ -331,6 +331,7 @@ async fn renderers_run_off_the_caller_and_report_their_width() {
         complete: true,
         charset: None,
         width,
+        url: None,
     };
     assert!(HtmlTextRenderer.reflows());
     assert!(!HtmlSourceRenderer.reflows());

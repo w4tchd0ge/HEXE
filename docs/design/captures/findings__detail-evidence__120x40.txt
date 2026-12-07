@@ -1,4 +1,4 @@
- Findings                                                                                                    5 findings
+ Findings ▾                                                                                                  5 findings
 ─ Findings · 5 ─────────────────────────────────────────────│─ Detail · F-3 · v1 ───────────────────────────────────────
  / filter                                                   │ Title       SQL injection in login
  crit high med low info none                                │ Status      [Draft] Confirmed  False positive  Fixed
@@ -37,4 +37,4 @@
                                                             │
                                                             │
                                                             │
- 3/5 │ Intercept off  1:1    M-Right response · ^G go to · F8 mode · M-Left request · ^R recast · ^P palette · M-; menu
+ 3/5 │ Intercept off  1:1  M-Right response · F8 mode · M-Left request · ^R recast · ^G go to · ^P palette · M-; menu

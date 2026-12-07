@@ -1,4 +1,4 @@
- Traffic  proxy · 127.0.0.1:9000  / filter…   static  20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
     # Method Path                           Status  Size │─ Request · 245 B ────────────────────────── brief  raw  hex ─
     1 GET    /                                 200   481 │  1 POST /api/v1/cart HTTP/1.1
     2 GET    /static/app.js                    200  3784 │  2 Host: 127.0.0.1:9000
@@ -17,7 +17,7 @@
    15 PUT    /api/v1/users/42                  200   266 │
    16 DELETE /api/v1/users/42                  200   266 │
    17 GET    /favicon.ico                      404   182 │
-   18 GET    /api/v1/orders                    200 ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓
+   18 GET    /api/v1/orders                    200 ┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓
    19 GET    /account                          200 ┃ about  no selection attached                                     ┃─
    20 GET    /search?q=shoes&sort=name&page=2  200 ┃                                                                  ┃
                                                    ┃ 1 MCP client connected · waiting for its first call              ┃
@@ -37,4 +37,4 @@
                                                    ┃ > prompts come from your MCP client · 1 connected                ┃
                                                    ┃                                                                  ┃
                                                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- Apprentice │ Intercept off                                                   z open · M-; menu · Sh-F9 halt · Esc hide
+ Apprentice │ Intercept off                         z open · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

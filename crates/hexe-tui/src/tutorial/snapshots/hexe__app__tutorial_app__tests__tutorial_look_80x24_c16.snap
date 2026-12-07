@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 610
 expression: styled
 ---
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
     · 0-1 @surface | 1-80 border@surface
     # Method Path                                  Status  Size      Type  Time
     · 4-79 border
@@ -44,9 +45,9 @@ expression: styled
     · 3-5 text_muted b | 6-27 text b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
    19 GET    /account                                 200   815 █▋   html  0 ms
     · 3-5 text_muted b | 6-21 text b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
-   20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
-    · 3-5 text_muted b | 6-20 text b | 20-45 text_muted b | 54-57 ok b | 60-63 text b | 64-66 text_disabled b | 69-79 text_muted b
+▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
+    · 0-79 text br
  Someone browsed the Acme demo shop… [ Show me ]   [ Next ]  [ Back ]  [ Skip ]
     · 0-1 @surface | 1-37 text@surface | 37-80 accent@surface
- Tutorial │ Recording the example session…                            Esc leave
-    · 0-1 @surface | 1-10 accent@surface b | 10-70 text@surface b | 70-74 key@surface b | 74-80 text@surface
+ Tutorial │ example project · nothing leaves this machine             Esc leave
+    · 0-1 @surface | 1-10 accent@surface b | 10-70 text@surface | 70-74 key@surface b | 74-80 text@surface

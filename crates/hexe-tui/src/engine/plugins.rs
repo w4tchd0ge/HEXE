@@ -34,6 +34,7 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex as StdMutex, PoisonError};
 
+use hexe_core::net::Target;
 use hexe_core::plugin::{
     self, ObservedExchange, Plugin, PluginContext, PluginError, PluginFinding, PluginHost,
     PluginRegistry, Source,
@@ -674,11 +675,27 @@ impl<'a> PluginsApi<'a> {
 /// A clone of the registry plus a channel to the dispatch task, held by the
 /// fan-out. Cheap to construct; forwards an exchange only when a handler is
 /// registered, so a session with no plugins pays nothing.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Dispatcher {
     registry: PluginRegistry,
     tx: mpsc::UnboundedSender<DispatchJob>,
+    passive: PassiveGate,
 }
+
+impl std::fmt::Debug for Dispatcher {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Dispatcher").finish_non_exhaustive()
+    }
+}
+
+/// True when the scanner's passive runner reads this proxied exchange (in
+/// scope, passive checks on): its plugin passive checks then run there,
+/// once, and their result reaches the activity log from the runner (SC2).
+pub type PassiveTakes = Arc<dyn Fn(&Target, &hexe_core::http::HttpMessage) -> bool + Send + Sync>;
+
+/// Where the engine puts [`PassiveTakes`] once the passive runner exists
+/// (the dispatcher is spawned before it).
+pub type PassiveGate = Arc<std::sync::OnceLock<PassiveTakes>>;
 
 /// One exchange handed to the dispatch task (bytes cloned so the recorder is
 /// never delayed by a hook).
@@ -686,12 +703,17 @@ struct DispatchJob {
     request: hexe_core::http::HttpMessage,
     response: Option<hexe_core::http::HttpMessage>,
     source: Source,
+    /// Where it went (a proxied exchange), for the passive gate.
+    target: Option<Target>,
 }
 
 impl Dispatcher {
     /// Forwards `exchange` to the dispatch task when at least one handler is
     /// registered (nothing otherwise, so no bytes are cloned). `truncated`
     /// exchanges are skipped (the proxy already skipped its own hooks).
+    /// The fan-out uses [`Dispatcher::offer_to`] (with the target); tests
+    /// use this.
+    #[cfg(test)]
     pub fn offer(
         &self,
         request: &hexe_core::http::HttpMessage,
@@ -704,7 +726,33 @@ impl Dispatcher {
             request: request.clone(),
             response: response.cloned(),
             source: Source::Proxy,
+            target: None,
         });
+    }
+
+    /// [`offer`](Self::offer) for a proxied exchange to `target`: its plugin
+    /// passive checks are left to the scanner's passive runner when that
+    /// reads it (SC2: a check runs once per row).
+    pub fn offer_to(
+        &self,
+        target: &Target,
+        request: &hexe_core::http::HttpMessage,
+        response: Option<&hexe_core::http::HttpMessage>,
+    ) {
+        if self.registry.handler_count() == 0 {
+            return;
+        }
+        let _ = self.tx.send(DispatchJob {
+            request: request.clone(),
+            response: response.cloned(),
+            source: Source::Proxy,
+            target: Some(target.clone()),
+        });
+    }
+
+    /// The slot the engine fills with the passive runner's gate.
+    pub fn passive_gate(&self) -> PassiveGate {
+        Arc::clone(&self.passive)
     }
 }
 
@@ -718,6 +766,8 @@ pub fn spawn_dispatch(slot: &PluginsSlot, ui: NoticeTx) -> Dispatcher {
     let changed = Arc::clone(&slot.changed);
     let (tx, mut rx) = mpsc::unbounded_channel::<DispatchJob>();
     let registry_for_task = registry.clone();
+    let passive: PassiveGate = Arc::default();
+    let gate = Arc::clone(&passive);
     tokio::spawn(async move {
         while let Some(job) = rx.recv().await {
             let cx = PluginContext::new(job.source);
@@ -738,7 +788,17 @@ pub fn spawn_dispatch(slot: &PluginsSlot, ui: NoticeTx) -> Dispatcher {
                 response: job.response.as_ref(),
                 source: job.source,
             };
-            let findings = registry_for_task.passive_findings(&exchange, &cx);
+            // SC2: an exchange the passive runner reads has its passive
+            // checks run there (once), reported from there.
+            let runner_takes = match (&job.target, gate.get()) {
+                (Some(t), Some(takes)) => takes(t, &job.request),
+                _ => false,
+            };
+            let findings = if runner_takes {
+                Vec::new()
+            } else {
+                registry_for_task.passive_findings(&exchange, &cx)
+            };
 
             let activity = PluginActivity {
                 source: source_label(job.source),
@@ -765,7 +825,11 @@ pub fn spawn_dispatch(slot: &PluginsSlot, ui: NoticeTx) -> Dispatcher {
             }
         }
     });
-    Dispatcher { registry, tx }
+    Dispatcher {
+        registry,
+        tx,
+        passive,
+    }
 }
 
 /// Short label for a hook's [`Source`].
@@ -843,6 +907,34 @@ mod tests {
                 // header-hygiene check raised a finding.
                 assert!(a.annotations > 0, "{a:?}");
                 assert!(!a.findings.is_empty(), "{a:?}");
+            }
+            other => panic!("expected PluginActivity, got {other:?}"),
+        }
+    }
+
+    /// SC2: a row the passive runner reads has its plugin passive checks
+    /// run there, once; the dispatcher then reports no findings of its own
+    /// (the handlers still run).
+    #[tokio::test]
+    async fn a_row_the_passive_runner_takes_is_not_checked_twice() {
+        let slot = PluginsSlot::new(None);
+        discover_and_load(&slot.host(), None, false);
+        let (ui, mut rx) = notice::channel(16);
+        let dispatcher = spawn_dispatch(&slot, ui);
+        let takes: PassiveTakes = Arc::new(|_, _| true);
+        assert!(dispatcher.passive_gate().set(takes).is_ok());
+        let req = HttpMessage::request(REQ.to_vec());
+        let resp = HttpMessage::response(RESP.to_vec());
+        let target = Target::new(hexe_core::net::Scheme::Http, "shop.test", 80);
+        dispatcher.offer_to(&target, &req, Some(&resp));
+        let notice = tokio::time::timeout(Duration::from_secs(2), rx.recv())
+            .await
+            .expect("activity notice")
+            .expect("channel open");
+        match notice {
+            EngineNotice::PluginActivity(a) => {
+                assert!(a.annotations > 0, "the handlers still run: {a:?}");
+                assert!(a.findings.is_empty(), "checked twice: {a:?}");
             }
             other => panic!("expected PluginActivity, got {other:?}"),
         }

@@ -1138,3 +1138,62 @@ next save.
 - Tutorial step: none (the tutorial's responses are small and kept whole).
 - First-visit tour: none. Live tip: none. Practice task: none.
 - Last card/help row: none.
+
+## E. Manual scope enforcement [SCOPE-MAN, built]
+
+User decision 2026-12-06 (`docs/design/decisions.md`). Setting `[scope]
+manual_enforcement` (Settings › Scope, "Manual request scope enforcement",
+default on; `docs/CONFIG.md`).
+
+- **What asks.** The single `[ Cast ]` and its key (`recast.cast`) when the
+  shown tab's target is out of scope, read as the app reads the scope (no
+  include rule means everything not excluded), on the request the engine
+  checks. The engine checks the bytes that go out again (after variables
+  and hooks): one that left the scope asks too.
+- **Excluded hosts** (orchestrator decision 2026-12-07, UX review): while
+  enforcement is on, a cast to a request an exclude rule matches is
+  refused like a scan, with no question and no Send once: toast `Not sent ·
+  excluded by <rule>` (the rule as Scope lists it; the host is on the
+  target bar). The engine
+  refuses it too (`CastExcluded`), also when the bytes that go out are
+  what an exclude matches. While enforcement is off casts are not checked
+  at all (unchanged); scans always honour excludes.
+- **The dialog** (`crate::scope_gate`): title `<host> is out of scope`
+  (escaped, at most 48 characters), body `Nothing is sent unless you
+  choose.` / `Send once casts this request; the next cast asks again.` /
+  `Turn enforcement off sends this too and stops asking (Settings ›
+  Scope).`, buttons `[ Send
+  once ]` `[ Turn enforcement off ]` `[ Cancel ]` (affirmative first, Cancel
+  last, as every dialog). Cancel is selected (Enter keeps, Esc keeps); the
+  selected button is bold as well as filled (reverse + bold without colour).
+  Keys: Tab / Shift+Tab / ←→ move, Enter presses the focused button (it
+  starts on Cancel), `Y` sends once, `T` turns enforcement off (drawn as a
+  key letter in the button: accent, bold, underlined); every button is a
+  release target. The cast key pressed again does **nothing** while the
+  question is open (UX review: a repeated cast never gets past the
+  default). Key line `Y sends once · Esc sends nothing`.
+- **Send once** casts this tab once with its target accepted; the next cast
+  asks again. **Turn enforcement off** sets the setting off at once (written
+  through the J5 writer), toasts `Scope enforcement off · Settings › Scope`,
+  then casts. With no config folder, or when the write fails, the toast is
+  `Scope enforcement is off this session only · not saved`.
+- **While off** nothing asks; the bar shows a muted `scope not enforced`
+  after the cast buttons (gives way after the chip, before `[ Cast group ]`;
+  a click opens Settings › Scope), and the status line shows it in both
+  shells. It outlasts the listener and the history count, as unseen Oracle
+  hits do, and goes only when the row is too short or a toast needs the
+  room. **Classic Recast has no bar marker** (classic has no action bar;
+  its status line carries it).
+- **Unchanged:** `[ Cast group ]` still asks `Cast group?` (§B.6), whatever
+  the setting says. Ritual and the Apprentice never read it.
+
+### Tutorial checklist (manual scope enforcement)
+
+- Main tutorial:  none (the example project's shop is in scope; no step
+  casts out of scope, so chapter 4 never meets the question).
+- First visit:    none.
+- Live tip:       none (the dialog explains itself; the marker is a
+  click target to its setting).
+- Practice:       none.
+- Last card/help: none (no new action: the setting is Settings › Scope).
+- Data and test:  not needed; the tutorial test runs unchanged.

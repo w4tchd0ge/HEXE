@@ -1,15 +1,16 @@
- ◆               │ Settings  / filter…
-                 │─ Sections ───────────────│━ ▸ Clipboard · [clipboard] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Traffic      – │   Proxy                  │ ▸ Clipboard      [auto]  osc52  native  internal            1 of 4   Where Copy, Cut and Copy as curl put text
-  Held         0 │   Browser                │   OSC 52 limit   100000 B                            1024–10485760   Largest OSC 52 sequence sent; bigger copies stay here
-  Map          0 │   Display                │
-  Findings     – │   Mouse                  │
-  Signals      0 │ ▸ Clipboard              │
-  Jobs         0 │   Render                 │
+ ◆               │ Settings ▾ / filter…
+                 │─ Sections ───────────────│━ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Traffic      – │   Proxy                  │ ▸ Double-click      400 ms                                    50–2000   Two clicks within this time are a double-click
+  Held         0 │   Scope                  │   Scroll lines      3 lines                                     1–100   Lines scrolled per mouse-wheel notch
+  Map          0 │   Browser                │   Hover highlight   [x] on                                              Highlight the control under the pointer
+  Findings     – │   Display                │
+  Signals      0 │ ▸ Mouse                  │
+  Jobs         0 │   Clipboard              │
+                 │   Render                 │
                  │   Oracle                 │
-                 │   Apprentice             │
-  Bench          │   Scanner                │
-  nothing pinned │   Jobs                   │
+  Bench          │   Apprentice             │
+  nothing pinned │   Scanner                │
+                 │   Jobs                   │
                  │   Findings               │
                  │   Target                 │
                  │   Wordlists              │
@@ -48,13 +49,12 @@
                  │                          │
                  │                          │
                  │                          │
-                 │                          │
   Apprentice   0 │                          │
   ○ off          │                          │
                  │                          │
                  │                          │
   Proxy          │                          │
-  ○ 127.0.0.1    │                          │ [clipboard] backend ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    :8080        │                          │ Where Copy, Cut and Copy as curl put text
-  Intercept off  │                          │ Default auto · No config.toml yet · your first change creates it · applies now
- Settings › Clipboard │ Intercept off                                                                                                    ^E path · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu
+  ○ 127.0.0.1    │                          │ [mouse] double_click_ms ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    :8080        │                          │ Two clicks within this time are a double-click
+  Intercept off  │                          │ Default 400 · No config.toml yet · your first change creates it · applies now
+ Settings › Mouse │ Intercept off                                                                                                      ^E path · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

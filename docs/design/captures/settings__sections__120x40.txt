@@ -1,8 +1,9 @@
- Settings  / filter…
+ Settings ▾ / filter…
 ━ ▸ Sections ━━━━━━━━━━━━━│─ Proxy · [proxy] · restart ─────────────────────────────────────────────────────────────────
  ▸ Proxy                  │ ▸ Listen address        127.0.0.1:8080                                              ip:port
-   Browser                │   Intercept on start    [ ] off
-   Display                │   Verify upstream TLS   [x] on                                                         asks
+   Scope                  │   Intercept on start    [ ] off
+   Browser                │   Verify upstream TLS   [x] on                                                         asks
+   Display                │
    Mouse                  │
    Clipboard              │
    Render                 │
@@ -33,8 +34,7 @@
                           │
                           │
                           │
-                          │
                           │ [proxy] listen ─────────────────────────────────────────────────────────────────────────────
                           │ Address the intercepting proxy listens on
                           │ Default 127.0.0.1:8080 · No config.toml yet · your first change creates it · restart
- Settings › Sections │ Intercept off                  Enter open · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu
+ Settings › Sections │ Intercept off                Enter open · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

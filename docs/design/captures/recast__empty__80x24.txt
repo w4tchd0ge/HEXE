@@ -1,4 +1,4 @@
- Recast
+ Recast ▾
  [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]
 ━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Response ────────────────────────────
                                         │
@@ -21,4 +21,4 @@
                                         │
                                         │
                                         │
- Recast │ Intercept off           ^N new tab · ^G go to · ^P palette · M-; menu
+ Recast │ Intercept off         ^N new tab · ^G go to · ^P palette · M-; menu

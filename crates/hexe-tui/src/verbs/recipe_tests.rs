@@ -766,6 +766,13 @@ fn an_insertion_refusal_is_visible_in_the_mode() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn two_armed_quick_scans_in_a_row_both_fire() {
     let (mut rig, _dir) = rig().await;
+    // In scope, so no scope question (SCOPE-MAN) stands between the
+    // recipe reads and the scans this test is about.
+    let rule = hexe_core::scope::ScopeRule::host("127.0.0.1").unwrap_or_else(|e| panic!("{e}"));
+    rig.engine
+        .handle()
+        .scope()
+        .set(hexe_core::scope::Scope::new().include(rule));
     let mut app = App::sized(120, 40);
     app.attach(&rig);
     load(&mut app);

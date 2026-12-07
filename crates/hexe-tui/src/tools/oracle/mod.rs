@@ -1809,7 +1809,7 @@ impl ToolView for Oracle {
         }
         match (self.view, pane) {
             (View::Interactions, TABLE) => self.table.scroll_by(delta),
-            (View::Interactions, _) if self.render.rendering() => self.render.scroll_by(delta),
+            (View::Interactions, _) if self.render.rendering() => self.render.wheel(delta, wheel),
             (View::Interactions, _) => {
                 if let Some(ed) = self.detail.editor_mut() {
                     ed.handle(wheel);

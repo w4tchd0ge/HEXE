@@ -1,0 +1,79 @@
+---
+source: crates/hexe-tui/src/tools/scanner/sc2_tests.rs
+expression: "app.styled_at(crate::theme::Depth::C16)"
+---
+ Jobs ▾ tools  scans · 2 tasks                                                                              source: all
+    · 0-1 @surface r | 1-6 accent@surface br | 6-15 text_muted@surface | 15-21 text@surface bu | 21-23 border@surface | 23-108 text@surface | 108-120 text_muted@surface
+─ Scan tasks ───────────────────────────────────────────────│━ ▸ Issues (2) · Reflected input ━━━━━━━━━━━━━━━━━━━━━━━━━━
+    · 0-1 border | 2-12 text | 13-61 border | 61-62 border_focus | 63-75 accent b | 76-93 text_muted | 94-120 border_focus
+  #     Check           Point             Requests  Issues  │   sev  conf s   × check
+    · 2-58 text_muted | 60-61 border | 64-85 text_muted
+▸   1 ✓ Reflected input param.value q     6/40      1 MED   │ ▸ med    90 A   2 Reflected input
+    · 0-46 text | 52-57 text b | 60-61 border | 61-62 r | 62-64 text_muted r | 64-71 severity.medium br | 71-78 text r | 78-80 text_muted r | 80-120 text r
+    2 ✓ Reflected input param.value q     6/40      1 MED   │ ▸ low   100 P   · HSTS missing
+    · 4-46 text | 52-57 text b | 60-61 border | 62-92 text
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+                                                            │
+    · 60-61 border
+─ Ran · #1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-1 border | 2-5 text | 6-10 text_muted | 11-120 border
+Result         done · 6/40 requests
+    · 0-6 text_muted | 15-35 text
+Request        #14 GET /search?q=<script>
+    · 0-7 text_muted | 15-41 text
+Point          param.value q = <script>
+    · 0-5 text_muted | 15-39 text
+Check          Reflected input · info
+    · 0-5 text_muted | 15-37 text
+Recipe         none
+    · 0-6 text_muted | 15-19 text
+Max requests   40
+    · 0-12 text_muted | 15-17 text
+Calibrate      on  2 control samples
+    · 0-9 text_muted | 15-36 text
+Shared cookies on
+    · 0-14 text_muted | 15-17 text
+Target         http://127.0.0.1:9000
+    · 0-6 text_muted | 15-36 text
+
+
+
+
+
+ 1/2 │ Intercept off        Enter detail · F8 mode · m mark to compare · ^R recast · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-5 text@surface | 5-28 text_muted@surface | 28-34 key@surface b | 34-41 text@surface | 41-43 border@surface | 43-46 key@surface b | 46-51 text@surface | 51-53 border@surface | 53-55 key@surface b | 55-71 text@surface | 71-73 border@surface | 73-76 key@surface b | 76-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

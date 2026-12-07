@@ -1,4 +1,4 @@
- Recast  1 POST /api/v1/cart  to http://127.0.0.1:9000
+ Recast ▾ 1 POST /api/v1/cart  to http://127.0.0.1:9000
  [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]
 ─ Request · 245 B ──── brief  raw  hex ─│─ Response ────────────────────────────
   1 POST /api/v1/cart HTTP/1.1          │

@@ -1,7 +1,47 @@
-//! The whole fixture catalogue: every SC1 check (plan §4), in plan order.
+//! The whole fixture catalogue: every SC1 check (plan §4) and every SC2
+//! passive check (plan §5), in plan order.
 
 use crate::checks;
 use crate::fixture::Fixture;
+use crate::passive::PassiveFixture;
+
+/// The SC2 passive checks (plan §5 table order).
+pub const PASSIVE_CHECKS: &[&str] = &[
+    "hsts-missing",
+    "csp-missing",
+    "csp-weak",
+    "framing-missing",
+    "referrer-policy-missing",
+    "http-no-https-redirect",
+    "cookie-flags",
+    "cookie-domain-broad",
+    "cookie-prefix-violation",
+    "cors-reflected-origin",
+    "cors-null-origin",
+    "cors-wildcard-credentials",
+    "cacheable-sensitive",
+    "version-banner",
+    "error-text-in-traffic",
+    "internal-address-disclosure",
+    "source-map-reference",
+    "directory-listing",
+    "secret-in-response",
+    "credentials-in-url",
+    "jwt-in-query",
+    "jwt-weak-claims",
+    "basic-auth-over-http",
+    "password-in-get",
+    "form-without-csrf-token",
+    "reflection-inventory",
+    "graphql-surface",
+    "api-description-exposed",
+    "broad-allow",
+];
+
+/// Every passive fixture, freshly built.
+pub fn passive() -> Vec<PassiveFixture> {
+    checks::passive::all()
+}
 
 /// The SC1 checks: the 20 shipped built-ins plus the new `time-delay`.
 pub const SC1_CHECKS: &[&str] = &[
@@ -67,5 +107,34 @@ fn every_sc1_check_is_catalogued_and_ids_are_unique() {
     let reg = hexe_core::scanner::CheckRegistry::builtin().unwrap();
     for c in SC1_CHECKS.iter().filter(|c| **c != "time-delay") {
         assert!(reg.get(c).is_some(), "shipped check `{c}` is missing");
+    }
+}
+
+#[test]
+fn every_passive_check_is_catalogued_and_ids_are_unique() {
+    let all = passive();
+    for c in PASSIVE_CHECKS {
+        for case in [crate::fixture::Case::Tp, crate::fixture::Case::Twin] {
+            assert!(
+                all.iter().any(|f| f.check == *c && f.case == case),
+                "{c}: no {case:?} fixture"
+            );
+        }
+    }
+    for f in &all {
+        assert!(
+            PASSIVE_CHECKS.contains(&f.check),
+            "{}: not a plan §5 check",
+            f.id
+        );
+    }
+    let mut ids: Vec<&str> = all.iter().map(|f| f.id.as_str()).collect();
+    ids.sort_unstable();
+    let n = ids.len();
+    ids.dedup();
+    assert_eq!(ids.len(), n, "duplicate passive fixture ids");
+    // No passive id collides with an active check.
+    for c in PASSIVE_CHECKS {
+        assert!(!SC1_CHECKS.contains(c), "{c} is also an active check");
     }
 }

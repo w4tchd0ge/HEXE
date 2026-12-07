@@ -1255,6 +1255,11 @@ impl Target {
         self.services.set_scope(self.tree.view().scope());
         if self.surface_on() {
             self.surface_notice(notice, api, cx);
+        } else if self.lens && matches!(notice, EngineNotice::ScopeChanged) {
+            // F-KB-04 (ux-loop iter 2): a rule removed in the Scope view
+            // rebuilds the surface's marks once it shows again (the card
+            // kept `host · in scope` after the last rule went).
+            self.surface.mark_stale(now);
         }
         self.sync(api, now);
     }
@@ -4327,8 +4332,14 @@ impl Target {
         let Some(sel) = self.rules.selected else {
             return;
         };
+        // F-KB-03 (ux-loop iter 2): before the first layout the page size
+        // is unknown (0); scrolling then to a one-row page hid the
+        // `Include (n)` heading on the first draw. The draw clamps later.
+        if self.rules.view_rows == 0 {
+            return;
+        }
         let line = self.rule_line(sel);
-        let page = usize::from(self.rules.view_rows.max(1));
+        let page = usize::from(self.rules.view_rows);
         if line <= self.rules.offset {
             // Keep the group's header in view with its first rule.
             self.rules.offset = line.saturating_sub(1);
@@ -5435,6 +5446,13 @@ impl crate::tools::LensData for Target {
     fn space_act_rows(&self) -> Option<Vec<(Action, &'static str)>> {
         self.surface_on().then(|| self.surface_act_rows())
     }
+
+    fn space_tool_rows(&self) -> Vec<(Action, &'static str)> {
+        vec![
+            (Action::Target(TargetCmd::ServicesScan), "scan with nmap…"),
+            (Action::Target(TargetCmd::ServicesImport), "import scan…"),
+        ]
+    }
 }
 
 impl crate::tools::Resizable for Target {
@@ -5848,9 +5866,15 @@ impl Target {
                     self.contents_area = Some(r);
                 }
                 (SLOT_RULES, LayoutNote::Area(r)) => {
+                    let first = self.rules.view_rows == 0;
                     changed |= self.rules.view_rows != r.height;
                     self.rules.view_rows = r.height;
                     self.rules_area = Some(r);
+                    if first {
+                        // The page is known now: the selected rule shows
+                        // with its heading (F-KB-03).
+                        self.rules_into_view();
+                    }
                 }
                 (SLOT_SVC_TREE, LayoutNote::Area(r)) => {
                     changed |= self.services.set_view_rows(r.height);

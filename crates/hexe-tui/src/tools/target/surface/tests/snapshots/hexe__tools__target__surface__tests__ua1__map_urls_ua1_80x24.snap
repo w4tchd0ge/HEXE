@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/ua1.rs
+assertion_line: 68
 expression: app.screen()
 ---
- Map  surface  scope  creds                                               1 URL 
+ Map ▾ surface  scope  creds                                              1 URL 
 ━ ▸ Map › 192.0.2.10:443 › URLs ━━━━━━━━━━━━━━━━━━│─ URL ───────────────────────
  URLs · 1 · sort path                             │ URL         https://        
  / filter…                 2xx 3xx 401/403 5xx new│             shop.acme.test/ 
@@ -25,4 +26,4 @@ expression: app.screen()
                                                   │                             
                                                   │                             
                                                   │                             
- Discovered URLs │ Intercept off   ^R recast · Esc back · ^P palette · M-; menu
+ Map │ Intercept off  ^R recast · Esc back · ^G go to · ^P palette · M-; menu

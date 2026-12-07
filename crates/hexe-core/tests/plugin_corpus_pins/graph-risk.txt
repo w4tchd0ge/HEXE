@@ -1,0 +1,88 @@
+plugin: script.graph-risk
+source: Rhai
+loaded as plugin API: 1.2
+state: ENABLED
+
+[surfaces]
+in registration order: GraphComponent, GraphSystem, GraphPivot
+Http: 0
+Passive: 0
+ContextMenu: 0
+InsertionDetector: 0
+Matcher: 0
+View: 0
+GraphComponent: 1
+GraphRelation: 0
+GraphSystem: 1
+GraphPivot: 1
+Operation: 0
+Register: 0
+handlers in the registry: 0
+
+[views]
+none
+refused views: none
+
+[operations]
+none
+refused operations: none
+
+[matchers]
+none
+
+[graph declarations]
+component plugin.script.graph-risk.risk, title "Risk"
+relations: none
+systems: 1
+pivot providers: 1
+
+[context menu]
+request pane, "sid=abc123" selected:
+  items: none
+request pane, nothing selected:
+  items: none
+response pane, "sid=abc123" selected:
+  items: none
+response pane, nothing selected:
+  items: none
+list row, "sid=abc123" selected:
+  items: none
+list row, nothing selected:
+  items: none
+
+[insertion points]
+request `login`: none
+request `cart`: none
+request `root`: none
+
+[traffic]
+exchange `login`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: none
+exchange `cart`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: none
+exchange `root`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: none
+
+[graph run]
+systems to resync: 1
+first resync: 0 batches applied
+finding 1 found on the host: offered to 1 systems, 1 batches applied
+finding 2 found on the host: offered to 1 systems, 1 batches applied
+stats: runs 3, strikes 0, refused 0, missing 0, applied 2, resyncs 1
+on host:ip:10.0.0.5: plugin.script.graph-risk.risk = {"findings":2,"level":"medium"}
+pivot Related "Explain risk (medium, 2 findings)", disabled -
+  plugin script.graph-risk, item "explain", on host:ip:10.0.0.5
+  effect notice "Risk of host:ip:10.0.0.5: counted from its findings"
+
+[end]
+state: ENABLED
+faults: none

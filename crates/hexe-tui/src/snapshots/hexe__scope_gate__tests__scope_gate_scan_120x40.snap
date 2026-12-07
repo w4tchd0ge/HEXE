@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/scope_gate_tests.rs
+assertion_line: 146
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary    ›
+ Intercept   HTTP history   WebSockets history                                                                          
+┌ HTTP history ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                    No traffic yet                                                    │
+│                                         Point your browser at 127.0.0.1:8080                                         │
+│                                 Get the CA certificate at http://127.0.0.1:8080/cert                                 │
+│                                               Ctrl+T toggles intercept                                               │
+│                                     Select a row · . pivots to every next action                                     │
+│                                                                                                                      │
+│                    ┏ 127.0.0.1 is out of scope ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                    │
+│                    ┃                                                                            ┃                    │
+│                    ┃                     Nothing is sent unless you choose.                     ┃                    │
+│                    ┃              Send once runs this scan, held to this one host.              ┃                    │
+│                    ┃  Turn enforcement off sends this too and stops asking (Settings › Scope).  ┃                    │
+│                    ┃                      Y sends once · Esc sends nothing                      ┃                    │
+└────────────────────┃                                                                            ┃────────────────────┘
+┌ Request ───────────┃           [ Send once ]   [ Turn enforcement off ]   [ Cancel ]            ┃────────────────────┐
+│                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                    │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                    No request selected                   ││                   No response selected                   │
+│                Select one in HTTP history                ││                Select one in HTTP history                │
+│               Ctrl+R Recast · Alt+I Ritual               ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+│                                                          ││                                                          │
+└──────────────────────────────────────────────────────────┘└──────────────────────────────────────────────────────────┘
+ Proxy › 127.0.0.1 is out of scope │ 127.0.0.1:8080 · Intercept off

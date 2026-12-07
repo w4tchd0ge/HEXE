@@ -391,6 +391,41 @@ impl Scope {
         })
     }
 
+    /// This scope with one more include rule naming exactly `target`'s
+    /// scheme, host and port, any path (SCOPE-MAN: a quick scan the
+    /// operator sent once, or with manual enforcement off). Nothing else is
+    /// widened, and every exclude rule still wins. Fails only for a host
+    /// that does not normalise (a name that could never match a rule).
+    pub fn widened_for(&self, target: &Target) -> Result<Scope, ScopeError> {
+        let rule = ScopeRule {
+            host: HostMatcher::literal(&target.host)?,
+            port: PortMatcher::single(target.port),
+            protocol: match target.scheme {
+                Scheme::Http => Protocol::Http,
+                Scheme::Https => Protocol::Https,
+            },
+            comment: "sent once (manual scope enforcement)".to_owned(),
+            ..ScopeRule::default()
+        };
+        Ok(self.clone().include(rule))
+    }
+
+    /// The first enabled exclude rule that matches a request to `target`
+    /// (its request-line path, as [`decide`](Self::decide) reads it, both
+    /// path readings), or `None` (SCOPE-MAN: a single cast while manual
+    /// enforcement is on is refused, naming this rule).
+    pub fn excluding_rule(&self, target: &Target, request: &HttpMessage) -> Option<&ScopeRule> {
+        let host = NormHost::parse(&target.host).ok()?;
+        let raw = String::from_utf8_lossy(request.path().unwrap_or(b"/"));
+        let strict = normalize_path(&raw);
+        let lenient = lenient_path(&raw);
+        self.excludes().find(|r| {
+            [&strict, &lenient]
+                .iter()
+                .any(|p| r.matches_as_exclude(target.scheme, &host, target.port, p))
+        })
+    }
+
     /// Is this request to `target` in scope? Uses the request-line path.
     pub fn request_in_scope(&self, target: &Target, request: &HttpMessage) -> bool {
         self.target_in_scope(target, request.path().unwrap_or(b"/"))

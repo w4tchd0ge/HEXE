@@ -225,6 +225,7 @@ pub(super) fn render_cx<'a>(theme: &'a Theme, km: &'a Keymap) -> RenderCx<'a> {
         images: Default::default(),
         level: Default::default(),
         now: crate::tools::wall_now(),
+        scope_enforced: true,
     }
 }
 

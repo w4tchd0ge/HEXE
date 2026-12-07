@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 143
 expression: "app.styled_at(crate::theme::Depth::C16)"
 ---
- Recast  1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000
-    · 0-1 @surface r | 1-8 accent@surface br | 8-9 @surface | 9-39 text_muted@surface | 39-54 text@surface bu | 54-77 text_muted@surface | 77-120 text@surface
+ Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000
+    · 0-1 @surface r | 1-8 accent@surface br | 8-40 text_muted@surface | 40-55 text@surface bu | 55-78 text_muted@surface | 78-120 text@surface
  [ Cast ]  [ Cast group ]  group login flow · 3 of 3 ▾                         [ Group… ]  [ Cast Settings ]  [ + New ]
     · 1-9 accent br | 11-25 accent | 27-32 text_muted | 33-43 text | 44-45 text_muted | 46-52 text | 53-54 text_muted | 79-119 accent
 ━ ▸ Request · 72 B ━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
@@ -60,5 +61,5 @@ expression: "app.styled_at(crate::theme::Depth::C16)"
     · 60-61 border
                                                             │
     · 60-61 border
- Recast › login flow · 3 of 3 │ Intercept off  1:1      ^Space cast · ^G go to · M-Sh-. history · ^P palette · M-; menu
-    · 0-1 @surface | 1-30 text@surface | 30-47 text_muted@surface | 47-56 text@surface | 56-63 key@surface b | 63-68 text@surface | 68-70 border@surface | 70-73 key@surface b | 73-79 text@surface | 79-81 border@surface | 81-88 key@surface b | 88-96 text@surface | 96-98 border@surface | 98-101 key@surface b | 101-109 text@surface | 109-111 border@surface | 111-115 key@surface b | 115-120 text@surface
+ Recast › login flow · 3 of 3 │ Intercept off  1:1           ^Space cast · F8 mode · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-30 text@surface | 30-47 text_muted@surface | 47-61 text@surface | 61-68 key@surface b | 68-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-113 key@surface b | 113-120 text@surface

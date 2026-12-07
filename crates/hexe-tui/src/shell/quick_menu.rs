@@ -121,6 +121,12 @@ pub enum ShellCmd {
     /// Show the bench (U6, Space ▸ App): the rail with it when the rail is
     /// drawn, else the navigation menu's bench.
     BenchShow,
+    /// Back to the shown view's top (UX-01-03): an opened exchange or a
+    /// peek closes; the opened exchange's `‹ back` label runs it.
+    Back,
+    /// The project actions as one small menu (UX-03-08 #8: Open, New,
+    /// Save as, Recent), the Space menu's `projects…`.
+    Projects,
 }
 
 impl ShellCmd {
@@ -149,7 +155,15 @@ impl ShellCmd {
         }
         v.extend([ResizeNext, ResizePrev, ResizeTurn, ResizeReset]);
         v.extend([RailToggle, RailFocus]);
-        v.extend([SpaceMenu, GoToId, SearchBodies, CopyAs, BenchShow]);
+        v.extend([
+            SpaceMenu,
+            GoToId,
+            SearchBodies,
+            CopyAs,
+            BenchShow,
+            Back,
+            Projects,
+        ]);
         v
     }
 
@@ -194,10 +208,12 @@ impl ShellCmd {
             RailToggle => ("shell.rail_toggle", "Show / hide rail"),
             RailFocus => ("shell.rail_focus", "Focus the rail"),
             SpaceMenu => ("leader.open", "Open Space menu"),
+            Projects => ("project.menu", "Projects…"),
             GoToId => ("find.go_to_id", "Go to request id…"),
             SearchBodies => ("find.search_bodies", "Search bodies"),
             CopyAs => ("act.copy_as", "Copy as…"),
             BenchShow => ("shell.bench", "Show the bench"),
+            Back => ("shell.back", "Back to the list"),
         };
         (id, title, C::Navigation)
     }
@@ -521,11 +537,16 @@ fn tab_rows(list: GoList) -> Vec<(Action, &'static str)> {
 /// The navigation menu's `Learn` block (`shell.md` L20, Q7): the
 /// tutorial and the example project (open, or close while in it). The
 /// practice list joins it with Q8.
-pub fn go_learn_rows(in_example: bool) -> Vec<(Action, &'static str)> {
+pub fn go_learn_rows(in_example: bool, paused: bool) -> Vec<(Action, &'static str)> {
     vec![
         (
             Action::Tutorial(crate::tutorial::TutorialCmd::Start),
-            "Start the tutorial",
+            // UX-03-03 #3: the row says what the key does now.
+            if paused {
+                "Continue the tutorial"
+            } else {
+                "Start the tutorial"
+            },
         ),
         (
             Action::Tutorial(crate::tutorial::TutorialCmd::Practice),
@@ -713,9 +734,14 @@ pub fn space_app_rows(lens: bool) -> Vec<(Action, &'static str)> {
         (Action::VarsShow, "variables…"),
         // P0.3: no letter either (keybindings.md section 3.11).
         (Action::HooksShow, "hooks…"),
-        (Action::Help, "keys"),
-        (Action::Quit, "quit"),
     ]);
+    // UX-03-08 #8: Open, New, Save as, Recent in one menu (no letter free
+    // in `[leader]`); the lens shell's only route to them (classic keeps
+    // its menus and rows for a plugin's group).
+    if lens {
+        rows.push((Action::Shell(ShellCmd::Projects), "projects…"));
+    }
+    rows.extend([(Action::Help, "keys"), (Action::Quit, "quit")]);
     rows
 }
 

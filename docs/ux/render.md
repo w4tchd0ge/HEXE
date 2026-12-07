@@ -81,6 +81,7 @@ Failures read like `Rendering HTML is off · [render.renderer] html =
 | Toggle Raw \| Render (`render.toggle`) | `Alt+R` | from any pane of the tool, like a tab switch; status-bar hint `render` on response panes |
 | Next renderer, this response (`render.cycle`) | `Alt+N` | quick switch through the renderers available for the category; not saved; a new response starts from the configured one; from Raw it first shows Render |
 | Show raw response (`render.raw`), Show rendered response (`render.show`) | none | the chips |
+| Pan the page left / right (`render.pan_left`, `render.pan_right`), Pan to the page's left / right edge (`render.pan_start`, `render.pan_end`) *(renderer audit run 5, R5-1)* | none in `keymap.toml` (the user picks the chords) | a page wider than the pane (§11). With the Render view focused the **unbound** arrow keys already pan: `←` `→` by 8 columns, `Shift+←` `Shift+→` to the edges (the far step, as in Settings and Resize panes); also the horizontal wheel and `Shift`+wheel (as in the editor). For text, a picture or a page that fits, the keys pass on and the palette rows toast `Nothing to pan · the page fits the pane` |
 | Save renderer as default for images / SVG / HTML / PDF (`render.save_default.<kind>`) *(R2 review: title)* | none | palette: writes the renderer shown into `[render.renderer]` in `config.toml` (comments kept, no confirm); the reload re-renders. Refused with a toast when no render is shown, the shown response is another kind, *(R2 review)* or nothing was picked with `Alt+N` (the shown renderer is already the configured one, or a fallback for it) |
 
 Mouse: a press on a chip switches; a press on the renderer name cycles;
@@ -145,6 +146,51 @@ cell size (`CSI 16 t`, else `CSI 14 t` ÷ the size in cells), iTerm2 from
 SSH). The result is logged (`render graphics protocol=… cell=…`) and
 handed to the engine; pictures are drawn with it (§7).
 
+**Inside tmux** (renderer audit D4; `$TMUX` set, or `TERM` /
+`TERM_PROGRAM` naming tmux). tmux answers the probe itself and has no
+kitty graphics, so the same kitty query goes out a second time wrapped
+for passthrough (`ESC P tmux; … ESC \`, id 32). With `allow-passthrough`
+on, the terminal around tmux answers through it. An answer is not
+enough for kitty (renderer audit run 3, S1): through tmux a kitty picture
+can only be placed as placeholder cells (§7), and WezTerm 20240203
+answers the query but draws such a picture at the window's top-left,
+over the UI. So the reader thread also asks tmux which terminal its
+client is (`tmux display-message -p
+'#{client_termname}|#{client_termtype}'`, at most 250 ms, read-only,
+once), and `auto` decides by it:
+
+| Terminal around tmux (as tmux names it) | `auto` picks |
+|---|---|
+| kitty ≥ 0.28 (`kitty(0.41.1)`; `TERM=xterm-kitty` when it gave no name), Ghostty | kitty, as placeholder cells |
+| WezTerm, iTerm2 | iTerm2 pictures through passthrough (also when only tmux says passthrough is on) |
+| any other, a kitty before 0.28, or unknown (no `tmux` to run, no client attached, no answer in time) | no kitty picture: Sixel if there is, else half blocks with the footer reason `kitty placeholders unconfirmed` |
+
+`[render] kitty_placeholders = true` is the user's word that the
+terminal draws placeholders (the last row then picks kitty), and a forced
+`protocol` is never second-guessed. A terminal started from a tmux pane
+inherits `$TMUX`; when it answers the **direct** kitty query (tmux drops
+that one), there is no tmux in between and pictures are placed directly.
+The passthrough answer comes after tmux's own
+DA1, so the reader thread waits up to 300 ms more for it; the UI is on
+screen and takes keys meanwhile. The reader thread also asks tmux once
+for the option (`tmux show-options -Apv allow-passthrough`, at most
+250 ms, read-only; never on the UI thread), so "off" is known without
+waiting. Sixel inside tmux stays tmux's own (it re-emits it), and
+`auto` picks it when both ends can (run 3, S5): tmux's own DA1 lists
+Sixel (`?1;2;4c`: a tmux built with Sixel says that in **every**
+terminal, so alone it proves nothing) and tmux's terminal features for
+its client list `sixel` (`#{client_termfeatures}`, the third field of
+the `display-message` above; tmux sets it from the outer terminal's own
+DA1). So foot, WezTerm with passthrough off, and xterm started as a
+VT340 get Sixel inside tmux; a plain xterm gets half blocks. When
+passthrough is off (tmux says so; or, under `auto`, nothing answered
+through tmux and tmux did not say it is on), pictures are half blocks,
+also against `protocol = "kitty"` / `"iterm2"` (their escapes would be
+dropped), and one info toast per session names the fix: `Pictures need
+tmux: set -g allow-passthrough on` (48 cells; the log has the long
+form). hexe never changes tmux; after turning the option on, restart
+hexe.
+
 ## 7. Pictures (R3)
 
 *(R3, built; UX review §8: changes requested.)* A raster image or an SVG in Render mode:
@@ -166,10 +212,66 @@ handed to the engine; pictures are drawn with it (§7).
   upscaled; at least one cell. Resizing the pane re-fits it.
 - **Footer** (UX fold 7, cheap part): `PNG · 640 × 480 px · builtin ·
   kitty`, muted, on the pane's last row. The size is the image's own (a
-  picture over 2048 px is kept scaled down for drawing).
-- **Waiting.** Scaling and protocol encoding run off the UI thread, one
-  job per picture; meanwhile `Scaling the picture…` is centred, muted.
-  The result is cached per size and mode.
+  picture over 2048 px is kept scaled down for drawing). The protocol
+  named is the one that **draws** (renderer audit D4): `kitty
+  placeholders` when kitty pictures are placeholder cells (inside tmux),
+  `halfblocks · tmux passthrough off` when tmux lets no kitty or
+  iTerm2 picture through, whatever `[render] protocol` asks for, and
+  `halfblocks · kitty placeholders unconfirmed` when the terminal around
+  tmux has kitty graphics but is not known to draw placeholders (§5). The
+  reason explains a coarse picture, so in a narrow pane it outlives the
+  parts that matter less (renderer audit run 3, S8): the backend goes
+  first (`halfblocks · tmux passthrough off ▸`), then the word `tmux`,
+  then the protocol's name (`passthrough off ▸`), then the format and
+  the size on the left (`12 requests blocked · passthrough off ▸` fits
+  40 cells). Only when not even that fits is the reason dropped.
+- **Cell size** (renderer audit D2). Pictures are sized in pixels from
+  the cell the terminal measured (`CSI 16 t`, else window pixels ÷
+  cells, else the tty's `TIOCGWINSZ` pixels ÷ cells), measured at
+  startup and again after every resize (the queries go out after the
+  frame, the answers come back through the input reader; nothing
+  waits). `[render] cell_px` is only the fallback when nothing is
+  measured, except inside tmux with kitty or iTerm2 pictures (tmux only
+  guesses). A `cell_px` more than 15 % off the measured cell is said
+  once: `cell_px 64×64 ignored · terminal says 8×16` (warn toast, 43
+  cells; `kept · tmux says …` when it won). A Sixel picture is encoded
+  for exactly `cols × rows` of the measured cell, so it is never wider
+  than its rect or taller than its rows (the terminal never scrolls);
+  iTerm2 pictures keep their aspect (`preserveAspectRatio=1`).
+- **Sixel colours** (renderer audit D6). The builtin Sixel encoder
+  builds an adaptive palette per picture (at most 256 registers, median
+  cut over a 6-bit colour histogram; a flat colour that dominates its
+  box keeps its exact value), maps every pixel to the nearest register
+  and diffuses the rest (Floyd–Steinberg), so dark panels (`#0d1117`,
+  `#161b22`, `#21262d`) stay distinct dark greys and gradients stay
+  smooth instead of 4–6 bands. Flat areas stay flat (no speckle). All of
+  it runs in the encode job, off the UI thread.
+- **Waiting.** Scaling and protocol encoding run off the UI thread, at
+  most two jobs per picture (the one under way and the one for what is
+  shown now, so a scroll step never waits for the slices scrolled past;
+  renderer audit run 3, S2). The result is cached per size and mode. A
+  response that never had a picture in this pane shows `Scaling the
+  picture…`, centred, muted. After that there is **no blink** (renderer
+  audit D7, R6, R11): while a new size, scroll slice or re-render is
+  encoded, the pane keeps the encoding it drew last **at its own
+  size**, cut off at the new rect (a page from the top-left, a picture
+  centred). It is never scaled, so text keeps its shape, and it is
+  shown in its own pixels on every protocol (run 3, S3 and S4): kitty
+  crops with a source rectangle; through placeholders the picture
+  stays as it is and only the cells of the part left are drawn; a Sixel
+  is cut to that part; an iTerm2 picture is framed again from its own
+  pixels. Only a Sixel after the cell size changed, a Sixel over 2 MiB
+  and an iTerm2 part over 1 Mpx fall back to that part of the half
+  blocks. The same holds for a Chromium page while it is rendered again
+  for a narrower pane: its left part is shown pixel for pixel until the
+  new render lands, not the whole page scaled down. For a wider pane
+  the old page stays as it is and the cells beside it take the colour
+  of its edge until the new render lands (run 3, S6: no blank strip).
+  Coming back to a tab whose pane kept its size draws the stored
+  encoding in the first frame. A re-render of the same response
+  (new settings, a newly measured cell) keeps the picture under the
+  `⠋ Rendering with Chromium… 2s / 10s` row. Another response or
+  renderer never shows the old picture.
 - **Notices.** Response warnings (`⚠`) and build notes as for text, then
   the muted backend note when the backend asked for is not drawing:
   `ratatui-image isn't in this build · using builtin`, `ratatui-image
@@ -186,10 +288,27 @@ handed to the engine; pictures are drawn with it (§7).
 - **Pixels.** With kitty, iTerm2 or Sixel the half blocks are drawn first
   (they are what a terminal without the protocol, or tmux without
   passthrough, keeps showing) and the pixels go over them after the
-  frame. While a menu, the palette, a dialog or a toast covers the
-  picture, the pixels are taken away (kitty) or partly overdrawn
-  (Sixel/iTerm2) and come back when it closes. Moving to another
+  frame. Only a picture that a menu, the palette's box, a dialog or a
+  toast actually **touches** loses its pixels until it is uncovered
+  (renderer audit D5); a picture beside the box stays a picture (a
+  Sixel or iTerm2 one is written again when the backdrop changed the
+  cells under it). Where the half blocks themselves show under the
+  dimming backdrop, both halves of each `▀` go 60 % towards the theme
+  background, so the picture is evenly darker, never striped. Moving to another
   response, Raw, another tab or closing the pane leaves no ghost picture.
+- **kitty inside tmux** (renderer audit D4). A kitty picture placed at
+  the cursor lands at the *outer* terminal's cursor there (top-left,
+  over the rail). Inside tmux (and with `[render] kitty_placeholders =
+  true` anywhere) the picture is instead a grid of **placeholder cells**
+  in the frame: the image goes out first with a virtual placement
+  (`a=T,U=1`, each chunk wrapped for passthrough), then the cells
+  (U+10EEEE, row and column marks, the image id as a 256-colour
+  foreground). They are text, so tmux moves them with the pane, clips
+  them at its edge and clears them when the cells change; a palette or
+  toast over part of the picture hides only the cells it covers, the
+  rest stays a picture (the backdrop does not dim it: a cell's colour is
+  its image id). The image is deleted by id when no frame shows it, and
+  on exit, also after a panic.
 
 ### Backends and protocol
 
@@ -198,6 +317,7 @@ handed to the engine; pictures are drawn with it (§7).
 | `image_backend` | `builtin` (default), `ratatui-image` (builds with `render-ratatui-image`, Rust ≥ 1.90) | `Next render image backend (this session)` toasts `Images: builtin · kitty (session)`, or why it cannot (`ratatui-image isn't in this build`, `ratatui-image needs tmux passthrough`; toasts fit 48 cells, the pane's note has the long form) |
 | `protocol` | `auto` (default), `kitty`, `iterm2`, `sixel`, `halfblocks` | `Next render image protocol (this session)` cycles them and toasts `Image protocol: sixel (session)` / `auto (kitty) (session)` |
 | `allow_tmux_passthrough` | `false` (default), `true` | (config only: it lets `ratatui-image` change the tmux pane option) |
+| `kitty_placeholders` | `false` (default), `true` | (config only: kitty pictures as placeholder cells outside tmux too; inside tmux always. Also the user's word that the terminal draws them: inside tmux `auto` then picks kitty for a terminal hexe does not know, §5) |
 
 `Save render image backend and protocol as default` writes both keys into
 `config.toml` (comments kept, symlinks followed) and toasts `Saved builtin ·
@@ -789,11 +909,10 @@ page**, isolated and with JavaScript off: it is a preview, not a live
 browser, and images are not loaded in this release, so a page looks
 plainer than it would in a real browser (and a browser exploit is still
 possible — the feature is off by default for that reason). Under `auto`,
-HTML shows as **Chromium** when it is available and the terminal has a
-pixel protocol (kitty, iTerm2, Sixel); otherwise HTML text as before.
-*(CQ-13)* With half blocks Chromium is still **offered**: the cycle keys
-reach it and `[render.renderer] html = "html.chromium"` gets it, drawn in
-half blocks like an image; only `auto` prefers HTML text there.
+HTML shows as **Chromium** when it is available: in real pixels with a
+pixel protocol (kitty, iTerm2, Sixel), as a half-block picture without
+one (renderer audit D3; `[render] chromium_on_halfblocks = false` keeps
+HTML text there).
 `Alt+N` **or `F6`** cycles Chromium → HTML text → HTML source → Decoded
 body (F6 is the non-Alt alternate, shown in the header and status bar for
 terminals that swallow Alt chords).
@@ -833,7 +952,27 @@ terminals that swallow Alt chords).
   fetches (zero egress); opting in shows a start-up notice because it changes
   that guarantee.
 - A page taller than 16 000 px (or 16 Mpx) is cut, with a muted row
-  `Page cut at 16000 px of 23000 px` above it.
+  `Page cut at 16000 px of 23000 px` above it. Both numbers are the
+  page's CSS pixels at every `[render.chromium] scale` (renderer audit
+  run 3, S7): at scale 2 the picture is cut at 16 384 device px and the
+  row says `Page cut at 8192 px`.
+- **Wider than the viewport** *(renderer audit run 5, R5-1; it used to be
+  cut at the viewport's width, silently)*: the page is still laid out for
+  the viewport, but the screenshot takes its whole laid-out width
+  (`scrollWidth`), up to a cap. The width and the height share the 16 Mpx
+  budget, so a wider capture reaches less far down: the cap is the width
+  that still leaves 2400 CSS px (three viewports) of height — 6990 px at
+  scale 1, 1747 CSS px at scale 2 — and a 3000 px page at scale 1 is
+  captured 5592 px deep instead of 16 000. A page wider than the cap is
+  cut there, with the muted row `Page cut at 6990 px of 20000 px wide`
+  (CSS px, like the height cut).
+  The viewport is drawn at the pane's width as before; the rest is the
+  same scale and **pans**: `←` `→` (8 columns), `Shift+←` `Shift+→` (the
+  edges), the horizontal wheel or `Shift`+wheel, and the `render.pan_*`
+  actions (palette; no default chord). The footer leads with where the
+  view is, `↔ 940–1410 of 1410 px` (visible CSS px of the captured
+  width), kept longest; it shows whenever the page is wider than the pane.
+  Only the visible slice (rows and columns) is scaled and encoded.
 - A page that tries to navigate (meta refresh, link target) or open a
   window is abandoned: under `auto` HTML text shows with the warning row
   `Chromium failed: the page tried to navigate to … · blocked · showing
@@ -850,9 +989,20 @@ terminals that swallow Alt chords).
   reason>`; `could not start: <reason>` — e.g. a `$TMPDIR` too long for
   the sandbox socket) shows as a **visible ⚠ warning row**,
   `Chromium unavailable (<reason>) · showing HTML text`, while the
-  fallback renderer draws. An expected fact (`not compiled in`) stays a muted
-  build row. *(CQ-13: `no terminal graphics` is gone; half blocks do not
-  make Chromium or `PDF (hayro)` unavailable.)* A failed launch is not retried until the settings change
+  fallback renderer draws. Expected facts (`not compiled in`,
+  `no terminal graphics` — the terminal has no pixel protocol **and**
+  `[render] chromium_on_halfblocks = false`) are a muted build row
+  (`Chromium unavailable (no terminal graphics) · showing HTML text`)
+  **only when `html = "html.chromium"` is pinned**; under `auto` they
+  are no row at all: the next renderer is picked without a word
+  (renderer audit run 3, S10).
+  Since renderer audit D3 a half-block terminal (no pixel protocol,
+  `protocol = "halfblocks"`, tmux without a detected protocol) gets the
+  Chromium page too, drawn as half blocks (`HTML · … px · halfblocks`
+  in the footer): low resolution, but layout and colours read.
+  *(CQ-13: half blocks do not make `PDF (hayro)` unavailable; the cycle
+  keys and an explicit choice get it, `auto` prefers text there.)*
+  A failed launch is not retried until the settings change
   (changing `[render.chromium] binary` retries). Chromium is never
   offered by the cycle keys when unavailable.
 - Leaving the tab mid-render cancels the render so a slow page does not

@@ -827,7 +827,8 @@ fn show_in_traffic_narrows_the_logger_to_the_path() {
     a.settle();
     assert_eq!(a.active(), ToolId::Logger, "{}", a.screen());
     assert!(
-        a.screen().contains("host:shop.acme.test port:443 path:/ap"),
+        // The menu marks (UX-01-01) leave the filter text `path:…` at 120.
+        a.screen().contains("host:shop.acme.test port:443 path:"),
         "{}",
         a.screen()
     );
@@ -1190,4 +1191,34 @@ fn qa_measure_expand_vs_expand_all() {
         );
         t.command_for_test(TargetCmd::CollapseAll);
     }
+}
+
+/// F-KB-04 (ux-loop iter 2): the last rule removed while the Scope view
+/// shows rebuilds the surface once it shows again; the host card then says
+/// `not in scope` and the `in scope` chip goes (nothing for it to keep).
+#[test]
+fn removing_the_last_rule_drops_in_scope_from_the_map() {
+    use super::super::tests::Fake;
+    use crate::engine::EngineNotice;
+    let api = Fake::default();
+    let mut t = mock_target();
+    let now = Instant::now();
+    let mut cx = crate::tools::ToolCx::at(None, now);
+    t.view = View::Scope;
+    t.surface.due = None;
+    // The Fake's scope is empty: the last rule went.
+    t.on_notice(&EngineNotice::ScopeChanged, Some(&api), &mut cx);
+    assert!(t.surface.deadline().is_some(), "rebuilt once shown");
+    t.view = View::SiteMap;
+    t.surface_tick(now + Duration::from_millis(1), None, None);
+    let host = t
+        .surface
+        .rows()
+        .iter()
+        .position(|r| r.host)
+        .unwrap_or_else(|| panic!("no host row"));
+    t.surface.select(host);
+    let card =
+        crate::tools::target::surface_render::card_of(&t).unwrap_or_else(|| panic!("no card"));
+    assert_eq!(card.scope, Some("not in scope"));
 }

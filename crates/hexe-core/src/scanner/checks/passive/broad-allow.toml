@@ -1,0 +1,30 @@
+# broad-allow — an `Allow` or `Access-Control-Allow-Methods` header offers
+# PUT, DELETE or TRACE on a path that is not an API (`/api/…` expects REST
+# verbs). A lead to verify, not a finding: tentative.
+[check]
+id = "broad-allow"
+name = "Unexpected methods allowed"
+kind = "passive"
+severity = "info"
+tags = ["passive", "surface"]
+description = "The server says it accepts PUT, DELETE or TRACE on a resource that is not an API endpoint."
+verify = "Try the method on the resource (with care: PUT and DELETE change state) and see whether it is really accepted."
+remediation = "Allow only the methods each resource needs."
+references = ["CWE-650"]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  weight = 0.5
+  body_only = false
+  case_insensitive = true
+  patterns = ['(?m)^(allow|access-control-allow-methods)[ \t]*:[^\r\n]*\b(put|delete|trace)\b']
+
+  # Not an API path.
+  [[check.detect.of]]
+  type = "signature"
+  in = "request"
+  body_only = false
+  negate = true
+  patterns = ['\A[A-Za-z]+\s+(?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/\s]*)?/(?:[^\s?]*/)?(?i:api|rest|v[0-9]+)(?:[/?\s]|\z)']

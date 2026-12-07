@@ -1,4 +1,4 @@
- Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
 
 
 
@@ -21,4 +21,4 @@
 
 
 
- HTTP history │ Intercept off      / filter · . pivot · ^P palette · Space menu
+ HTTP history │ Intercept off     / filter · ^G go to · ^P palette · Space menu

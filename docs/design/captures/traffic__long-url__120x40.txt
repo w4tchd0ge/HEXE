@@ -1,4 +1,4 @@
- Traffic  proxy · 127.0.0.1:9000  / filter…   static  20 │ #6 · proxy · 13:40:42 UTC
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #6 · proxy · 13:40:42 UTC
     # Method Path                           Status  Size │─ Request · 1.1 KiB ──────────────────────── brief  raw  hex ─
     1 GET    /                                 200   481 │  1 GET /search?q=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
     2 GET    /static/app.js                    200  3784 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
@@ -37,4 +37,4 @@
                                                          │
                                                          │
                                                          │
- 6/20 │ Intercept off    Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · F9 points · ^P palette · Space menu
+ 6/20 │ Intercept off    Enter open · F8 mode · ^R recast · M-I ritual · F9 points · ^G go to · ^P palette · Space menu

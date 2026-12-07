@@ -1,4 +1,4 @@
- Signals  oracle  │ Interactions 4  Payloads 2
+ Signals ▾ oracle ▾  │ Interactions 4  Payloads 2
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun         [ Copy new ]
 ━ ▸ Interactions · 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 dns http smtp  payload:all
@@ -21,4 +21,4 @@ dns http smtp  payload:all
  User-Agent: curl/8.5.0
  Accept: */*
 
- Interactions │ Intercept off        M-C copy payload · ^P palette · Space menu
+ Signals │ Intercept off  M-C copy payload · ^G go to · ^P palette · Space menu

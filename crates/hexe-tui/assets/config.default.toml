@@ -351,6 +351,14 @@ block_out_of_scope = true
 # account. Off by default; the Apprentice agent can never run one.
 intrusive_checks = false
 
+# Run the passive checks (headers, cookies, CORS, JWTs, secrets, disclosure)
+# over recorded in-scope traffic. They send nothing.
+passive = true
+
+# Origins the project trusts: cors-reflected-origin stays quiet for them,
+# e.g. ["https://partner.test"].
+# trusted_origins = []
+
 [transmutations]
 # Transmutation recipes (the Transmuter's recipe view, scanner checks, Ritual,
 # Casts, the Apprentice's sample run). Plugin operations always
@@ -420,6 +428,17 @@ duplicate_title_similarity = 0.75
 # always a bare GET. Alt+T in the Recast tab picks another. Never sends.
 url_template = "session"
 
+[scope]
+# How the sends you fire by hand treat the project scope. Applied on reload.
+#
+# On: a single Recast cast or a quick scan (insertion dropdown, Quick Cast
+# check, Scanner Rerun) to a target out of scope asks first, Cancel the
+# default; "Send once" sends that one, "Turn enforcement off" sets this to
+# false and sends. Off: nothing asks and "scope not enforced" shows on the
+# Recast bar and the status line. Group casts, Ritual and the Apprentice
+# keep their own scope rules whatever this says.
+manual_enforcement = true
+
 [render]
 # The Render view of responses (Raw | Render chips on Proxy history,
 # Recast and Oracle responses). Every response body is treated as
@@ -445,11 +464,29 @@ protocol = "auto"
 # changes your pane's tmux option. It is only used in tmux when this is
 # true; otherwise builtin draws (it never changes tmux settings).
 allow_tmux_passthrough = false
-# One terminal cell in pixels, [width, height], each 1..=64. Unset (or
-# "auto"): asked at startup (CSI 16 t / CSI 14 t). Set it when tmux or SSH
-# gives no answer and pictures or Chromium screenshots look blurry; it wins
-# over the terminal's answer. Measure: printf '\033[16t' replies
-# ESC[6;<h>;<w>t, or window pixels / columns and rows.
+# Render HTML with Chromium also when pictures can only be drawn as Unicode
+# half blocks (no pixel protocol: plain terminals, protocol = "halfblocks",
+# tmux without a detected protocol). The page is then a low-resolution
+# picture that still shows layout and colours. false: HTML text there.
+# Default: true.
+# chromium_on_halfblocks = true
+# kitty pictures inside tmux are always drawn through Unicode placeholders
+# (text cells that carry the picture, so tmux moves and clips them; needs
+# tmux allow-passthrough on). true: draw them that way outside tmux too
+# (another multiplexer or wrapper that only passes text through). It is
+# also your word that the terminal draws them: inside tmux, "auto" picks
+# kitty only for kitty >= 0.28 and Ghostty (WezTerm and iTerm2 get iTerm2
+# pictures, anything else half blocks) unless this is true.
+# Default: false.
+# kitty_placeholders = false
+# One terminal cell in pixels, [width, height], each 1..=64: the fallback
+# when the terminal measures nothing. The cell is measured at startup and
+# after each resize (CSI 16 t / CSI 14 t / the tty's pixel size) and a
+# measured cell wins over this value (a toast says so when they differ by
+# more than 15 %); inside tmux with kitty or iTerm2 pictures this value
+# wins instead (tmux only guesses). Set it when tmux or SSH gives no answer
+# and pictures or Chromium screenshots look blurry. Measure: printf
+# '\033[16t' replies ESC[6;<h>;<w>t, or window pixels / columns and rows.
 # cell_px = [20, 40]
 # Memory for rendered results, MiB (least recently used dropped first).
 # Range 1..=1024; larger values are clamped with a warning.

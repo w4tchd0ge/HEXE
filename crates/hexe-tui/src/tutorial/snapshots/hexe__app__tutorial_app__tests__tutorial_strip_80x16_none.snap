@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: app.styled_at(depth)
 ---
- Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
-    · 0-1 @surface | 1-10 accent@surface | 10-15 text_muted@surface | 15-22 text@surface | 22-32 text_muted@surface | 32-34 key@surface | 34-50 text_disabled@surface | 50-80 text_muted@surface
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
+    · 0-1 @surface | 1-9 accent@surface | 9-16 text_muted@surface | 16-23 text@surface | 23-33 text_muted@surface | 33-35 key@surface | 35-50 text_disabled@surface | 50-80 text_muted@surface
 
 
 

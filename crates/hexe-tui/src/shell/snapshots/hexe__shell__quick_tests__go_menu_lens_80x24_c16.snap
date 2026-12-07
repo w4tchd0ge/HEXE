@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/shell/quick_tests.rs
 expression: "a.styled_at(Depth::C16)"
 ---
- Traffic  all  proxy  sockets   / filter…    2xx 3xx 4xx 5xx  static scope   20
-    · 0-1 @surface r | 1-9 border@surface br | 9-10 @surface | 10-15 border@surface | 15-22 border@surface bu | 22-32 border@surface | 32-34 border@surface b | 34-77 border@surface | 77-80 border@surface b
+ Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20
+    · 0-1 @surface r | 1-9 border@surface br | 9-16 border@surface | 16-23 border@surface bu | 23-33 border@surface | 33-35 border@surface b | 35-77 border@surface | 77-80 border@surface b
     # Method Host             Path                            Status  Size
     · 4-74 border b
     1 POST  ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓2  1037

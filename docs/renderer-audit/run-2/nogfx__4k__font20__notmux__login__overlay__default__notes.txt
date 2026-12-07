@@ -1,0 +1,104 @@
+case: nogfx__4k__font20__notmux__login__overlay__default
+terminal: xterm-plain (XTerm(398))
+tmux: none  font: 20 pt  screen: [3840, 2160]  window: [3840, 2160]
+content: login  layout: overlay
+settings: {}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe
+tty size (cols, rows): (240, 67)  real cell px (window/cells): (16, 32)
+curl: photo=- page=200
+render wait: 8.3 s, first picture at 6.1 s after render.toggle
+truth viewport (CSS px, from the marker): [880, 800]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:56903"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "auto"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+xterm -fa DejaVu Sans Mono -fs 20 -geometry 80x24+0+0 -xrm XTerm*metaSendsEscape: true -xrm XTerm*internalBorder: 0 -xrm XTerm*scrollBar: false -xrm XTerm*allowWindowOps: true -xrm XTerm*disallowedWindowOps:  -xrm XTerm*termName: xterm-256color -bg black -fg white -e sh -c sleep 1.5; stty size > .ra-scratch/run2/cases/nogfx__4k__font20__notmux__login__overlay__default/ttysize.txt; exec env HOME=.ra-scratch/run2/cases/nogfx__4k__font20__notmux__login__overlay__default/home XDG_CONFIG_HOME=.ra-scratch/run2/cases/nogfx__4k__font20__notmux__login__overlay__default/xdg/config XDG_DATA_HOME=.ra-scratch/run2/cases/nogfx__4k__font20__notmux__login__overlay__default/xdg/data XDG_STATE_HOME=.ra-scratch/run2/cases/nogfx__4k__font20__notmux__login__overlay__default/xdg/state XDG_CACHE_HOME=.ra-scratch/run2/cases/nogfx__4k__font20__notmux__login__overlay__default/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe --temp --config-dir .ra-scratch/run2/cases/nogfx__4k__font20__notmux__login__overlay__default/cfg --data-dir .ra-scratch/run2/cases/nogfx__4k__font20__notmux__login__overlay__default/data --log-dir .ra-scratch/run2/cases/nogfx__4k__font20__notmux__login__overlay__default/log
+
+--- keys/events ---
+02:37:11 window resize 3840x2160
+02:37:14 key down x1
+02:37:14 key enter x1
+02:37:15 key alt+r x1
+02:37:24 key tab x1
+02:37:24 key ctrl+p x1
+02:37:27 key esc x1
+02:37:43 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [3585, 113, 3824, 352], "marker_wh": [240, 240], "sx": 2.0, "sy": 2.0, "aspect": 1.0, "pane": [2081, 97, 3839, 1696], "W_css_est": 879.5, "hexe_bg": [28, 28, 28]}
+final: {"marker": [3585, 113, 3824, 352], "marker_wh": [240, 240], "sx": 2.0, "sy": 2.0, "aspect": 1.0, "pane": [2081, 97, 3839, 1696], "W_css_est": 879.5, "hexe_bg": [28, 28, 28]}
+
+--- result / metrics ---
+{
+ "id": "nogfx__4k__font20__notmux__login__overlay__default",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   3585,
+   113,
+   3824,
+   352
+  ],
+  "marker_wh": [
+   240,
+   240
+  ],
+  "sx": 2.0,
+  "sy": 2.0,
+  "aspect": 1.0,
+  "pane": [
+   2081,
+   97,
+   3839,
+   1696
+  ],
+  "W_css_est": 879.5,
+  "hexe_bg": [
+   28,
+   28,
+   28
+  ]
+ },
+ "extra": {
+  "identical_after_close": true
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 0.932746,
+  "psnr_vs_dpr1": 24.9196,
+  "ssim_vs_ideal": 0.951175,
+  "psnr_vs_ideal": 24.6617,
+  "edge_pane": 0.775,
+  "edge_ideal": 1.81,
+  "sharpness_ratio": 0.428,
+  "colors_pane": 128,
+  "colors_ideal": 1008
+ }
+}
+layout extra: {"identical_after_close": true}
+elapsed: 34.7 s
+
+--- hexe log (render-related lines) ---
+2026-11-30T01:37:11.941684Z  INFO main hexe: project opened project=temporary id=e686b81e-0af9-4e57-9bd0-75a2ffbd981c dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/nogfx__4k__font20__notmux__login__overlay__default/data/temporary/20261130-013711-abfaff1b temporary=true
+2026-11-30T01:37:11.941958Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/nogfx__4k__font20__notmux__login__overlay__default/data/temporary/20261130-013711-abfaff1b why="named on the command line"
+2026-11-30T01:37:12.020257Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T01:37:12.021409Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: false, sixel: false, cell: Some((16, 32)), window: Some((3840, 2160)) }
+2026-11-30T01:37:12.021592Z  INFO            main hexe::app: render graphics measured again protocol="halfblocks" cell=(16, 32) cell_source="tty" measured=Some((16, 32))
+2026-11-30T01:37:12.021656Z  INFO            main hexe::app: render graphics protocol="halfblocks" cell=(16, 32) cell_source="reported" measured=Some((16, 32)) source="detected" tmux=false
+2026-11-30T01:37:12.021720Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-30T01:37:15.726930Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-3160942-QixTx9", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]

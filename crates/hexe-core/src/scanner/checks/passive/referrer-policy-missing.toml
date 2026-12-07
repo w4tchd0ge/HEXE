@@ -1,0 +1,31 @@
+# referrer-policy-missing — an HTML response without a Referrer-Policy (header
+# or <meta name="referrer">), or one set to `unsafe-url` (reported as weak).
+[check]
+id = "referrer-policy-missing"
+name = "Referrer-Policy missing or weak"
+kind = "passive"
+severity = "info"
+tags = ["passive", "headers"]
+description = "An HTML page sets no Referrer-Policy, or sets unsafe-url, so full URLs (with their query strings) can leak to other sites in the Referer header."
+remediation = "Send Referrer-Policy: strict-origin-when-cross-origin (or stricter)."
+references = ["CWE-200"]
+
+[check.when]
+media_type = ["text/html", "application/xhtml+xml"]
+
+[check.detect]
+mode = "all"
+  # No header whose effective (last) policy is a safe one.
+  [[check.detect.of]]
+  type = "signature"
+  header = "Referrer-Policy"
+  missing = true
+  case_insensitive = true
+  patterns = ['(^|,)\s*(no-referrer|no-referrer-when-downgrade|origin|origin-when-cross-origin|same-origin|strict-origin|strict-origin-when-cross-origin)\s*$']
+
+  # No <meta name="referrer"> either.
+  [[check.detect.of]]
+  type = "signature"
+  negate = true
+  case_insensitive = true
+  patterns = ["<meta[^>]+name\\s*=\\s*[\"']?referrer[\"'\\s>]"]

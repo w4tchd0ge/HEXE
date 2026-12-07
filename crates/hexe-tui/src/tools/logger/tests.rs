@@ -1402,14 +1402,15 @@ fn the_lens_log_folds_constant_columns() {
     l.table.set_facets_for_test(facets(&recast));
     let crumbs = lens_list::crumbs(&l.folds());
     assert!(crumbs.iter().any(|c| c.text == "Recast"), "{crumbs:?}");
-    let mut app = App::with_state(state_with(l), 80, 24);
+    // UX-02-04: the folded crumb gives way before the chips, so it is
+    // read where the line has room for it.
+    let mut app = App::with_state(state_with(l), 99, 30);
     app.lens();
     let screen = app.screen();
+    // UX-02-04: the folded crumb gives way to the chips on a full line;
+    // the fold itself (no Host or Tool column) is what holds.
     assert!(
-        screen
-            .lines()
-            .next()
-            .is_some_and(|t| t.contains("shop.test")),
+        !screen.lines().nth(1).is_some_and(|t| t.contains("Host")),
         "{screen}"
     );
     assert!(

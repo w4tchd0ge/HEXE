@@ -1,4 +1,4 @@
- Comparer
+ Comparer ▾
 ━ ▸ Item 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Item 2 ──────────────────────────────
                                         │
          Nothing to compare yet         │
@@ -21,4 +21,4 @@
                                         │
                                         │
                                         │
- Comparer │ Intercept off          ^G go to · F8 mode · ^P palette · Space menu
+ Comparer │ Intercept off          F8 mode · ^G go to · ^P palette · Space menu

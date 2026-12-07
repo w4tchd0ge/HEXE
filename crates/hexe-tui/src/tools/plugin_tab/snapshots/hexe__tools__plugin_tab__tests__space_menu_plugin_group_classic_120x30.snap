@@ -17,18 +17,18 @@ expression: app.screen()
 │                                              ││                                                                      │
 │                                              ││                                                                      │
 │                                              ││                                                                      │
-│                                              ││                                                                      │
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                   │
   Go                       Act on selection         Find                     App                                       │
-▸ l Dashboard              recast       pick one    / filter                 extensions                                │
-  Proxy                    ritual       pick one    ; search bodies          , settings                                │
-  u Logger                 pick scan points…        . pivot                  variables…                                │
-  Target              0    z cast…      pick one    go to id…  in Traffic    hooks…                                    │
-  Scanner             0    d compare…   pick one    palette                  ? keys                                    │
-  Findings                 x transmute  pick one                             quit                                      │
-  Oracle              0    v pipe…      pick one                                                                       │
-  Canary              0    copy as…     pick one                             ◇ host-notes                              │
-  j Tools             0    finding      pick one                             Refresh                                   │
+▸ l Dashboard              recast       pick one    / filter                 modes…                                    │
+  Proxy                    ritual       pick one    ; search bodies          extensions                                │
+  u Logger                 pick scan points…        . pivot                  , settings                                │
+  Target              0    z cast…      pick one    go to id…  in Traffic    variables…                                │
+  Scanner             0    d compare…   pick one    palette                  hooks…                                    │
+  Findings                 x transmute  pick one                             ? keys                                    │
+  Oracle              0    v pipe…      pick one                             quit                                      │
+  Canary              0    copy as…     pick one                                                                       │
+  j Tools             0    finding      pick one                             ◇ host-notes                              │
+                                                                             Refresh                                   │
                                                                              Add note                                  │
                                                                              Export                 ───────────────────┘
  Space │ 127.0.0.1:8080 · Intercept off                                                          letter run · Esc close

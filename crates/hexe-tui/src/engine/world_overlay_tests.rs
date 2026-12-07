@@ -819,7 +819,19 @@ async fn a_full_write_queue_drops_nothing_and_keeps_the_order() {
             c
         }
     };
-    for i in 0..CHANGES {
+    // Park the writer first (QA, 2026-12-06): it joins up to WRITE_BATCH
+    // queued ops into one group before it blocks on the lock, so when it is
+    // polled late (a loaded test run) its first group swallowed ~1,000 of
+    // these batches and the queue never filled: "the queue overflowed"
+    // failed though nothing was lost. With the writer already holding one
+    // change against the lock, the queue fills and overflows every time.
+    assert!(handle.inner.world.submit(plan(0)));
+    until(
+        "the writer to hold the first change against the lock",
+        || handle.inner.world.overlay_holding() > 0,
+    )
+    .await;
+    for i in 1..CHANGES {
         let deadline = tokio::time::Instant::now() + WAIT;
         // A full inbox refuses; the world task drains it quickly.
         while !handle.inner.world.submit(plan(i)) {

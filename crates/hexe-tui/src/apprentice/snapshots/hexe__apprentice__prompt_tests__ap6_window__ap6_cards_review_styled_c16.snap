@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/ap6_window_tests.rs
-assertion_line: 230
+assertion_line: 231
 expression: app.styled_at(depth)
 ---
  Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice
@@ -51,8 +51,8 @@ expression: app.styled_at(depth)
     · 0-160 border
 │                                                                                                                                                              │
     · 0-160 border
-└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice · main ━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓┘
-    · 0-91 border | 91-93 border_focus@surface | 93-111 accent@surface b | 111-132 border_focus@surface | 132-149 info@surface b | 149-157 text_muted@surface | 157-159 border_focus@surface | 159-160 border
+└──────────────────────────────────────────────────────────────────────────────────────────┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓┘
+    · 0-91 border | 91-93 border_focus@surface | 93-111 accent@surface b | 111-112 border_focus@surface | 112-120 danger@surface b | 120-132 border_focus@surface | 132-149 info@surface b | 149-157 text_muted@surface | 157-159 border_focus@surface | 159-160 border
 ┌ Request ─────────────────────────────────────────────────────────────────────┐┌ Response ┃ about  #23                                                       ┃┐
     · 0-1 border | 2-9 text | 10-81 border | 82-90 text | 91-93 border_focus@surface | 93-100 text_disabled@surface | 100-158 text_muted@surface | 158-159 border_focus@surface | 159-160 border
 │                                                                              ││          ┃   brief  check how the JWT is validated                          ┃│

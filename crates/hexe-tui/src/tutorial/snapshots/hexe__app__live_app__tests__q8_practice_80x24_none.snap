@@ -2,12 +2,12 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: "app.styled_at(Depth::None)"
 ---
- Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
-    · 0-1 @surface r | 1-9 border@surface br | 9-10 @surface | 10-15 border@surface | 15-22 border@surface bu | 22-32 border@surface | 32-34 border@surface b | 34-80 border@surface
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
+    · 0-1 @surface r | 1-9 border@surface br | 9-16 border@surface | 16-23 border@surface bu | 23-33 border@surface | 33-35 border@surface b | 35-80 border@surface
 
 
-     ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 9 done ━┓
-    · 5-7 border_focus@surface | 7-16 accent@surface b | 16-61 border_focus@surface | 61-73 text_muted@surface | 73-75 border_focus@surface
+     ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓
+    · 5-7 border_focus@surface | 7-16 accent@surface b | 16-60 border_focus@surface | 60-73 text_muted@surface | 73-75 border_focus@surface
      ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
     · 5-7 border_focus@surface | 7-74 text@surface | 74-75 border_focus@surface
      ┃                                                                    ┃
@@ -32,6 +32,8 @@ expression: "app.styled_at(Depth::None)"
     · 5-8 border_focus@surface | 8-64 text@surface | 64-74 accent@surface | 74-75 border_focus@surface
      ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
     · 5-8 border_focus@surface | 8-64 text@surface | 64-74 accent@surface | 74-75 border_focus@surface
+     ┃  [ ] Find a passive issue in the demo shop               [ Hint ]  ┃
+    · 5-8 border_focus@surface | 8-64 text@surface | 64-74 accent@surface | 74-75 border_focus@surface
      ┃                                                                    ┃
     · 5-75 border_focus@surface
      ┃  [ Close ]                                                         ┃
@@ -40,7 +42,6 @@ expression: "app.styled_at(Depth::None)"
     · 5-75 border_focus@surface
      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
     · 5-75 border_focus@surface
-
 
 
  Practice │ example project                              Enter hint · Esc close

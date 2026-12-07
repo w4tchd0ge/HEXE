@@ -435,6 +435,34 @@ pub enum EngineNotice {
         /// What happened.
         update: ScanUpdate,
     },
+    /// A passive check booked an issue on a recorded row (SC2), or a stored
+    /// passive issue after a load. Delivered (a coalesced flush waits for
+    /// room; nothing the list must show is dropped).
+    PassiveIssue {
+        /// Where the row was sent.
+        target: hexe_core::net::Target,
+        /// The issue.
+        issue: Box<ScanIssueView>,
+        /// A new entry in the book (else a repeat of one).
+        new: bool,
+        /// How many occurrences of the key it stands for (repeats within
+        /// the coalescing window are one notice, plan §19 V4); at least 1.
+        count: usize,
+    },
+    /// `[scanner] passive` was switched (SC2): the Scanner's title marks
+    /// `passive off`. Offered.
+    PassiveSwitched {
+        /// On now.
+        enabled: bool,
+    },
+    /// Progress of a retroactive passive sweep (SC2): offered `Progress`,
+    /// then exactly one delivered `Done`.
+    PassiveSweep {
+        /// The id `passive_sweep` returned (or the engine's own sweep).
+        sweep: RequestId,
+        /// What happened.
+        update: PassiveSweepUpdate,
+    },
     /// The project's stored scan tasks, loaded at engine start (Q5; a task
     /// that was running when HEXE closed is `interrupted`).
     ScanTasks(Vec<hexe_core::scanner::ScanTask>),
@@ -515,6 +543,15 @@ pub enum EngineNotice {
         key: crate::render_view::image::ImageKey,
         /// The encoding.
         result: Option<Arc<crate::render_view::image::Encoded>>,
+    },
+    /// Reply to [`EngineHandle::cut_image`](super::EngineHandle::cut_image)
+    /// (renderer audit run 4, R4-1): the escape of a part of an encoding
+    /// (`None`: it could not be cut).
+    ImageCut {
+        /// What was cut.
+        part: crate::render_view::image::PartKey,
+        /// The escape.
+        result: Option<Arc<Vec<u8>>>,
     },
     /// Reply to
     /// [`EngineHandle::save_image_defaults`](super::EngineHandle::save_image_defaults).
@@ -947,6 +984,29 @@ pub struct ScanFormOptions {
     pub points: Vec<hexe_core::insertion::InsertionPoint>,
     /// The saved recipes: file stem and recipe.
     pub recipes: Vec<(String, hexe_core::recipe::Recipe)>,
+}
+
+/// Progress of a retroactive passive sweep (SC2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PassiveSweepUpdate {
+    /// Rows read so far.
+    Progress {
+        /// The check (or checks) swept.
+        check: String,
+        /// Rows read.
+        done: u64,
+        /// Rows in the history.
+        total: u64,
+    },
+    /// The sweep ended.
+    Done {
+        /// New issues booked.
+        new: usize,
+        /// Issues found that the book already held.
+        known: usize,
+        /// Stopped before the last row.
+        cancelled: bool,
+    },
 }
 
 /// An issue the Scanner tool lists, built from a matched

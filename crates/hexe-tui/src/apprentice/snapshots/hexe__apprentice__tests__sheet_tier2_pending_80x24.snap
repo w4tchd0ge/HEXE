@@ -14,7 +14,7 @@ expression: app.screen()
 │                           Ctrl+T toggles intercept                           │
 │                 Select a row · . pivots to every next action                 │
 │                                                                              │
-━ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━
+━ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━
  about  no selection attached                                                   
  ▸ Send  POST https://shop.example/api/v1/cart                         needs you
    cage    in scope                                                             

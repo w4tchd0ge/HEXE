@@ -1,0 +1,564 @@
+plugin: hexe.demo
+source: native
+loaded as plugin API: its own (not pinned)
+state: ENABLED
+
+[surfaces]
+in registration order: Http, Passive, ContextMenu, View, Operation
+Http: 1
+Passive: 1
+ContextMenu: 1
+InsertionDetector: 0
+Matcher: 0
+View: 1
+GraphComponent: 0
+GraphRelation: 0
+GraphSystem: 0
+GraphPivot: 0
+Operation: 1
+Register: 0
+handlers in the registry: 3
+
+[views]
+view hosts
+  title: "Hosts seen"
+  pane 0: List "Hosts"
+  pane 1: KeyValue "About"
+  split: Cols [40, 60]
+  lens hint: -
+  suggested key: "n" -> note
+  suggested key: "s" -> to_recast
+  config key: "plugin-hexe-demo-hosts"
+refused views: none
+
+[operations]
+operation plugin.hexe.demo.rot-n (alive: true)
+  id: plugin.hexe.demo.rot-n
+  title: "ROT-n (demo)"
+  group: Plugins
+  help: "Shift ASCII letters by n places; other bytes stay"
+  description: "A sample plugin operation from the native demo plugin. Each ASCII letter moves n places along the alphabet, keeping its case; every other byte, valid UTF-8 or not, is copied."
+  names: []
+  keywords: ["rot13", "caesar"]
+  flow: false, plugin: true
+  argument n: label "Shift", help "How many letters each letter moves (13 is its own inverse)", secret false, required false, random None, int 1..=25, default 13
+  run on "Hello, HEXE! \x00\x7f\xff" with the defaults: Ran, output "Uryyb, URKR! \x00\x7f\xff"
+refused operations: none
+
+[matchers]
+none
+
+[graph declarations]
+components: none
+relations: none
+systems: 0
+pivot providers: 0
+
+[context menu]
+request pane, "sid=abc123" selected:
+  item copy_base64: "Copy selection as base64"
+    effect clipboard "c2lkPWFiYzEyMw=="
+request pane, nothing selected:
+  items: none
+response pane, "sid=abc123" selected:
+  item copy_base64: "Copy selection as base64"
+    effect clipboard "c2lkPWFiYzEyMw=="
+response pane, nothing selected:
+  items: none
+list row, "sid=abc123" selected:
+  item copy_base64: "Copy selection as base64"
+    effect clipboard "c2lkPWFiYzEyMw=="
+list row, nothing selected:
+  items: none
+
+[insertion points]
+request `login`: none
+request `cart`: none
+request `root`: none
+
+[traffic]
+exchange `login`:
+  on request: nothing
+  on response:
+    annotation 91..109 Warn "Set-Cookie without Secure"
+  finding "Missing X-Content-Type-Options"
+    severity: Info, side: Response, span: -
+    detail: "The response does not set `X-Content-Type-Options: nosniff`."
+  views marked dirty: hexe.demo/hosts
+exchange `cart`:
+  on request: nothing
+  on response: nothing
+  finding "Missing X-Content-Type-Options"
+    severity: Info, side: Response, span: -
+    detail: "The response does not set `X-Content-Type-Options: nosniff`."
+  views marked dirty: hexe.demo/hosts
+exchange `root`:
+  on request: nothing
+  on response: nothing
+  finding "Missing X-Content-Type-Options"
+    severity: Info, side: Response, span: -
+    detail: "The response does not set `X-Content-Type-Options: nosniff`."
+  views marked dirty: hexe.demo/hosts
+
+[view hosts after the traffic]
+rev: 3
+status: Plain"2 hosts" Muted", " Plain"3 requests"
+pane 0: List, title -, truncated -
+  row: Plain"shop.test" Muted"  2"
+  row: Plain"api.shop.test:8443" Muted"  1"
+pane 1: KeyValue, title "Host", truncated -
+  pair: "host" = Accent"shop.test"
+  pair: "requests" = Plain"2"
+  pair: "noted" = Plain"no"
+  pair: "last" = Code"GET / HTTP/1.1"
+  pair: "target" = Plain"https://shop.test:443" Muted" (guessed from the Host header)"
+  pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+action note: "Note this host", enabled, reason -
+action to_recast: "Send to Recast", enabled, reason -
+action flag: "Record as a finding", enabled, reason -
+panes truncated: false, actions truncated: false
+
+[view hosts events]
+event opened:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 3
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2"
+        row: Plain"api.shop.test:8443" Muted"  1"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"shop.test"
+        pair: "requests" = Plain"2"
+        pair: "noted" = Plain"no"
+        pair: "last" = Code"GET / HTTP/1.1"
+        pair: "target" = Plain"https://shop.test:443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Note this host", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0:
+    answer model:
+      rev: 4
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2"
+        row: Plain"api.shop.test:8443" Muted"  1"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"shop.test"
+        pair: "requests" = Plain"2"
+        pair: "noted" = Plain"no"
+        pair: "last" = Code"GET / HTTP/1.1"
+        pair: "target" = Plain"https://shop.test:443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Note this host", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 4
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2"
+        row: Plain"api.shop.test:8443" Muted"  1"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"shop.test"
+        pair: "requests" = Plain"2"
+        pair: "noted" = Plain"no"
+        pair: "last" = Code"GET / HTTP/1.1"
+        pair: "target" = Plain"https://shop.test:443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Note this host", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 0:
+    answer model:
+      rev: 5
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"shop.test"
+        pair: "requests" = Plain"2"
+        pair: "noted" = Ok"yes"
+        pair: "last" = Code"GET / HTTP/1.1"
+        pair: "target" = Plain"https://shop.test:443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Clear the note", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+    answer effect notify: "noted shop.test"
+    views marked dirty: none
+    the view then:
+      rev: 5
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"shop.test"
+        pair: "requests" = Plain"2"
+        pair: "noted" = Ok"yes"
+        pair: "last" = Code"GET / HTTP/1.1"
+        pair: "target" = Plain"https://shop.test:443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Clear the note", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1:
+    answer model:
+      rev: 6
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"api.shop.test:8443"
+        pair: "requests" = Plain"1"
+        pair: "noted" = Plain"no"
+        pair: "last" = Code"POST /api/cart HTTP/1.1"
+        pair: "target" = Plain"https://api.shop.test:8443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Note this host", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 6
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"api.shop.test:8443"
+        pair: "requests" = Plain"1"
+        pair: "noted" = Plain"no"
+        pair: "last" = Code"POST /api/cart HTTP/1.1"
+        pair: "target" = Plain"https://api.shop.test:8443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Note this host", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 1:
+    answer model:
+      rev: 7
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"api.shop.test:8443"
+        pair: "requests" = Plain"1"
+        pair: "noted" = Ok"yes"
+        pair: "last" = Code"POST /api/cart HTTP/1.1"
+        pair: "target" = Plain"https://api.shop.test:8443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Clear the note", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+    answer effect notify: "noted api.shop.test:8443"
+    views marked dirty: none
+    the view then:
+      rev: 7
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"api.shop.test:8443"
+        pair: "requests" = Plain"1"
+        pair: "noted" = Ok"yes"
+        pair: "last" = Code"POST /api/cart HTTP/1.1"
+        pair: "target" = Plain"https://api.shop.test:8443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Clear the note", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1000:
+    answer model:
+      rev: 8
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"api.shop.test:8443"
+        pair: "requests" = Plain"1"
+        pair: "noted" = Ok"yes"
+        pair: "last" = Code"POST /api/cart HTTP/1.1"
+        pair: "target" = Plain"https://api.shop.test:8443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Clear the note", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 8
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"api.shop.test:8443"
+        pair: "requests" = Plain"1"
+        pair: "noted" = Ok"yes"
+        pair: "last" = Code"POST /api/cart HTTP/1.1"
+        pair: "target" = Plain"https://api.shop.test:8443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Clear the note", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event activate pane 9 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 8
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"api.shop.test:8443"
+        pair: "requests" = Plain"1"
+        pair: "noted" = Ok"yes"
+        pair: "last" = Code"POST /api/cart HTTP/1.1"
+        pair: "target" = Plain"https://api.shop.test:8443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Clear the note", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event input pane 0 "corpus":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 8
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"api.shop.test:8443"
+        pair: "requests" = Plain"1"
+        pair: "noted" = Ok"yes"
+        pair: "last" = Code"POST /api/cart HTTP/1.1"
+        pair: "target" = Plain"https://api.shop.test:8443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Clear the note", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke an action it never offered:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 8
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"api.shop.test:8443"
+        pair: "requests" = Plain"1"
+        pair: "noted" = Ok"yes"
+        pair: "last" = Code"POST /api/cart HTTP/1.1"
+        pair: "target" = Plain"https://api.shop.test:8443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Clear the note", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event closed:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 8
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"api.shop.test:8443"
+        pair: "requests" = Plain"1"
+        pair: "noted" = Ok"yes"
+        pair: "last" = Code"POST /api/cart HTTP/1.1"
+        pair: "target" = Plain"https://api.shop.test:8443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Clear the note", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event opened again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 8
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"api.shop.test:8443"
+        pair: "requests" = Plain"1"
+        pair: "noted" = Ok"yes"
+        pair: "last" = Code"POST /api/cart HTTP/1.1"
+        pair: "target" = Plain"https://api.shop.test:8443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Clear the note", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0 again:
+    answer model:
+      rev: 9
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"shop.test"
+        pair: "requests" = Plain"2"
+        pair: "noted" = Ok"yes"
+        pair: "last" = Code"GET / HTTP/1.1"
+        pair: "target" = Plain"https://shop.test:443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Clear the note", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 9
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2" Accent"  noted"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"shop.test"
+        pair: "requests" = Plain"2"
+        pair: "noted" = Ok"yes"
+        pair: "last" = Code"GET / HTTP/1.1"
+        pair: "target" = Plain"https://shop.test:443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Clear the note", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke note:
+    answer model:
+      rev: 10
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"shop.test"
+        pair: "requests" = Plain"2"
+        pair: "noted" = Plain"no"
+        pair: "last" = Code"GET / HTTP/1.1"
+        pair: "target" = Plain"https://shop.test:443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Note this host", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+    answer effect notify: "note cleared on shop.test"
+    views marked dirty: none
+    the view then:
+      rev: 10
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"shop.test"
+        pair: "requests" = Plain"2"
+        pair: "noted" = Plain"no"
+        pair: "last" = Code"GET / HTTP/1.1"
+        pair: "target" = Plain"https://shop.test:443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Note this host", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke to_recast:
+    answer model: none
+    answer effect recast: host "shop.test", port 443, tls true, request "GET / HTTP/1.1\r\nHost: shop.test\r\nAccept: */*\r\n\r\n"
+    views marked dirty: none
+    the view then:
+      rev: 10
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"shop.test"
+        pair: "requests" = Plain"2"
+        pair: "noted" = Plain"no"
+        pair: "last" = Code"GET / HTTP/1.1"
+        pair: "target" = Plain"https://shop.test:443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Note this host", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke flag:
+    answer model: none
+    answer effect finding:
+      finding "Host seen: shop.test"
+        severity: Info, side: Request, span: -
+        detail: "Recorded from the demo plugin's Hosts seen view. 2 requests to this host went through the proxy."
+    views marked dirty: none
+    the view then:
+      rev: 10
+      status: Plain"2 hosts" Muted", " Plain"3 requests"
+      pane 0: List, title -, truncated -
+        row: Plain"shop.test" Muted"  2"
+        row: Plain"api.shop.test:8443" Muted"  1" Accent"  noted"
+      pane 1: KeyValue, title "Host", truncated -
+        pair: "host" = Accent"shop.test"
+        pair: "requests" = Plain"2"
+        pair: "noted" = Plain"no"
+        pair: "last" = Code"GET / HTTP/1.1"
+        pair: "target" = Plain"https://shop.test:443" Muted" (guessed from the Host header)"
+        pair: "what" = Muted"Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded."
+      action note: "Note this host", enabled, reason -
+      action to_recast: "Send to Recast", enabled, reason -
+      action flag: "Record as a finding", enabled, reason -
+      panes truncated: false, actions truncated: false
+
+[graph run]
+systems to resync: 0
+first resync: 0 batches applied
+finding 1 found on the host: offered to 0 systems, 0 batches applied
+finding 2 found on the host: offered to 0 systems, 0 batches applied
+stats: runs 0, strikes 0, refused 0, missing 0, applied 0, resyncs 0
+plugin components on host:ip:10.0.0.5: none
+pivots on host:ip:10.0.0.5: none
+
+[end]
+state: ENABLED
+faults: none

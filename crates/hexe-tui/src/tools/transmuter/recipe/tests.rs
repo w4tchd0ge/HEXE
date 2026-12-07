@@ -2060,3 +2060,28 @@ fn a_step_failed_in_a_branch_previews_that_branch() {
     assert_eq!(view(&app).preview().and_then(|p| p.branch), Some(1));
     assert!(app.screen().contains("branch 2 of 3"), "{}", app.screen());
 }
+
+/// UX-02-01 (ux-loop iter 2): two single clicks on an operation (select,
+/// click again) add it, as Enter does; one click only selects; a double
+/// click adds it once.
+#[test]
+fn a_second_click_on_the_selected_operation_adds_it() {
+    let mut app = recipe_app(120, 40);
+    send(&mut app, b"hi");
+    app.act(rc(RecipeCmd::AddOp));
+    app.type_text("hex enc");
+    let (x, y) = app.find_text("Hex encode");
+    app.click(x, y);
+    assert!(
+        view(&app).recipe().operations.is_empty(),
+        "one click selects"
+    );
+    let (x, y) = app.find_text("Hex encode");
+    app.click(x, y);
+    assert_eq!(
+        view(&app).recipe().operations.len(),
+        1,
+        "a second click adds"
+    );
+    assert_eq!(output(&app), "6869");
+}

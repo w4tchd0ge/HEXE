@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
+assertion_line: 100
 expression: a.screen()
 ---
- Traffic  all  proxy  sockets   / filter…    2xx 3xx 4xx 5xx  static scope   20 
+ Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20 
     # Method Host             Path                            Status  Size      
     1 POST   www.example.com  /login?next=/account               302  1037      
 ▸   2 GET    www.example.com  /api/v1/users/42                   404  1074      
  ●  3 GET    api.example.com  /static/app.js                     500  1111      
  *  4 GET    www.example.com  /search?q=hexe                     200  1148      
-    5 POST   www.example.com  /                                  200  1185      
-    6 GET    api.example.com  /login?next=/account               302  1222      
-    7 GET    www.example.com  /api/v1/users/42                   ERR            
-    8 GET    www.example.com  /static/app.js                     500  1296      
-    9 POST   api.example.com  /search?q=hexe                     200  1333      
-   10 GET    www.example.com  /                                  200  1370      
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Go                  Act on #2           Find                App               
-  Traffic       20  ▸ recast              / filter            bench          0  
-  Held           0    ritual              ; search bodies     event log         
-  Map            0    scan points         . pivot             extensions        
-  Findings            z cast…  on text    go to id…           , settings        
-  Signals        0    d compare with…     palette             variables…        
-  Jobs           0    x transmute…                            hooks…            
-  Apprentice     0    v pipe…  on text                        ? keys            
-                      copy as…                                quit              
-                      make a finding                                            
+  Traffic       20  ▸ recast              / filter            modes…            
+  Held           0    ritual              ; search bodies     bench          0  
+  Map            0    scan points         . pivot             event log         
+  Findings            z cast…  on text    go to id…           extensions        
+  Signals        0    d compare with…     palette             , settings        
+  Jobs           0    x transmute…                            variables…        
+  Apprentice     0    v pipe…  on text                        hooks…            
+  views…              copy as…                                projects…         
+                      make a finding                          ? keys            
+                                                              quit              
+                                                                                
+                                                              Traffic           
+                                                              peek              
+                                                              mark response a…  
+                                                              compare with A    
  Traffic › Space │ Intercept off                         letter run · Esc close

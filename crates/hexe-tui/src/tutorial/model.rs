@@ -422,6 +422,9 @@ pub enum Moment {
     /// The recipe view shows an empty recipe over some input (TX-T17,
     /// `transmuter-recipe.md` tutorial checklist).
     TransmuterSuggest,
+    /// A passive issue appeared while the Scanner was not on screen (SC2,
+    /// `scanner-issues.md` tutorial checklist).
+    PassiveIssueElsewhere,
 }
 
 /// A live tip (`tour.md` §12).
@@ -998,29 +1001,111 @@ mod tests {
              recipe view's (TX-T8)"
         );
         let tips = parse_tips(TIPS_TOML).unwrap_or_else(|e| panic!("{e}"));
+        // QA-2609.3: no count trivia. Every moment of the closed set has
+        // exactly one tip (the exhaustive match below stops a new moment
+        // compiling until it is listed here), and ids are unique.
+        use std::collections::HashSet;
+        fn listed(m: Moment) -> bool {
+            use Moment::*;
+            match m {
+                RequestSelection
+                | ScanDoneElsewhere
+                | OutOfScope
+                | RailHidden
+                | LineWraps
+                | InterceptOn
+                | CurlPasted
+                | DeadKeys
+                | ApprenticeThreadsOrMemory
+                | IntrusiveNext
+                | HookFlag
+                | VarsWithheld
+                | PluginError
+                | PluginKeyLost
+                | UntaggedHost
+                | TransmuterChain
+                | TransmuterSuggest
+                | PassiveIssueElsewhere => true,
+            }
+        }
+        let every_moment = {
+            use Moment::*;
+            [
+                RequestSelection,
+                ScanDoneElsewhere,
+                OutOfScope,
+                RailHidden,
+                LineWraps,
+                InterceptOn,
+                CurlPasted,
+                DeadKeys,
+                ApprenticeThreadsOrMemory,
+                IntrusiveNext,
+                HookFlag,
+                VarsWithheld,
+                PluginError,
+                PluginKeyLost,
+                UntaggedHost,
+                TransmuterChain,
+                TransmuterSuggest,
+                PassiveIssueElsewhere,
+            ]
+        };
+        assert!(every_moment.iter().all(|m| listed(*m)));
+        for m in every_moment {
+            let n = tips.iter().filter(|t| t.moment == m).count();
+            assert_eq!(
+                n, 1,
+                "moment {m:?} has {n} tips; every moment has exactly one"
+            );
+        }
+        assert_eq!(tips.len(), every_moment.len(), "a tip for no moment");
         assert_eq!(
+            tips.iter()
+                .map(|t| t.id.as_str())
+                .collect::<HashSet<_>>()
+                .len(),
             tips.len(),
-            17,
-            "the brief's eight moments, the Apprentice's (AP6), the Map's `!` (U9), \
-             the first hook flag (P0.5), the first withheld variable (P0.2), and a \
-             plugin tab's error pane and lost key (TV4), the busy untagged host (EG5b), \
-             the Transmuter chain of three (TX-T8), the Suggest recipe tip (TX-T17)"
+            "tip ids are not unique"
         );
         let practice = parse_practice(PRACTICE_TOML).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(
+            practice
+                .iter()
+                .map(|p| p.id.as_str())
+                .collect::<HashSet<_>>()
+                .len(),
             practice.len(),
-            9,
-            "the seven of Q8, tag a host (EG5b) and the prefs cookie recipe (TX-T8)"
+            "practice ids are not unique"
         );
+        for p in &practice {
+            assert!(
+                !p.task.trim().is_empty() && !p.hint.trim().is_empty() && !p.anchors.is_empty(),
+                "practice `{}` lacks a task, hint or anchor",
+                p.id
+            );
+        }
+        // The tasks earlier items promised are all still there.
+        for id in [
+            "redirect",
+            "account",
+            "group",
+            "recipe",
+            "decode",
+            "unseen",
+            "variable",
+            "tag-host",
+            "recipe-dark",
+            "passive-issue",
+        ] {
+            assert!(
+                practice.iter().any(|p| p.id == id),
+                "practice task `{id}` is missing"
+            );
+        }
         assert_eq!(tours.len(), self::tours().len());
         assert_eq!(tips.len(), self::tips().len());
         assert_eq!(practice.len(), self::practice().len());
-        // Every moment and tour trigger has its data (one each).
-        use std::collections::HashSet;
-        assert_eq!(
-            tips.iter().map(|t| t.moment).collect::<HashSet<_>>().len(),
-            17
-        );
         assert!(parse_tips("[[tip]]\nid=\"a\"\nmoment=\"nope\"\ntext=\"t\"\nshort=\"s\"").is_err());
         let one = "[[tour]]\nid=\"a\"\ntitle=\"A\"\nwhen=\"map\"\n[[tour.step]]\nanchors=[\"region:list\"]\nwords=\"w\"";
         assert!(parse_tours(one).is_ok(), "one card");

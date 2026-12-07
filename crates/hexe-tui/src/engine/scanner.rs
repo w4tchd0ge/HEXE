@@ -65,6 +65,11 @@ pub struct ScanRequest {
     pub spec: ScanSpec,
     /// The task this run repeats (Rerun / Rerun with changes…).
     pub parent: Option<ScanId>,
+    /// SCOPE-MAN: the target the operator accepted out of scope (`Send
+    /// once`, or manual enforcement off). The runner stays scope-attached;
+    /// for this run only its scope is widened by exactly this target, and
+    /// only when it is the run's target.
+    pub accepted: Option<Target>,
 }
 
 impl ScanRequest {
@@ -73,6 +78,7 @@ impl ScanRequest {
         Self {
             spec: ScanSpec::new(target, template, point, check),
             parent: None,
+            accepted: None,
         }
     }
 
@@ -88,7 +94,16 @@ impl ScanRequest {
         Self {
             spec,
             parent: Some(parent),
+            accepted: None,
         }
+    }
+
+    /// The run's target accepted out of scope by the operator (SCOPE-MAN,
+    /// see [`Self::accepted`]).
+    #[must_use]
+    pub fn accepting(mut self, target: Option<Target>) -> Self {
+        self.accepted = target;
+        self
     }
 
     /// The per-run options (builder; tests and the form).
@@ -183,6 +198,20 @@ impl TaskSlot {
         self.issues().clone()
     }
 
+    /// The shared issue book itself (the passive runner books into it).
+    pub(super) fn issues_shared(&self) -> Arc<StdMutex<IssueBook>> {
+        Arc::clone(&self.issues)
+    }
+
+    /// The issue book changed outside [`Self::record_issues`] (a passive
+    /// issue): queue a write.
+    pub(super) fn issues_changed(&self) {
+        self.issues_dirty.store(true, Ordering::Release);
+        if let Some(w) = &self.writer {
+            w.schedule(self);
+        }
+    }
+
     /// Records every issue of `report` (a run of `check` at `insertion`)
     /// in the issue book and queues a write.
     fn record_issues(
@@ -202,7 +231,7 @@ impl TaskSlot {
     }
 
     /// Waits until the stored tasks are in the book (so numbers never clash).
-    async fn wait_loaded(&self) {
+    pub(super) async fn wait_loaded(&self) {
         let mut rx = self.loaded.subscribe();
         let _ = rx.wait_for(|v| *v).await;
     }
@@ -232,9 +261,29 @@ impl TaskSlot {
         if let Some(w) = &self.writer {
             w.issues_writable.store(issues_ok, Ordering::Release);
         }
-        // Every scan waits for the load before it runs, so nothing was
-        // recorded yet.
-        *self.issues() = issues;
+        // Plan §19 V3: the passive runner books before the load finishes;
+        // what it booked is merged into the stored book, never replaced.
+        // QA-2623: the UI already heard of what was booked live before the
+        // load; it is told the stored entries with their counts as read
+        // (before the merge), so no occurrence is counted twice on screen.
+        let stored: Vec<_> = issues
+            .entries()
+            .iter()
+            .filter(|e| e.key.is_passive())
+            .cloned()
+            .collect();
+        let merged_live = {
+            let mut live = self.issues();
+            let newer = std::mem::take(&mut *live);
+            let had = !newer.is_empty();
+            let mut book = issues;
+            book.merge(newer);
+            *live = book;
+            had
+        };
+        if merged_live {
+            self.issues_dirty.store(true, Ordering::Release);
+        }
         if let Some(w) = &self.writer {
             w.file_state().adopt(file_len);
             w.writable.store(writable, Ordering::Release);
@@ -244,6 +293,20 @@ impl TaskSlot {
         self.loaded.send_replace(true);
         if !tasks.is_empty() {
             ui.deliver(EngineNotice::ScanTasks(tasks)).await;
+        }
+        // QA-2621: the stored passive issues are rows of the Issues list
+        // too (`scanner-issues.md` §1: rows are kept); the UI hears of them
+        // once, each standing for its stored count.
+        for e in stored {
+            let mut view = issue_view(&e.issue);
+            view.context = super::passive::passive_context(&e.key);
+            ui.deliver(EngineNotice::PassiveIssue {
+                target: hexe_core::net::Target::new(e.key.scheme, e.key.host.clone(), e.key.port),
+                issue: Box::new(view),
+                new: false,
+                count: e.occurrences.max(1),
+            })
+            .await;
         }
     }
 
@@ -468,7 +531,12 @@ impl TaskWriter {
         {
             return;
         }
-        let text = slot.issues().to_jsonl();
+        // Snapshot under the lock (cheap clones), serialise outside it so a
+        // slow write never delays `record_issues`; the serialiser keeps the
+        // newest entries within the read cap (plan §15).
+        // (entries and the swept-check digests, plan §19 V2).
+        let book = slot.issues().clone();
+        let text = book.to_jsonl();
         let path = issues_path(&self.path);
         let res = (|| {
             if let Some(dir) = path.parent() {
@@ -549,6 +617,28 @@ pub(super) async fn fill_registry(
     slot.set(load_registry(user_dir, project_dir, recipes_dir, &ui).await);
 }
 
+/// The passive checks of the loaded registry that are not built-ins (the
+/// user's and the project's `kind = "passive"` files).
+pub(super) fn user_passive_checks(slot: &CheckSlot) -> Vec<Check> {
+    let builtin: Vec<String> =
+        hexe_core::scanner::passive::builtins::builtin_passive_ids().unwrap_or_default();
+    let builtin_files: Vec<[u8; 32]> =
+        hexe_core::scanner::passive::builtins::builtin_passive_checks()
+            .unwrap_or_default()
+            .iter()
+            .map(Check::source_digest)
+            .collect();
+    slot.get()
+        .all()
+        .iter()
+        .filter(|c| c.is_passive())
+        .filter(|c| {
+            !(builtin.iter().any(|b| b == c.id()) && builtin_files.contains(&c.source_digest()))
+        })
+        .cloned()
+        .collect()
+}
+
 impl EngineHandle {
     /// The checks offered at `point` — the insertion dropdown join (spec §5):
     /// `contexts` ∩ the point's context, plus by-name addressing
@@ -592,6 +682,8 @@ impl EngineHandle {
             .all()
             .iter()
             .filter(|c| self.inner.options.intrusive_checks || !c.is_intrusive())
+            // A passive check reads traffic; it has nothing to cast.
+            .filter(|c| !c.is_passive())
             .cloned()
             .collect()
     }
@@ -637,7 +729,7 @@ impl EngineHandle {
 
     /// The project's deduplicated scan issues (SC1 review R3): one entry per
     /// flaw with its occurrence count, persisted with the scan tasks.
-    #[allow(dead_code)] // tests; the Issues list reads it in SC2
+    #[cfg_attr(not(test), allow(dead_code))] // tests only: the Issues list reads notices
     pub fn scan_issue_book(&self) -> IssueBook {
         self.inner.scan_tasks.issue_book()
     }
@@ -646,6 +738,17 @@ impl EngineHandle {
     /// finished); the write happens off the UI thread.
     pub fn scan_tasks_clear_finished(&self) {
         self.inner.scan_tasks.change(TaskBook::clear_finished);
+    }
+
+    /// Clears the passive issues from the issue book (Scanner › Clear
+    /// passive, SC2): they return when matching traffic is seen again.
+    /// Active issues stay; the write is queued off the UI thread.
+    pub fn scan_issues_clear_passive(&self) {
+        let slot = &self.inner.scan_tasks;
+        let removed = slot.issues().retain(|e| !e.key.is_passive());
+        if removed > 0 {
+            slot.issues_changed();
+        }
     }
 
     /// The rerun form's choices for `spec` (the points on its base request,
@@ -813,7 +916,11 @@ async fn run_scan(
     let ui = inner.ui.clone();
     // The stored tasks first, so the new task's number follows theirs.
     inner.scan_tasks.wait_loaded().await;
-    let ScanRequest { spec, parent } = request;
+    let ScanRequest {
+        spec,
+        parent,
+        accepted,
+    } = request;
     // This run's request: the caller's copy. The task keeps it only within
     // the cap (QA-1745); without one, a rerun reads the history row.
     let given = spec.base.clone();
@@ -884,9 +991,17 @@ async fn run_scan(
             inner.user_hooks.clone(),
             hexe_core::history::ToolSource::Scanner,
         );
-    let mut runner = ScanRunner::new(engine)
-        .with_scope(inner.scope.clone())
-        .with_session_tag();
+    // SCOPE-MAN: a target the operator accepted (sent once, or manual
+    // enforcement off) widens this run's scope by exactly that target; the
+    // runner keeps its gate, and excludes still win.
+    let scope = match accepted.filter(|a| same_service(a, &spec.target)) {
+        Some(a) => match inner.scope.get().widened_for(&a) {
+            Ok(w) => hexe_core::scope::SharedScope::new(w),
+            Err(_) => inner.scope.clone(),
+        },
+        None => inner.scope.clone(),
+    };
+    let mut runner = ScanRunner::new(engine).with_scope(scope).with_session_tag();
     if let Some(store) = &inner.history {
         runner = runner.with_history(store.clone());
     }
@@ -927,6 +1042,11 @@ async fn run_scan(
 
     let insertion = InsertionTarget::at_point(spec.target.clone(), template, spec.point.clone());
     let _ = run_and_finish(&inner, id, &scan, &runner, &check, &insertion, &cancel).await;
+}
+
+/// The same service: scheme, host (case-insensitive) and port.
+pub(crate) fn same_service(a: &Target, b: &Target) -> bool {
+    a.scheme == b.scheme && a.port == b.port && a.host.eq_ignore_ascii_case(&b.host)
 }
 
 /// What an agent check ran as (QA-2402): its scan task and the run.
@@ -1121,7 +1241,7 @@ fn capitalise(s: &str) -> String {
 }
 
 /// Turns a matched [`Issue`](hexe_core::scanner::Issue) into the UI view.
-fn issue_view(issue: &hexe_core::scanner::Issue) -> ScanIssueView {
+pub(super) fn issue_view(issue: &hexe_core::scanner::Issue) -> ScanIssueView {
     ScanIssueView {
         check_id: issue.check_id.clone(),
         name: issue.name.clone(),
@@ -1358,6 +1478,61 @@ mod tests {
         rig.shutdown(Duration::from_secs(3)).await;
     }
 
+    /// SCOPE-MAN: a scan the operator accepted out of scope runs through the
+    /// same scope-attached runner, its scope widened by exactly the accepted
+    /// target for that run; an acceptance of another target (a second host,
+    /// another port) widens nothing, and the project scope is unchanged.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn an_accepted_target_widens_the_scope_for_that_run_only() {
+        let (port, hits) = counting_origin().await;
+        let mut rig = RealEngine::start().await;
+        let rule = ScopeRule::host("in-scope.test").expect("rule");
+        let scope = Scope::new().include(rule);
+        rig.engine.handle().scope().set(scope.clone());
+
+        // A second host accepted: still refused, nothing sent.
+        let other = Target::new(Scheme::Http, "127.0.0.2", port);
+        let id = rig
+            .engine
+            .handle()
+            .scan_quick(scan_request(port).accepting(Some(other)));
+        let updates = drain_until_ended(&mut rig, id).await;
+        assert!(matches!(updates.last(), Some(ScanUpdate::Rejected(_))));
+        // Another port of the same host: refused too.
+        let next_port = Target::new(Scheme::Http, "127.0.0.1", port.wrapping_add(1));
+        let id = rig
+            .engine
+            .handle()
+            .scan_quick(scan_request(port).accepting(Some(next_port)));
+        let updates = drain_until_ended(&mut rig, id).await;
+        assert!(matches!(updates.last(), Some(ScanUpdate::Rejected(_))));
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(hits.load(Ordering::SeqCst), 0, "no probe left the gate");
+
+        // The run's own target accepted: it runs.
+        let own = Target::new(Scheme::Http, "127.0.0.1", port);
+        let id = rig
+            .engine
+            .handle()
+            .scan_quick(scan_request(port).accepting(Some(own)));
+        let updates = drain_until_ended(&mut rig, id).await;
+        assert!(
+            matches!(updates.last(), Some(ScanUpdate::Ended { .. })),
+            "{updates:?}"
+        );
+        assert!(hits.load(Ordering::SeqCst) > 0, "probes reached the origin");
+        // For that run only: the project scope is as it was, and the next
+        // scan without an acceptance is refused again.
+        assert_eq!(*rig.engine.handle().scope().get(), scope);
+        let before = hits.load(Ordering::SeqCst);
+        let id = rig.engine.handle().scan_quick(scan_request(port));
+        let updates = drain_until_ended(&mut rig, id).await;
+        assert!(matches!(updates.last(), Some(ScanUpdate::Rejected(_))));
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(hits.load(Ordering::SeqCst), before);
+        rig.shutdown(Duration::from_secs(3)).await;
+    }
+
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn an_in_scope_scan_sends_probes_and_reports_a_verdict() {
         let (port, hits) = counting_origin().await;
@@ -1481,5 +1656,127 @@ mod tests {
         assert!(fs.wants_rewrite(20));
         fs.adopt(Some(hexe_core::scanner::task::MAX_FILE - 5));
         assert!(fs.wants_rewrite(10), "never past the file cap");
+    }
+
+    // --- SC2 (plan §15): the issue book's write cap and lock ---------------
+
+    /// A slot (persisted under `dir`) whose issue book holds `n` distinct
+    /// flaws with 4 KiB payloads: its uncapped JSON Lines exceed
+    /// [`hexe_core::scanner::MAX_BOOK_FILE`].
+    fn big_slot(dir: &std::path::Path, n: usize) -> (TaskSlot, Check) {
+        let slot = TaskSlot::new(Some(dir.join("tasks.jsonl")));
+        if let Some(w) = &slot.writer {
+            w.issues_writable.store(true, Ordering::Release);
+        }
+        let check = hexe_core::scanner::CheckRegistry::builtin()
+            .expect("registry")
+            .get("reflected-input")
+            .cloned()
+            .expect("reflected-input");
+        {
+            let mut book = slot.issues();
+            for i in 0..n {
+                book.record(&check, &book_target(i), &book_issue(i));
+            }
+        }
+        (slot, check)
+    }
+
+    fn book_target(i: usize) -> InsertionTarget {
+        InsertionTarget::template(
+            Target::new(Scheme::Https, "shop.test", 443),
+            HttpMessage::request(
+                format!("GET /p/a{i} HTTP/1.1\r\nHost: shop.test\r\n\r\n").into_bytes(),
+            ),
+        )
+    }
+
+    fn book_issue(i: usize) -> hexe_core::scanner::Issue {
+        let payload = vec![b'p'; 4096];
+        hexe_core::scanner::Issue {
+            check_id: "reflected-input".into(),
+            name: "Reflected input".into(),
+            severity: hexe_core::findings::Severity::Low,
+            tags: Vec::new(),
+            confidence: 0.7,
+            insertion: hexe_core::insertion::Context::PathSegment,
+            payload: hexe_core::matcher::PayloadView::transformed(payload.clone(), payload),
+            hit: hexe_core::matcher::HitRecord::empty(
+                hexe_core::matcher::MatcherId::new("reflect"),
+                0.7,
+            ),
+            origin_ref: format!("scan/{i}"),
+            info: Arc::new(hexe_core::scanner::CheckInfo::default()),
+            oast: Vec::new(),
+        }
+    }
+
+    /// SC2 / plan §15: a book that would exceed the read cap is capped (or
+    /// rotated) when it is written, so the next load reads it instead of
+    /// setting it aside.
+    #[test]
+    fn an_oversized_issue_book_is_written_within_the_read_cap() {
+        let dir = tempfile::tempdir().expect("dir");
+        let (slot, _) = big_slot(dir.path(), 2_600);
+        slot.issues_dirty.store(true, Ordering::Release);
+        let writer = slot.writer.clone().expect("writer");
+        writer.write_issues(&slot);
+        let path = issues_path(&writer.path);
+        let len = std::fs::metadata(&path)
+            .expect("issues.jsonl written")
+            .len();
+        assert!(
+            len <= hexe_core::scanner::MAX_BOOK_FILE,
+            "write cap: issues.jsonl is {len} bytes, the reader refuses more than {}",
+            hexe_core::scanner::MAX_BOOK_FILE
+        );
+        let (back, ok) = read_issue_book(&path);
+        assert!(ok, "write cap: the written book was quarantined on reload");
+        assert!(!back.is_empty(), "write cap: the reloaded book is empty");
+        assert!(path.exists(), "write cap: the book was set aside");
+    }
+
+    /// SC2 / plan §15: `write_issues` snapshots the book and serialises it
+    /// outside the lock `record_issues` takes, so a slow write never
+    /// delays recording an issue (which runs on an async task).
+    #[test]
+    fn a_slow_issue_write_does_not_block_record_issues() {
+        let dir = tempfile::tempdir().expect("dir");
+        let (slot, check) = big_slot(dir.path(), 2_000);
+        // How long serialising the book takes on this machine.
+        let copy = slot.issue_book();
+        let t = std::time::Instant::now();
+        let text = copy.to_jsonl();
+        let serialise = t.elapsed();
+        drop((copy, text));
+        assert!(
+            serialise >= Duration::from_millis(20),
+            "HARNESS ERROR: serialising took only {serialise:?}; the book is too small"
+        );
+
+        slot.issues_dirty.store(true, Ordering::Release);
+        let writer = slot.writer.clone().expect("writer");
+        let (w, s) = (writer.clone(), slot.clone());
+        let handle = std::thread::spawn(move || w.write_issues(&s));
+        // The writer is now well inside its serialisation.
+        std::thread::sleep(serialise / 5);
+        let issue = book_issue(99_999);
+        let report = hexe_core::scanner::RunReport {
+            check_id: "reflected-input".into(),
+            verdict: hexe_core::scanner::Verdict::Matched(Box::new(issue)),
+            requests_sent: 1,
+            transactions: Vec::new(),
+            calibrated: false,
+            more_issues: Vec::new(),
+        };
+        let t = std::time::Instant::now();
+        slot.record_issues(&check, &book_target(99_999), &report);
+        let waited = t.elapsed();
+        let _ = handle.join();
+        assert!(
+            waited < serialise / 2,
+            "lock: record_issues waited {waited:?} behind a {serialise:?} serialisation of the \
+             issue book (serialise outside the lock)"
+        );
     }
 }

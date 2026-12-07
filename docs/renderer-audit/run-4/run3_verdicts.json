@@ -1,0 +1,642 @@
+{
+"kitty__1080p__font11__notmux__text__default__default": [
+"PASS",
+"-"
+],
+"kitty__small__font8__notmux__table__pane_small__vp320": [
+"PASS",
+"-"
+],
+"kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty": [
+"PASS",
+"-"
+],
+"kitty__1080p__font8__notmux__image__tabswitch__cellsmall": [
+"PASS",
+"-"
+],
+"kitty__4k__font20__notmux__long__scroll__vp2560": [
+"FAIL",
+"S2"
+],
+"kitty__small__font11__notmux__dark__overlay__cellmax": [
+"PASS*",
+"R3"
+],
+"kitty__small__font8__tmux-passthrough__text__default__default": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__tmux-plain__table__scroll__fkitty-to30": [
+"FAIL* (by design)",
+"-"
+],
+"kitty__4k__font20__notmux__text__pane_large__to1": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__fhalf": [
+"FAIL* (by design)",
+"-"
+],
+"xterm__1080p__font11__notmux__text__default__default": [
+"PASS",
+"-"
+],
+"xterm__small__font11__notmux__image__pane_large__vp2560": [
+"PASS",
+"-"
+],
+"xterm__1080p__font11__tmux-plain__table__resize_live__fsixel": [
+"PASS*",
+"S4"
+],
+"xterm__1080p__font8__notmux__dark__scroll__cellsmall": [
+"PASS",
+"-"
+],
+"xterm__4k__font20__notmux__login__tabswitch__cellmax": [
+"PASS",
+"-"
+],
+"xterm__small__font8__notmux__long__scroll__vp320": [
+"PASS",
+"-"
+],
+"xterm__1080p__font20__notmux__table__overlay__to30": [
+"PASS*",
+"R3"
+],
+"xterm__small__font11__tmux-plain__text__tabswitch__default": [
+"FAIL",
+"S5"
+],
+"foot__1080p__font11__notmux__text__default__default": [
+"PASS",
+"-"
+],
+"foot__small__font8__notmux__login__overlay__cellmax": [
+"PASS*",
+"R3"
+],
+"foot__4k__font20__notmux__image__scroll__vp2560": [
+"PASS",
+"-"
+],
+"foot__1080p__font11__tmux-plain__dark__tabswitch__fsixel": [
+"PASS",
+"-"
+],
+"foot__1080p__font20__notmux__long__pane_large__vp320": [
+"PASS",
+"-"
+],
+"foot__small__font11__notmux__table__resize_live__to1": [
+"PASS",
+"-"
+],
+"foot__1080p__font11__notmux__image__resize_live__to30": [
+"PASS",
+"-"
+],
+"foot__4k__font20__notmux__table__default__cellsmall": [
+"PASS",
+"-"
+],
+"foot__small__font8__tmux-plain__long__scroll__default": [
+"FAIL",
+"S5"
+],
+"wezterm__1080p__font11__notmux__text__default__fiterm2": [
+"PASS",
+"-"
+],
+"wezterm__small__font8__notmux__dark__pane_large__fiterm2-vp320": [
+"PASS",
+"-"
+],
+"wezterm__4k__font20__notmux__table__scroll__fiterm2-cellsmall": [
+"PASS",
+"-"
+],
+"wezterm__1080p__font11__tmux-passthrough__image__overlay__fiterm2": [
+"PASS*",
+"R3"
+],
+"wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560": [
+"PASS",
+"-"
+],
+"wezterm__small__font11__notmux__long__scroll__fiterm2-to30": [
+"PASS",
+"-"
+],
+"wezterm__1080p__font8__notmux__table__resize_live__fiterm2-cellmax": [
+"PASS*",
+"S4"
+],
+"wezterm__4k__font20__notmux__text__pane_small__fiterm2-to1": [
+"PASS",
+"-"
+],
+"wezterm__small__font8__tmux-plain__login__default__default": [
+"FAIL* (by design)",
+"-"
+],
+"wezterm__1080p__font11__notmux__imageabs__default__fiterm2": [
+"PASS",
+"-"
+],
+"nogfx__1080p__font11__notmux__text__default__default": [
+"FAIL* (by design)",
+"-"
+],
+"nogfx__1080p__font11__notmux__table__default__chromium": [
+"FAIL* (by design)",
+"-"
+],
+"nogfx__4k__font20__notmux__login__overlay__default": [
+"FAIL* (by design)",
+"-"
+],
+"kitty__1080p__font11__notmux__imageabs__default__default": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__imageabs__default__imgnone": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__imageabs__default__imglive": [
+"PASS",
+"-"
+],
+"kitty__4k__font20__notmux__text__default__sc1": [
+"PASS",
+"-"
+],
+"kitty__4k__font20__notmux__text__default__sc2": [
+"PASS",
+"-"
+],
+"kitty__4k__font20__notmux__text__default__sc3": [
+"PASS",
+"-"
+],
+"kitty__4k__font20__notmux__text__default__scauto": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__sc3": [
+"PASS*",
+"S9"
+],
+"kitty__1080p__font11__notmux__text__default__cellmin": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__binpath": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__binbad": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__disabled": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__resize_grow__default": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__dark__resize_burst__default": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__font_zoom__default": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__long__tabswitch_scrolled__default": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__table__pane_live__default": [
+"PASS",
+"-"
+],
+"xterm__1080p__font20__notmux__text__default__sc2": [
+"PASS",
+"-"
+],
+"xterm__1080p__font11__notmux__imageabs__default__default": [
+"PASS",
+"-"
+],
+"xterm__1080p__font11__notmux__text__default__cellmin": [
+"PASS",
+"-"
+],
+"xterm__1080p__font11__notmux__text__resize_live__default": [
+"PASS*",
+"S4"
+],
+"xterm__1080p__font11__notmux__dark__resize_burst__default": [
+"PASS",
+"-"
+],
+"xterm__1080p__font11__notmux__table__tabswitch_resize__default": [
+"PASS*",
+"S4"
+],
+"xterm__1080p__font11__notmux__text__tabswitch_rapid__default": [
+"PASS",
+"-"
+],
+"xterm__1080p__font11__notmux__table__pane_live__default": [
+"PASS*",
+"S4"
+],
+"foot__1080p__font20__notmux__text__default__sc2": [
+"PASS",
+"-"
+],
+"foot__1080p__font11__notmux__imageabs__default__imgnone": [
+"PASS",
+"-"
+],
+"foot__1080p__font11__notmux__text__resize_grow__default": [
+"PASS",
+"-"
+],
+"foot__1080p__font11__notmux__dark__resize_burst__default": [
+"PASS",
+"-"
+],
+"foot__1080p__font11__tmux-passthrough__text__default__fsixel": [
+"PASS",
+"-"
+],
+"foot__1080p__font11__notmux__table__tabswitch__default": [
+"PASS",
+"-"
+],
+"wezterm__4k__font20__notmux__text__default__fiterm2-sc3": [
+"PASS",
+"-"
+],
+"wezterm__1080p__font11__notmux__text__default__default": [
+"PASS",
+"-"
+],
+"wezterm__1080p__font11__notmux__text__resize_live__fiterm2": [
+"PASS",
+"-"
+],
+"wezterm__1080p__font11__notmux__text__font_zoom__fiterm2": [
+"PASS*",
+"S4"
+],
+"wezterm__1080p__font11__notmux__long__tabswitch_scrolled__fiterm2": [
+"PASS",
+"-"
+],
+"wezterm__1080p__font11__notmux__table__tabswitch_resize__fiterm2-cache1": [
+"PASS",
+"-"
+],
+"nogfx__1080p__font11__notmux__text__resize_live__default": [
+"FAIL* (by design)",
+"-"
+],
+"nogfx__1080p__font11__tmux-plain__dark__tabswitch__fhalf": [
+"FAIL* (by design)",
+"-"
+],
+"nogfx__1080p__font11__notmux__text__default__fhalf-sc2": [
+"FAIL* (by design)",
+"-"
+],
+"nogfx__1080p__font11__notmux__text__default__cohf": [
+"PASS*",
+"S10"
+],
+"kitty__1080p__font11__tmux-passthrough__text__default__default": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__tmux-passthrough__text__resize_live__default": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__tmux-passthrough__long__scroll__default": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__tmux-passthrough__table__tabswitch__default": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__tmux-passthrough__dark__overlay__default": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__tmux-plain__text__default__default": [
+"FAIL* (by design)",
+"-"
+],
+"kitty__1080p__font11__tmux-passthrough__text__default__fkitty": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__tmux-passthrough__long__scroll__fkitty": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__tmux-passthrough__text__resize_live__fkitty": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__tmux-passthrough__table__tabswitch__fkitty": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__tmux-passthrough__dark__overlay__fkitty": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__tmux-plain__text__resize_live__default": [
+"FAIL* (by design)",
+"S8"
+],
+"kitty__1080p__font11__tmux-plain__long__scroll__default": [
+"FAIL* (by design)",
+"-"
+],
+"kitty__1080p__font11__tmux-plain__table__tabswitch__default": [
+"FAIL* (by design)",
+"-"
+],
+"kitty__1080p__font11__tmux-plain__dark__overlay__default": [
+"FAIL* (by design)",
+"-"
+],
+"kitty__1080p__font11__tmux-plain__text__default__fkitty": [
+"FAIL* (by design)",
+"-"
+],
+"kitty__1080p__font11__tmux-plain__text__resize_live__fkitty": [
+"FAIL* (by design)",
+"-"
+],
+"kitty__1080p__font11__tmux-plain__long__scroll__fkitty": [
+"FAIL* (by design)",
+"-"
+],
+"kitty__1080p__font11__tmux-plain__table__tabswitch__fkitty": [
+"FAIL* (by design)",
+"-"
+],
+"kitty__1080p__font11__tmux-plain__dark__overlay__fkitty": [
+"FAIL* (by design)",
+"-"
+],
+"kitty__1080p__font11__notmux__text__shrink_timed__default": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__grow_timed__default": [
+"PASS*",
+"S6"
+],
+"kitty__1080p__font11__tmux-passthrough__text__shrink_timed__default": [
+"FAIL",
+"S3"
+],
+"kitty__1080p__font11__tmux-passthrough__text__grow_timed__default": [
+"PASS*",
+"S6"
+],
+"kitty__1080p__font11__notmux__text__shrink_timed__kph": [
+"FAIL",
+"S3"
+],
+"kitty__1080p__font11__notmux__text__grow_timed__kph": [
+"PASS*",
+"S6"
+],
+"xterm__1080p__font11__notmux__text__shrink_timed__default": [
+"FAIL",
+"S4"
+],
+"xterm__1080p__font11__notmux__text__grow_timed__default": [
+"PASS*",
+"S6"
+],
+"foot__1080p__font11__notmux__text__shrink_timed__default": [
+"FAIL",
+"S4"
+],
+"foot__1080p__font11__notmux__text__grow_timed__default": [
+"PASS*",
+"S6"
+],
+"wezterm__1080p__font11__notmux__text__shrink_timed__fiterm2": [
+"FAIL",
+"S4"
+],
+"wezterm__1080p__font11__notmux__text__grow_timed__fiterm2": [
+"PASS*",
+"S6"
+],
+"wezterm__1080p__font11__tmux-passthrough__text__default__fiterm2": [
+"PASS",
+"-"
+],
+"wezterm__1080p__font11__tmux-passthrough__text__default__default": [
+"FAIL",
+"S1"
+],
+"wezterm__1080p__font11__tmux-passthrough__text__resize_live__fiterm2": [
+"PASS",
+"-"
+],
+"wezterm__1080p__font11__tmux-passthrough__long__scroll__fiterm2": [
+"PASS",
+"-"
+],
+"xterm__4k__font20__notmux__text__default__scauto": [
+"PASS",
+"-"
+],
+"xterm__4k__font20__notmux__text__default__sc1": [
+"PASS",
+"-"
+],
+"xterm__4k__font20__notmux__text__default__sc3": [
+"PASS",
+"-"
+],
+"wezterm__4k__font20__notmux__text__default__fiterm2-scauto": [
+"PASS",
+"-"
+],
+"wezterm__4k__font20__notmux__text__default__fiterm2-sc2": [
+"PASS",
+"-"
+],
+"foot__1080p__font20__notmux__text__default__scauto": [
+"PASS",
+"-"
+],
+"foot__1080p__font20__notmux__text__default__sc3": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__sc1": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__sc2": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__kph": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__kphoff": [
+"PASS",
+"S11"
+],
+"kitty__1080p__font11__notmux__long__scroll__kph": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__table__tabswitch__kph": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__dark__overlay__kph": [
+"PASS",
+"-"
+],
+"kitty__4k__font20__notmux__text__default__kph": [
+"PASS",
+"-"
+],
+"xterm__1080p__font11__notmux__text__default__kph": [
+"PASS",
+"-"
+],
+"nogfx__1080p__font11__notmux__text__default__cohtrue": [
+"FAIL* (by design)",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__fhalf-cohtrue": [
+"FAIL* (by design)",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__fhalf-cohf": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__table__tabswitch__cache128": [
+"PASS",
+"-"
+],
+"xterm__1080p__font11__notmux__table__tabswitch__cache1": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__to10": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__vpauto": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__cellmax": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__text__default__enabledtrue": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__imageabs__default__imghist": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__tmux-passthrough__text__default__fkitty-passopt": [
+"PASS",
+"-"
+],
+"foot__1080p__font11__tmux-plain__text__default__fsixel": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__long__scroll__default": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__long__scroll__vp2560": [
+"FAIL",
+"S2"
+],
+"kitty__1080p__font11__notmux__long__scroll__sc2": [
+"PASS*",
+"S7"
+],
+"xterm__1080p__font11__notmux__long__scroll__vp2560": [
+"FAIL",
+"S2"
+],
+"kitty__1080p__font11__notmux__image__default__rimage": [
+"PASS",
+"-"
+],
+"foot__1080p__font8__notmux__text__pane_small__rimage": [
+"PASS",
+"-"
+],
+"xterm__4k__font20__notmux__dark__default__rimage": [
+"PASS",
+"-"
+],
+"wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__tmux-passthrough__text__default__rimage-pt": [
+"PASS",
+"-"
+],
+"wezterm__1080p__font11__notmux__image__default__default": [
+"PASS",
+"S11"
+],
+"xterm__1080p__font8__notmux__login__pane_small__to1": [
+"PASS",
+"-"
+],
+"foot__1080p__font11__notmux__imageabs__scroll__default": [
+"PASS",
+"-"
+],
+"nogfx__small__font8__tmux-plain__image__scroll__default": [
+"FAIL* (by design)",
+"R7"
+],
+"kitty__1080p__font11__notmux__table__tabswitch__cache1": [
+"PASS",
+"-"
+],
+"kitty__1080p__font11__notmux__table__tabswitch__cache1024": [
+"PASS",
+"S11"
+]
+}

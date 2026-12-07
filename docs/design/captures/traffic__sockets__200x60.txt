@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │
     :8080        │
   Intercept off  │
- Traffic › 5/12 │ Intercept off                                                    Enter open · ^G go to · F8 mode · v peek · / filter · t direction · ^T intercept · ^Q quit · ^P palette · Space menu
+ Traffic › 5/12 │ Intercept off                                        Enter open · F8 mode · v peek · / filter · t direction · ^T intercept · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

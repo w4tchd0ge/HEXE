@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/testkit/tests.rs
+assertion_line: 188
 expression: palette
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
@@ -34,6 +35,8 @@ expression: palette
     · 0-3 default | 5-8 default b | 8-80 default
 │ ┃  Recast: Reopen closed tab                         Alt+Shift+T in Recast ┃ │
     · 0-3 default | 5-8 default b | 8-80 default
+│ ┃  Recast: Tab menu…                                    Shift+F4 in Recast ┃ │
+    · 0-3 default | 5-8 default b | 8-80 default
 │ ┃  Recast: Rename Recast tab                                  F2 in Recast ┃ │
     · 0-3 default | 5-8 default b | 8-80 default
 │ ┃  Recast: Edit target                                    Ctrl+L in Recast ┃ │
@@ -41,8 +44,6 @@ expression: palette
 │ ┃  Recast: Change request template                         Alt+T in Recast ┃ │
     · 0-3 default | 5-8 default b | 8-80 default
 │ ┃  Recast: Cast Settings: selection view                1 in Cast Settings ┃ │
-    · 0-3 default | 5-8 default b | 8-80 default
-│ ┃  Recast: Cast Settings: request view                  2 in Cast Settings ┃ │
     · 0-3 default | 5-8 default b | 8-80 default
 │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛ │
     · 0-80 default

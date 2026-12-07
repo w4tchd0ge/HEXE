@@ -192,6 +192,9 @@ pub struct TutorialState {
     /// a field or a menu that shadows it (QA-2301: `/` read `palette ›
     /// Search or filter` once the filter prompt had the keyboard).
     pub(super) step_chain: Option<(crate::tutorial::Position, Vec<crate::keymap::Context>)>,
+    /// The Scanner was last told a chapter is running (SC2): it lists
+    /// active issues only until the chapter ends.
+    pub(crate) scan_quiet: bool,
 }
 
 /// The first-start answer's write.
@@ -247,6 +250,7 @@ impl Default for TutorialState {
             user_acted: false,
             quiet_until: None,
             step_chain: None,
+            scan_quiet: false,
         }
     }
 }
@@ -911,6 +915,8 @@ impl AppState {
     /// Runs the chapter's `restore` before its first step (a start, a
     /// replay, the next chapter).
     fn tutorial_chapter_restore(&mut self) {
+        // UX-03-06 #1: a chapter skipped or changed leaves no mode on.
+        self.tutorial_end_modes();
         let Some(r) = self.tutorial.runner.as_ref() else {
             return;
         };
@@ -1068,9 +1074,17 @@ impl AppState {
         self.tutorial.quiet_until = Some(self.now() + crate::app::live_app::TOUR_QUIET);
     }
 
+    /// UX-03-06 #1: ends any mode (Insertion, Mark rows, Resize panes): a
+    /// skipped chapter or a left tutorial never leaves `INSERTION` on.
+    pub(super) fn tutorial_end_modes(&mut self) {
+        self.leave_mode();
+        self.leave_insertion();
+    }
+
     /// Leaves at once: `Tutorial paused · <key> continues`.
     pub(super) fn tutorial_leave(&mut self) {
         self.tutorial.deferred = None;
+        self.tutorial_end_modes();
         self.tutorial_quiet();
         if let Some(r) = self.tutorial.runner.as_mut() {
             r.leave();
@@ -1092,6 +1106,10 @@ impl AppState {
             "Tutorial paused · palette: Start the tutorial".to_owned()
         };
         self.toast(text, ToastLevel::Info);
+        // UX-03-07 #5: the paused line is a link that continues it.
+        if let Some(t) = self.toast.as_mut() {
+            t.link = Some(Action::Tutorial(TutorialCmd::Start));
+        }
         self.dirty = true;
     }
 
@@ -1191,6 +1209,7 @@ impl AppState {
                     .map_or(Moved::Stay, |r| r.skip(now, &probe));
                 match moved {
                     Moved::Finished => {
+                        self.tutorial_end_modes();
                         self.tutorial_save();
                         self.tutorial_quiet();
                         self.overlay = Some(Overlay::Tutorial(Card {
@@ -1287,6 +1306,8 @@ impl AppState {
             );
             return;
         }
+        // UX-01-03: the tutorial never starts inside an opened exchange.
+        self.pop_traffic_tops();
         let Some(r) = self.tutorial.runner.as_mut() else {
             return;
         };
@@ -1343,6 +1364,8 @@ impl AppState {
             }
             CardButton::StartOver => {
                 close(self);
+                // UX-01-03: a restart never lands in an opened exchange.
+                self.pop_traffic_tops();
                 let now = self.now();
                 let probe = self.tutorial_probe();
                 if let Some(r) = self.tutorial.runner.as_mut() {

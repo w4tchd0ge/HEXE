@@ -1,0 +1,5997 @@
+[
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "kitty__small__font8__notmux__table__pane_small__vp320",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "table",
+  "layout": "pane_small",
+  "settings": {
+   "viewport": 320
+  }
+ },
+ {
+  "id": "kitty__4k__font20__notmux__long__scroll__vp2560",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "viewport": 2560
+  }
+ },
+ {
+  "id": "kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 20,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "login",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "kitty"
+  }
+ },
+ {
+  "id": "kitty__1080p__font8__notmux__image__tabswitch__cellsmall",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "image",
+  "layout": "tabswitch",
+  "settings": {
+   "cell_px": [
+    6,
+    12
+   ]
+  }
+ },
+ {
+  "id": "kitty__small__font11__notmux__dark__overlay__cellmax",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "dark",
+  "layout": "overlay",
+  "settings": {
+   "cell_px": [
+    64,
+    64
+   ]
+  }
+ },
+ {
+  "id": "kitty__4k__font20__notmux__text__pane_large__to1",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "pane_large",
+  "settings": {
+   "timeout": 1
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__table__scroll__fkitty-to30",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "scroll",
+  "settings": {
+   "protocol": "kitty",
+   "timeout": 30
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__image__default__rimage",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "image",
+  "layout": "default",
+  "settings": {
+   "image_backend": "ratatui-image"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/target-rimage/debug/hexe"
+ },
+ {
+  "id": "kitty__small__font8__tmux-passthrough__text__default__default",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 8,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__fhalf",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "halfblocks"
+  }
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__default__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "xterm__small__font11__notmux__image__pane_large__vp2560",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "image",
+  "layout": "pane_large",
+  "settings": {
+   "viewport": 2560
+  }
+ },
+ {
+  "id": "xterm__1080p__font8__notmux__dark__scroll__cellsmall",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "scroll",
+  "settings": {
+   "cell_px": [
+    6,
+    12
+   ]
+  }
+ },
+ {
+  "id": "xterm__1080p__font11__tmux-plain__table__resize_live__fsixel",
+  "terminal": "xterm-sixel",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "sixel"
+  }
+ },
+ {
+  "id": "xterm__4k__font20__notmux__login__tabswitch__cellmax",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "login",
+  "layout": "tabswitch",
+  "settings": {
+   "cell_px": [
+    64,
+    64
+   ]
+  }
+ },
+ {
+  "id": "xterm__small__font8__notmux__long__scroll__vp320",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "viewport": 320
+  }
+ },
+ {
+  "id": "xterm__1080p__font20__notmux__table__overlay__to30",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "overlay",
+  "settings": {
+   "timeout": 30
+  }
+ },
+ {
+  "id": "xterm__4k__font20__notmux__dark__default__rimage",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "dark",
+  "layout": "default",
+  "settings": {
+   "image_backend": "ratatui-image"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/target-rimage/debug/hexe"
+ },
+ {
+  "id": "xterm__1080p__font8__notmux__login__pane_small__to1",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "login",
+  "layout": "pane_small",
+  "settings": {
+   "timeout": 1
+  }
+ },
+ {
+  "id": "xterm__small__font11__tmux-plain__text__tabswitch__default",
+  "terminal": "xterm-sixel",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "text",
+  "layout": "tabswitch",
+  "settings": {}
+ },
+ {
+  "id": "foot__1080p__font11__notmux__text__default__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "foot__small__font8__notmux__login__overlay__cellmax",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "login",
+  "layout": "overlay",
+  "settings": {
+   "cell_px": [
+    64,
+    64
+   ]
+  }
+ },
+ {
+  "id": "foot__4k__font20__notmux__image__scroll__vp2560",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "image",
+  "layout": "scroll",
+  "settings": {
+   "viewport": 2560
+  }
+ },
+ {
+  "id": "foot__1080p__font11__tmux-plain__dark__tabswitch__fsixel",
+  "terminal": "foot",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "tabswitch",
+  "settings": {
+   "protocol": "sixel"
+  }
+ },
+ {
+  "id": "foot__1080p__font20__notmux__long__pane_large__vp320",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "pane_large",
+  "settings": {
+   "viewport": 320
+  }
+ },
+ {
+  "id": "foot__small__font11__notmux__table__resize_live__to1",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "table",
+  "layout": "resize_live",
+  "settings": {
+   "timeout": 1
+  }
+ },
+ {
+  "id": "foot__1080p__font8__notmux__text__pane_small__rimage",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "pane_small",
+  "settings": {
+   "image_backend": "ratatui-image"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/target-rimage/debug/hexe"
+ },
+ {
+  "id": "foot__4k__font20__notmux__table__default__cellsmall",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "table",
+  "layout": "default",
+  "settings": {
+   "cell_px": [
+    6,
+    12
+   ]
+  }
+ },
+ {
+  "id": "foot__1080p__font11__notmux__image__resize_live__to30",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "image",
+  "layout": "resize_live",
+  "settings": {
+   "timeout": 30
+  }
+ },
+ {
+  "id": "foot__small__font8__tmux-plain__long__scroll__default",
+  "terminal": "foot",
+  "tmux": "plain",
+  "font": 8,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__default__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "wezterm__small__font8__notmux__dark__pane_large__fiterm2-vp320",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "dark",
+  "layout": "pane_large",
+  "settings": {
+   "protocol": "iterm2",
+   "viewport": 320
+  }
+ },
+ {
+  "id": "wezterm__4k__font20__notmux__table__scroll__fiterm2-cellsmall",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "table",
+  "layout": "scroll",
+  "settings": {
+   "protocol": "iterm2",
+   "cell_px": [
+    6,
+    12
+   ]
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__tmux-passthrough__image__overlay__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "image",
+  "layout": "overlay",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "login",
+  "layout": "tabswitch",
+  "settings": {
+   "protocol": "iterm2",
+   "viewport": 2560
+  }
+ },
+ {
+  "id": "wezterm__small__font11__notmux__long__scroll__fiterm2-to30",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "protocol": "iterm2",
+   "timeout": 30
+  }
+ },
+ {
+  "id": "wezterm__1080p__font8__notmux__table__resize_live__fiterm2-cellmax",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "iterm2",
+   "cell_px": [
+    64,
+    64
+   ]
+  }
+ },
+ {
+  "id": "wezterm__4k__font20__notmux__text__pane_small__fiterm2-to1",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "pane_small",
+  "settings": {
+   "protocol": "iterm2",
+   "timeout": 1
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "default",
+  "settings": {
+   "protocol": "iterm2",
+   "image_backend": "ratatui-image"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/target-rimage/debug/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__image__default__default",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "image",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__small__font8__tmux-plain__login__default__default",
+  "terminal": "wezterm",
+  "tmux": "plain",
+  "font": 8,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "login",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__imageabs__default__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "imageabs",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "foot__1080p__font11__notmux__imageabs__scroll__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "imageabs",
+  "layout": "scroll",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__imageabs__default__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "imageabs",
+  "layout": "default",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "nogfx__1080p__font11__notmux__text__default__default",
+  "terminal": "xterm-plain",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "nogfx__1080p__font11__notmux__table__default__chromium",
+  "terminal": "xterm-plain",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "default",
+  "settings": {
+   "html_renderer": "html.chromium"
+  }
+ },
+ {
+  "id": "nogfx__small__font8__tmux-plain__image__scroll__default",
+  "terminal": "xterm-plain",
+  "tmux": "plain",
+  "font": 8,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "image",
+  "layout": "scroll",
+  "settings": {}
+ },
+ {
+  "id": "nogfx__4k__font20__notmux__login__overlay__default",
+  "terminal": "xterm-plain",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "login",
+  "layout": "overlay",
+  "settings": {}
+ },
+ {
+  "id": "kitty__4k__font20__notmux__text__default__sc1",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": 1
+  }
+ },
+ {
+  "id": "kitty__4k__font20__notmux__text__default__scauto",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": "auto"
+  }
+ },
+ {
+  "id": "kitty__4k__font20__notmux__text__default__sc2",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": 2
+  }
+ },
+ {
+  "id": "kitty__4k__font20__notmux__text__default__sc3",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": 3
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__sc3",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": 3
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__imageabs__default__imgnone",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "imageabs",
+  "layout": "default",
+  "settings": {
+   "images": "none"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__imageabs__default__imglive",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "imageabs",
+  "layout": "default",
+  "settings": {
+   "images": "history+live-in-scope"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__table__tabswitch__cache1",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "cache_mb": 1
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__table__tabswitch__cache1024",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "cache_mb": 1024
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__cellmin",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "cell_px": [
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__binpath",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "binary": "/usr/bin/chromium"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__binbad",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "binary": "/nonexistent/chromium"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__disabled",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "enabled": false
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__default__rimage-pt",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "image_backend": "ratatui-image",
+   "passthrough_opt": true,
+   "protocol": "kitty"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/target-rimage/debug/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__resize_grow__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_grow",
+  "settings": {},
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ]
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__dark__resize_burst__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "resize_burst",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__tabswitch_scrolled__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "tabswitch_scrolled",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__font_zoom__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__table__pane_live__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "pane_live",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font20__notmux__text__default__sc2",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": 2
+  }
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__imageabs__default__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "imageabs",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__default__cellmin",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "cell_px": [
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__resize_live__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__dark__resize_burst__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "resize_burst",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__table__tabswitch_resize__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_resize",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__tabswitch_rapid__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "tabswitch_rapid",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__table__pane_live__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "pane_live",
+  "settings": {}
+ },
+ {
+  "id": "foot__1080p__font20__notmux__text__default__sc2",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": 2
+  }
+ },
+ {
+  "id": "foot__1080p__font11__notmux__imageabs__default__imgnone",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "imageabs",
+  "layout": "default",
+  "settings": {
+   "images": "none"
+  }
+ },
+ {
+  "id": "foot__1080p__font11__notmux__text__resize_grow__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1344,
+   756
+  ],
+  "content": "text",
+  "layout": "resize_grow",
+  "settings": {},
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ]
+ },
+ {
+  "id": "foot__1080p__font11__notmux__dark__resize_burst__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "resize_burst",
+  "settings": {}
+ },
+ {
+  "id": "foot__1080p__font11__notmux__table__tabswitch__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {}
+ },
+ {
+  "id": "foot__1080p__font11__tmux-passthrough__text__default__fsixel",
+  "terminal": "foot",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "sixel"
+  }
+ },
+ {
+  "id": "wezterm__4k__font20__notmux__text__default__fiterm2-sc3",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "iterm2",
+   "scale": 3
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__default__default",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__resize_live__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__long__tabswitch_scrolled__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "tabswitch_scrolled",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__font_zoom__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__table__tabswitch_resize__fiterm2-cache1",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_resize",
+  "settings": {
+   "protocol": "iterm2",
+   "cache_mb": 1
+  }
+ },
+ {
+  "id": "nogfx__1080p__font11__notmux__text__default__cohf",
+  "terminal": "xterm-plain",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "chromium_on_halfblocks": false
+  }
+ },
+ {
+  "id": "nogfx__1080p__font11__notmux__text__resize_live__default",
+  "terminal": "xterm-plain",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {}
+ },
+ {
+  "id": "nogfx__1080p__font11__tmux-plain__dark__tabswitch__fhalf",
+  "terminal": "xterm-plain",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "tabswitch",
+  "settings": {
+   "protocol": "halfblocks"
+  }
+ },
+ {
+  "id": "nogfx__1080p__font11__notmux__text__default__fhalf-sc2",
+  "terminal": "xterm-plain",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "halfblocks",
+   "scale": 2
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__default__default",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__long__scroll__default",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__resize_live__default",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__table__tabswitch__default",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__dark__overlay__default",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "overlay",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__default__fkitty",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "kitty"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__long__scroll__fkitty",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "protocol": "kitty"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__resize_live__fkitty",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "kitty"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__table__tabswitch__fkitty",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "protocol": "kitty"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__dark__overlay__fkitty",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "overlay",
+  "settings": {
+   "protocol": "kitty"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__text__default__default",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__long__scroll__default",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__text__resize_live__default",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__table__tabswitch__default",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__dark__overlay__default",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "overlay",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__text__default__fkitty",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "kitty"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__long__scroll__fkitty",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "protocol": "kitty"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__text__resize_live__fkitty",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "kitty"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__table__tabswitch__fkitty",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "protocol": "kitty"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__dark__overlay__fkitty",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "overlay",
+  "settings": {
+   "protocol": "kitty"
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__tmux-passthrough__text__default__default",
+  "terminal": "wezterm",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__tmux-passthrough__text__default__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__tmux-passthrough__long__scroll__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__tmux-passthrough__text__resize_live__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__shrink_timed__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__grow_timed__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {},
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ]
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__shrink_timed__default",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__grow_timed__default",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {},
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ]
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__shrink_timed__kph",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {
+   "kitty_placeholders": true
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__grow_timed__kph",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {
+   "kitty_placeholders": true
+  },
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ]
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__shrink_timed__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__grow_timed__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {},
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ]
+ },
+ {
+  "id": "foot__1080p__font11__notmux__text__shrink_timed__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {}
+ },
+ {
+  "id": "foot__1080p__font11__notmux__text__grow_timed__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1344,
+   756
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {},
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ]
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__shrink_timed__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__grow_timed__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ]
+ },
+ {
+  "id": "xterm__4k__font20__notmux__text__default__scauto",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": "auto"
+  }
+ },
+ {
+  "id": "xterm__4k__font20__notmux__text__default__sc1",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": 1
+  }
+ },
+ {
+  "id": "xterm__4k__font20__notmux__text__default__sc3",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": 3
+  }
+ },
+ {
+  "id": "wezterm__4k__font20__notmux__text__default__fiterm2-scauto",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "iterm2",
+   "scale": "auto"
+  }
+ },
+ {
+  "id": "wezterm__4k__font20__notmux__text__default__fiterm2-sc2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "iterm2",
+   "scale": 2
+  }
+ },
+ {
+  "id": "foot__1080p__font20__notmux__text__default__scauto",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": "auto"
+  }
+ },
+ {
+  "id": "foot__1080p__font20__notmux__text__default__sc3",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": 3
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__sc1",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": 1
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__sc2",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "scale": 2
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__kph",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "kitty_placeholders": true
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__kphoff",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "kitty_placeholders": false
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll__kph",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "kitty_placeholders": true
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__table__tabswitch__kph",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "kitty_placeholders": true
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__dark__overlay__kph",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "overlay",
+  "settings": {
+   "kitty_placeholders": true
+  }
+ },
+ {
+  "id": "kitty__4k__font20__notmux__text__default__kph",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "kitty_placeholders": true
+  }
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__default__kph",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "kitty_placeholders": true
+  }
+ },
+ {
+  "id": "nogfx__1080p__font11__notmux__text__default__cohtrue",
+  "terminal": "xterm-plain",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "chromium_on_halfblocks": true
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__fhalf-cohf",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "halfblocks",
+   "chromium_on_halfblocks": false
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__fhalf-cohtrue",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "halfblocks",
+   "chromium_on_halfblocks": true
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__table__tabswitch__cache128",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "cache_mb": 128
+  }
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__table__tabswitch__cache1",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "cache_mb": 1
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__to10",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "timeout": 10
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__vpauto",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "viewport": "auto"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__cellmax",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "cell_px": [
+    64,
+    64
+   ]
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__default__enabledtrue",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "enabled": true
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__imageabs__default__imghist",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "imageabs",
+  "layout": "default",
+  "settings": {
+   "images": "history-only"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__default__fkitty-passopt",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "kitty",
+   "passthrough_opt": true
+  }
+ },
+ {
+  "id": "foot__1080p__font11__tmux-plain__text__default__fsixel",
+  "terminal": "foot",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "sixel"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll__vp2560",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "viewport": 2560
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll__sc2",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "scale": 2
+  }
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__long__scroll__vp2560",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "viewport": 2560
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__tmux-plain__text__default__default",
+  "terminal": "wezterm",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "foot__1080p__font11__tmux-passthrough__text__default__default",
+  "terminal": "foot",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "foot__1080p__font11__tmux-plain__text__default__default",
+  "terminal": "foot",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__tmux-passthrough__text__default__default",
+  "terminal": "xterm-sixel",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__tmux-plain__text__default__default",
+  "terminal": "xterm-sixel",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "nogfx__1080p__font11__tmux-passthrough__text__default__default",
+  "terminal": "xterm-plain",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "nogfx__1080p__font11__tmux-plain__text__default__default",
+  "terminal": "xterm-plain",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "foot__1080p__font11__tmux-passthrough__long__scroll__default",
+  "terminal": "foot",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {}
+ },
+ {
+  "id": "foot__1080p__font11__tmux-plain__long__scroll__default",
+  "terminal": "foot",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__tmux-passthrough__long__scroll__default",
+  "terminal": "xterm-sixel",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__tmux-plain__long__scroll__default",
+  "terminal": "xterm-sixel",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {}
+ },
+ {
+  "id": "kitty__4k__font20__notmux__text__shrink_timed__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {}
+ },
+ {
+  "id": "kitty__4k__font20__notmux__long__shrink_timed__sc2",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "long",
+  "layout": "shrink_timed",
+  "settings": {
+   "scale": 2
+  }
+ },
+ {
+  "id": "kitty__4k__font20__notmux__text__grow_timed__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {},
+  "win": [
+   2688,
+   1512
+  ],
+  "grow_to": [
+   3840,
+   2160
+  ]
+ },
+ {
+  "id": "xterm__4k__font20__notmux__text__shrink_timed__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {}
+ },
+ {
+  "id": "xterm__4k__font20__notmux__long__shrink_timed__sc2",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "long",
+  "layout": "shrink_timed",
+  "settings": {
+   "scale": 2
+  }
+ },
+ {
+  "id": "foot__4k__font20__notmux__text__shrink_timed__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__4k__font20__notmux__text__shrink_timed__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll_timed__vp2560",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "viewport": 2560
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll_timed__sc2",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "scale": 2
+  }
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__long__scroll_timed__vp2560",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "viewport": 2560
+  }
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__long__scroll_timed__sc2",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "scale": 2
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-vp2560",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "protocol": "iterm2",
+   "viewport": 2560
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-sc2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "protocol": "iterm2",
+   "scale": 2
+  }
+ },
+ {
+  "id": "foot__1080p__font11__notmux__long__scroll_timed__vp2560",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "viewport": 2560
+  }
+ },
+ {
+  "id": "foot__1080p__font11__notmux__long__scroll_timed__sc2",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "scale": 2
+  }
+ },
+ {
+  "id": "kitty__4k__font20__notmux__long__scroll_timed__sc2",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "scale": 2
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmuxenv__text__default__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {},
+  "fake_tmux_env": true
+ },
+ {
+  "id": "kitty__1080p__font11__tmuxenv__long__scroll__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {},
+  "fake_tmux_env": true
+ },
+ {
+  "id": "wezterm__1080p__font11__tmuxenv__text__default__default",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {},
+  "fake_tmux_env": true
+ },
+ {
+  "id": "xterm__1080p__font11__tmuxenv__text__default__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {},
+  "fake_tmux_env": true
+ },
+ {
+  "id": "foot__1080p__font11__tmuxenv__text__default__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {},
+  "fake_tmux_env": true
+ },
+ {
+  "id": "kitty__small__font8__notmux__table__pane_small__vp320__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "table",
+  "layout": "pane_small",
+  "settings": {
+   "viewport": 320
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__4k__font20__notmux__long__scroll__vp2560__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "viewport": 2560
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty__rel",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 20,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "login",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "kitty"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font8__notmux__image__tabswitch__cellsmall__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "image",
+  "layout": "tabswitch",
+  "settings": {
+   "cell_px": [
+    6,
+    12
+   ]
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__4k__font20__notmux__text__pane_large__to1__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "pane_large",
+  "settings": {
+   "timeout": 1
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__table__scroll__fkitty-to30__rel",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "scroll",
+  "settings": {
+   "protocol": "kitty",
+   "timeout": 30
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__small__font11__notmux__image__pane_large__vp2560__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "image",
+  "layout": "pane_large",
+  "settings": {
+   "viewport": 2560
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font8__notmux__dark__scroll__cellsmall__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "scroll",
+  "settings": {
+   "cell_px": [
+    6,
+    12
+   ]
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__tmux-plain__table__resize_live__fsixel__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "sixel"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__4k__font20__notmux__login__tabswitch__cellmax__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "login",
+  "layout": "tabswitch",
+  "settings": {
+   "cell_px": [
+    64,
+    64
+   ]
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__small__font8__notmux__long__scroll__vp320__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "viewport": 320
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font8__notmux__login__pane_small__to1__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "login",
+  "layout": "pane_small",
+  "settings": {
+   "timeout": 1
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__small__font11__tmux-plain__text__tabswitch__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "text",
+  "layout": "tabswitch",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__4k__font20__notmux__image__scroll__vp2560__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "image",
+  "layout": "scroll",
+  "settings": {
+   "viewport": 2560
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__tmux-plain__dark__tabswitch__fsixel__rel",
+  "terminal": "foot",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "tabswitch",
+  "settings": {
+   "protocol": "sixel"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font20__notmux__long__pane_large__vp320__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "pane_large",
+  "settings": {
+   "viewport": 320
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__small__font11__notmux__table__resize_live__to1__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "table",
+  "layout": "resize_live",
+  "settings": {
+   "timeout": 1
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__image__resize_live__to30__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "image",
+  "layout": "resize_live",
+  "settings": {
+   "timeout": 30
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__small__font8__tmux-plain__long__scroll__default__rel",
+  "terminal": "foot",
+  "tmux": "plain",
+  "font": 8,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__small__font8__notmux__dark__pane_large__fiterm2-vp320__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "dark",
+  "layout": "pane_large",
+  "settings": {
+   "protocol": "iterm2",
+   "viewport": 320
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__4k__font20__notmux__table__scroll__fiterm2-cellsmall__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "table",
+  "layout": "scroll",
+  "settings": {
+   "protocol": "iterm2",
+   "cell_px": [
+    6,
+    12
+   ]
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "login",
+  "layout": "tabswitch",
+  "settings": {
+   "protocol": "iterm2",
+   "viewport": 2560
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__small__font11__notmux__long__scroll__fiterm2-to30__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "protocol": "iterm2",
+   "timeout": 30
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font8__notmux__table__resize_live__fiterm2-cellmax__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "iterm2",
+   "cell_px": [
+    64,
+    64
+   ]
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__4k__font20__notmux__text__pane_small__fiterm2-to1__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "pane_small",
+  "settings": {
+   "protocol": "iterm2",
+   "timeout": 1
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__imageabs__scroll__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "imageabs",
+  "layout": "scroll",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "nogfx__small__font8__tmux-plain__image__scroll__default__rel",
+  "terminal": "xterm-plain",
+  "tmux": "plain",
+  "font": 8,
+  "screen": [
+   800,
+   600
+  ],
+  "content": "image",
+  "layout": "scroll",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__table__tabswitch__cache1__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "cache_mb": 1
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__table__tabswitch__cache1024__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "cache_mb": 1024
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__resize_grow__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_grow",
+  "settings": {},
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ],
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__dark__resize_burst__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "resize_burst",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__tabswitch_scrolled__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "tabswitch_scrolled",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__font_zoom__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__table__pane_live__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "pane_live",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__resize_live__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__dark__resize_burst__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "resize_burst",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__table__tabswitch_resize__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_resize",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__tabswitch_rapid__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "tabswitch_rapid",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__table__pane_live__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "pane_live",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__text__resize_grow__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1344,
+   756
+  ],
+  "content": "text",
+  "layout": "resize_grow",
+  "settings": {},
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ],
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__dark__resize_burst__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "resize_burst",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__table__tabswitch__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__resize_live__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__long__tabswitch_scrolled__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "tabswitch_scrolled",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__font_zoom__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__table__tabswitch_resize__fiterm2-cache1__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_resize",
+  "settings": {
+   "protocol": "iterm2",
+   "cache_mb": 1
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "nogfx__1080p__font11__notmux__text__resize_live__default__rel",
+  "terminal": "xterm-plain",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "nogfx__1080p__font11__tmux-plain__dark__tabswitch__fhalf__rel",
+  "terminal": "xterm-plain",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "tabswitch",
+  "settings": {
+   "protocol": "halfblocks"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__long__scroll__default__rel",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__resize_live__default__rel",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__table__tabswitch__default__rel",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__long__scroll__fkitty__rel",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "protocol": "kitty"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__resize_live__fkitty__rel",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "kitty"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__table__tabswitch__fkitty__rel",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "protocol": "kitty"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__long__scroll__default__rel",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__text__resize_live__default__rel",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__table__tabswitch__default__rel",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__long__scroll__fkitty__rel",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "protocol": "kitty"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__text__resize_live__fkitty__rel",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "kitty"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-plain__table__tabswitch__fkitty__rel",
+  "terminal": "kitty",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "protocol": "kitty"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__tmux-passthrough__long__scroll__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__tmux-passthrough__text__resize_live__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_live",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__shrink_timed__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__grow_timed__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {},
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ],
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__shrink_timed__default__rel",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__grow_timed__default__rel",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {},
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ],
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__shrink_timed__kph__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {
+   "kitty_placeholders": true
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__grow_timed__kph__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {
+   "kitty_placeholders": true
+  },
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ],
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__shrink_timed__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__grow_timed__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {},
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ],
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__text__shrink_timed__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__text__grow_timed__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1344,
+   756
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {},
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ],
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__shrink_timed__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__grow_timed__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "win": [
+   1344,
+   756
+  ],
+  "grow_to": [
+   1920,
+   1080
+  ],
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll__kph__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "kitty_placeholders": true
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__table__tabswitch__kph__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "kitty_placeholders": true
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__table__tabswitch__cache128__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "cache_mb": 128
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__table__tabswitch__cache1__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch",
+  "settings": {
+   "cache_mb": 1
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll__vp2560__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "viewport": 2560
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll__sc2__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "scale": 2
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__long__scroll__vp2560__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {
+   "viewport": 2560
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__tmux-passthrough__long__scroll__default__rel",
+  "terminal": "foot",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__tmux-plain__long__scroll__default__rel",
+  "terminal": "foot",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__tmux-passthrough__long__scroll__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__tmux-plain__long__scroll__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "plain",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__4k__font20__notmux__text__shrink_timed__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__4k__font20__notmux__long__shrink_timed__sc2__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "long",
+  "layout": "shrink_timed",
+  "settings": {
+   "scale": 2
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__4k__font20__notmux__text__grow_timed__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "grow_timed",
+  "settings": {},
+  "win": [
+   2688,
+   1512
+  ],
+  "grow_to": [
+   3840,
+   2160
+  ],
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__4k__font20__notmux__text__shrink_timed__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__4k__font20__notmux__long__shrink_timed__sc2__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "long",
+  "layout": "shrink_timed",
+  "settings": {
+   "scale": 2
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__4k__font20__notmux__text__shrink_timed__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__4k__font20__notmux__text__shrink_timed__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "shrink_timed",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll_timed__vp2560__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "viewport": 2560
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll_timed__sc2__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "scale": 2
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__long__scroll_timed__vp2560__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "viewport": 2560
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__long__scroll_timed__sc2__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "scale": 2
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-vp2560__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "protocol": "iterm2",
+   "viewport": 2560
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-sc2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "protocol": "iterm2",
+   "scale": 2
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__long__scroll_timed__vp2560__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "viewport": 2560
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__long__scroll_timed__sc2__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "scale": 2
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__4k__font20__notmux__long__scroll_timed__sc2__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "scale": 2
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmuxenv__long__scroll__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll",
+  "settings": {},
+  "fake_tmux_env": true,
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__font_zoom__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom",
+  "settings": {}
+ },
+ {
+  "id": "foot__1080p__font11__notmux__text__font_zoom__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__font_zoom_inout__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom_inout",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__font_zoom_inout__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom_inout",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__font_zoom_inout__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom_inout",
+  "settings": {}
+ },
+ {
+  "id": "foot__1080p__font11__notmux__text__font_zoom_inout__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom_inout",
+  "settings": {}
+ },
+ {
+  "id": "kitty__4k__font20__notmux__text__font_zoom_inout__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "font_zoom_inout",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__resize_rapid5__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_rapid5",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__resize_rapid5__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_rapid5",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__resize_rapid5__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_rapid5",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "foot__1080p__font11__notmux__text__resize_rapid5__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_rapid5",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__resize_rapid5__default",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_rapid5",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__resize_rapid5__rimage",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_rapid5",
+  "settings": {
+   "image_backend": "ratatui-image"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/target-rimage/debug/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__table__tabswitch_pending__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_pending",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__table__tabswitch_pending__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_pending",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__table__tabswitch_pending__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_pending",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "foot__1080p__font11__notmux__table__tabswitch_pending__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_pending",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__table__tabswitch_pending__default",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_pending",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__dark__overlay_resize__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "overlay_resize",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__dark__overlay_resize__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "overlay_resize",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "overlay_resize",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "foot__1080p__font11__notmux__dark__overlay_resize__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "overlay_resize",
+  "settings": {}
+ },
+ {
+  "id": "kitty__narrow__font11__notmux__text__default__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   560,
+   900
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "xterm__narrow__font11__notmux__text__default__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   560,
+   900
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__narrow__font11__notmux__text__default__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   560,
+   900
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "kitty__narrow__font11__notmux__text__default__cellsmall2",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   560,
+   900
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {
+   "cell_px": [
+    6,
+    12
+   ]
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__pane_min__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "pane_min",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__pane_min__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "pane_min",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__pane_min__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "pane_min",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "kitty__4k__font8__notmux__table__pane_max__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "table",
+  "layout": "pane_max",
+  "settings": {}
+ },
+ {
+  "id": "xterm__4k__font8__notmux__table__pane_max__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "table",
+  "layout": "pane_max",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__4k__font8__notmux__table__pane_max__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "table",
+  "layout": "pane_max",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "foot__4k__font8__notmux__table__pane_max__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "table",
+  "layout": "pane_max",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__transparent__default__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "transparent",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__transparent__default__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "transparent",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__transparent__default__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "transparent",
+  "layout": "default",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "foot__1080p__font11__notmux__transparent__default__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "transparent",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "nogfx__1080p__font11__notmux__transparent__default__cohtrue",
+  "terminal": "xterm-plain",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "transparent",
+  "layout": "default",
+  "settings": {
+   "chromium_on_halfblocks": true
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__wide__default__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "wide",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__wide__default__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "wide",
+  "layout": "default",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__wide__default__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "wide",
+  "layout": "default",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "foot__1080p__font11__notmux__wide__hscroll__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "wide",
+  "layout": "hscroll",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__wide__hscroll__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "wide",
+  "layout": "hscroll",
+  "settings": {}
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll_timed__cache1",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "cache_mb": 1
+  }
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__long__scroll_timed__cache1",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "cache_mb": 1
+  }
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-cache1",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "protocol": "iterm2",
+   "cache_mb": 1
+  }
+ },
+ {
+  "id": "foot__1080p__font11__notmux__long__scroll_timed__cache1",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "cache_mb": 1
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__tmuxdead__text__default__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {},
+  "fake_tmux_env": "dead"
+ },
+ {
+  "id": "xterm__1080p__font11__tmuxdead__text__default__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {},
+  "fake_tmux_env": "dead"
+ },
+ {
+  "id": "wezterm__1080p__font11__tmuxdead__text__default__default",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {},
+  "fake_tmux_env": "dead"
+ },
+ {
+  "id": "foot__1080p__font11__tmuxdead__text__default__default",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "default",
+  "settings": {},
+  "fake_tmux_env": "dead"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll_pending__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_pending",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__long__scroll_pending__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_pending",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__long__scroll_pending__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_pending",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__wheel_fast__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "wheel_fast",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__long__wheel_fast__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "wheel_fast",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__long__wheel_fast__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "wheel_fast",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__toggle_rapid__default",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "toggle_rapid",
+  "settings": {}
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__toggle_rapid__default",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "toggle_rapid",
+  "settings": {}
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__toggle_rapid__fiterm2",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "toggle_rapid",
+  "settings": {
+   "protocol": "iterm2"
+  }
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__font_zoom__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__text__font_zoom__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__font_zoom_inout__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom_inout",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__font_zoom_inout__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom_inout",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__font_zoom_inout__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom_inout",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__text__font_zoom_inout__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "font_zoom_inout",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__4k__font20__notmux__text__font_zoom_inout__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 20,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "text",
+  "layout": "font_zoom_inout",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__resize_rapid5__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_rapid5",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__resize_rapid5__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_rapid5",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__resize_rapid5__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_rapid5",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__text__resize_rapid5__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_rapid5",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__text__resize_rapid5__default__rel",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "resize_rapid5",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__table__tabswitch_pending__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_pending",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__table__tabswitch_pending__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_pending",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__table__tabswitch_pending__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_pending",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__table__tabswitch_pending__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_pending",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__tmux-passthrough__table__tabswitch_pending__default__rel",
+  "terminal": "kitty",
+  "tmux": "passthrough",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "table",
+  "layout": "tabswitch_pending",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__dark__overlay_resize__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "overlay_resize",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__dark__overlay_resize__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "overlay_resize",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__dark__overlay_resize__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "overlay_resize",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__dark__overlay_resize__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "dark",
+  "layout": "overlay_resize",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__pane_min__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "pane_min",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__pane_min__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "pane_min",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__pane_min__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "pane_min",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__4k__font8__notmux__table__pane_max__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "table",
+  "layout": "pane_max",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__4k__font8__notmux__table__pane_max__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "table",
+  "layout": "pane_max",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__4k__font8__notmux__table__pane_max__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "table",
+  "layout": "pane_max",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__4k__font8__notmux__table__pane_max__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 8,
+  "screen": [
+   3840,
+   2160
+  ],
+  "content": "table",
+  "layout": "pane_max",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__wide__hscroll__default__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "wide",
+  "layout": "hscroll",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__wide__hscroll__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "wide",
+  "layout": "hscroll",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll_timed__cache1__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "cache_mb": 1
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__long__scroll_timed__cache1__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "cache_mb": 1
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-cache1__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "protocol": "iterm2",
+   "cache_mb": 1
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "foot__1080p__font11__notmux__long__scroll_timed__cache1__rel",
+  "terminal": "foot",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_timed",
+  "settings": {
+   "cache_mb": 1
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__scroll_pending__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_pending",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__long__scroll_pending__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_pending",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__long__scroll_pending__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "scroll_pending",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__long__wheel_fast__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "wheel_fast",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__long__wheel_fast__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "wheel_fast",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__long__wheel_fast__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "long",
+  "layout": "wheel_fast",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "kitty__1080p__font11__notmux__text__toggle_rapid__default__rel",
+  "terminal": "kitty",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "toggle_rapid",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "xterm__1080p__font11__notmux__text__toggle_rapid__default__rel",
+  "terminal": "xterm-sixel",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "toggle_rapid",
+  "settings": {},
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ },
+ {
+  "id": "wezterm__1080p__font11__notmux__text__toggle_rapid__fiterm2__rel",
+  "terminal": "wezterm",
+  "tmux": "none",
+  "font": 11,
+  "screen": [
+   1920,
+   1080
+  ],
+  "content": "text",
+  "layout": "toggle_rapid",
+  "settings": {
+   "protocol": "iterm2"
+  },
+  "hexe_bin": "/home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe"
+ }
+]

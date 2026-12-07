@@ -1,0 +1,101 @@
+case: xterm__1080p__font11__notmux__table__pane_live__default
+terminal: xterm-sixel (XTerm(398))
+tmux: none  font: 11 pt  screen: [1920, 1080]  window: [1920, 1080]
+content: table  layout: pane_live
+settings: {}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe
+tty size (cols, rows): (213, 60)  real cell px (window/cells): (9, 18)
+curl: photo=- page=200
+render wait: 4.7 s, first picture at 3.5 s after render.toggle
+truth viewport (CSS px, from the marker): [819, 990]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:56453"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "auto"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+xterm -fa DejaVu Sans Mono -fs 11 -geometry 80x24+0+0 -xrm XTerm*metaSendsEscape: true -xrm XTerm*internalBorder: 0 -xrm XTerm*scrollBar: false -xrm XTerm*allowWindowOps: true -xrm XTerm*disallowedWindowOps:  -xrm XTerm*termName: xterm-256color -bg black -fg white -ti vt340 -xrm XTerm*numColorRegisters: 1024 -xrm XTerm*maxGraphicSize: 4096x4096 -xrm XTerm*sixelScrolling: true -e sh -c sleep 1.5; stty size > .ra-scratch/run2/cases/xterm__1080p__font11__notmux__table__pane_live__default/ttysize.txt; exec env HOME=.ra-scratch/run2/cases/xterm__1080p__font11__notmux__table__pane_live__default/home XDG_CONFIG_HOME=.ra-scratch/run2/cases/xterm__1080p__font11__notmux__table__pane_live__default/xdg/config XDG_DATA_HOME=.ra-scratch/run2/cases/xterm__1080p__font11__notmux__table__pane_live__default/xdg/data XDG_STATE_HOME=.ra-scratch/run2/cases/xterm__1080p__font11__notmux__table__pane_live__default/xdg/state XDG_CACHE_HOME=.ra-scratch/run2/cases/xterm__1080p__font11__notmux__table__pane_live__default/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe --temp --config-dir .ra-scratch/run2/cases/xterm__1080p__font11__notmux__table__pane_live__default/cfg --data-dir .ra-scratch/run2/cases/xterm__1080p__font11__notmux__table__pane_live__default/data --log-dir .ra-scratch/run2/cases/xterm__1080p__font11__notmux__table__pane_live__default/log
+
+--- keys/events ---
+02:40:16 window resize 1920x1080
+02:40:20 key down x1
+02:40:20 key enter x1
+02:40:21 key alt+r x1
+02:40:26 key tab x1
+02:40:27 key ctrl+f11 x3
+02:40:34 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [1790, 63, 1909, 182], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [1045, 55, 1917, 1044], "W_css_est": 873.0, "hexe_bg": [28, 28, 28]}
+final: {"marker": [1790, 63, 1909, 182], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [1099, 55, 1917, 1044], "W_css_est": 819.0, "hexe_bg": [28, 28, 28]}
+
+--- result / metrics ---
+{
+ "id": "xterm__1080p__font11__notmux__table__pane_live__default",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   1790,
+   63,
+   1909,
+   182
+  ],
+  "marker_wh": [
+   120,
+   120
+  ],
+  "sx": 1.0,
+  "sy": 1.0,
+  "aspect": 1.0,
+  "pane": [
+   1099,
+   55,
+   1917,
+   1044
+  ],
+  "W_css_est": 819.0,
+  "hexe_bg": [
+   28,
+   28,
+   28
+  ]
+ },
+ "extra": {},
+ "metrics": {
+  "ssim_vs_dpr1": 0.636547,
+  "psnr_vs_dpr1": 17.1022,
+  "ssim_vs_ideal": 0.66159,
+  "psnr_vs_ideal": 17.9803,
+  "edge_pane": 35.275,
+  "edge_ideal": 37.946,
+  "sharpness_ratio": 0.93,
+  "colors_pane": 247,
+  "colors_ideal": 6329
+ }
+}
+layout extra: {}
+elapsed: 19.9 s
+
+--- hexe log (render-related lines) ---
+2026-11-30T01:40:17.492192Z  INFO main hexe: project opened project=temporary id=e2368af5-ba5b-49c2-bd3c-6b3c6d7c722f dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/xterm__1080p__font11__notmux__table__pane_live__default/data/temporary/20261130-014017-64340aaa temporary=true
+2026-11-30T01:40:17.492499Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/xterm__1080p__font11__notmux__table__pane_live__default/data/temporary/20261130-014017-64340aaa why="named on the command line"
+2026-11-30T01:40:17.586913Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T01:40:17.587715Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: false, sixel: true, cell: Some((9, 18)), window: Some((1920, 1080)) }
+2026-11-30T01:40:17.587822Z  INFO            main hexe::app: render graphics measured again protocol="halfblocks" cell=(9, 18) cell_source="tty" measured=Some((9, 18))
+2026-11-30T01:40:17.587864Z  INFO            main hexe::app: render graphics protocol="sixel" cell=(9, 18) cell_source="reported" measured=Some((9, 18)) source="detected" tmux=false
+2026-11-30T01:40:17.587913Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-30T01:40:21.234464Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-3186531-GheGO8", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]

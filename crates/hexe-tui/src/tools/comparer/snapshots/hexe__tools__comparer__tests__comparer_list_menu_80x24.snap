@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/comparer/tests.rs
-assertion_line: 879
+assertion_line: 883
 expression: app.screen()
 ---
 ‹  Ritual  Target  Scanner  Tran┏ #1 · a ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -26,4 +26,4 @@ expression: app.screen()
 │                                      ││                                      │
 │                                      ││                                      │
 └──────────────────────────────────────┘└──────────────────────────────────────┘
- Comparer │ Intercept off                                 ✓ Sent to Comparer #2
+ Comparer │ Intercept off              ✓ Sent to Comparer #2 · goes to Comparer

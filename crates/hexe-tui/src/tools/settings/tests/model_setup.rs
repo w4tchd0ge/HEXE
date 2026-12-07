@@ -169,30 +169,13 @@ fn the_server_rows_run_the_palette_actions_and_tier_two_asks() {
         s.button(ButtonId::ApprenticeStop, None, &mut cx),
         Handled::Instead(Action::Apprentice(ApprenticeCmd::Halt))
     );
-    // Tier 2: a confirm, Cancel the default; nothing runs before it.
+    // Tier 2: the palette's own action; the app asks before every Tier 2
+    // start (user decision 2026-12-06), so the row does not ask twice.
     assert_eq!(
         s.button(ButtonId::ApprenticeStartTier2, None, &mut cx),
-        Handled::Yes
+        Handled::Instead(Action::Apprentice(ApprenticeCmd::StartTier2))
     );
-    let requests = cx.take_requests();
-    let Some(AppRequest::Confirm(d)) = requests.first() else {
-        panic!("{requests:?}");
-    };
-    assert_eq!(d.selected, crate::dialog::Button::Cancel);
-    let id = d.id;
-    s.answer(id, false, None, &mut cx);
-    assert!(cx.take_requests().is_empty(), "cancel runs nothing");
-    // Asked again and confirmed: the palette's own action.
-    let _ = s.button(ButtonId::ApprenticeStartTier2, None, &mut cx);
-    let Some(AppRequest::Confirm(d)) = cx.take_requests().into_iter().next() else {
-        panic!()
-    };
-    s.answer(d.id, true, None, &mut cx);
-    let ran = cx.take_requests();
-    assert!(
-        matches!(ran.first(), Some(AppRequest::Run(a)) if **a == Action::Apprentice(ApprenticeCmd::StartTier2)),
-        "{ran:?}"
-    );
+    assert!(cx.take_requests().is_empty(), "nothing asked or run here");
 }
 
 #[test]

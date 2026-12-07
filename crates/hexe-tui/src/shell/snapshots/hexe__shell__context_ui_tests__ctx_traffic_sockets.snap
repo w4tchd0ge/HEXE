@@ -4,14 +4,14 @@ assertion_line: 83
 expression: at_every_size(&mut a)
 ---
 80x24:
- Traffic  all  proxy  sockets   / filter…        both ways all types edited hex 
- WebSockets history │ Intercept off        Enter open · ^P palette · Space menu 
+ Traffic ▾ all  proxy  sockets   / filter…       both ways all types edited hex 
+ Traffic │ Intercept off        Enter open · ^G go to · ^P palette · Space menu 
 120x40:
- Traffic  all  proxy  sockets   / filter…                                                both ways all types edited hex 
- WebSockets history │ Intercept off       Enter open · ^G go to · F8 mode · v peek · / filter · ^P palette · Space menu 
+ Traffic ▾ all  proxy  sockets   / filter…                                               both ways all types edited hex 
+ WebSockets history │ Intercept off       Enter open · F8 mode · v peek · / filter · ^G go to · ^P palette · Space menu 
 200x60:
  ◆               │ all  proxy  sockets   / filter…                                                                                                                       both ways all types edited hex 
- WebSockets history │ Intercept off                                                Enter open · ^G go to · F8 mode · v peek · / filter · t direction · ^T intercept · ^Q quit · ^P palette · Space menu 
+ WebSockets history │ Intercept off                                    Enter open · F8 mode · v peek · / filter · t direction · ^T intercept · M-V views · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
- Traffic  sockets   / filter…    both ways all types edited 
- Traffic │ Intercept off            Enter open · Space menu
+ Traffic ▾ sockets ▾   /     both ways all types edited hex 
+ WebSockets history │ Intercept off   Enter open · ^G go to

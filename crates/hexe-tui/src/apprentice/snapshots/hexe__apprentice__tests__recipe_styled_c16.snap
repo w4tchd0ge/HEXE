@@ -41,8 +41,8 @@ expression: app.styled_at(depth)
     · 0-120 border
 │                                                                                                                      │
     · 0-120 border
-│                                                  ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓│
-    · 0-1 border | 51-53 border_focus@surface | 53-64 accent@surface b | 64-92 border_focus@surface | 92-109 info@surface b | 109-117 text_muted@surface | 117-119 border_focus@surface | 119-120 border
+│                                                  ┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓│
+    · 0-1 border | 51-53 border_focus@surface | 53-64 accent@surface b | 64-65 border_focus@surface | 65-73 danger@surface b | 73-92 border_focus@surface | 92-109 info@surface b | 109-117 text_muted@surface | 117-119 border_focus@surface | 119-120 border
 │                                                  ┃ about  no selection attached                                     ┃│
     · 0-1 border | 51-53 border_focus@surface | 53-118 text_disabled@surface | 118-119 border_focus@surface | 119-120 border
 └──────────────────────────────────────────────────┃                                                                  ┃┘

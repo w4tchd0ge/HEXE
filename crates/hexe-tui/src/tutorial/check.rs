@@ -305,6 +305,10 @@ pub enum NamedCheck {
     /// `recipe output is <bytes>`: the Transmuter recipe view's last
     /// completed final bake equals the bytes (TX-T8, practice 8).
     RecipeOutputIs(String),
+    /// `issue source is <active|passive>`: the Scanner's selected issue
+    /// came from that source (SC2, the practice task `Find a passive
+    /// issue`).
+    IssueSourceIs(String),
 }
 
 /// Overlays `view is` can name.
@@ -427,6 +431,12 @@ impl NamedCheck {
         if s == "a withheld variable fills" {
             return Ok(Self::WithheldFills);
         }
+        if let Some(r) = rest("issue source is") {
+            if !matches!(r, "active" | "passive") {
+                return Err("`issue source is` needs active or passive".into());
+            }
+            return Ok(Self::IssueSourceIs(r.to_owned()));
+        }
         if s == "entity has tag" {
             return Ok(Self::EntityHasTag);
         }
@@ -538,6 +548,12 @@ impl NamedCheck {
             }),
             Self::WithheldFills => t.withheld_then_filled,
             Self::EntityHasTag => t.entity_tagged,
+            // The Scanner reports its selected issue as `<source> issue
+            // <check>`.
+            Self::IssueSourceIs(src) => t
+                .selection
+                .as_ref()
+                .is_some_and(|s| s.label.starts_with(&format!("{src} issue "))),
             Self::RecipeOutputIs(bytes) => t.recipe_output == Some(digest(bytes.as_bytes())),
             Self::GroupAttemptsIs(c) => c.holds(t.group_attempts, None),
             Self::TaskCountIs(c) => c.holds(t.tasks, None),

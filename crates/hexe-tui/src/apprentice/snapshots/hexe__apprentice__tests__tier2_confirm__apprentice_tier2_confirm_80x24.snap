@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/apprentice/tier2_confirm_tests.rs
+assertion_line: 107
+expression: app.screen()
+---
+   Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
+ Intercept   HTTP history   WebSockets history                                  
+┌ HTTP history ────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│                                                                              │
+│                                No traffic yet                                │
+│                     Point your browser at 127.0.0.1:8080                     │
+│             Get the CA certificate at http://127.0.0.1:8080/cert             │
+│          ┏ Start the Apprentice at Tier 2? ━━━━━━━━━━━━━━━━━━━━━━━┓          │
+│          ┃                                                        ┃          │
+│          ┃         It can send requests to in-scope hosts.        ┃          │
+│          ┃           Y starts it · Enter or Esc cancels           ┃          │
+│          ┃                                                        ┃          │
+└──────────┃            [ Start at Tier 2 ]   [ Cancel ]            ┃──────────┘
+┌ Request ─┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛──────────┐
+│                                      ││                                      │
+│                                      ││                                      │
+│          No request selected         ││         No response selected         │
+│      Select one in HTTP history      ││      Select one in HTTP history      │
+│     Ctrl+R Recast · Alt+I Ritual     ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+└──────────────────────────────────────┘└──────────────────────────────────────┘
+ Proxy › Start the Apprentice at Tier 2? │ Intercept off

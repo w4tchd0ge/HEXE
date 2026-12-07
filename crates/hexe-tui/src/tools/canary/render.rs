@@ -138,7 +138,7 @@ pub(super) fn render(
     // side-by-side boundary).
     fitted.draw_separators(frame.buffer_mut(), cx.theme);
     if tool.field.is_some() {
-        draw_field(tool, area, frame, cx);
+        draw_field(tool, area, frame, hits, cx);
     }
 }
 
@@ -469,22 +469,100 @@ fn draw_detail(
     hits.note(index, SLOT_DETAIL, LayoutNote::Editor(view));
 }
 
-fn draw_field(tool: &Canary, area: Rect, frame: &mut Frame, cx: &RenderCx) {
+/// UX-03-08 #3: the new / rename / add-form field as a framed dialog
+/// (`┏ New canary`), its field, `[ Create ]` `[ Cancel ]` and its keys; a
+/// click outside cancels visibly (`Canary::field_action`).
+fn draw_field(tool: &Canary, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
+    use ratatui::widgets::{Block, BorderType, Borders, Clear};
     let Some(field) = &tool.field else {
         return;
     };
     let theme = cx.theme;
-    let y = area.y + area.height.saturating_sub(1);
-    let rect = Rect::new(area.x, y, area.width, 1);
-    let style = theme.base().bg(theme.surface);
-    let line = Line::from(vec![
-        Span::styled(
-            format!(" {}: ", field.prompt()),
-            theme.accented().bg(theme.surface),
-        ),
-        Span::styled(format!("{}_", field.text), style),
-    ]);
-    frame.render_widget(Paragraph::new(line).style(style), rect);
+    let w = area.width.min(56);
+    let h = area.height.min(6);
+    if w < 20 || h < 5 {
+        return;
+    }
+    let x = area.x + (area.width - w) / 2;
+    let y = area.y + (area.height - h) / 2;
+    let rect = Rect::new(x, y, w, h);
+    frame.render_widget(Clear, rect);
+    let base = theme.base().bg(theme.surface);
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_type(BorderType::Thick)
+        .border_style(Style::default().fg(theme.border_focus).bg(theme.surface))
+        .title(Span::styled(
+            format!(" {} ", field.title()),
+            theme
+                .accented()
+                .bg(theme.surface)
+                .add_modifier(Modifier::BOLD),
+        ))
+        .style(base);
+    let inner = block.inner(rect);
+    frame.render_widget(block, rect);
+    // The whole dialog swallows a click (only outside cancels).
+    hits.push(rect, HitTarget::Overlay);
+    // The field: the text with a caret, the tail kept when it is long.
+    let room = usize::from(inner.width.saturating_sub(2));
+    let text: String = {
+        let n = field.text.chars().count();
+        field
+            .text
+            .chars()
+            .skip((n + 1).saturating_sub(room))
+            .collect()
+    };
+    let line = Line::from(vec![Span::styled(
+        format!(" {}: ", field.prompt()),
+        theme.muted().bg(theme.surface),
+    )]);
+    frame.render_widget(
+        Paragraph::new(line),
+        Rect::new(inner.x, inner.y, inner.width, 1),
+    );
+    let input = Line::from(Span::styled(
+        format!(" {text}_"),
+        base.add_modifier(Modifier::UNDERLINED),
+    ));
+    frame.render_widget(
+        Paragraph::new(input),
+        Rect::new(inner.x, inner.y + 1, inner.width, 1),
+    );
+    // Buttons and keys on the last inner row.
+    let by = inner.y + inner.height.saturating_sub(1);
+    let mut bx = inner.x + 1;
+    for (label, action) in [
+        (format!("[ {} ]", field.verb()), Action::Confirm),
+        ("[ Cancel ]".to_owned(), Action::Cancel),
+    ] {
+        let bw = u16::try_from(label.chars().count()).unwrap_or(u16::MAX);
+        if bx.saturating_add(bw) > inner.right() {
+            break;
+        }
+        let r = Rect::new(bx, by, bw, 1);
+        let style = if action == Action::Confirm {
+            theme
+                .accented()
+                .bg(theme.surface)
+                .add_modifier(Modifier::BOLD)
+        } else {
+            base
+        };
+        frame.render_widget(Paragraph::new(Span::styled(label, style)), r);
+        hits.push(r, HitTarget::Button(Box::new(action)));
+        bx = bx.saturating_add(bw).saturating_add(2);
+    }
+    let keys = format!("Enter {} · Esc cancel", field.verb().to_lowercase());
+    let kw = u16::try_from(keys.chars().count()).unwrap_or(u16::MAX);
+    if bx.saturating_add(kw) < inner.right() {
+        let kx = inner.right().saturating_sub(kw + 1);
+        frame.render_widget(
+            Paragraph::new(Span::styled(keys, theme.muted().bg(theme.surface))),
+            Rect::new(kx, by, kw, 1),
+        );
+    }
 }
 
 /// Per-form hit counts for the selected canary (index → count).

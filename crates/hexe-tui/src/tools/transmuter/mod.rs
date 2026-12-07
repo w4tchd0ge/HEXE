@@ -1637,6 +1637,20 @@ impl ToolView for Transmuter {
 }
 
 impl crate::tools::LensData for Transmuter {
+    fn space_tool_rows(&self) -> Vec<(Action, &'static str)> {
+        use crate::tools::transmuter::recipe::cmd::RecipeCmd as R;
+        if self.view != TxView::Recipe {
+            return Vec::new();
+        }
+        let r = |c| Action::Transmuter(TransmuterCmd::Recipe(c));
+        vec![
+            (r(R::Details), "recipe details…"),
+            (r(R::Share), "share string…"),
+            (r(R::Import), "import recipe…"),
+            (r(R::Export), "export recipe…"),
+        ]
+    }
+
     fn context_line<'a>(&'a self, _cx: &RenderCx) -> ContextLine<'a> {
         let mut line = ContextLine::chip("Transmuter");
         // The views are the inner group: on a narrow line the command chips

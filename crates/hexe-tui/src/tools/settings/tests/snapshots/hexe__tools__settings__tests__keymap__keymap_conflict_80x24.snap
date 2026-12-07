@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/keymap.rs
+assertion_line: 152
 expression: app.screen()
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
 ┌ Sections ────────┐┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│   Proxy          │┃   Context               ‹ Global ›   [global] · 44 boun… ┃
-│   Browser        │┃   Search                "app.help" · 2 matches · Esc cl… ┃
-│   Display        │┃   keymap.toml · 1 override · 0 warnings                  ┃
-│   Mouse          │┃                                                          ┃
-│   Clipboard      │┃   Bound here ────────────────────────────────────────    ┃
-│   Render         │┃ ▸ Show keyboard shor…   [?] F1  + add                    ┃
-│   Oracle         │┃                                                          ┃
-│   Apprentice     │┃   In other contexts ──────────────────────────────────── ┃
-│   Scanner        │┃   Show keyboard shor…    ?  + add          in Space menu ┃
-│   Jobs           │┃                                                          ┃
-│   Findings       │┃   [ Show keyboard shortcuts ]                            ┃
+│   Proxy          │┃   Context               ‹ Global ›   [global] · 46 boun… ┃
+│   Scope          │┃   Search                "app.help" · 2 matches · Esc cl… ┃
+│   Browser        │┃   keymap.toml · 1 override · 0 warnings                  ┃
+│   Display        │┃                                                          ┃
+│   Mouse          │┃   Bound here ────────────────────────────────────────    ┃
+│   Clipboard      │┃ ▸ Show keyboard shor…   [?] F1  + add                    ┃
+│   Render         │┃                                                          ┃
+│   Oracle         │┃   In other contexts ──────────────────────────────────── ┃
+│   Apprentice     │┃   Show keyboard shor…    ?  + add          in Space menu ┃
+│   Scanner        │┃                                                          ┃
+│   Jobs           │┃   [ Show keyboard shortcuts ]                            ┃
+│   Findings       │┃                                                          ┃
 │   Target         │┃                                                          ┃
-│   Wordlists      │┃                                                          ┃
-│   Startup        │┃ Show keyboard shortcuts · [global] · change ? ───────────┃
-│     Tutorial     │┃ Got Ctrl+Q · the terminal sent 'q' + Ctrl                ┃
-│   Logging        │┃ ✗ Ctrl+Q is Quit hexe here: only one can have it         ┃
-│ ▸ Keymap      •1 │┃ ! Without the kitty protocol Ctrl+Shift+Q arrives as     ┃
-│ ── read-only ──  │┃   Ctrl+Q too                                             ┃
-│   Editors        │┃ ✗ needs any key · Quit hexe                              ┃
-│     Tools        │┃ [ Bind, unbind it ]  [ Other key ]  [ Cancel ]           ┃
-└ ↓ 3 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│   Wordlists      │┃ Show keyboard shortcuts · [global] · change ? ───────────┃
+│   Startup        │┃ Got Ctrl+Q · the terminal sent 'q' + Ctrl                ┃
+│     Tutorial     │┃ ✗ Ctrl+Q is Quit hexe here: only one can have it         ┃
+│   Logging        │┃ ! Without the kitty protocol Ctrl+Shift+Q arrives as     ┃
+│ ▸ Keymap      •1 │┃   Ctrl+Q too                                             ┃
+│ ── read-only ──  │┃ ✗ needs any key · Quit hexe                              ┃
+│   Editors        │┃ [ Bind, unbind it ]  [ Other key ]  [ Cancel ]           ┃
+└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings │ Intercept off   Enter choose · Right next · Esc cancel · ^P palette

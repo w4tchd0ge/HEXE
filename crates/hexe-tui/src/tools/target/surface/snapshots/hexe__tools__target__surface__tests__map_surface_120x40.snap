@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests.rs
 assertion_line: 729
 expression: app.screen()
 ---
- Map  surface  scope 3  creds   / filter…    in scope  3 │ POST /api/v1/cart   endpoint · shop.acme.test:443 · in scope 
+ Map ▾ surface  scope 3  creds      in scope hide:404  3 │ POST /api/v1/cart   endpoint · shop.acme.test:443 · in scope 
    Host, service, path                   Req Status Sev. │                                                              
  ● ▼ shop.acme.test  192.0.2.10           23 ▄▄▄▄▄▄      │                                                              
        22 ssh  OpenSSH 9.7p1                             │                                                              
@@ -42,4 +42,4 @@ expression: app.screen()
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              
- cart │ Intercept off       Enter open · ^G go to · F8 mode · ^R recast · t traffic · . pivot · ^P palette · Space menu
+ cart │ Intercept off       Enter open · F8 mode · ^R recast · t traffic · . pivot · ^G go to · ^P palette · Space menu

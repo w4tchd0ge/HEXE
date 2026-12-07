@@ -1,4 +1,4 @@
- Comparer
+ Comparer ▾
 ━ ▸ Item 1 · #1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Item 2 · #2 ─────────────────────────────────────────────
  ▸ #1  89 B  200 OK  Proxy #7 · response                    │   #1  89 B  200 OK  Proxy #7 · response
    #2  79 B  403 Forbidden  Proxy #8 · response             │ ▸ #2  79 B  403 Forbidden  Proxy #8 · response
@@ -37,4 +37,4 @@
                                                             │
                                                             │
                                                             │
- Comparer │ Intercept off                                                         ✓ 4 differences · Alt+→ steps through
+ Comparer │ Intercept off                    ✓ 4 differences · Alt+→ steps through · ^G go to · ^P palette · Space menu

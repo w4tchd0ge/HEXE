@@ -315,6 +315,7 @@ fn a_chosen_iterm2_without_evidence_sends_no_inline_pictures() {
                 rows: 1,
                 mode,
                 crop: None,
+                clip: None,
             },
         );
         let bytes = e.escape.unwrap_or_default();

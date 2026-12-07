@@ -3,8 +3,8 @@ source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
 assertion_line: 578
 expression: "a.styled_at(Depth::None)"
 ---
- ◆               │ surface  scope 3  creds   / filter…     in scope hide:404  3 │ POST /api/v1/cart                                                            endpoint · shop.acme.test:443 · in scope
-    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-28 text@surface bu | 28-45 text_muted@surface | 45-47 key@surface b | 47-59 text_disabled@surface | 59-78 text_muted@surface | 78-80 text@surface b | 80-81 border | 82-99 text b | 159-199 text_muted
+ ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ POST /api/v1/cart                                                            endpoint · shop.acme.test:443 · in scope
+    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-28 text@surface bu | 28-78 text_muted@surface | 78-80 text@surface b | 80-81 border | 82-99 text b | 159-199 text_muted
                  │   Host, service, path                        Req Status Sev. │
     · 17-18 border | 21-79 text_muted | 80-81 border
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 5xx         │
@@ -121,5 +121,5 @@ expression: "a.styled_at(Depth::None)"
     · 4-9 text | 17-81 border
   Intercept off  │                                                              │
     · 2-15 text | 17-81 border
- Map › shop.acme.test:443/api/v1/cart │ Intercept off  Enter open · ^G go to · F8 mode · ^R recast · t traffic · . pivot · a include · e exclude · r run · / filter · ^Q quit · ^P palette · Space menu
-    · 0-1 @surface | 1-5 accent@surface b | 5-38 text@surface | 38-55 text_muted@surface | 55-61 key@surface b | 61-66 text@surface | 66-68 border@surface | 68-71 key@surface b | 71-77 text@surface | 77-79 border@surface | 79-82 key@surface b | 82-87 text@surface | 87-89 border@surface | 89-92 key@surface b | 92-99 text@surface | 99-101 border@surface | 101-103 key@surface b | 103-111 text@surface | 111-113 border@surface | 113-115 key@surface b | 115-121 text@surface | 121-123 border@surface | 123-125 key@surface b | 125-133 text@surface | 133-135 border@surface | 135-137 key@surface b | 137-145 text@surface | 145-147 border@surface | 147-149 key@surface b | 149-153 text@surface | 153-155 border@surface | 155-157 key@surface b | 157-164 text@surface | 164-166 border@surface | 166-169 key@surface b | 169-174 text@surface | 174-176 border@surface | 176-179 key@surface b | 179-187 text@surface | 187-189 border@surface | 189-195 key@surface b | 195-200 text@surface
+ Map › shop.acme.test:443/api/v1/cart │ Intercept off            Enter open · F8 mode · ^R recast · t traffic · . pivot · a include · e exclude · r run · / filter · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-5 accent@surface b | 5-38 text@surface | 38-65 text_muted@surface | 65-71 key@surface b | 71-76 text@surface | 76-78 border@surface | 78-81 key@surface b | 81-86 text@surface | 86-88 border@surface | 88-91 key@surface b | 91-98 text@surface | 98-100 border@surface | 100-102 key@surface b | 102-110 text@surface | 110-112 border@surface | 112-114 key@surface b | 114-120 text@surface | 120-122 border@surface | 122-124 key@surface b | 124-132 text@surface | 132-134 border@surface | 134-136 key@surface b | 136-144 text@surface | 144-146 border@surface | 146-148 key@surface b | 148-152 text@surface | 152-154 border@surface | 154-156 key@surface b | 156-163 text@surface | 163-165 border@surface | 165-168 key@surface b | 168-174 text@surface | 174-176 border@surface | 176-179 key@surface b | 179-187 text@surface | 187-189 border@surface | 189-195 key@surface b | 195-200 text@surface

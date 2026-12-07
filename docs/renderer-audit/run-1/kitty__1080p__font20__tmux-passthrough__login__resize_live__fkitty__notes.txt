@@ -1,0 +1,181 @@
+case: kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty
+terminal: kitty (kitty 0.41.1 created by Kovid Goyal)
+tmux: passthrough  font: 20 pt  screen: [1920, 1080]  window: [1920, 1080]
+content: login  layout: resize_live
+settings: {"protocol": "kitty"}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-chromium
+tty size (cols, rows): (120, 33)  real cell px (window/cells): (16, 32)
+curl: photo=- page=200
+render wait: 3.3 s, first picture at 1.8 s after render.toggle
+truth viewport (CSS px, from the marker): [208, 234]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:50895"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "kitty"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+kitty --config NONE -o font_size=20 -o font_family=DejaVu Sans Mono -o remember_window_size=no -o initial_window_width=1920 -o initial_window_height=1080 -o window_padding_width=0 -o placement_strategy=top-left -o confirm_os_window_close=0 -o enable_audio_bell=no -o linux_display_server=x11 sh -c tmux -L ra2421679_7160 -f /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/tmux.conf new-session -s ra 'sh -c '"'"'sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-chromium --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/log'"'"''
+
+--- keys/events ---
+23:53:28 window resize 1920x1080
+23:53:32 key down x1
+23:53:32 key enter x1
+23:53:33 key alt+r x1
+23:53:36 window resize 1382x864
+23:53:45 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [816, 8, 1903, 223], "marker_wh": [1088, 216], "sx": 9.0667, "sy": 1.8, "aspect": 5.037, "pane": [1, 0, 1919, 239], "W_css_est": 211.7, "hexe_bg": [238, 241, 245]}
+final: {"marker": [544, 8, 1359, 223], "marker_wh": [816, 216], "sx": 6.8, "sy": 1.8, "aspect": 3.7778, "pane": [1, 0, 1413, 420], "W_css_est": 207.8, "hexe_bg": [238, 241, 245]}
+
+--- result / metrics ---
+{
+ "id": "kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   544,
+   8,
+   1359,
+   223
+  ],
+  "marker_wh": [
+   816,
+   216
+  ],
+  "sx": 6.8,
+  "sy": 1.8,
+  "aspect": 3.7778,
+  "pane": [
+   1,
+   0,
+   1413,
+   420
+  ],
+  "W_css_est": 207.8,
+  "hexe_bg": [
+   238,
+   241,
+   245
+  ]
+ },
+ "extra": {},
+ "metrics": {
+  "ssim_vs_dpr1": 0.458838,
+  "psnr_vs_dpr1": 8.05125,
+  "ssim_vs_ideal": 0.611801,
+  "psnr_vs_ideal": 7.89285,
+  "edge_pane": 7.827,
+  "edge_ideal": 8.398,
+  "sharpness_ratio": 0.932,
+  "colors_pane": 1410,
+  "colors_ideal": 1005
+ }
+}
+layout extra: {}
+elapsed: 19.2 s
+
+--- tmux capture-pane (text) ---
+ Traffic  #1 · proxy · 22:53:31 UTC
+━ ▸ Request · 119 B ━━━━━ brief  raw  hex ━│─ Response · 200 OK ─── raw  hex  render ─
+  1 GET /login.html HTTP/1.1               │HTML · Chromium ▸ · Alt+N / F6 text
+  2 Host: 127.0.0.1:55179                  │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  3 User-Agent: curl/8.14.1                │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  4 Accept: */*                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  5 Proxy-Connection: Keep-Alive           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  6                                        │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  7                                        │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                           │HTML · 672 × 800 px · 0 requests blocked
+ 1/1 │ Intercept off  1:1   ^R recast · M-I ritual · Esc back · ^P palette · M-; menu
+
+
+--- hexe log (render-related lines) ---
+2026-11-29T22:53:29.759286Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/log/crash
+2026-11-29T22:53:29.759295Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/cfg files=["config.toml"]
+2026-11-29T22:53:29.760252Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/data
+2026-11-29T22:53:29.773403Z  INFO main hexe: project opened project=temporary id=6c119cbb-535d-4eff-a9bc-da100eefc73f dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/data/temporary/20261129-225329-1effecde temporary=true
+2026-11-29T22:53:29.773652Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/data/temporary/20261129-225329-1effecde why="named on the command line"
+2026-11-29T22:53:29.847898Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-29T22:53:29.850512Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: false, sixel: false, cell: Some((16, 32)), window: Some((1920, 1056)) }
+2026-11-29T22:53:29.850649Z  INFO            main hexe::app: render graphics protocol="kitty" cell=(16, 32) cell_source="reported" source="[render] protocol" tmux=true
+2026-11-29T22:53:29.850738Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-29T22:53:33.198738Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-2424004-vrjrK6", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]
+
+--- re-analysis (tighter page-edge scan) ---
+{
+ "id": "kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty",
+ "ok": true,
+ "reanalyzed": true,
+ "geometry": {
+  "marker": [
+   544,
+   8,
+   1359,
+   223
+  ],
+  "marker_wh": [
+   816,
+   216
+  ],
+  "sx": 6.8,
+  "sy": 1.8,
+  "aspect": 3.7778,
+  "pane": [
+   1,
+   0,
+   1413,
+   420
+  ],
+  "W_css_est": 207.8,
+  "hexe_bg": [
+   238,
+   241,
+   245
+  ]
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 0.458838,
+  "psnr_vs_dpr1": 8.05125,
+  "ssim_vs_ideal": 0.611801,
+  "psnr_vs_ideal": 7.89285,
+  "edge_pane": 7.827,
+  "edge_ideal": 8.398,
+  "sharpness_ratio": 0.932,
+  "colors_pane": 1410,
+  "colors_ideal": 1005
+ },
+ "truth_viewport": [
+  208,
+  234
+ ]
+}

@@ -220,6 +220,7 @@ fn section_meta(s: SectionId) -> (&'static str, &'static str) {
     match s {
         SectionId::Problems => ("settings.section.problems", "Settings: Problems"),
         SectionId::Proxy => ("settings.section.proxy", "Settings: Proxy"),
+        SectionId::Scope => ("settings.section.scope", "Settings: Scope"),
         SectionId::Browser => ("settings.section.browser", "Settings: Browser"),
         SectionId::Display => ("settings.section.display", "Settings: Display"),
         SectionId::Mouse => ("settings.section.mouse", "Settings: Mouse"),

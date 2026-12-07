@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tier3_app_tests.rs
+assertion_line: 1343
 expression: screen
 ---
  ◆               │ inbox  thread  activity  cage  memory                                                                                                                  
@@ -46,4 +47,4 @@ expression: screen
   ○ 127.0.0.1    │                                                                                                                                                        
     :8080        │                                                                                                                                                        
   Intercept off  │                                                                                                                                                        
- Apprentice › Tier 3 run · running · 2 waiting for you · local │ Intercept off                      M-Right view · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu
+ Apprentice › Tier 3 run · running · 2 waiting for you · local │ Intercept off                      M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

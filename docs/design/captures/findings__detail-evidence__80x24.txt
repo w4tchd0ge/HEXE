@@ -1,4 +1,4 @@
- Findings                                                            5 findings
+ Findings ▾                                                          5 findings
 ─ Findings · 5 ─────────────────────────│─ Detail · F-3 · v1 ─────── ↑ 2 above ─
  / filter                               │ Severity    follows CVSS (Critical)
  crit high med low info none            │ CVSS 4.0    ▸ 9.3 Critical CVSS:4.0/AV
@@ -21,4 +21,4 @@
                                         │
                                         │
                                         │
- 3/5 │ Intercept off  1:1              M-Right response · ^P palette · M-; menu
+ 3/5 │ Intercept off      M-Right response · ^G go to · ^P palette · M-; menu

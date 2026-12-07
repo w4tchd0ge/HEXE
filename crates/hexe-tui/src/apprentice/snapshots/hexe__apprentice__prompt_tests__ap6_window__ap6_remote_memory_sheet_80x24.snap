@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/ap6_window_tests.rs
-assertion_line: 279
+assertion_line: 280
 expression: app.screen()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
@@ -14,7 +14,7 @@ expression: app.screen()
 │                           Ctrl+T toggles intercept                           │
 │                 Select a row · . pivots to every next action                 │
 │                                                                              │
-━ Apprentice · main ━━━━━━━━━━ Tier 1 read-only · remote · api.example.com:443 ━
+━ Apprentice · main ━[ Halt ]━ Tier 1 read-only · remote · api.example.com:443 ━
  about  #23                                                                     
  Prompts, project memory and tool results go to api.example.com:443 (allowed by 
  config).                                                                       

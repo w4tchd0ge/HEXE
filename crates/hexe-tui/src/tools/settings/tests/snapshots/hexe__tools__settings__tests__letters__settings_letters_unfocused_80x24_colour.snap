@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/letters.rs
-assertion_line: 228
+assertion_line: 236
 expression: app.styled_at(depth)
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice
@@ -9,10 +9,12 @@ expression: app.styled_at(depth)
     · 0-1 border | 2-10 text | 11-20 border | 20-21 border_focus | 22-49 accent b | 50-80 border_focus
 │ ▸ Proxy          │┃ ▸ Listen address        127.0.0.1:8080           ip:port ┃
     · 0-1 border | 2-3 accent b | 4-9 text | 19-20 border | 20-21 border_focus | 21-22 @selection | 22-24 accent@selection b | 24-46 text@selection | 46-79 text_muted@selection | 79-80 border_focus
-│   Browser        │┃   Intercept on start    [ ] off                          ┃
-    · 0-1 border | 4-11 text | 19-20 border | 20-21 border_focus | 24-42 text | 46-53 text_muted | 79-80 border_focus
-│   Display        │┃   Verify upstream TLS   [x] on                      asks ┃
+│   Scope          │┃   Intercept on start    [ ] off                          ┃
+    · 0-1 border | 4-9 text | 19-20 border | 20-21 border_focus | 24-42 text | 46-53 text_muted | 79-80 border_focus
+│   Browser        │┃   Verify upstream TLS   [x] on                      asks ┃
     · 0-1 border | 4-11 text | 19-20 border | 20-21 border_focus | 24-43 text | 46-78 text_muted | 79-80 border_focus
+│   Display        │┃                                                          ┃
+    · 0-1 border | 4-11 text | 19-20 border | 20-80 border_focus
 │   Mouse          │┃                                                          ┃
     · 0-1 border | 4-9 text | 19-20 border | 20-80 border_focus
 │   Clipboard      │┃                                                          ┃
@@ -39,15 +41,13 @@ expression: app.styled_at(depth)
     · 0-1 border | 6-14 text | 19-20 border | 20-80 border_focus
 │   Logging        │┃                                                          ┃
     · 0-1 border | 4-11 text | 19-20 border | 20-80 border_focus
-│   Keymap         │┃                                                          ┃
-    · 0-1 border | 4-10 text | 19-20 border | 20-80 border_focus
-│ ── read-only ──  │┃ [proxy] listen ──────────────────────────────────────────┃
-    · 0-20 border | 20-21 border_focus | 22-36 text_muted | 37-79 border | 79-80 border_focus
-│   Editors        │┃ Address the intercepting proxy listens on                ┃
-    · 0-1 border | 4-11 text | 19-20 border | 20-21 border_focus | 22-63 text | 79-80 border_focus
-│     Tools        │┃ Default 127.0.0.1:8080                                   ┃
-    · 0-1 border | 6-11 text | 19-20 border | 20-21 border_focus | 22-44 text_muted | 79-80 border_focus
-└ ↓ 3 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│   Keymap         │┃ [proxy] listen ──────────────────────────────────────────┃
+    · 0-1 border | 4-10 text | 19-20 border | 20-21 border_focus | 22-36 text_muted | 37-79 border | 79-80 border_focus
+│ ── read-only ──  │┃ Address the intercepting proxy listens on                ┃
+    · 0-20 border | 20-21 border_focus | 22-63 text | 79-80 border_focus
+│   Editors        │┃ Default 127.0.0.1:8080                                   ┃
+    · 0-1 border | 4-11 text | 19-20 border | 20-21 border_focus | 22-44 text_muted | 79-80 border_focus
+└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
     · 0-1 border | 2-10 text_muted | 11-20 border | 20-80 border_focus
  Settings › Proxy │ Intercept off           Enter edit · Del reset · ^P palette
     · 0-1 @surface | 1-10 accent@surface b | 10-44 text_muted@surface | 44-50 key@surface b | 50-55 text@surface | 55-57 border@surface | 57-61 key@surface b | 61-67 text@surface | 67-69 border@surface | 69-72 key@surface b | 72-80 text@surface

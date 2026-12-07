@@ -15,6 +15,32 @@
 //! APC string (`ESC _ G … ESC \`), parsed and dropped like an OSC reply so
 //! it is never replayed as keys.
 //!
+//! # Inside tmux (renderer audit D4)
+//!
+//! tmux answers the queries itself and knows no kitty graphics, so the
+//! terminal *around* it is asked as well: the same kitty graphics check
+//! with another id, wrapped for tmux passthrough
+//! ([`KITTY_GRAPHICS_TMUX_QUERY`]). With `allow-passthrough` on, tmux
+//! hands it to the outer terminal and types that terminal's answer into
+//! the pane, where it is parsed like any other reply
+//! ([`GraphicsReplies::kitty_passthrough`]). It comes after tmux's own DA1,
+//! so the reader waits for it a little longer ([`PASSTHROUGH_GRACE`]);
+//! with passthrough off tmux drops the query and nothing comes. What tmux
+//! says about the option is read too, by the reader thread, never the UI
+//! thread ([`super::tmux::allow_passthrough`]; read-only, hexe never
+//! changes tmux), so "off" is known without waiting. The same thread asks
+//! tmux which terminal its client is ([`super::tmux::client`],
+//! [`GraphicsReplies::tmux_client`]; run 3 S1): an answer to the kitty
+//! query does not say whether that terminal draws Unicode placeholders,
+//! the only kitty placement that works through tmux.
+//!
+//! Sixel inside tmux (run 3 S5): a tmux built with Sixel answers DA1 with
+//! `?1;2;4c` whatever terminal is around it, so that reply only says that
+//! tmux can parse Sixel ([`GraphicsReplies::tmux_sixel`]). Whether tmux
+//! will also hand it on is in the same client answer: the `sixel`
+//! terminal feature, which tmux sets from the outer terminal's own DA1
+//! ([`super::tmux::Client::sixel`]).
+//!
 //! # Design
 //!
 //! The first frame never waits for an answer. The event loop draws, then
@@ -82,6 +108,11 @@ pub const DA1_QUERY: &[u8] = b"\x1b[c";
 /// (`a=q`), never stored or shown. Supporting terminals answer
 /// `APC G i=31 ; OK ST`; others ignore the APC string.
 pub const KITTY_GRAPHICS_QUERY: &[u8] = b"\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\";
+/// [`KITTY_GRAPHICS_QUERY`] for the terminal around tmux: id 32, wrapped
+/// for tmux passthrough (`ESC P tmux; … ESC \`, inner ESCs doubled). tmux
+/// drops it unless `allow-passthrough` is on.
+pub const KITTY_GRAPHICS_TMUX_QUERY: &[u8] =
+    b"\x1bPtmux;\x1b\x1b_Gi=32,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\x1b\\\x1b\\";
 /// Text area cell size in pixels: answered `CSI 6 ; height ; width t`.
 pub const CELL_SIZE_QUERY: &[u8] = b"\x1b[16t";
 /// Text area size in pixels: answered `CSI 4 ; height ; width t` (the cell
@@ -93,6 +124,11 @@ const MAX_CELL_PX: u16 = 512;
 
 /// How long the reader waits for the DA1 sentinel before giving up.
 pub const PROBE_CAP: Duration = Duration::from_secs(1);
+
+/// How long after tmux's DA1 the reader still waits for the outer
+/// terminal's answer to [`KITTY_GRAPHICS_TMUX_QUERY`] (it travels through
+/// tmux twice, so it comes after the sentinel).
+pub const PASSTHROUGH_GRACE: Duration = Duration::from_millis(300);
 
 /// Longest single wait for input: how soon typed keys are handed over at
 /// the latest after a quiet spell, and how soon the reader notices that
@@ -132,6 +168,12 @@ pub struct Queries {
     pub background: bool,
     /// Ask for graphics support and the cell size (Render view).
     pub graphics: bool,
+    /// Inside tmux: with `graphics`, also ask the terminal around it
+    /// through passthrough ([`KITTY_GRAPHICS_TMUX_QUERY`]).
+    pub tmux: bool,
+    /// `$TMUX` is set: this pane's tmux server can be asked for its
+    /// `allow-passthrough` ([`super::tmux::allow_passthrough`]).
+    pub tmux_server: bool,
 }
 
 impl Queries {
@@ -151,6 +193,9 @@ impl Queries {
         }
         if self.graphics {
             out.extend_from_slice(KITTY_GRAPHICS_QUERY);
+            if self.tmux {
+                out.extend_from_slice(KITTY_GRAPHICS_TMUX_QUERY);
+            }
             out.extend_from_slice(CELL_SIZE_QUERY);
             out.extend_from_slice(WINDOW_SIZE_QUERY);
         }
@@ -169,10 +214,13 @@ pub enum Reply {
     /// `OSC 11 ; <colour> ST`: the background colour.
     Background(Rgb),
     /// `APC G i=31 ; <message> ST`: the kitty graphics protocol answered
-    /// (`ok` when the message is `OK`).
+    /// (`ok` when the message is `OK`); `i=32` for the terminal around
+    /// tmux.
     KittyGraphics {
         /// The terminal accepted the query image.
         ok: bool,
+        /// The answer to [`KITTY_GRAPHICS_TMUX_QUERY`].
+        passthrough: bool,
     },
     /// `CSI 6 ; h ; w t`: one cell is `width` × `height` pixels.
     CellSize {
@@ -192,6 +240,9 @@ pub enum Reply {
     DeviceAttributes {
         /// Attribute 4 (Sixel graphics) is listed.
         sixel: bool,
+        /// tmux's own reply with Sixel (`?1;2;4c`: class 1, with `4` among
+        /// several attributes). Not the outer terminal's word.
+        tmux_sixel: bool,
     },
 }
 
@@ -202,10 +253,29 @@ pub struct GraphicsReplies {
     pub kitty: bool,
     /// DA1 lists Sixel graphics.
     pub sixel: bool,
+    /// DA1 was tmux's own reply with Sixel (`?1;2;4c`): this tmux parses
+    /// Sixel, and passes it on when its client can draw it
+    /// ([`super::tmux::Client::sixel`]).
+    pub tmux_sixel: bool,
     /// Cell size in pixels `(width, height)` (`CSI 16 t`).
     pub cell: Option<(u16, u16)>,
     /// Text area size in pixels `(width, height)` (`CSI 14 t`).
     pub window: Option<(u16, u16)>,
+    /// The terminal around tmux accepted the query image sent through
+    /// passthrough: kitty graphics work there, and passthrough is on.
+    pub kitty_passthrough: bool,
+    /// tmux's `allow-passthrough` for this pane, when tmux could be asked
+    /// (`None`: not inside tmux, not asked, or no answer).
+    pub tmux_passthrough: Option<bool>,
+    /// The terminal around tmux, as tmux knows its client (`None`: not
+    /// inside tmux, not asked, no client attached, or no answer).
+    pub tmux_client: Option<super::tmux::Client>,
+    /// Whether the tmux server `$TMUX` names lists hexe's terminal among
+    /// its panes ([`super::tmux::in_pane`], run 4 R4-5): `Some(false)` when
+    /// no server answers there or none of its panes is hexe's (a terminal
+    /// started from a tmux pane inherits `$TMUX`); `None`: not asked, or
+    /// no answer.
+    pub tmux_pane: Option<bool>,
 }
 
 /// What the probe learned.
@@ -438,12 +508,16 @@ fn parse_one(s: &[u8]) -> Parsed {
             let len = end + 1;
             match (params.first(), last) {
                 (Some(b'?'), b'u') => Parsed::Reply(Reply::Kitty, len),
-                (Some(b'?'), b'c') => Parsed::Reply(
-                    Reply::DeviceAttributes {
-                        sixel: da1_sixel(params.get(1..).unwrap_or_default()),
-                    },
-                    len,
-                ),
+                (Some(b'?'), b'c') => {
+                    let attrs = params.get(1..).unwrap_or_default();
+                    Parsed::Reply(
+                        Reply::DeviceAttributes {
+                            sixel: da1_sixel(attrs),
+                            tmux_sixel: da1_tmux_sixel(attrs),
+                        },
+                        len,
+                    )
+                }
                 (_, b't') => match window_report(params) {
                     Some(r) => Parsed::Reply(r, len),
                     // An answer to our `16t`/`14t` with values we do not
@@ -510,18 +584,22 @@ fn string_body(s: &[u8]) -> Result<(&[u8], usize), Parsed> {
     }
 }
 
-/// The kitty graphics reply to our query (`Gi=31;OK`, or `Gi=31;ENOTSUP:…`),
-/// `None` for any other APC string.
+/// The kitty graphics reply to our query (`Gi=31;OK`, or `Gi=31;ENOTSUP:…`;
+/// `i=32` from the terminal around tmux), `None` for any other APC string.
 fn kitty_graphics(content: &[u8]) -> Option<Reply> {
     let rest = content.strip_prefix(b"G")?;
     let semi = rest.iter().position(|&b| b == b';')?;
     let keys = rest.get(..semi)?;
     let message = rest.get(semi + 1..)?;
-    keys.split(|&b| b == b',')
-        .any(|k| k == b"i=31")
-        .then_some(Reply::KittyGraphics {
-            ok: message == b"OK",
-        })
+    let passthrough = keys.split(|&b| b == b',').find_map(|k| match k {
+        b"i=31" => Some(false),
+        b"i=32" => Some(true),
+        _ => None,
+    })?;
+    Some(Reply::KittyGraphics {
+        ok: message == b"OK",
+        passthrough,
+    })
 }
 
 /// Whether DA1 attributes (after the device class) list Sixel (`4`). Only
@@ -534,6 +612,20 @@ fn da1_sixel(params: &[u8]) -> bool {
         .and_then(|c| std::str::from_utf8(c).ok())
         .and_then(|c| c.parse::<u16>().ok());
     class.is_some_and(|c| c >= 60) && nums.any(|n| n == b"4")
+}
+
+/// Whether DA1 attributes are what a tmux built with Sixel answers
+/// (`1;2;4`, run 3 S5): class 1 and `4` among at least two attributes. A
+/// real VT100's `1;4` (its graphics option) is not that. tmux says this
+/// whatever terminal is around it, so it only counts together with what
+/// tmux knows of its client.
+fn da1_tmux_sixel(params: &[u8]) -> bool {
+    let mut nums = params.split(|&b| b == b';');
+    let attrs: Vec<&[u8]> = match nums.next() {
+        Some(b"1") => nums.take(16).collect(),
+        _ => return false,
+    };
+    attrs.len() >= 2 && attrs.contains(&b"4".as_slice())
 }
 
 /// `CSI 6 ; h ; w t` or `CSI 4 ; h ; w t` (params without the final byte).
@@ -859,15 +951,32 @@ pub trait ProbeInput {
 /// waits `cancelled` is asked whether anyone still listens, and the probe
 /// ends early (still reporting `Done`) if not. Returns the result also
 /// sent as `Done`.
+#[cfg(test)]
 pub fn run<I: ProbeInput>(
     input: &mut I,
     cap: Duration,
     cancelled: impl Fn() -> bool,
+    report: impl FnMut(ProbeEvent),
+) -> ProbeResult {
+    run_with(input, cap, Duration::ZERO, cancelled, report)
+}
+
+/// [`run`] that, after the DA1 sentinel, keeps reading for up to `grace`
+/// (never past `cap`) until the terminal around tmux answered
+/// [`KITTY_GRAPHICS_TMUX_QUERY`]: that answer comes after tmux's own
+/// sentinel. Zero when the query was not sent.
+pub fn run_with<I: ProbeInput>(
+    input: &mut I,
+    cap: Duration,
+    grace: Duration,
+    cancelled: impl Fn() -> bool,
     mut report: impl FnMut(ProbeEvent),
 ) -> ProbeResult {
-    let deadline = Instant::now() + cap;
+    let mut deadline = Instant::now() + cap;
     let mut parser = ReplyParser::default();
     let mut result = ProbeResult::default();
+    // The terminal around tmux answered (whatever it said).
+    let mut outer = false;
     let mut buf = [0u8; 256];
     'outer: loop {
         let left = deadline.saturating_duration_since(Instant::now());
@@ -896,17 +1005,34 @@ pub fn run<I: ProbeInput>(
                     result.background = Some(rgb);
                     report(ProbeEvent::Background(rgb));
                 }
-                Reply::KittyGraphics { ok } => result.graphics.kitty |= ok,
+                Reply::KittyGraphics {
+                    ok,
+                    passthrough: false,
+                } => result.graphics.kitty |= ok,
+                Reply::KittyGraphics {
+                    ok,
+                    passthrough: true,
+                } => {
+                    result.graphics.kitty_passthrough |= ok;
+                    outer = true;
+                    if result.answered {
+                        break 'outer;
+                    }
+                }
                 Reply::CellSize { width, height } => {
                     result.graphics.cell = Some((width, height));
                 }
                 Reply::WindowPixels { width, height } => {
                     result.graphics.window = Some((width, height));
                 }
-                Reply::DeviceAttributes { sixel } => {
+                Reply::DeviceAttributes { sixel, tmux_sixel } => {
                     result.graphics.sixel = sixel;
+                    result.graphics.tmux_sixel = tmux_sixel;
                     result.answered = true;
-                    break 'outer;
+                    if grace.is_zero() || outer {
+                        break 'outer;
+                    }
+                    deadline = deadline.min(Instant::now() + grace);
                 }
             }
         }
@@ -970,11 +1096,18 @@ impl ProbeInput for Stdin {
     }
 }
 
-/// Starts the reader thread (the queries must already be written).
+/// Starts the reader thread (`queries` must already be written).
 /// Events arrive on the returned channel; the last is always
 /// [`ProbeEvent::Done`], sent after the thread stopped reading stdin.
 /// Dropping the receiver stops the thread within [`READ_SLICE`].
-pub fn spawn_reader() -> tokio::sync::mpsc::UnboundedReceiver<ProbeEvent> {
+///
+/// Inside tmux with graphics asked about, the thread first reads tmux's
+/// `allow-passthrough` (a short `tmux show-options`, bounded) and which
+/// terminal its client is (a short `tmux display-message -p`, bounded)
+/// and, unless the option is off, waits [`PASSTHROUGH_GRACE`] past the
+/// sentinel for the outer terminal's answer.
+#[cfg_attr(not(unix), allow(unused_variables))]
+pub fn spawn_reader(queries: Queries) -> tokio::sync::mpsc::UnboundedReceiver<ProbeEvent> {
     let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
     #[cfg(unix)]
     {
@@ -984,14 +1117,45 @@ pub fn spawn_reader() -> tokio::sync::mpsc::UnboundedReceiver<ProbeEvent> {
             .spawn({
                 let tx = tx.clone();
                 move || {
-                    let result = run(
+                    // Run 4 R4-5: an inherited `$TMUX` names a server
+                    // that may be dead, or not hexe's: ask it first.
+                    let pane = (queries.graphics && queries.tmux_server)
+                        .then(|| super::tmux::in_pane(super::tmux::ASK_CAP))
+                        .flatten();
+                    let through_tmux = queries.graphics && queries.tmux && pane != Some(false);
+                    let setting = (through_tmux && queries.tmux_server)
+                        .then(|| super::tmux::allow_passthrough(super::tmux::ASK_CAP))
+                        .flatten();
+                    // Run 3 S1: which terminal is around tmux.
+                    let client = (through_tmux && queries.tmux_server)
+                        .then(|| super::tmux::client(super::tmux::ASK_CAP))
+                        .flatten();
+                    let grace = if through_tmux && setting != Some(false) {
+                        PASSTHROUGH_GRACE
+                    } else {
+                        Duration::ZERO
+                    };
+                    let mut result = run_with(
                         &mut Stdin,
                         cap,
+                        grace,
                         || tx.is_closed(),
                         |ev| {
+                            let ev = match ev {
+                                ProbeEvent::Done(mut r) => {
+                                    r.graphics.tmux_passthrough = setting;
+                                    r.graphics.tmux_client = client;
+                                    r.graphics.tmux_pane = pane;
+                                    ProbeEvent::Done(r)
+                                }
+                                other => other,
+                            };
                             let _ = tx.send(ev);
                         },
                     );
+                    result.graphics.tmux_passthrough = setting;
+                    result.graphics.tmux_client = client;
+                    result.graphics.tmux_pane = pane;
                     tracing::info!(
                         kitty = result.kitty,
                         background = ?result.background.map(|c| c.to_string()),
@@ -1268,13 +1432,12 @@ mod tests {
         let q = Queries {
             kitty: true,
             background: true,
-            graphics: false,
+            ..Queries::default()
         };
         assert_eq!(q.bytes(), b"\x1b[?u\x1b]11;?\x1b\\\x1b[c");
         let q = Queries {
-            kitty: false,
             background: true,
-            graphics: false,
+            ..Queries::default()
         };
         assert_eq!(q.bytes(), b"\x1b]11;?\x1b\\\x1b[c");
     }
@@ -1407,14 +1570,20 @@ mod tests {
         let mut p = ReplyParser::default();
         assert_eq!(
             p.feed(b"\x1b[\x1b[?62c"),
-            vec![Reply::DeviceAttributes { sixel: false }]
+            vec![Reply::DeviceAttributes {
+                sixel: false,
+                tmux_sixel: false,
+            }]
         );
         let mut p = ReplyParser::default();
         assert_eq!(
             p.feed(b"\x1b[1\x1b]11;rgb:ff/ff/ff\x07\x1b[?62c"),
             vec![
                 Reply::Background(Rgb(255, 255, 255)),
-                Reply::DeviceAttributes { sixel: false }
+                Reply::DeviceAttributes {
+                    sixel: false,
+                    tmux_sixel: false,
+                }
             ]
         );
     }
@@ -1557,7 +1726,10 @@ mod tests {
         assert!(p.feed(&[b'y'; 3000]).is_empty());
         assert_eq!(
             p.feed(b"zz\x1b\\q\x1b[?62c"),
-            vec![Reply::DeviceAttributes { sixel: false }]
+            vec![Reply::DeviceAttributes {
+                sixel: false,
+                tmux_sixel: false,
+            }]
         );
         assert_eq!(p.finish(), b"q");
         // The same for an over-long CSI and a BEL-terminated string.
@@ -1587,7 +1759,10 @@ mod tests {
         let mut p = ReplyParser::default();
         assert_eq!(
             p.feed(b"\x1b]11;rgb:\x1b[?62c"),
-            vec![Reply::DeviceAttributes { sixel: false }]
+            vec![Reply::DeviceAttributes {
+                sixel: false,
+                tmux_sixel: false,
+            }]
         );
     }
 
@@ -1618,6 +1793,7 @@ mod tests {
                 sixel: true,
                 cell: Some((10, 20)),
                 window: Some((800, 480)),
+                ..GraphicsReplies::default()
             }
         );
         assert_eq!(r.typed, b"q");
@@ -1661,6 +1837,111 @@ mod tests {
         assert_eq!(typed_events(&typed).len(), 4, "{:?}", typed_events(&typed));
     }
 
+    /// Audit D4: inside tmux the outer terminal is asked through
+    /// passthrough, before the sentinel; without graphics it is not.
+    #[test]
+    fn the_outer_terminal_is_asked_through_tmux_passthrough() {
+        let q = Queries {
+            graphics: true,
+            tmux: true,
+            ..Queries::default()
+        };
+        assert_eq!(
+            KITTY_GRAPHICS_TMUX_QUERY,
+            crate::render_view::image::kitty::wrap(
+                b"\x1b_Gi=32,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\",
+                true
+            )
+        );
+        let mut want = KITTY_GRAPHICS_QUERY.to_vec();
+        want.extend_from_slice(KITTY_GRAPHICS_TMUX_QUERY);
+        want.extend_from_slice(b"\x1b[16t\x1b[14t\x1b[c");
+        assert_eq!(q.bytes(), want);
+        let q = Queries {
+            kitty: true,
+            tmux: true,
+            ..Queries::default()
+        };
+        assert_eq!(q.bytes(), b"\x1b[?u\x1b[c", "only with graphics");
+    }
+
+    fn probe_with_grace(
+        steps: Vec<Option<&[u8]>>,
+        cap: Duration,
+        grace: Duration,
+    ) -> (ProbeResult, Vec<ProbeEvent>) {
+        let mut fake = Fake::new(steps);
+        let mut events = Vec::new();
+        let r = run_with(&mut fake, cap, grace, || false, |e| events.push(e));
+        (r, events)
+    }
+
+    /// Audit D4: the outer terminal's answer comes after tmux's own
+    /// sentinel; the reader waits for it (keys typed meanwhile are kept),
+    /// stops when it is in, and gives up after the grace when it never
+    /// comes (passthrough off).
+    #[test]
+    fn the_answer_through_tmux_is_read_after_the_sentinel() {
+        let grace = Duration::from_millis(60);
+        let cap = Duration::from_secs(5);
+        // tmux: cell size and DA1 at once; then a key; then the answer.
+        let started = Instant::now();
+        let (r, ev) = probe_with_grace(
+            vec![
+                Some(b"\x1b[6;20;10t\x1b[?1;2;4c"),
+                Some(b"j"),
+                Some(b"\x1b_Gi=32;OK\x1b\\k"),
+            ],
+            cap,
+            grace,
+        );
+        assert!(r.answered && r.graphics.kitty_passthrough && !r.graphics.kitty);
+        assert_eq!(r.graphics.cell, Some((10, 20)));
+        assert_eq!(typed(&ev), b"jk", "nothing of the reply is typed");
+        assert!(started.elapsed() < Duration::from_secs(1));
+        // The answer split across reads, and before the sentinel.
+        let (r, ev) = probe_with_grace(
+            vec![Some(b"\x1b_Gi=32;O"), Some(b"K\x1b\\"), Some(b"\x1b[?62c")],
+            cap,
+            grace,
+        );
+        assert!(r.answered && r.graphics.kitty_passthrough);
+        assert!(typed(&ev).is_empty());
+        // The outer terminal refuses: an answer all the same.
+        let (r, _) = probe_with_grace(
+            vec![Some(b"\x1b[?62c"), Some(b"\x1b_Gi=32;ENOTSUP:x\x1b\\")],
+            cap,
+            grace,
+        );
+        assert!(r.answered && !r.graphics.kitty_passthrough);
+        // Passthrough off: nothing comes; the grace ends the probe, not
+        // the cap, and the sentinel still counts as answered.
+        let started = Instant::now();
+        let (r, ev) = probe_with_grace(vec![Some(b"\x1b[?62c"), Some(b"x")], cap, grace);
+        assert!(r.answered && !r.graphics.kitty_passthrough);
+        assert_eq!(typed(&ev), b"x");
+        let took = started.elapsed();
+        assert!(took >= grace && took < Duration::from_secs(2), "{took:?}");
+        // The grace never extends the cap.
+        let started = Instant::now();
+        let (r, _) = probe_with_grace(
+            vec![Some(b"\x1b[?62c")],
+            Duration::from_millis(40),
+            Duration::from_secs(30),
+        );
+        assert!(r.answered && started.elapsed() < Duration::from_secs(2));
+        // No grace (not inside tmux): the sentinel ends it at once, and an
+        // id-31 answer is never mistaken for the outer terminal's.
+        let (r, _) = probe(
+            vec![
+                Some(b"\x1b_Gi=31;OK\x1b\\\x1b[?62c"),
+                Some(b"\x1b_Gi=32;OK\x1b\\"),
+            ],
+            cap,
+        );
+        assert!(r.graphics.kitty && !r.graphics.kitty_passthrough);
+    }
+
     #[test]
     fn graphics_reply_edge_cases() {
         let mut p = ReplyParser::default();
@@ -1668,13 +1949,34 @@ mod tests {
         // VT100-class DA1 whose `4` is not Sixel.
         assert_eq!(
             p.feed(b"\x1b_Gi=7;OK\x1b\\\x1b[6;9999;10t\x1b[4;0;0t\x1b[?4;6c"),
-            vec![Reply::DeviceAttributes { sixel: false }]
+            vec![Reply::DeviceAttributes {
+                sixel: false,
+                tmux_sixel: false,
+            }]
         );
         // QA R2: unusable size answers are dropped, not replayed as keys.
         assert_eq!(p.finish(), b"");
         assert!(da1_sixel(b"63;1;2;4;6"));
         assert!(!da1_sixel(b"1;4"));
         assert!(!da1_sixel(b"x;4"));
+        // Run 3 S5: tmux's own reply with Sixel is told apart, and is
+        // not the terminal's Sixel bit.
+        assert!(da1_tmux_sixel(b"1;2;4") && !da1_sixel(b"1;2;4"));
+        for not_tmux in ["1;2", "1;4", "1", "", "63;1;2;4;6", "62;4", "x;2;4"] {
+            assert!(!da1_tmux_sixel(not_tmux.as_bytes()), "{not_tmux}");
+        }
+        let mut p = ReplyParser::default();
+        assert_eq!(
+            p.feed(b"\x1b[?1;2;4c"),
+            vec![Reply::DeviceAttributes {
+                sixel: false,
+                tmux_sixel: true,
+            }]
+        );
+        let (r, _) = probe(vec![Some(b"\x1b[6;18;9t\x1b[?1;2;4c")], PROBE_CAP);
+        assert!(r.answered && r.graphics.tmux_sixel && !r.graphics.sixel);
+        let (r, _) = probe(vec![Some(b"\x1b[?1;2c")], PROBE_CAP);
+        assert!(r.answered && !r.graphics.tmux_sixel && !r.graphics.sixel);
         // An over-long APC string is discarded up to its terminator.
         let mut p = ReplyParser::default();
         let mut big = b"\x1b_G".to_vec();
@@ -2138,7 +2440,17 @@ mod tests {
                 ),
                 Just((
                     b"\x1b_Gi=31;OK\x1b\\".to_vec(),
-                    Reply::KittyGraphics { ok: true }
+                    Reply::KittyGraphics {
+                        ok: true,
+                        passthrough: false
+                    }
+                )),
+                Just((
+                    b"\x1b_Gi=32;OK\x1b\\".to_vec(),
+                    Reply::KittyGraphics {
+                        ok: true,
+                        passthrough: true
+                    }
                 )),
                 (1u16..=512, 1u16..=512).prop_map(|(h, w)| (
                     format!("\x1b[6;{h};{w}t").into_bytes(),
@@ -2149,7 +2461,10 @@ mod tests {
                 )),
                 Just((
                     b"\x1b[?62;4c".to_vec(),
-                    Reply::DeviceAttributes { sixel: true }
+                    Reply::DeviceAttributes {
+                        sixel: true,
+                        tmux_sixel: false,
+                    }
                 )),
             ]
         }

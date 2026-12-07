@@ -53,6 +53,19 @@ pub fn secret_header_name(name: &str) -> bool {
         || (token && crate::jobs::nse_secret_key(n))
 }
 
+/// A secret value masked for display (a scanner issue's title): its first
+/// four characters, then [`REDACTED`] — enough to recognise a key's kind,
+/// never enough to use it. A value of eight characters or fewer is
+/// replaced whole.
+pub fn mask_secret(value: &str) -> String {
+    let n = value.chars().count();
+    if n <= 8 {
+        return REDACTED.to_owned();
+    }
+    let head: String = value.chars().take(4).collect();
+    format!("{head}{REDACTED}")
+}
+
 /// Headers an export redacts by default: [`SECRET_HEADERS`] and the
 /// response's `Set-Cookie`.
 pub const DEFAULT_HEADERS: [&str; 7] = [

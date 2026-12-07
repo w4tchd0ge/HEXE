@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/corpus_pins.rs
+expression: "tab_alone(& app, id)"
+---
+ ◇ hexe.demo · 2 hosts, 3 requests                  [ Note this host ] [ Send to Recast ] [ Record as a finding ] [ ⋯ ] 
+┏ ▸ Hosts · 2 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ Host ────────────────────────────────────────────────────────────────┐
+┃▸ shop.test  2                                ┃│ host      shop.test                                                  │
+┃  api.shop.test:8443  1                       ┃│ requests  2                                                          │
+┃                                              ┃│ noted     no                                                         │
+┃                                              ┃│ last      GET / HTTP/1.1                                             │
+┃                                              ┃│ target    https://shop.test:443 (guessed from the Host header)       │
+┃                                              ┃│ what      Every request the proxy records is counted under its Host  │
+┃                                              ┃│           header. Nothing is sent and nothing is stored: the list    │
+┃                                              ┃│           lives in memory until the plugin is unloaded.              │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┃                                              ┃│                                                                      │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────────────────────────────┘

@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
-assertion_line: 112
 expression: a.styled()
 ---
- Recast  1 POST /api/login  to https://shop.test:443             attempts 1 200
-    · 0-1 @accent | 1-8 border@accent b | 8-9 @selection | 9-27 border@selection b | 27-28 @surface | 28-74 border@surface | 74-80 border@surface bu
+ Recast ▾ 1 POST /api/login  to https://shop.test:443            attempts 1 200
+    · 0-1 @accent | 1-8 border@accent b | 8-9 border@surface | 9-10 @selection | 10-28 border@selection b | 28-29 @surface | 29-74 border@surface | 74-80 border@surface bu
  [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]
     · 1-9 border@accent b | 39-79 border
 ─ Request · 144 B ──── brief  raw  hex ─│─ Response · 97 B ─────── raw  render ─

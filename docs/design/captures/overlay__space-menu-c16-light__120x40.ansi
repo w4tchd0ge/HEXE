@@ -1,4 +1,4 @@
-[1;7;90m Traffic [0m[1;4;90m proxy [0m[90m· 127.0.0.1:9000  [0m[1;90m/[0m[90m filter…   static  [0m[1;90m20[0m[90m │ [0m[1;90m#11[0m[90m · proxy · 13:41:17 UTC             coupon applied twice? [0m
+[1;7;90m Traffic [0m[90m▾[0m[1;4;90m proxy [0m[90m▾   [0m[1;90m/[0m[90m  2xx 3xx 4xx 5xx scope   [0m[1;90m20[0m[90m flows │ [0m[1;90m#11[0m[90m · proxy · 13:41:17 UTC             coupon applied twice? [0m
 [1;90m    # Method Path                           Status  Size [0m[90m│─ Request · 245 B ────────────────────────── brief [0m[1;4;90m raw [0m[90m hex ─[0m
 [90m    1 [0m[1;90mGET   [0m[90m /                                 [0m[1;90m200[0m[90m   481 │  1 [0m[1;90mPOST[0m[90m /api/v1/cart HTTP/1.1                                [0m
 [90m    2 [0m[1;90mGET   [0m[90m /static/app.js                    [0m[1;90m200[0m[90m  3784 │  2 Host: 127.0.0.1:9000                                      [0m
@@ -20,21 +20,21 @@
 [90m   18 [0m[1;90mGET   [0m[90m /api/v1/orders                    [0m[1;90m200[0m[90m  2299 │                                                              [0m
 [90m   19 [0m[1;90mGET   [0m[90m /account                          [0m[1;90m200[0m[90m   441 │─ Response · 156 B · 56 ms ────────────────[0m[1;4;90m raw [0m[90m hex  render ─[0m
 [90m   20 [0m[1;90mGET   [0m[90m /search?q=shoes&sort=name&page=2  [0m[1;90m200[0m[90m  2844 │  1 HTTP/1.1 [0m[1;90m201[0m[90m Created                                      [0m
-[90m                                                         │  2 Server: shopd/2.4                                         [0m
-[90m                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                       [0m
-[90m                                                         │  4 Content-Type: application/json                            [0m
-[90m                                                         │  5 Content-Length: 24                                        [0m
-[90m                                                         │  6                                                           [0m
-[90m                                                         │  7 {"ok": [0m[1;90mtrue[0m[90m, "items": 3}                                  [0m
 [35m━[0m[1;35m Space [0m[35m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m[90m                    [0m
   [0m[90mGo[0m                       [0m[90mAct on #11[0m               [0m[90mFind[0m                     [0m[90mApp[0m                    [0m[90m                    [0m
-  [0m[1;4;35mT[0mraffic            [0m[90m20[0m  [0m[1;7m▸ [0m[1;4;7mr[0m[1;7mecast                 [0m  [0m[1;4;35m/[0m filter                 [0m[1;4;35mb[0mench               [0m[90m0[0m  [0m[90m                    [0m
-  [0m[1;4;35mH[0meld                [0m[90m0[0m    r[0m[1;4;35mi[0mtual                   [0m[1;4;35m;[0m search bodies          event [0m[1;4;35ml[0mog              [0m[90m                    [0m
-  [0m[1;4;35mM[0map                 [0m[90m0[0m    pi[0m[1;4;35mc[0mk scan points…        [0m[1;4;35m.[0m pivot                  [0m[1;4;35me[0mxtensions             [0m[90m                    [0m
-[90m  [0m[1;4;35mF[0m[90mindings[0m               [0m[90m  [0m[4;90mz[0m[90m cast check  on text[0m    [0m[1;4;35mg[0mo to id…                [0m[1;4;35m,[0m settings             [0m[90m                    [0m
-  [0m[1;4;35mS[0mignals             [0m[90m0[0m    [0m[1;4;35md[0m compare with…          [0m[1;4;35mp[0malette                  variables…             [0m[90m                    [0m
-  [0m[1;4;35mJ[0mobs                [0m[90m0[0m    [0m[1;4;35mx[0m transmute…                                      hooks…                 [0m[90m                    [0m
-  [0m[1;4;35mA[0mpprentice          [0m[90m0[0m  [0m[90m  [0m[4;90mv[0m[90m pipe…       on text[0m                             [0m[1;4;35m?[0m keys                 [0m[90m                    [0m
-                           cop[0m[1;4;35my[0m as…                                          [0m[1;4;35mq[0muit                   [0m[90m                    [0m
-                           ma[0m[1;4;35mk[0me a finding                                                           [0m[90m                    [0m
+  [0m[1;4;35mT[0mraffic            [0m[90m20[0m  [0m[1;7m▸ [0m[1;4;7mr[0m[1;7mecast                 [0m  [0m[1;4;35m/[0m filter                 modes…                 [0m[90m                    [0m
+  [0m[1;4;35mH[0meld                [0m[90m0[0m    r[0m[1;4;35mi[0mtual                   [0m[1;4;35m;[0m search bodies          [0m[1;4;35mb[0mench               [0m[90m0[0m  [0m[90m                    [0m
+  [0m[1;4;35mM[0map                 [0m[90m0[0m    pi[0m[1;4;35mc[0mk scan points…        [0m[1;4;35m.[0m pivot                  event [0m[1;4;35ml[0mog              [0m[90m                    [0m
+[90m  [0m[1;4;35mF[0m[90mindings[0m               [0m[90m  [0m[4;90mz[0m[90m cast check  on text[0m    [0m[1;4;35mg[0mo to id…                [0m[1;4;35me[0mxtensions             [0m[90m                    [0m
+  [0m[1;4;35mS[0mignals             [0m[90m0[0m    [0m[1;4;35md[0m compare with…          [0m[1;4;35mp[0malette                  [0m[1;4;35m,[0m settings             [0m[90m                    [0m
+  [0m[1;4;35mJ[0mobs                [0m[90m0[0m    [0m[1;4;35mx[0m transmute…                                      variables…             [0m[90m                    [0m
+  [0m[1;4;35mA[0mpprentice          [0m[90m0[0m  [0m[90m  [0m[4;90mv[0m[90m pipe…       on text[0m                             hooks…                 [0m[90m                    [0m
+  views…                   cop[0m[1;4;35my[0m as…                                          projects…              [0m[90m                    [0m
+                           ma[0m[1;4;35mk[0me a finding                                    [0m[1;4;35m?[0m keys                 [0m[90m                    [0m
+                                                                             [0m[1;4;35mq[0muit                   [0m[90m                    [0m
+                                                                                                    [0m[90m                    [0m
+                                                                             [0m[90mTraffic[0m                [0m[90m                    [0m
+                                                                             peek                   [0m[90m                    [0m
+                                                                             mark response as A     [0m[90m                    [0m
+                                                                             compare with A         [0m[90m                    [0m
 [1;35m Traffic [0m[90m› Space │ Intercept off[0m                                                                 [0m[1mletter[0m run[0m[90m · [0m[1mEsc[0m close [0m

@@ -633,6 +633,15 @@ impl RecastTab {
         self.title.clone().unwrap_or_else(|| self.auto_title())
     }
 
+    /// The caption for the request shown now: the custom title, else method
+    /// and path of [`Self::request`] (a followed redirect's attempt names
+    /// its own `GET /account`, not the draft's `POST /login`).
+    pub fn shown_title(&self) -> String {
+        self.title
+            .clone()
+            .unwrap_or_else(|| auto_title(self.request()))
+    }
+
     /// True if the tab has been renamed.
     pub fn has_custom_title(&self) -> bool {
         self.title.is_some()

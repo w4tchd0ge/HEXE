@@ -2320,9 +2320,10 @@ fn every_window_button_answers_a_click() {
             .collect();
         for (x, y, what) in buttons {
             let mut app = open(120, 40, snap.clone());
+            // UX-03-01: a status-line key that just changed settles first.
+            app.tick(700);
             let before = app.screen();
             let toasts = app.toasts_shown();
-            // Release-acting buttons arm on press and act on release.
             app.press(x, y);
             app.release(x, y);
             app.settle();
@@ -2391,3 +2392,21 @@ fn a_waiting_request_taller_than_the_sheet_scrolls_into_view_at_80x24() {
     let screen = app.screen();
     assert!(screen.contains("needs you"), "{screen}");
 }
+
+/// UX-03-08 #1: `about` opens its menu even while the prompt is disabled
+/// (it only picks what a question attaches); never a dead row.
+#[test]
+fn the_about_line_always_opens_its_menu() {
+    let mut app = open(120, 40, ApprenticeSnapshot::default());
+    app.act(Action::Apprentice(ApprenticeCmd::AboutMenu));
+    app.settle();
+    assert!(
+        matches!(app.state.overlay, Some(Overlay::Menu(_))),
+        "{:?}\n{}",
+        app.toast(),
+        app.screen()
+    );
+}
+
+#[path = "tier2_confirm_tests.rs"]
+mod tier2_confirm;

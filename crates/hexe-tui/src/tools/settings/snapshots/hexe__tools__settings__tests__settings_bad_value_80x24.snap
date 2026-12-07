@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 495
+assertion_line: 503
 expression: app.screen()
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
 ┌ Sections ────────┐┏ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │ !   Problems   1 │┃ ✗ config.toml:2:16: invalid type: string "three",        ┃
 │   Proxy          │┃   expected i64                                           ┃
-│   Browser        │┃   The last good settings stay active · fix this value    ┃
-│   Display        │┃                                                          ┃
-│ ▸ Mouse       •1 │┃   [ Copy path ]                                          ┃
-│   Clipboard      │┃                                                          ┃
-│   Render         │┃   Double-click      400 ms                       50–2000 ┃
-│   Oracle         │┃ ▸ Scroll lines    ✗ "three"                        1–100 ┃
-│   Apprentice     │┃                  invalid type: string "three", expected… ┃
-│   Scanner        │┃   Hover highlight   [x] on                               ┃
-│   Jobs           │┃                                                          ┃
-│   Findings       │┃   colour          ! unknown key · ignored            Del ┃
+│   Scope          │┃   The last good settings stay active · fix this value    ┃
+│   Browser        │┃                                                          ┃
+│   Display        │┃   [ Copy path ]                                          ┃
+│ ▸ Mouse       •1 │┃                                                          ┃
+│   Clipboard      │┃   Double-click      400 ms                       50–2000 ┃
+│   Render         │┃ ▸ Scroll lines    ✗ "three"                        1–100 ┃
+│   Oracle         │┃                  invalid type: string "three", expected… ┃
+│   Apprentice     │┃   Hover highlight   [x] on                               ┃
+│   Scanner        │┃                                                          ┃
+│   Jobs           │┃   colour          ! unknown key · ignored            Del ┃
+│   Findings       │┃                                                          ┃
 │   Target         │┃                                                          ┃
 │   Wordlists      │┃                                                          ┃
 │   Startup        │┃                                                          ┃
 │     Tutorial     │┃                                                          ┃
-│   Logging        │┃                                                          ┃
-│   Keymap         │┃ [mouse] scroll_lines ────────────────────────────────────┃
-│ ── read-only ──  │┃ Lines scrolled per mouse-wheel notch                     ┃
-│   Editors        │┃ Default 3 · Enter fixes it · [ Reset to 3 ]              ┃
-└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│   Logging        │┃ [mouse] scroll_lines ────────────────────────────────────┃
+│   Keymap         │┃ Lines scrolled per mouse-wheel notch                     ┃
+│ ── read-only ──  │┃ Default 3 · Enter fixes it · [ Reset to 3 ]              ┃
+└ ↓ 5 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings │ Intercept off ✗ Config not reloaded: config.toml:2:16: invalid typ…

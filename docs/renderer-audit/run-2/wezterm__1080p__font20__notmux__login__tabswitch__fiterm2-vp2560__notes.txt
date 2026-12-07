@@ -1,0 +1,107 @@
+case: wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560
+terminal: wezterm (wezterm 20240203-110809-5046fc22)
+tmux: none  font: 20 pt  screen: [1920, 1080]  window: [1920, 1080]
+content: login  layout: tabswitch
+settings: {"protocol": "iterm2", "viewport": 2560}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe
+tty size (cols, rows): (120, 33)  real cell px (window/cells): (16, 32)
+curl: photo=- page=200
+render wait: 6.6 s, first picture at 5.4 s after render.toggle
+truth viewport (CSS px, from the marker): [2574, 800]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:52799"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "iterm2"
+image_backend = "builtin"
+[render.chromium]
+viewport = 2560
+timeout_secs = 10
+
+--- terminal argv ---
+wezterm --config-file /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/wezterm.lua start --always-new-process -- sh -c sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/log
+
+--- keys/events ---
+02:47:26 window resize 1920x1080
+02:47:30 key down x1
+02:47:30 key enter x1
+02:47:31 key alt+r x1
+02:47:38 key alt+period x1
+02:47:39 key alt+comma x1
+02:47:46 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [1873, 99, 1916, 146], "marker_wh": [44, 48], "sx": 0.3667, "sy": 0.4, "aspect": 0.9167, "pane": [976, 96, 1919, 415], "W_css_est": 2574.5, "hexe_bg": [22, 24, 29]}
+final: {"marker": [1873, 99, 1916, 146], "marker_wh": [44, 48], "sx": 0.3667, "sy": 0.4, "aspect": 0.9167, "pane": [976, 96, 1919, 415], "W_css_est": 2574.5, "hexe_bg": [22, 24, 29]}
+
+--- result / metrics ---
+{
+ "id": "wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   1873,
+   99,
+   1916,
+   146
+  ],
+  "marker_wh": [
+   44,
+   48
+  ],
+  "sx": 0.3667,
+  "sy": 0.4,
+  "aspect": 0.9167,
+  "pane": [
+   976,
+   96,
+   1919,
+   415
+  ],
+  "W_css_est": 2574.5,
+  "hexe_bg": [
+   22,
+   24,
+   29
+  ]
+ },
+ "extra": {
+  "identical_after_return": true
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 0.989108,
+  "psnr_vs_dpr1": 33.5007,
+  "ssim_vs_ideal": 0.998502,
+  "psnr_vs_ideal": 42.5158,
+  "edge_pane": 1.607,
+  "edge_ideal": 1.785,
+  "sharpness_ratio": 0.9,
+  "colors_pane": 527,
+  "colors_ideal": 585
+ }
+}
+layout extra: {"identical_after_return": true}
+elapsed: 22.4 s
+
+--- hexe log (render-related lines) ---
+2026-11-30T01:47:27.372546Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/log/crash
+2026-11-30T01:47:27.372566Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/cfg files=["config.toml"]
+2026-11-30T01:47:27.373638Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/data
+2026-11-30T01:47:27.398671Z  INFO main hexe: project opened project=temporary id=9b18f928-bd40-439b-abc9-e10968a7f369 dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/data/temporary/20261130-014727-e42eca63 temporary=true
+2026-11-30T01:47:27.398945Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/data/temporary/20261130-014727-e42eca63 why="named on the command line"
+2026-11-30T01:47:27.463468Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T01:47:27.474441Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: true, sixel: true, cell: Some((16, 32)), window: Some((1920, 1056)) }
+2026-11-30T01:47:27.474789Z  INFO            main hexe::app: render graphics measured again protocol="iterm2" cell=(16, 32) cell_source="tty" measured=Some((16, 32))
+2026-11-30T01:47:27.474837Z  INFO            main hexe::app: render graphics protocol="iterm2" cell=(16, 32) cell_source="reported" measured=Some((16, 32)) source="[render] protocol" tmux=false
+2026-11-30T01:47:27.474898Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-30T01:47:31.168982Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-3232856-hFMoDe", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]
+2026-11-30T01:47:40.805193Z DEBUG tokio-rt-worker hexe::engine::recast_store: recast tabs saved path=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run2/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560/data/temporary/20261130-014727-e42eca63/recast.json

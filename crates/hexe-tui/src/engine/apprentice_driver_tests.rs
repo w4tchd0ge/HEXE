@@ -1290,3 +1290,38 @@ async fn tier3_endpoint_posture_is_honest_from_the_config() {
 
     rig.shutdown(Duration::from_secs(2)).await;
 }
+
+/// F-KA-08 (ux-loop iter 2): with the endpoint saved and no model yet (the
+/// driver is off), the key is still saved for that endpoint and the row
+/// reads the keychain, never `Use API key is off` while the box is on.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_key_saves_for_the_endpoint_before_the_model_is_set() {
+    let backend = Arc::new(MemoryBackend::new());
+    let rig = started_with(Tier::ReadOnly, KeychainChoice::Custom(backend.clone())).await;
+    let handle = rig.engine.handle();
+    let api = handle.apprentice();
+    api.set_env_api_key(None);
+    let cfg = crate::config::ApprenticeConfig {
+        endpoint: Some("http://127.0.0.1:11434/v1".into()),
+        use_api_key: true,
+        ..crate::config::ApprenticeConfig::default()
+    };
+    let driver = crate::app::driver_config(&cfg);
+    assert!(driver.endpoint.is_none(), "no model: the driver is off");
+    assert!(driver.account().is_some(), "the key still has its account");
+    api.set_driver_config(driver);
+    assert!(matches!(key_settled(&handle).await, KeyView::Missing(_)));
+    api.set_api_key(Some(Secret::new("sk-test")));
+    let h = handle.clone();
+    wait_for(|| h.apprentice().snapshot().driver.api_key == KeyView::Keychain).await;
+    api.stop();
+    rig.shutdown(T).await;
+}
+
+/// F-KA-08: with no endpoint at all the refusal names the next step.
+#[test]
+fn no_endpoint_names_the_next_step() {
+    let driver = crate::app::driver_config(&crate::config::ApprenticeConfig::default());
+    assert!(driver.account().is_none());
+    assert_eq!(super::NO_KEY_ENDPOINT, "save the model endpoint first");
+}

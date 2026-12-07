@@ -1,0 +1,97 @@
+# error-text-in-traffic — the error-dialect signatures (SQL, XML, template
+# engine, stack traces) in ordinary responses. One issue per host, path
+# template and family. A documentation page (`/docs`, `/help`, `/manual`)
+# stays tentative (plan Q6): quoting an error there is expected.
+[check]
+id = "error-text-in-traffic"
+name = "Error text in a response"
+kind = "passive"
+severity = "low"
+dedup = "path"
+tags = ["passive", "disclosure"]
+description = "A response contains a database, XML parser or template-engine error message, or a stack trace. It reveals internals and often marks input the server fails to handle."
+remediation = "Show a generic error page; log the details on the server only."
+verify = "Check that the page is not documentation quoting the error on purpose."
+references = ["CWE-209"]
+
+[check.detect]
+mode = "any"
+  # SQL.
+  [[check.detect.of]]
+  type = "signature"
+  weight = 0.5
+  patterns = [
+    "You have an error in your SQL syntax",
+    "Warning: mysqli?_",
+    "ORA-[0-9]{5}",
+    "PostgreSQL.*ERROR",
+    "pg_(query|exec)\\(\\)",
+    "unterminated quoted string",
+    "quoted string not properly terminated",
+    "Unclosed quotation mark after the character string",
+    "Microsoft OLE DB Provider",
+    "ODBC SQL Server Driver",
+    "SQLSTATE\\[",
+    "sqlite3?\\.(OperationalError|Exception)",
+    "SQLite error",
+  ]
+
+  # XML parsers.
+  [[check.detect.of]]
+  type = "signature"
+  weight = 0.5
+  patterns = [
+    "SAXParseException",
+    "org\\.xml\\.sax\\.",
+    "lxml\\.etree\\.XMLSyntaxError",
+    "xmlParseEntityRef",
+    "DOMDocument::loadXML\\(\\)",
+    "simplexml_load_string\\(\\)",
+    "System\\.Xml\\.XmlException",
+    "REXML::ParseException",
+    "not well-formed \\(invalid token\\)",
+  ]
+
+  # Template engines.
+  [[check.detect.of]]
+  type = "signature"
+  weight = 0.5
+  patterns = [
+    "jinja2\\.exceptions\\.",
+    "TemplateSyntaxError",
+    "freemarker\\.(core|template)\\.",
+    "org\\.apache\\.velocity",
+    "Twig[\\\\_]Error",
+    "org\\.thymeleaf\\.",
+    "Liquid(::| )(Syntax ?)?Error",
+    "Smarty(Compiler)?Exception",
+    "mako\\.exceptions\\.",
+    "TemplateProcessingException",
+  ]
+
+  # Stack traces.
+  [[check.detect.of]]
+  type = "signature"
+  weight = 0.5
+  patterns = [
+    "Traceback \\(most recent call last\\)",
+    "(?m)^\\s+at [\\w$.<>]+\\([\\w$]+\\.java:[0-9]+\\)",
+    "(?m)^\\s+at .+ in .+:line [0-9]+",
+    "(Fatal error|Warning|Notice): .+ in /.+ on line [0-9]+",
+    "Stack trace:\\s+#0 ",
+    "goroutine [0-9]+ \\[running\\]",
+    "(?m)^\\s+at .+\\(.+\\.js:[0-9]+:[0-9]+\\)",
+    "\\.rb:[0-9]+:in `",
+    "Whitelabel Error Page",
+    "Server Error in '/.*' Application",
+  ]
+
+# Firm, unless the page is documentation.
+[[check.raise]]
+confidence = 0.75
+  [check.raise.if]
+  type = "signature"
+  in = "request"
+  body_only = false
+  negate = true
+  patterns = ['\A[A-Za-z]+\s+(?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/\s]*)?/(?:[^\s?]*/)?(?i:docs?|documentation|help|manual|guide)(?:[/?\s.]|\z)']

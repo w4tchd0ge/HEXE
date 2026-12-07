@@ -142,6 +142,10 @@ pub const ANCHOR_SLOTS: usize = CRUMB_SLOT + ANCHORED_CRUMBS;
 pub const MIN_FILTER: u16 = 10;
 /// Shortest a collapsed tab title is cut to (Recast's line, L7).
 pub const MIN_TITLE: u16 = 8;
+/// The mark after anything on the context line that opens a menu (the lens
+/// chip, a collapsed view word; UX-01-01): `▾`. A control that switches
+/// directly has none.
+pub const MENU_MARK: &str = "▾";
 
 /// A state marker after a switcher item (`↻ ✗ •`, shell.md §2.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -373,6 +377,9 @@ pub enum FilterSlot<'a> {
         focused: bool,
     },
 }
+
+/// Marks an active filter chip (UX-02-04): state in every colour mode.
+pub const ON_GLYPH: &str = "● ";
 
 /// A quick-filter chip (L7 item 5).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -692,6 +699,8 @@ pub struct Plan {
     pub chips_dropped: usize,
     /// The idle filter prompt.
     pub prompt: bool,
+    /// The idle filter prompt is its key alone (`/`, UX-02-04).
+    pub prompt_short: bool,
     /// Crumbs kept (from the left).
     pub crumbs: usize,
     /// The switcher.
@@ -734,6 +743,7 @@ impl Plan {
             noun: true,
             chips_dropped: 0,
             prompt: true,
+            prompt_short: false,
             crumbs: line.crumbs.len(),
             switch: Mode::Full,
             inner: Mode::Full,
@@ -752,39 +762,59 @@ impl Plan {
     }
 }
 
-/// The order chips drop in: the plain ones rightmost first, then the
-/// lasting ones, then the sticky ones, each rightmost first.
+/// A chip's give-way rank, lowest dropped first (UX-02-04, ux-loop iter
+/// 2): idle lasting chips (`static`, `scope`), then the idle plain ones
+/// (the status group), then every chip that is **on** (state is named on
+/// screen), then the sticky ones (`clear`).
+fn chip_rank(c: &QuickChip) -> u8 {
+    if c.sticky {
+        3
+    } else if c.on {
+        2
+    } else if c.lasting {
+        0
+    } else {
+        1
+    }
+}
+
+/// The order chips drop in: by [`chip_rank`], each rank rightmost first,
+/// except the idle lasting chips, which go in line order (`static` before
+/// `scope`, UX-02-04).
 pub fn chip_drop_order(chips: &[QuickChip]) -> Vec<usize> {
-    let rank = |c: &QuickChip| {
-        if c.sticky {
-            2
-        } else {
-            u8::from(c.lasting)
-        }
-    };
     let mut order = Vec::with_capacity(chips.len());
-    for r in 0..=2 {
-        order.extend(
-            (0..chips.len())
-                .rev()
-                .filter(|&i| !chips[i].held && rank(&chips[i]) == r),
-        );
+    for r in 0..=3 {
+        let of_rank = |i: &usize| !chips[*i].held && chip_rank(&chips[*i]) == r;
+        if r == 0 {
+            order.extend((0..chips.len()).filter(of_rank));
+        } else {
+            order.extend((0..chips.len()).rev().filter(of_rank));
+        }
     }
     order
 }
 
+/// Idle lasting chips: they go before the idle prompt does (UX-02-04).
+fn idle_lasting(chips: &[QuickChip]) -> usize {
+    chips
+        .iter()
+        .filter(|c| !c.held && chip_rank(c) == 0)
+        .count()
+}
+
 /// Chips dropped after one more chip step: next to go in
-/// [`chip_drop_order`], except that when lasting chips stand behind them
-/// the plain chips go as one unit (the status group `2xx 3xx 4xx 5xx`,
-/// never half of it; U5 review).
+/// [`chip_drop_order`], except that when lasting chips stand beside them
+/// the idle plain chips go as one unit (the status group `2xx 3xx 4xx
+/// 5xx`, never half of it; U5 review).
 fn chip_step(chips: &[QuickChip], dropped: usize) -> usize {
+    let lasting = idle_lasting(chips);
     let plain = chips
         .iter()
-        .filter(|c| !c.sticky && !c.lasting && !c.held)
+        .filter(|c| !c.held && chip_rank(c) == 1)
         .count();
-    let lasting = chips.iter().any(|c| c.lasting && !c.sticky && !c.held);
-    let next = if lasting && dropped < plain {
-        plain
+    let grouped = chips.iter().any(|c| c.lasting && !c.sticky && !c.held);
+    let next = if grouped && dropped >= lasting && dropped < lasting + plain {
+        lasting + plain
     } else {
         dropped + 1
     };
@@ -932,8 +962,13 @@ fn switcher_parts(
         }
         Mode::Active => {
             if let Some(it) = sw.items.get(active) {
+                // UX-01-01: a collapsed switcher opens the view menu, so its
+                // word ends in `▾` (a menu opener); inline words have none.
+                let mut spans = it.spans(title_max, theme);
+                spans.push(Span::styled(MENU_MARK, theme.muted()));
+                spans.push(Span::raw(" "));
                 let mut p = Part::new(
-                    it.spans(title_max, theme),
+                    spans,
                     0,
                     Some(HitTarget::Button(Box::new(Action::ViewMenu))),
                 );
@@ -964,8 +999,11 @@ fn inner_parts(items: &[Item], mode: Mode, theme: &Theme) -> Vec<Part> {
         }
         Mode::Active => {
             if let Some(it) = items.iter().find(|i| i.active).or(items.first()) {
+                let mut spans = it.spans(None, theme);
+                spans.push(Span::styled(MENU_MARK, theme.muted()));
+                spans.push(Span::raw(" "));
                 out.push(Part::new(
-                    it.spans(None, theme),
+                    spans,
                     0,
                     Some(HitTarget::Button(Box::new(Action::ViewMenu))),
                 ));
@@ -992,14 +1030,14 @@ fn filter_part(slot: &FilterSlot, plan: &Plan, max: Option<u16>, theme: &Theme) 
     let hit = Some(HitTarget::Button(Box::new(Action::Search)));
     match slot {
         FilterSlot::Idle { key } => plan.prompt.then(|| {
-            Part::new(
-                vec![
-                    Span::styled(key.clone(), key_style),
-                    Span::styled(" filter…", Style::default().fg(theme.text_disabled)),
-                ],
-                2,
-                hit,
-            )
+            let mut spans = vec![Span::styled(key.clone(), key_style)];
+            if !plan.prompt_short {
+                spans.push(Span::styled(
+                    " filter…",
+                    Style::default().fg(theme.text_disabled),
+                ));
+            }
+            Part::new(spans, 2, hit)
         }),
         FilterSlot::Active { key, text } => plan.filter.then(|| {
             let lead = width(key).saturating_add(1);
@@ -1106,8 +1144,13 @@ fn target_part(t: &TargetSlot, plan: &Plan, max: Option<u16>, theme: &Theme) -> 
 fn build(line: &ContextLine, plan: &Plan, avail: u16, theme: &Theme) -> Built {
     // Left side, without the switcher first (a tab window takes what the
     // rest leaves it).
+    // UX-01-01: the chip opens the lens menu, so it ends in `▾`, drawn
+    // outside the accent block so the hover cue shows on it.
     let mut chip = Part::new(
-        vec![Span::styled(chip_text(line), theme.active_tab())],
+        vec![
+            Span::styled(chip_text(line), theme.active_tab()),
+            Span::styled(MENU_MARK, theme.muted()),
+        ],
         0,
         Some(HitTarget::Button(Box::new(Action::LensMenu))),
     );
@@ -1237,8 +1280,15 @@ fn build(line: &ContextLine, plan: &Plan, avail: u16, theme: &Theme) -> Built {
         };
         first_chip = false;
         padded = false;
+        // UX-02-04: an active filter chip is named by a glyph too, never
+        // by colour alone (`● 4xx`).
+        let label = if c.on && !c.command {
+            format!("{ON_GLYPH}{}", c.label)
+        } else {
+            c.label.clone()
+        };
         right.push(Part::new(
-            vec![Span::styled(c.label.clone(), style)],
+            vec![Span::styled(label, style)],
             gap,
             Some(HitTarget::Button(Box::new(c.action.clone()))),
         ));
@@ -1415,6 +1465,7 @@ enum Step {
     Noun,
     Tighten,
     Chip,
+    PromptShort,
     Prompt,
     Crumb,
     Window,
@@ -1449,14 +1500,28 @@ fn steps(line: &ContextLine) -> Vec<Step> {
         v.push(Step::Collapse);
     }
     v.push(Step::Tighten);
-    v.extend(std::iter::repeat_n(Step::Chip, line.chips.len()));
+    // UX-02-04 (ux-loop iter 2, shell.md L7): decoration and idle things
+    // give way before controls: the folded crumbs (also in the row and
+    // view menus), the idle prompt down to its key, the idle `static`
+    // `scope`, the idle prompt, and only then the quick filters (an active
+    // chip last of all).
+    v.extend(std::iter::repeat_n(Step::Crumb, line.crumbs.len()));
+    let idle = matches!(line.filter, Some(FilterSlot::Idle { .. }));
+    if idle {
+        v.push(Step::PromptShort);
+    }
+    let lasting = idle_lasting(&line.chips);
+    v.extend(std::iter::repeat_n(Step::Chip, lasting));
+    if idle {
+        v.push(Step::Prompt);
+    }
+    v.extend(std::iter::repeat_n(
+        Step::Chip,
+        line.chips.len().saturating_sub(lasting),
+    ));
     if line.switcher.is_some() && !tabs && late {
         v.push(Step::Collapse);
     }
-    if matches!(line.filter, Some(FilterSlot::Idle { .. })) {
-        v.push(Step::Prompt);
-    }
-    v.extend(std::iter::repeat_n(Step::Crumb, line.crumbs.len()));
     if line.switcher.is_some() && tabs {
         v.push(Step::Window);
         v.push(Step::Collapse);
@@ -1550,6 +1615,7 @@ fn fit_steps(line: &ContextLine, avail: u16, theme: &Theme) -> Plan {
             Step::Noun => plan.noun = false,
             Step::Tighten => plan.roomy = false,
             Step::Chip => plan.chips_dropped = chip_step(&line.chips, plan.chips_dropped),
+            Step::PromptShort => plan.prompt_short = true,
             Step::Prompt => plan.prompt = false,
             Step::Crumb => plan.crumbs = plan.crumbs.saturating_sub(1),
             Step::Window => plan.switch = Mode::Window,

@@ -1,4 +1,4 @@
- Map  surface  scope  creds   / filter…      in scope  0 │
+ Map ▾ surface  scope  creds     hide:404 hide:static  0 │
                                                          │
                                                          │
                                                          │
@@ -37,4 +37,4 @@
                                                          │
                                                          │
                                                          │
- Map │ Intercept off      Enter open · ^G go to · F8 mode · a include · e exclude · t traffic · ^P palette · Space menu
+ Map │ Intercept off      Enter open · F8 mode · a include · e exclude · t traffic · ^G go to · ^P palette · Space menu

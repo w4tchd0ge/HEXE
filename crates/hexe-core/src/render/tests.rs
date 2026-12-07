@@ -3,6 +3,63 @@
 use super::*;
 use proptest::prelude::*;
 
+/// Renderer audit D1: the document URL a page renderer is given.
+#[test]
+fn document_urls_are_absolute_http_and_clean() {
+    use crate::net::{Scheme, Target};
+    let http = Target::new(Scheme::Http, "shop.example", 8080);
+    let https = Target::new(Scheme::Https, "shop.example", 443);
+    let v6 = Target::new(Scheme::Http, "::1", 80);
+    for (target, path, want) in [
+        (&http, "/a/b?x=1", Some("http://shop.example:8080/a/b?x=1")),
+        (&https, "/", Some("https://shop.example/")),
+        (&v6, "/x", Some("http://[::1]/x")),
+        // Absolute-form: the path and query are kept, the target wins.
+        (
+            &https,
+            "http://other.example/p?q",
+            Some("https://shop.example/p?q"),
+        ),
+        // The fragment never reaches the renderer.
+        (&https, "/a#frag", Some("https://shop.example/a")),
+        // Not a document's URL.
+        (&https, "*", None),
+        (&https, "shop.example:443", None),
+        (&https, "http://other.example", None),
+        (&https, "/a b", None),
+        (&https, "/a\r\nX: y", None),
+        (&https, "/a\u{202e}", None),
+    ] {
+        assert_eq!(document_url(target, path).as_deref(), want, "{path:?}");
+    }
+    let req = crate::http::HttpMessage::request(&b"GET /r?x HTTP/1.1\r\nHost: h\r\n\r\n"[..]);
+    assert_eq!(
+        document_url_of(&http, &req).as_deref(),
+        Some("http://shop.example:8080/r?x")
+    );
+
+    for bad in [
+        "ftp://shop.example/",
+        "file:///etc/passwd",
+        "javascript:alert(1)",
+        "about:blank",
+        "/relative",
+        "http://",
+        "http://user:pw@shop.example/",
+        "http://shop.example\\@evil.example/",
+        "http://shop.example:99999/",
+        "http://shop.example/\u{0}",
+    ] {
+        assert_eq!(clean_document_url(bad), None, "{bad:?}");
+    }
+    let long = format!("http://shop.example/{}", "a".repeat(MAX_DOCUMENT_URL));
+    assert_eq!(clean_document_url(&long), None);
+    assert_eq!(
+        clean_document_url("http://Shop.Example/a?b#c").as_deref(),
+        Some("http://Shop.Example/a?b")
+    );
+}
+
 #[test]
 fn defaults_are_within_the_hard_maxima() {
     let (clamped, changed) = Limits::default().clamped();

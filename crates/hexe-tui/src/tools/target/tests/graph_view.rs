@@ -82,7 +82,7 @@ async fn pivot_popup_leads_the_context_menu_on_a_history_row() {
     assert_eq!(screen.matches("Send to Recast").count(), 1, "{screen}");
     // M9b: the menu names the node it stands on in its title.
     assert!(
-        screen.contains("Pivot · request #"),
+        screen.contains("request #"),
         "pivot menu should title its node:\n{screen}"
     );
     rig.shutdown(Duration::from_secs(3)).await;
@@ -125,10 +125,11 @@ fn menu_rows(app: &App) -> Vec<(u16, String)> {
         .collect()
 }
 
-/// QA-2262: a right press opens with `loading…`; when the pivots land the
-/// row under the pointer is still the row the user saw there (the list
-/// grows upward), a click on a row that appeared since the last frame runs
-/// nothing once, and a click at the pointer runs the row it showed.
+/// QA-2262 / UX-01-08: a right press opens with `loading…` in a pivot
+/// section of fixed height; when the pivots land every row the user saw
+/// stays on its screen row (they fill the reserved rows in place), a click
+/// on a row that appeared since the last frame runs nothing once, and a
+/// click on a row that was there runs it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn pivot_rows_landing_never_move_the_row_under_the_pointer() {
     let mut rig = RealEngine::start().await;
@@ -155,16 +156,22 @@ async fn pivot_rows_landing_never_move_the_row_under_the_pointer() {
     let x = 30;
     app.right_click(x, y);
     assert!(app.screen().contains("loading"), "{}", app.screen());
-    let seen = menu_label_at(&app, x, y).expect("a row under the pointer");
     let before = menu_rows(&app);
+    let (ty, seen) = before
+        .iter()
+        .find(|(_, l)| !l.contains("loading"))
+        .cloned()
+        .expect("a tool row under the pivot section");
     app.wait_for_screen(&mut rig, "requests to shop.example")
         .await;
-    assert_eq!(
-        menu_label_at(&app, x, y).as_deref(),
-        Some(seen.as_str()),
-        "the row under the pointer changed:\n{}",
-        app.screen()
-    );
+    let after = menu_rows(&app);
+    for (by, bl) in before.iter().filter(|(_, l)| !l.contains("loading")) {
+        assert!(
+            after.iter().any(|(ay, al)| ay == by && al == bl),
+            "`{bl}` moved off row {by}:\n{}",
+            app.screen()
+        );
+    }
     // A row drawn where another (or nothing) was: one click runs nothing.
     let (cy, changed) = menu_rows(&app)
         .into_iter()
@@ -179,11 +186,12 @@ async fn pivot_rows_landing_never_move_the_row_under_the_pointer() {
         app.state.toast.as_ref().map(|t| t.text.as_str()),
         Some(crate::menu::MENU_CHANGED_TOAST)
     );
-    // The row at the pointer runs what it showed.
-    app.click(x, y);
+    // A row that was there runs what it showed.
+    assert_eq!(menu_label_at(&app, x, ty).as_deref(), Some(seen.as_str()));
+    app.click(x, ty);
     assert!(
         !matches!(app.state.overlay, Some(crate::app::Overlay::Menu(_))),
-        "the click at the pointer ran nothing:\n{}",
+        "the click on `{seen}` ran nothing:\n{}",
         app.screen()
     );
     rig.shutdown(Duration::from_secs(3)).await;

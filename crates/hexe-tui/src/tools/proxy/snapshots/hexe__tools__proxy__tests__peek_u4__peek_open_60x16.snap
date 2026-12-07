@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tools/proxy/peek_tests.rs
 assertion_line: 174
 expression: screen
 ---
- Traffic  proxy · 127.0.0.1:9000  / filter…      static  20 
+ Traffic ▾ proxy ▾   /    2xx 3xx 4xx 5xx  static scope  20 
     # Method Path                            Status  Size   
 ▸  11 POST   /api/v1/cart                       201   193  ▀
    12 GET    /api/v1/export?fmt=csv&from=2026-… 500   264  ▀
@@ -18,4 +18,4 @@ expression: screen
  Content-Type: application/json                             
  +4 Server · Date · Content-Length · Server                 
  {"ok": true, "items": 3}                                   
- 11/20 │ Intercept off            Enter open · v close peek
+ 11/20 │ Intercept off                Enter open · ^G go to

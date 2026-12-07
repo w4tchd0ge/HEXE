@@ -846,3 +846,67 @@ fn host_less_limited_includes_cover_urls_not_tool_hosts() {
     assert_eq!(all.target_status("0.0.0.0/0"), ScopeStatus::InScope);
     assert_eq!(all.target_status("evil.example"), ScopeStatus::InScope);
 }
+
+// ---- SCOPE-MAN: a scope widened by one target ---------------------------------
+
+/// A scope widened for one target lets exactly that scheme, host and port
+/// in (any path); a second host, another port or scheme stays out, and an
+/// exclude rule still wins.
+#[test]
+fn widened_for_admits_exactly_one_target() {
+    let base = scope(&["in.example"], &["blocked.example"]);
+    let t = Target::new(Scheme::Https, "out.example", 8443);
+    let w = base.widened_for(&t).unwrap();
+    assert!(w.target_in_scope(&t, b"/any/path?q=1"));
+    assert!(!base.target_in_scope(&t, b"/"), "the base is unchanged");
+    // Another host, port or scheme: still out.
+    let other = Target::new(Scheme::Https, "second.example", 8443);
+    assert!(!w.target_in_scope(&other, b"/"));
+    let port = Target::new(Scheme::Https, "out.example", 443);
+    assert!(!w.target_in_scope(&port, b"/"));
+    let scheme = Target::new(Scheme::Http, "out.example", 8443);
+    assert!(!w.target_in_scope(&scheme, b"/"));
+    let sub = Target::new(Scheme::Https, "a.out.example", 8443);
+    assert!(!w.target_in_scope(&sub, b"/"));
+    // The old rules still hold.
+    let kept = Target::new(Scheme::Https, "in.example", 443);
+    assert!(w.target_in_scope(&kept, b"/"));
+    // An exclude still wins over the widening.
+    let ex = Target::new(Scheme::Https, "blocked.example", 443);
+    assert!(!base.widened_for(&ex).unwrap().target_in_scope(&ex, b"/"));
+}
+
+/// An IP target widens to that address only.
+#[test]
+fn widened_for_an_ip_is_that_address() {
+    let t = Target::new(Scheme::Http, "127.0.0.1", 8080);
+    let w = Scope::new().widened_for(&t).unwrap();
+    assert!(w.target_in_scope(&t, b"/"));
+    let next = Target::new(Scheme::Http, "127.0.0.2", 8080);
+    assert!(!w.target_in_scope(&next, b"/"));
+}
+/// The exclude rule behind a refused single cast (SCOPE-MAN): a host-wide
+/// exclude names the request, a path-limited one only its subtree, and an
+/// include-only scope names none.
+#[test]
+fn excluding_rule_names_the_matching_exclude() {
+    let admin = ScopeRule {
+        path: "/admin".parse().unwrap(),
+        ..ScopeRule::host("in.example").unwrap()
+    };
+    let s = Scope::new()
+        .include(ScopeRule::host("in.example").unwrap())
+        .exclude(ScopeRule::host("bad.example").unwrap())
+        .exclude(admin);
+    let req = |path: &str| {
+        HttpMessage::request(format!("GET {path} HTTP/1.1\r\nHost: h\r\n\r\n").into_bytes())
+    };
+    let t = |h: &str| Target::new(Scheme::Https, h, 443);
+    let bad = s.excluding_rule(&t("bad.example"), &req("/x")).unwrap();
+    assert_eq!(bad.host.to_string(), "bad.example");
+    assert!(s
+        .excluding_rule(&t("in.example"), &req("/admin/users"))
+        .is_some());
+    assert!(s.excluding_rule(&t("in.example"), &req("/shop")).is_none());
+    assert!(s.excluding_rule(&t("other.example"), &req("/")).is_none());
+}

@@ -1,4 +1,4 @@
-[1;7;96m Recast [0m[1;4m 1 POST /api/v1/cart [0m [0m[90mto [0mhttp://127.0.0.1:9000                                                                  [0m
+[1;7;96m Recast [0m[90m▾[0m[1;4m 1 POST /api/v1/cart [0m [0m[90mto [0mhttp://127.0.0.1:9000                                                                 [0m
  [0m[1;7;96m[ Cast ][0m                                                                      [0m[96m[ Group… ][0m  [0m[96m[ Cast Settings ][0m  [0m[96m[ + New ][0m [0m
 [96m━[0m[1;96m ▸ Request[0m[90m · 245 B[0m[1;96m [0m[96m━━━━━━━━━━━━━━━━━━━━━━[0m[90m brief [0m[1;4m raw [0m[90m hex [0m[96m━[0m[90m│─[0m Response [0m[90m────────────────────────────────────────────────[0m
   1 [0m[1;95mPOST[0m /[0m[4mapi[0m/[0m[4mv1[0m/[0m[4;7mcart[0m [0m[90mHTTP/1.1[0m                              [0m[90m│[0m                                                           [0m

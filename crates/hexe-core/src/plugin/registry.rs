@@ -20,7 +20,7 @@ use crate::ops::OpRegistry;
 use super::scanner::InsertionDetector;
 use super::surface::{
     ContextMenuContributor, HttpHandler, HttpOutcome, MenuContext, MenuItem, ObservedExchange,
-    PassiveCheck, PluginEffect, PluginFinding,
+    PassiveCheck, PassiveHit, PassiveInput, PluginEffect, PluginFinding,
 };
 use super::view::{
     config_key, valid_plugin_id, ViewError, ViewEvent, ViewId, ViewModel, ViewProvider,
@@ -702,6 +702,44 @@ impl PluginRegistry {
             }
         }
         out
+    }
+
+    /// Runs every enabled [`PassiveCheck::observe`] hook, contained: each
+    /// hit with the id of the surface that raised it (SC2).
+    pub fn passive_hits(
+        &self,
+        input: &PassiveInput<'_>,
+        cx: &PluginContext,
+    ) -> Vec<(String, PassiveHit)> {
+        let checks = {
+            let inner = self.lock();
+            inner
+                .passive
+                .iter()
+                .filter(|s| !inner.disabled.contains(&s.plugin_id))
+                .map(|s| (s.plugin_id.clone(), Arc::clone(&s.item)))
+                .collect::<Vec<_>>()
+        };
+        let mut out = Vec::new();
+        for (plugin_id, check) in checks {
+            let id = check.meta().id.clone();
+            match contained(|| check.observe(input, cx)) {
+                Ok(hits) => out.extend(hits.into_iter().map(|h| (id.clone(), h))),
+                Err(msg) => self.record_fault(&plugin_id, Surface::Passive, msg),
+            }
+        }
+        out
+    }
+
+    /// The ids of the enabled passive-check surfaces, in registration order.
+    pub fn passive_check_ids(&self) -> Vec<String> {
+        let inner = self.lock();
+        inner
+            .passive
+            .iter()
+            .filter(|s| !inner.disabled.contains(&s.plugin_id))
+            .map(|s| s.item.meta().id.clone())
+            .collect()
     }
 
     /// Collects declared context-menu items from every enabled contributor.

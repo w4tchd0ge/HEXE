@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
+assertion_line: 268
 expression: a.screen()
 ---
- Traffic  proxy   / filter…      static scope   20 flows │ #2 · proxy · 11-14 22:13 UTC                                 
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #2 · proxy · 11-14 22:13 UTC                                 
     # Method Host             Path          Status  Size │─ Request · 103 B ────────────────────────── brief  raw  hex ─
     1 POST   www.example.com  /login?next=/ac… 302  1037 │  1 GET /api/v1/users/42 HTTP/1.1                             
 ▸   2 GET    www.example.com  /api/v1/users/42 404  1074 │  2 Host: www.example.com                                     
@@ -24,21 +25,21 @@ expression: a.screen()
    18 GET    api.example.com  /static/app.js   500  1666 │                                                              
    19 GET    www.example.com  /search?q=hexe   200  1703 │─ Response · 101 B · 32 ms ──────────────── raw  hex  render ─
    20 GET    www.example.com  /                200  1740 │  1 HTTP/1.1 200 OK                                           
-                                                         │  2 Content-Type: text/html                                   
-                                                         │  3 Content-Length: 38                                        
-                                                         │  4                                                           
-                                                         │  5 <html><title>Hello</title>hi</html>                       
-                                                         │  6                                                           
-                                                         │                                                              
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                    
   Go                       Act on #2                Find                     App                                        
-  Traffic            20  ▸ recast                   / filter                 bench               0                      
-  Held                0    ritual                   ; search bodies          event log                                  
-  Map                 0    pick scan points…        . pivot                  extensions                                 
-  Findings                 z cast check  on text    go to id…                , settings                                 
-  Signals             0    d compare with…          palette                  variables…                                 
-  Jobs                0    x transmute…                                      hooks…                                     
-  Apprentice          0    v pipe…       on text                             ? keys                                     
-                           copy as…                                          quit                                       
-                           make a finding                                                                               
+  Traffic            20  ▸ recast                   / filter                 modes…                                     
+  Held                0    ritual                   ; search bodies          bench               0                      
+  Map                 0    pick scan points…        . pivot                  event log                                  
+  Findings                 z cast check  on text    go to id…                extensions                                 
+  Signals             0    d compare with…          palette                  , settings                                 
+  Jobs                0    x transmute…                                      variables…                                 
+  Apprentice          0    v pipe…       on text                             hooks…                                     
+  views…                   copy as…                                          projects…                                  
+                           make a finding                                    ? keys                                     
+                                                                             quit                                       
+                                                                                                                        
+                                                                             Traffic                                    
+                                                                             peek                                       
+                                                                             mark response as A                         
+                                                                             compare with A                             
  Space │ Intercept off                                                          pipe to shell… · open the message first

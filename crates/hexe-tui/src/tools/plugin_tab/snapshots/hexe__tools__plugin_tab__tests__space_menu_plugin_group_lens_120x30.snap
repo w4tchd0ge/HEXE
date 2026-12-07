@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
+assertion_line: 1553
 expression: app.screen()
 ---
  ◇ Host notes    host-notes · 5 hosts, 2 flagged                            [ Refresh ] [ Add note ] [ Export ] [ ⋯ ] 5 
@@ -14,19 +15,19 @@ expression: app.screen()
                                                 │                                                                       
                                                 │                                                                       
                                                 │                                                                       
-                                                │                                                                       
-                                                │                                                                       
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                    
   Go                       Act on selection         Find                     App                                        
-▸ Traffic                  recast       pick one    / filter                 bench               0                      
-  Held                0    ritual       pick one    ; search bodies          event log                                  
-  Map                 0    pick scan points…        . pivot                  extensions                                 
-  Findings                 z cast…      pick one    go to id…  in Traffic    , settings                                 
-  Signals             0    d compare…   pick one    palette                  variables…                                 
-  Jobs                0    x transmute  pick one                             hooks…                                     
-  Apprentice          0    v pipe…      pick one                             ? keys                                     
-                           copy as…     pick one                             quit                                       
-                           finding      pick one                                                                        
+▸ Traffic                  recast       pick one    / filter                 modes…                                     
+  Held                0    ritual       pick one    ; search bodies          bench               0                      
+  Map                 0    pick scan points…        . pivot                  event log                                  
+  Findings                 z cast…      pick one    go to id…  in Traffic    extensions                                 
+  Signals             0    d compare…   pick one    palette                  , settings                                 
+  Jobs                0    x transmute  pick one                             variables…                                 
+  Apprentice          0    v pipe…      pick one                             hooks…                                     
+  views…  one view here    copy as…     pick one                             projects…                                  
+                           finding      pick one                             ? keys                                     
+                                                                             quit                                       
+                                                                                                                        
                                                                              ◇ host-notes                               
                                                                              Refresh                                    
                                                                              Add note                                   

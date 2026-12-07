@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 603
 expression: steady(app.screen())
 ---
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20 
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows 
     # Method Path                                  Status  Size      Type  Time 
     1 GET    /                                        200   914 █▊   html  0 ms 
     2 GET    /static/app.js                           200  2031 ████ js    0 ms 
@@ -23,6 +24,6 @@ expression: steady(app.screen())
    17┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms 
    18 GET    /api/v1/orders                           200   936 █▉   json  0 ms 
    19 GET    /account                                 200   815 █▋   html  0 ms 
-   20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms 
+▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms 
                                                                                 
  Tutorial │ example project · nothing leaves this m… Enter continue · Esc close

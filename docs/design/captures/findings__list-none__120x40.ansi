@@ -1,4 +1,4 @@
-[1;7m Findings [0m                                                                                                   [0m[1m5[0m findings [0m
+[1;7m Findings [0m▾                                                                                                  [0m[1m5[0m findings [0m
 ━[0m[1m ▸ Findings[0m · 5[0m[1m [0m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail · F-5 · v1 ───────────────────────────────────────[0m
  / filter                                                   │ [0m[7mTitle       [0m[1;7mMissing HSTS header[0m[7m                           [0m
  crit high med low info none                                │ Status       Draft  Confirmed [0m[1m[False positive][0m Fixed      [0m
@@ -37,4 +37,4 @@
                                                             │                                                           [0m
                                                             │                                                           [0m
                                                             │                                                           [0m
- 1/5 │ Intercept off     [0m[1m/[0m filter · [0m[1m^G[0m go to · [0m[1mF8[0m mode · [0m[1m.[0m pivot · [0m[1mn[0m new · [0m[1ms[0m status · [0m[1m^Q[0m quit · [0m[1m^P[0m palette · [0m[1mSpace[0m menu [0m
+ 1/5 │ Intercept off     [0m[1m/[0m filter · [0m[1mF8[0m mode · [0m[1m.[0m pivot · [0m[1mn[0m new · [0m[1ms[0m status · [0m[1m^Q[0m quit · [0m[1m^G[0m go to · [0m[1m^P[0m palette · [0m[1mSpace[0m menu [0m

@@ -49,9 +49,40 @@ enum Outcome {
     /// means the terminal supports the protocol, so a late one (after the
     /// probe) still turns enhancement on (QA-941).
     KittyKeyboardReply,
+    /// A cell or window size report (`CSI 6 ; h ; w t`, `CSI 4 ; h ; w t`):
+    /// consumed, never a key, and kept for the Render view, which asks for
+    /// them again after a resize (renderer audit D2).
+    Size(SizeReport),
     /// The buffer holds the start of a sequence; more bytes are needed.
     NeedMore,
 }
+
+/// A terminal's answer to a size query, in pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SizeReport {
+    /// One cell (`CSI 16 t` → `CSI 6 ; height ; width t`).
+    Cell {
+        /// Cell width.
+        width: u16,
+        /// Cell height.
+        height: u16,
+    },
+    /// The text area (`CSI 14 t` → `CSI 4 ; height ; width t`).
+    Window {
+        /// Text area width.
+        width: u16,
+        /// Text area height.
+        height: u16,
+    },
+}
+
+/// Largest cell side believed from a report, pixels (the startup probe's
+/// bound).
+const MAX_REPORTED_CELL: u16 = 512;
+
+/// Size reports kept until the reader takes them (a hostile stream cannot
+/// grow the list).
+const MAX_SIZE_REPORTS: usize = 8;
 
 /// A byte run that is not a valid sequence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -94,6 +125,9 @@ pub struct Decoder {
     /// Set when a kitty keyboard flags reply was decoded (QA-941); taken by
     /// the reader to push the enhancement flags if it arrived late.
     kitty_keyboard_seen: bool,
+    /// Size reports decoded since the reader last took them (at most
+    /// [`MAX_SIZE_REPORTS`], the newest kept).
+    size_reports: Vec<SizeReport>,
 }
 
 impl Decoder {
@@ -102,6 +136,11 @@ impl Decoder {
     /// probe gave up, so the reader turns enhancement on.
     pub fn take_kitty_keyboard_seen(&mut self) -> bool {
         std::mem::take(&mut self.kitty_keyboard_seen)
+    }
+
+    /// The size reports seen since the last call, oldest first.
+    pub fn take_size_reports(&mut self) -> Vec<SizeReport> {
+        std::mem::take(&mut self.size_reports)
     }
 
     /// Feeds one read's bytes and returns every complete event in them.
@@ -132,6 +171,14 @@ impl Decoder {
                     }
                     Ok(Outcome::KittyKeyboardReply) => {
                         self.kitty_keyboard_seen = true;
+                        self.buffer.clear();
+                        break;
+                    }
+                    Ok(Outcome::Size(report)) => {
+                        if self.size_reports.len() >= MAX_SIZE_REPORTS {
+                            self.size_reports.remove(0);
+                        }
+                        self.size_reports.push(report);
                         self.buffer.clear();
                         break;
                     }
@@ -383,6 +430,9 @@ fn parse_csi(buffer: &[u8]) -> Result<Outcome, ParseErr> {
                         b'u' => return parse_csi_u_encoded_key_code(buffer),
                         // Cursor position report: a terminal reply, dropped.
                         b'R' => return Ok(Outcome::Dropped),
+                        // Window manipulation reports: the size ones are
+                        // kept, the rest dropped; never keys.
+                        b't' => return Ok(size_report(buffer)),
                         _ => return parse_csi_modifier_key_code(buffer),
                     }
                 }
@@ -391,6 +441,31 @@ fn parse_csi(buffer: &[u8]) -> Result<Outcome, ParseErr> {
         _ => return Err(parse_err()),
     };
     Ok(outcome)
+}
+
+/// `CSI 6 ; h ; w t` (cell) or `CSI 4 ; h ; w t` (text area) as a size
+/// report; any other or malformed `CSI … t` is dropped.
+fn size_report(buffer: &[u8]) -> Outcome {
+    let params = buffer
+        .get(2..buffer.len().saturating_sub(1))
+        .and_then(|p| std::str::from_utf8(p).ok())
+        .unwrap_or_default();
+    let mut nums = params.split(';').map(|n| n.parse::<u16>().ok());
+    let (Some(Some(kind)), Some(Some(height)), Some(Some(width)), None) =
+        (nums.next(), nums.next(), nums.next(), nums.next())
+    else {
+        return Outcome::Dropped;
+    };
+    if width == 0 || height == 0 {
+        return Outcome::Dropped;
+    }
+    match kind {
+        6 if width <= MAX_REPORTED_CELL && height <= MAX_REPORTED_CELL => {
+            Outcome::Size(SizeReport::Cell { width, height })
+        }
+        4 => Outcome::Size(SizeReport::Window { width, height }),
+        _ => Outcome::Dropped,
+    }
 }
 
 fn key_out(code: KeyCode) -> Outcome {
@@ -1104,6 +1179,57 @@ mod tests {
         let mut dec = Decoder::default();
         let _ = dec.feed(b"a", false);
         assert!(!dec.take_kitty_keyboard_seen());
+    }
+
+    /// Audit D2: the answers to the size queries hexe sends again after a
+    /// resize are kept for the Render view and never become keys; other
+    /// and malformed `CSI … t` reports are dropped; the key after one
+    /// still decodes.
+    #[test]
+    fn size_reports_are_kept_and_never_typed() {
+        let mut dec = Decoder::default();
+        let typed = dec.feed(b"\x1B[6;32;16t\x1B[4;600;800ta", false);
+        assert_eq!(
+            typed,
+            vec![Event::Key(KeyEvent::new(
+                KeyCode::Char('a'),
+                KeyModifiers::NONE
+            ))]
+        );
+        assert_eq!(
+            dec.take_size_reports(),
+            vec![
+                SizeReport::Cell {
+                    width: 16,
+                    height: 32
+                },
+                SizeReport::Window {
+                    width: 800,
+                    height: 600
+                },
+            ]
+        );
+        assert!(dec.take_size_reports().is_empty(), "taking clears them");
+        // Split across reads.
+        assert!(dec.feed(b"\x1B[6;3", true).is_empty());
+        assert!(dec.feed(b"2;16t", false).is_empty());
+        assert_eq!(dec.take_size_reports().len(), 1);
+        for bad in [
+            &b"\x1B[6;0;16t"[..],
+            b"\x1B[6;32;9999t",
+            b"\x1B[8;24;80t",
+            b"\x1B[6;32t",
+            b"\x1B[6;32;16;1t",
+            b"\x1B[6;;t",
+            b"\x1B[4;99999;800t",
+        ] {
+            assert_eq!(parse_event(bad, false), Ok(Outcome::Dropped), "{bad:?}");
+        }
+        // A flood keeps only the newest few.
+        for _ in 0..100 {
+            let _ = dec.feed(b"\x1B[6;32;16t", false);
+        }
+        assert_eq!(dec.take_size_reports().len(), MAX_SIZE_REPORTS);
     }
 
     /// QA-5: a stray UTF-8 lead byte must not swallow the key after it. The

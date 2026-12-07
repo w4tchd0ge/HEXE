@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 assertion_line: 540
 expression: app.screen()
 ---
- ◆               │ Recast  1 GET /search  to http://127.0.0.1:9000                                                                                              
+ ◆               │ Recast ▾ 1 GET /search  to http://127.0.0.1:9000                                                                                             
                  │ [ Cast ]                                                                                            [ Group… ]  [ Cast Settings ]  [ + New ] 
   Traffic      – │━ ▸ Request · 134 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────────────────────────
   Held         0 │  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1                     │                                                                      
@@ -47,4 +47,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                                       │                                                                      
     :8080        │                                                                       │                                                                      
   Intercept off  │                                                                       │                                                                      
- Recast › Request │ Intercept off  1:1 · 0/134 B          ^Space cast · ^G go to · F8 mode · M-Sh-. history · M-. next tab · ^N new tab · ^P palette · M-; menu
+ Recast › Request │ Intercept off  1:1 · 0/134 B        ^Space cast · F8 mode · M-Sh-. history · M-. next tab · ^N new tab · ^G go to · ^P palette · M-; menu

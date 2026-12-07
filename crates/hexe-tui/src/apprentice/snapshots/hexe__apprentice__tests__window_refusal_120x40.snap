@@ -22,7 +22,7 @@ expression: app.screen()
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                                  ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓│
+│                                                  ┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓│
 │                                                  ┃ about  no selection attached                                     ┃│
 └──────────────────────────────────────────────────┃                                                                  ┃┘
 ┌ Request ─────────────────────────────────────────┃ cook_recipe · refused                                            ┃┐

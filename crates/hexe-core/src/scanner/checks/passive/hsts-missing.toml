@@ -1,0 +1,30 @@
+# hsts-missing — an HTTPS response without Strict-Transport-Security, or one
+# that turns it off (`max-age=0`). Passive: judges observed, in-scope traffic
+# and sends nothing (plan §5).
+[check]
+id = "hsts-missing"
+name = "Strict-Transport-Security missing"
+kind = "passive"
+severity = "low"
+tags = ["passive", "headers"]
+description = "An HTTPS response carries no Strict-Transport-Security header (or sets max-age=0, which turns HSTS off), so a browser may still try the site over plain HTTP."
+remediation = "Send Strict-Transport-Security with a long max-age (for example max-age=31536000; includeSubDomains) on every HTTPS response."
+references = ["CWE-319", "https://www.rfc-editor.org/rfc/rfc6797"]
+
+[check.when]
+scheme = ["https"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  in = "response"
+  header = "Strict-Transport-Security"
+  missing = true
+
+  # Present but disabled.
+  [[check.detect.of]]
+  type = "signature"
+  in = "response"
+  header = "Strict-Transport-Security"
+  patterns = ['(?i)(^|;)\s*max-age\s*=\s*"?0+"?\s*(;|$)']

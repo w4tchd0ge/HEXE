@@ -1,4 +1,4 @@
- Traffic  proxy   / filter…                 static scope │
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
                                                          │─ Request ────────────────────────────────────────────────────
                                                          │
                                                          │
@@ -10,15 +10,15 @@
                                                          │                      No request selected
                                                          │                  Select one in HTTP history
                                                          │                 Ctrl+R Recast · Alt+I Ritual
-                                                         │
                          ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓
                          ┃ No leads found yet: they are still there to find.                  ┃
                          ┃                                                                    ┃
-                         ┃  Ctrl+G go anywhere                 v      peek a request or a card┃
-                     No t┃  Space  every verb                  Enter  open, and Esc goes back ┃
-          Point your brow┃  Ctrl+P any action by name          Ctrl+R recast a request        ┃
-  Get the CA certificate ┃  ?      keys for this place         Ctrl+Space cast                ┃
-                Ctrl+T to┃  /      filter the list             F9     insertion points        ┃─────────────────────────
+                         ┃  Ctrl+G go anywhere                 Enter  open, and Esc goes back ┃
+                         ┃  Space  every verb                  Ctrl+R recast a request        ┃
+                     No t┃  Ctrl+P any action by name          Ctrl+Space cast                ┃
+          Point your brow┃  ?      keys for this place         F9     insertion points        ┃
+  Get the CA certificate ┃  /      filter the list             palette issue source           ┃
+                Ctrl+T to┃  v      peek a request or a card                                   ┃─────────────────────────
       Select a row · . pi┃                                                                    ┃
                          ┃ Left for you: an account you should not be able to read.           ┃
                          ┃                                                                    ┃

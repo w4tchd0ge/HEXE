@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
 expression: app.screen()
 ---
- Transmuter  │ panels  recipe · Untitled                        open save share 
+ Transmuter ▾ │ panels  recipe · Untitled                       open save share 
 ─ ┏ Suggest recipe · for the input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓──
   ┃ Crib                                                       [ ] Intensive ┃  
   ┃                                                                    score ┃  

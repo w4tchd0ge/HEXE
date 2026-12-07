@@ -313,9 +313,9 @@ impl Recast {
                     return self.run_row(view, act, cx);
                 }
             }
-            CastSettingsCmd::EditDecoded => self.open_edit(cx),
-            CastSettingsCmd::Transmute => self.open_transmute(cx),
-            CastSettingsCmd::CopyDecoded => self.copy_decoded(cx),
+            CastSettingsCmd::EditDecoded => self.refusable(cx, Self::open_edit),
+            CastSettingsCmd::Transmute => self.refusable(cx, Self::open_transmute),
+            CastSettingsCmd::CopyDecoded => self.refusable(cx, Self::copy_decoded),
             CastSettingsCmd::Back => self.settings.focused = false,
             CastSettingsCmd::HttpVersion => self.set_http2(None, cx),
             CastSettingsCmd::SetHttp2(on) => self.set_http2(Some(on), cx),
@@ -542,6 +542,27 @@ impl Recast {
     }
 
     // ---- selection: edit, transmute, copy ----------------------------------
+
+    /// Runs a selection command that may refuse (F-KC-09, ux-loop iter 2):
+    /// a refusal is a toast only. The pane is opened only to decode; when
+    /// the command opened no dialog and no decode is still running, the
+    /// pane goes back to how it was, and focus never moves.
+    fn refusable(&mut self, cx: &mut ToolCx, run: fn(&mut Self, &mut ToolCx)) {
+        let was_open = self.settings.open;
+        let was_focused = self.settings.focused;
+        let pane = self.panes.focus();
+        run(self, cx);
+        if self.settings.dialog.is_some() {
+            return;
+        }
+        let decoding = self.settings.layers().is_none()
+            && (self.settings.deadline().is_some() || self.settings.shows_decoding(None));
+        if !was_open && self.settings.open && !decoding {
+            self.settings.toggle();
+        }
+        self.settings.focused = was_focused && self.settings.open;
+        self.panes.set_focus(pane);
+    }
 
     /// The pane's selection and its ready layers (opening the pane and
     /// decoding first when it is closed); a toast says why when there are

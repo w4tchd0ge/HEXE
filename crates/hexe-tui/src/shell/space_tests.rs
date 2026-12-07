@@ -141,13 +141,15 @@ fn the_menu_sits_where_mock_7_puts_it() {
     };
     let screen = a.screen();
     let lines: Vec<&str> = screen.lines().collect();
-    // 1 edge + 1 titles + 9 rows (Act has Quick Cast and Pipe to shell
-    // too, P0.1/P0.4) above the status line.
+    // 1 edge + 1 titles + 13 rows above the status line: the App column
+    // is the tallest since UX-01-05 (`modes…` first, then Traffic's own
+    // Scry rows under a heading).
     let top = lines
         .iter()
         .position(|l| l.starts_with("━ Space ━"))
         .unwrap_or_else(|| panic!("{screen}"));
-    assert_eq!(top, 24 - 1 - 11, "{screen}");
+    // UX-03-02: one more (Traffic's `peek`); UX-03-08 #8: and `projects…`.
+    assert_eq!(top, 24 - 1 - 17, "{screen}");
     assert!(lines[top].ends_with('━'), "the edge runs the whole width");
     let titles = lines[top + 1];
     for (title, x) in [("Go", 2), ("Act on #2", 22), ("Find", 42), ("App", 62)] {
@@ -160,9 +162,11 @@ fn the_menu_sits_where_mock_7_puts_it() {
     // U6 review: the cursor starts on the selection's first verb.
     assert!(lines[top + 2].contains("▸ recast"), "{screen}");
     assert!(lines[top + 2].contains("/ filter"));
-    assert!(lines[top + 2].contains("bench"));
+    // UX-01-05: the App column starts with `modes…`, then `bench`.
+    assert!(lines[top + 2].contains("modes…"), "{screen}");
+    assert!(lines[top + 3].contains("bench"), "{screen}");
     assert!(lines[top + 4].contains(". pivot"), "{screen}");
-    assert!(lines[top + 5].contains(", settings"), "{screen}");
+    assert!(lines[top + 6].contains(", settings"), "{screen}");
     let status = lines[23];
     assert!(
         status.starts_with(" Traffic › Space │ Intercept off"),
@@ -372,14 +376,16 @@ fn tab_arrows_and_enter_walk_the_four_groups() {
     assert_eq!(name(sel(&a)).as_deref(), Some("Traffic"));
     a.keys("right");
     assert_eq!(name(sel(&a)).as_deref(), Some("recast"));
+    // UX-01-05: the App column starts with `modes…` and ends with the
+    // shown tool's own rows (Traffic's Scry pair).
     a.keys("right right");
-    assert_eq!(name(sel(&a)).as_deref(), Some("bench"));
+    assert_eq!(name(sel(&a)).as_deref(), Some("modes…"));
     a.keys("right");
     assert_eq!(name(sel(&a)).as_deref(), Some("Traffic"), "wraps");
     a.keys("left down");
-    assert_eq!(name(sel(&a)).as_deref(), Some("event log"));
+    assert_eq!(name(sel(&a)).as_deref(), Some("bench"));
     a.keys("end");
-    assert_eq!(name(sel(&a)).as_deref(), Some("quit"));
+    assert_eq!(name(sel(&a)).as_deref(), Some("compare with A"));
     a.keys("home down down enter");
     assert!(!is_space(&a));
     assert_eq!(a.active(), ToolId::Target, "Map");
@@ -675,7 +681,22 @@ fn every_row_is_a_palette_action_once_and_letters_are_unique() {
             seen.push(row.action.clone());
             // P0.2: `variables…` waits for a free letter (keybindings.md
             // section 3.11: all 26 are taken in `[leader]`).
-            if matches!(row.action, Action::VarsShow | Action::HooksShow) {
+            // UX-01-02 / UX-01-05: `views…` and `modes…` likewise.
+            if matches!(
+                row.action,
+                Action::VarsShow
+                    | Action::HooksShow
+                    | Action::ViewMenu
+                    | Action::Shell(crate::shell::quick_menu::ShellCmd::ModeMenu)
+                    // UX-03-08 #8: `projects…` waits for a letter too.
+                    | Action::Shell(crate::shell::quick_menu::ShellCmd::Projects)
+            ) || crate::tools::SCRY_SPACE_ROWS
+                .iter()
+                .any(|(a, _)| *a == row.action)
+                // UX-03-02: the peek and the view switch (letter-less);
+                // UX-03-08 #5: Recast's `tab…`.
+                || matches!(row.action, Action::View(_) | Action::RecastTabMenu)
+            {
                 assert!(row.key.is_none(), "{} has a letter now", row.name);
                 continue;
             }
@@ -955,6 +976,8 @@ fn a_click_runs_a_row_hover_marks_it_and_a_click_outside_closes() {
     // `Esc close` in the status line closes it; each group runs by click.
     a.keys("space");
     let (x, y) = a.find_text("Esc close");
+    // UX-03-01: the row just changed under the pointer; it settles.
+    a.tick(700);
     a.click(x + 1, y);
     assert!(!is_space(&a));
     for (label, done) in [
@@ -1055,13 +1078,22 @@ fn recast_editor_in_insertion() -> App {
 
 #[tokio::test]
 async fn the_pinned_tail_names_the_first_deliverable_chord() {
+    // UX-02-03: the fixed cluster `^G go to · ^P palette · Space menu`
+    // ends the line from 64 columns; below, `^G go to` alone.
     for w in [60, 80, 120, 160] {
         let a = traffic(w, 24);
         let last = last_line(&a);
         let trimmed = last.trim_end();
-        assert!(trimmed.ends_with("^P palette · Space menu"), "{w}: {last}");
+        if w < 64 {
+            assert!(trimmed.ends_with("^G go to"), "{w}: {last}");
+        } else {
+            assert!(
+                trimmed.ends_with("^G go to · ^P palette · Space menu"),
+                "{w}: {last}"
+            );
+        }
         if w >= 120 {
-            assert!(trimmed.contains("^G go to · F8 mode"), "{w}: {last}");
+            assert!(trimmed.contains("F8 mode"), "{w}: {last}");
         }
     }
     // An editor, a field and an opened exchange read the alternate.
@@ -1159,7 +1191,8 @@ fn hint_segments(line: &str) -> Vec<String> {
 
 /// True for a hint of the pinned tail or a kept one.
 fn is_tail(seg: &str) -> bool {
-    seg == "^P palette"
+    seg == "^G go to"
+        || seg == "^P palette"
         || seg.ends_with(" menu")
         || seg == "Esc back"
         || seg == "Esc leave"
@@ -1214,7 +1247,10 @@ async fn the_status_line_gives_way_in_one_order() {
                 let tail = segs.last().map(String::as_str).unwrap_or_default();
                 assert!(is_tail(tail), "{name} {w}: tail dropped: {line}");
             }
-            if *name == "opened exchange" {
+            // UX-02-03: below 100 columns the fixed anchor cluster leaves
+            // `Esc back` no room; the exchange line's `‹ back` is the way
+            // out there (always drawn, clickable).
+            if *name == "opened exchange" && *w >= 100 {
                 assert!(line.contains("Esc back"), "{name} {w}: {line}");
             }
             let body: Vec<String> = segs.iter().filter(|s| !is_tail(s)).cloned().collect();
@@ -1231,22 +1267,15 @@ async fn the_status_line_gives_way_in_one_order() {
                     "{name} {w}: {body:?} is not in the order of {wide:?}"
                 );
             }
-            // Rank: `go to · mode` after the pane's two highest hints,
-            // before the others.
-            let nav = |s: &String| s == "^G go to" || s == "F8 mode";
+            // UX-02-03 (ux-loop iter 2): `^G go to` is in the fixed anchor
+            // cluster; `F8 mode` ranks with the pane's highest hints (it
+            // outlasts every hint but the primary action and a kept one).
+            let nav = |s: &String| s == "F8 mode";
             let pane: Vec<&String> = body.iter().filter(|s| !nav(s) && *s != "^Q quit").collect();
             let navs = body.iter().filter(|s| nav(s)).count();
-            if *name != "mark rows" && *name != "apprentice window" {
-                let most = *widest.get_or_insert(pane.len());
-                if navs > 0 {
-                    assert!(
-                        pane.len() >= most.min(2),
-                        "{name} {w}: go to before: {body:?}"
-                    );
-                }
-                if pane.len() > 2 {
-                    assert_eq!(navs, 2, "{name} {w}: a third hint before go to: {body:?}");
-                }
+            let _ = &mut widest;
+            if *name != "mark rows" && *name != "apprentice window" && *w >= 80 && pane.len() > 2 {
+                assert_eq!(navs, 1, "{name} {w}: a hint before F8 mode: {body:?}");
             }
             wider = Some(body);
         }

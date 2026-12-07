@@ -1,0 +1,25 @@
+# directory-listing — the shapes of a server's automatic index page (Apache /
+# nginx "Index of /…", IIS "[To Parent Directory]").
+[check]
+id = "directory-listing"
+name = "Directory listing"
+kind = "passive"
+severity = "low"
+tags = ["passive", "disclosure"]
+description = "The server lists a folder's files (an automatic index page), which can expose backups, configuration and other files never linked from the site."
+remediation = "Turn automatic indexes off (Apache Options -Indexes, nginx autoindex off, IIS directoryBrowse disabled)."
+references = ["CWE-548"]
+
+[check.when]
+media_type = ["text/html"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  weight = 0.75
+  case_insensitive = true
+  patterns = [
+    '<title>\s*index of /[^<]*</title>',
+    '<a href="?/?[^">]*"?>\s*\[to parent directory\]',
+  ]

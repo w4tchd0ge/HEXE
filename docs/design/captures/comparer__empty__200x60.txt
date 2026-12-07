@@ -1,4 +1,4 @@
- ◆               │ Comparer
+ ◆               │ Comparer ▾
                  │━ ▸ Item 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Item 2 ─────────────────────────────────────────────────────────────────────────────────
   Traffic      – │                                                                                           │
   Held         0 │                                                                                           │
@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │                                                                                           │
     :8080        │                                                                                           │
   Intercept off  │                                                                                           │
- Comparer › Item 1 │ Intercept off                                                                                                               ^G go to · F8 mode · ^Q quit · ^P palette · Space menu
+ Comparer › Item 1 │ Intercept off                                                                                                               F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

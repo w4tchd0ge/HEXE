@@ -1,9 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
-assertion_line: 2428
+assertion_line: 3179
 expression: app.screen()
 ---
- Extensions                                                                                                             
+ Extensions ▾                                                                                                           
 ━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
 ▸ ● ENABLED  Host notes                               │Host notes                                                       
                                                       │id       host-notes                                              
@@ -32,4 +32,4 @@ expression: app.screen()
                                                       │                                                                 
                                                       │                                                                 
                                                       │                                                                 
- Extensions │ Intercept off       l load · ^G go to · F8 mode · e enable · x unload · ^Q quit · ^P palette · Space menu
+ Extensions │ Intercept off       l load · F8 mode · e enable · x unload · ^Q quit · ^G go to · ^P palette · Space menu

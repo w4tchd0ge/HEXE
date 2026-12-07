@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
+assertion_line: 450
 expression: app.styled_at(depth)
 ---
- Apprentice  inbox  thread  activity  cage  memory   / filter…                                                    2 new
-    · 0-1 @surface r | 1-12 accent@surface br | 12-13 @surface | 13-28 text_muted@surface | 28-38 text@surface bu | 38-53 text_muted@surface | 53-55 key@surface b | 55-114 text_disabled@surface | 114-120 warn@surface b
+ Apprentice ▾ inbox  thread  activity  cage  memory   / filter…                                                   2 new
+    · 0-1 @surface r | 1-12 accent@surface br | 12-29 text_muted@surface | 29-39 text@surface bu | 39-54 text_muted@surface | 54-56 key@surface b | 56-114 text_disabled@surface | 114-120 warn@surface b
  tool results went to your MCP client
     · 1-37 info
  temporary project · handoffs are not kept
@@ -49,5 +50,5 @@ expression: app.styled_at(depth)
 
 
 
- Tier 1 read-only · local │ Intercept off     / filter · ^G go to · M-Right view · Sh-F9 halt · ^P palette · Space menu
-    · 0-1 @surface | 1-26 text@surface | 26-46 text_muted@surface | 46-48 key@surface b | 48-55 text@surface | 55-57 border@surface | 57-60 key@surface b | 60-66 text@surface | 66-68 border@surface | 68-76 key@surface b | 76-81 text@surface | 81-83 border@surface | 83-89 key@surface b | 89-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ Tier 1 read-only · local │ Intercept off          / filter · F8 mode · Sh-F9 halt · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-26 text@surface | 26-51 text_muted@surface | 51-53 key@surface b | 53-60 text@surface | 60-62 border@surface | 62-65 key@surface b | 65-70 text@surface | 70-72 border@surface | 72-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

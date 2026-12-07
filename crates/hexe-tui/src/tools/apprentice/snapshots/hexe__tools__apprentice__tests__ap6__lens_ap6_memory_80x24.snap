@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
+assertion_line: 270
 expression: app.screen()
 ---
- Apprentice  inbox  thread  activity  cage  memory                        1 new 
+ Apprentice ▾ inbox  thread  activity  cage  memory                       1 new 
  your pentest data never leaves this box                                        
  temporary project · handoffs are not kept                                      
  memory review · every write waits for your Accept  · Settings ›                
@@ -25,4 +26,4 @@ expression: app.screen()
  version 1 (ffeeddccbbaa)          12 B  9 m                                    
                                                                                 
  [ Delete ]                                                                     
- T1 · local │ Intercept off             Right version · Sh-F9 halt · Space menu
+ T1 · local │ Intercept off  Right version · ^G go to · ^P palette · Space menu

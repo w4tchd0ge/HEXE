@@ -1,0 +1,2 @@
+wezterm sent in order: ['hwheel-right(7)', 'hwheel-left(6)', 'wheel-down(5)', 'shift+wheel-down'] -> bytes: b'\x1b[<65;30;8M'
+xterm sent in order: ['hwheel-right(7)', 'hwheel-left(6)', 'wheel-down(5)', 'shift+wheel-down'] -> bytes: b'\x1b[<67;50;16M\x1b[<67;50;16m\x1b[<66;50;16M\x1b[<66;50;16m\x1b[<65;50;16M'

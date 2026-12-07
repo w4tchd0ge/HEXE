@@ -818,7 +818,9 @@ fn render_fields(
         .map(|s| width(s.label))
         .max()
         .unwrap_or(12)
-        .clamp(12, 24);
+        // 32: the user-decided `Manual request scope enforcement` (SCOPE-MAN);
+        // every other label fits 24, so only Scope's column is wider.
+        .clamp(12, 32);
     let label_w = match t.section {
         s if s.editable() => label_w,
         // Action titles are long: at most a third of the pane, so the keys
@@ -1494,6 +1496,17 @@ fn widget(
                 None => "unset".to_owned(),
             };
             out.push((text, base.fg(theme.text_muted), None));
+        }
+        // SC2: a list row reads `a, b` (`none` when empty).
+        (Kind::Str { .. }, Some(Val::Other(raw)))
+            if s.is_list() && model::list_text(raw).is_some() =>
+        {
+            let text = model::list_text(raw).unwrap_or_default();
+            if text.is_empty() {
+                out.push(("none".to_owned(), base.fg(theme.text_muted), None));
+            } else {
+                out.push((ellipsize(&model::escape(&text), room), st, None));
+            }
         }
         (_, Some(other)) => {
             let raw = match other {

@@ -14,7 +14,7 @@ expression: app.screen()
 │                           Ctrl+T toggles intercept                           │
 │                 Select a row · . pivots to every next action                 │
 │                                                                              │
-━ Apprentice · main ━━━━━━━━━━ Tier 1 read-only · remote · api.example.com:443 ━
+━ Apprentice · main ━[ Halt ]━ Tier 1 read-only · remote · api.example.com:443 ━
  about  #23                                                                     
  Prompts and tool results go to api.example.com:443 (allowed by config).        
  > cook a recipe for url encoding the payload twice and then base32 encoding it 

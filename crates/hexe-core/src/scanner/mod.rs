@@ -45,6 +45,7 @@ mod error;
 pub mod loader;
 pub mod oast;
 mod outcome;
+pub mod passive;
 pub mod profile;
 mod registry;
 mod runner;
@@ -69,11 +70,15 @@ pub use check::{
 };
 pub use dedup::{
     path_template, BookEntry, IssueBook, IssueKey, Recorded, MAX_BOOK_ENTRIES, MAX_BOOK_FILE,
+    PASSIVE_POINT,
 };
 pub use error::{CheckLoadError, ScanError};
 pub use loader::{load_check_dir, CheckFileError, DirLoadReport, DirPayloadResolver};
 pub use oast::{ClientProbe, OastEvidence, OastProbe};
 pub use outcome::{Issue, RunReport, Verdict};
+pub use passive::{
+    BookListener, PassiveExchange, PassiveRunner, PluginHitListener, SweepReport, MAX_PASSIVE_BODY,
+};
 pub use profile::{
     load_builtin_profiles, CheckSource, MemberError, NoCheckSource, Profile, ProfileLoadError,
     ProfileOptions, ProfileRunOutcome, SliceCheckSource,

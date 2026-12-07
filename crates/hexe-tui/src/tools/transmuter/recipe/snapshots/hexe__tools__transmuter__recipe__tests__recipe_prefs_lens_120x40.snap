@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
 assertion_line: 133
 expression: app.screen()
 ---
- Transmuter  │ panels  recipe · Untitled •                                                payload-safe  open save share 
+ Transmuter ▾ │ panels  recipe · Untitled •                                               payload-safe  open save share 
 ─ Operations · 146 ────────────────────────│─ Input · 24 B ─────────────────────────────────────────────────────────────
  ›                                         │ eyJ0aGVtZSI6ImxpZ2h0In0=                                                   
  Text                                   15 │                                                                            
@@ -42,4 +42,4 @@ expression: app.screen()
                                            │                                                                            
                                            │                                                                            
                                            │                                                                            
- Transmuter │ Intercept off                                                          ✓ Sent 24 B to Transmuter › recipe
+ Transmuter │ Intercept off                     ✓ Sent 24 B to Transmuter › recipe · ^G go to · ^P palette · M-; menu

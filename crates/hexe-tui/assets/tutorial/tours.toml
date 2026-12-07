@@ -68,7 +68,9 @@ when = "jobs"
 covered_by = "scan"
 [[tour.step]]
 anchors = ["region:context line"]
-words = "Run a tool on a target from here: HEXE shows the whole command and checks the scope first. Scans are under Jobs › scans."
+# SC2 (`scanner-issues.md` first visit) is folded into this card: the
+# Scanner is Jobs › scans and a tour is one card.
+words = "Run a tool on a target from here: HEXE shows the whole command and checks the scope first. In Jobs › scans each issue row names its source and how often it was seen; a passive one sent no request."
 
 [[tour]]
 id = "bench"

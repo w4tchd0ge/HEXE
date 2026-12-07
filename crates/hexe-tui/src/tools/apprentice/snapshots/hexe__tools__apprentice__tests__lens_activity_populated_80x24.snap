@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
+assertion_line: 437
 expression: app.screen()
 ---
- Apprentice  inbox  thread  activity  cage  memory   / filter…            2 new 
+ Apprentice ▾ inbox  thread  activity  cage  memory   / filter…           2 new 
  tool results went to your MCP client                                           
  temporary project · handoffs are not kept                                      
  Time      Tool or event     Detail                             Result          
@@ -25,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- T1 · local │ Intercept off     / filter · Sh-F9 halt · ^P palette · Space menu
+ T1 · local │ Intercept off       / filter · ^G go to · ^P palette · Space menu

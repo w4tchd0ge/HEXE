@@ -1,0 +1,145 @@
+case: xterm__small__font11__tmux-plain__text__tabswitch__default
+terminal: xterm-sixel (XTerm(398))
+tmux: plain  font: 11 pt  screen: [800, 600]  window: [800, 600]
+content: text  layout: tabswitch
+settings: {}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe
+tty size (cols, rows): (88, 33)  real cell px (window/cells): (9, 18)
+curl: photo=- page=200
+render wait: 2.5 s, first picture at 1.6 s after render.toggle
+truth viewport (CSS px, from the marker): [396, 516]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:34121"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "auto"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+xterm -fa DejaVu Sans Mono -fs 11 -geometry 80x24+0+0 -xrm XTerm*metaSendsEscape: true -xrm XTerm*internalBorder: 0 -xrm XTerm*scrollBar: false -xrm XTerm*allowWindowOps: true -xrm XTerm*disallowedWindowOps:  -xrm XTerm*termName: xterm-256color -bg black -fg white -ti vt340 -xrm XTerm*numColorRegisters: 1024 -xrm XTerm*maxGraphicSize: 4096x4096 -xrm XTerm*sixelScrolling: true -e sh -c tmux -L ra3897297_87813 -f /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/tmux.conf new-session -s ra 'sh -c '"'"'sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/log'"'"''
+
+--- keys/events ---
+04:51:28 window resize 800x600
+04:51:32 key down x1
+04:51:32 key enter x1
+04:51:33 key alt+r x1
+04:51:36 key alt+period x1
+04:51:37 key alt+comma x1
+04:51:42 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [667, 64, 783, 180], "marker_wh": [117, 117], "sx": 0.975, "sy": 0.975, "aspect": 1.0, "pane": [406, 56, 791, 558], "W_css_est": 395.9, "hexe_bg": [28, 28, 28]}
+final: {"marker": [667, 64, 783, 180], "marker_wh": [117, 117], "sx": 0.975, "sy": 0.975, "aspect": 1.0, "pane": [406, 56, 791, 558], "W_css_est": 395.9, "hexe_bg": [28, 28, 28]}
+
+--- result / metrics ---
+{
+ "id": "xterm__small__font11__tmux-plain__text__tabswitch__default",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   667,
+   64,
+   783,
+   180
+  ],
+  "marker_wh": [
+   117,
+   117
+  ],
+  "sx": 0.975,
+  "sy": 0.975,
+  "aspect": 1.0,
+  "pane": [
+   406,
+   56,
+   791,
+   558
+  ],
+  "W_css_est": 395.9,
+  "hexe_bg": [
+   28,
+   28,
+   28
+  ]
+ },
+ "extra": {
+  "identical_after_return": false
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 0.602915,
+  "psnr_vs_dpr1": 14.5189,
+  "ssim_vs_ideal": 0.601683,
+  "psnr_vs_ideal": 14.7796,
+  "edge_pane": 9.03,
+  "edge_ideal": 23.137,
+  "sharpness_ratio": 0.39,
+  "colors_pane": 205,
+  "colors_ideal": 444
+ }
+}
+layout extra: {"identical_after_return": false}
+elapsed: 15.4 s
+
+--- tmux capture-pane (text) ---
+ Traffic  #1 · proxy · 03:51:31 UTC
+━ ▸ Request · 118 B ━━━━━━ brief  raw  hex ━│─ Response · 200 OK ──── raw  hex  render ─
+  1 GET /text.html HTTP/1.1                 │HTML · Chromium ▸ · Alt+N / F6 text
+  2 Host: 127.0.0.1:59159                   │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  3 User-Agent: curl/8.14.1                 │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  4 Accept: */*                             │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  5 Proxy-Connection: Keep-Alive            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  6                                         │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  7                                         │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                            │HTML · 387 × 2383 px · 2 requests blocked
+ 1/1 │ Intercept off  1:1     ^R recast · M-I ritual · Esc back · ^P palette · M-; menu
+
+
+--- hexe log (render-related lines) ---
+2026-11-30T03:51:29.742429Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/log/crash
+2026-11-30T03:51:29.742443Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/cfg files=["config.toml"]
+2026-11-30T03:51:29.743421Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/data
+2026-11-30T03:51:29.756765Z  INFO main hexe: project opened project=temporary id=5c3bf759-befc-48d1-9c90-86294254ceef dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/data/temporary/20261130-035129-eda473fd temporary=true
+2026-11-30T03:51:29.757007Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/data/temporary/20261130-035129-eda473fd why="named on the command line"
+2026-11-30T03:51:29.818419Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T03:51:29.824172Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: false, sixel: false, cell: Some((9, 18)), window: Some((792, 594)), kitty_passthrough: false, tmux_passthrough: Some(false) }
+2026-11-30T03:51:29.824394Z  INFO            main hexe::app: render graphics measured again protocol="halfblocks" cell=(9, 18) cell_source="tty" measured=Some((9, 18))
+2026-11-30T03:51:29.824466Z  INFO            main hexe::app: render graphics protocol="halfblocks" cell=(9, 18) cell_source="reported" measured=Some((9, 18)) source="detected" tmux=true passthrough_off=true
+2026-11-30T03:51:29.824488Z  WARN            main hexe::render: tmux passthrough is off: pictures are drawn as half blocks; `set -g allow-passthrough on` in tmux and restart hexe for kitty or iTerm2 pictures protocol="halfblocks" tmux_setting=Some(false)
+2026-11-30T03:51:29.824540Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-30T03:51:29.863547Z DEBUG hexe-chromium-sweep hexe_core::render::chromium: removed stale Chromium profiles n=1
+2026-11-30T03:51:33.382818Z DEBUG     tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-3917255-TvMUBV", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]
+2026-11-30T03:51:38.861512Z DEBUG     tokio-rt-worker hexe::engine::recast_store: recast tabs saved path=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases3/xterm__small__font11__tmux-plain__text__tabswitch__default/data/temporary/20261130-035129-eda473fd/recast.json

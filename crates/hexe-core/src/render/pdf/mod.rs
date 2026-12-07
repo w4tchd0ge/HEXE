@@ -138,6 +138,10 @@ fn to_pixels(
             images_history: 0,
             images_live: 0,
             full_height,
+            // The composite is its own width: nothing beside it.
+            full_width: 0,
+            view_width: 0,
+            scale: 1,
             // The Render view shows the page count and the isolation note
             // from this (QA-701, multi-page notice).
             pdf: Some(super::PdfInfo {

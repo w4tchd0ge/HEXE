@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/api_key.rs
+assertion_line: 194
 expression: app.screen()
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
 ┌ Sections ────────┐┏ ▸ Apprentice · [apprentice] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │   Proxy          │┃   Built-in model ─────────────────────────────────────── ┃
-│   Browser        │┃   Model endpoint    • htt…4/v1                           ┃
-│   Display        │┃   Model             • qwen                      model id ┃
-│   Mouse          │┃   [ Test connection ]                                    ┃
-│   Clipboard      │┃   Allow remote        [ ] off                       asks ┃
-│   Render         │┃   Allow plain http    [ ] off                       asks ┃
-│   Oracle         │┃   CA file             unset · none              path.pem ┃
-│ ▸ Apprentice  •3 │┃   Use API key       • [x] on                             ┃
-│   Scanner        │┃   API key           • set                       keychain ┃
-│   Jobs           │┃   Answer time         120 s                      10–1800 ┃
-│   Findings       │┃   Idle timeout        30 s                         5–600 ┃
-│   Target         │┃   Rounds per answer   8                             1–32 ┃
-│   Wordlists      │┃   Answer size         16384 B                4096–262144 ┃
-│   Startup        │┃   Tool result size    8192 B                 2048–262144 ┃
-│     Tutorial     │┃   Earlier exchanges   6                             0–64 ┃
-│   Logging        │┃   Context size        32768 B               8192–2097152 ┃
-│   Keymap         │┃ ▸ Project memory      [on]  review  off           1 of 3 ┃
-│ ── read-only ──  │┃ [apprentice] memory ─────────────────────────────────────┃
-│   Editors        │┃ MEMORY.md the main thread keeps; not scrubbed            ┃
-│     Tools        │┃ Default on · not in config.toml · applies now            ┃
-└ ↓ 3 more ────────┘┗ ↓ 11 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│   Scope          │┃   Model endpoint    • htt…4/v1                           ┃
+│   Browser        │┃   Model             • qwen                      model id ┃
+│   Display        │┃   [ Test connection ]                                    ┃
+│   Mouse          │┃   Allow remote        [ ] off                       asks ┃
+│   Clipboard      │┃   Allow plain http    [ ] off                       asks ┃
+│   Render         │┃   CA file             unset · none              path.pem ┃
+│   Oracle         │┃   Use API key       • [x] on                             ┃
+│ ▸ Apprentice  •3 │┃   API key           • set                       keychain ┃
+│   Scanner        │┃   Answer time         120 s                      10–1800 ┃
+│   Jobs           │┃   Idle timeout        30 s                         5–600 ┃
+│   Findings       │┃   Rounds per answer   8                             1–32 ┃
+│   Target         │┃   Answer size         16384 B                4096–262144 ┃
+│   Wordlists      │┃   Tool result size    8192 B                 2048–262144 ┃
+│   Startup        │┃   Earlier exchanges   6                             0–64 ┃
+│     Tutorial     │┃   Context size        32768 B               8192–2097152 ┃
+│   Logging        │┃ ▸ Project memory      [on]  review  off           1 of 3 ┃
+│   Keymap         │┃ [apprentice] memory ─────────────────────────────────────┃
+│ ── read-only ──  │┃ MEMORY.md the main thread keeps; not scrubbed            ┃
+│   Editors        │┃ Default on · not in config.toml · applies now            ┃
+└ ↓ 4 more ────────┘┗ ↓ 11 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings │ Intercept off    Right next · Left prev · Enter values · ^P palette

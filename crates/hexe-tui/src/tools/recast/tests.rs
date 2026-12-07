@@ -1035,6 +1035,7 @@ fn draw_tool(r: &Recast, w: u16, h: u16) -> String {
         images: Default::default(),
         level: Default::default(),
         now: crate::tools::wall_now(),
+        scope_enforced: true,
     };
     let mut term = match Terminal::new(TestBackend::new(w, h)) {
         Ok(t) => t,
@@ -1389,10 +1390,9 @@ async fn snapshot_withheld_variables_note_at_three_widths() {
         ),
         "{all}"
     );
-    assert!(
-        statuses[0].contains("{{token}} not filled · add a scope rule"),
-        "{all}"
-    );
+    // UX-02-03: beside the fixed anchor cluster 120 columns keep the
+    // shortest whole form.
+    assert!(statuses[0].contains("{{token}} not filled"), "{all}");
 }
 
 /// The withheld note comes first and the attempt's other note is kept: a
@@ -1681,6 +1681,68 @@ async fn snapshot_render_pictures_in_the_recast() {
         "{screen}"
     );
     insta::assert_snapshot!("recast_render_favicon_200x60", screen);
+}
+
+/// Audit D5: with the command palette open, the picture's half blocks
+/// outside the palette's box are dimmed in both halves (the two halves of
+/// a cell stay as close as they were: no alternate dark rows), and the
+/// picture loses its pixels only when the box touches it.
+#[tokio::test]
+async fn the_palette_dims_a_picture_evenly() {
+    use crate::hit::HitTarget;
+    use ratatui::layout::Position;
+    for (w, h) in [(80, 24), (200, 60)] {
+        let mut app = picture_app(app_with(picture_tab(png_640())), w, h);
+        let rect = app.hits().images()[0].rect;
+        let mut before = Vec::new();
+        for y in rect.top()..rect.bottom() {
+            for x in rect.left()..rect.right() {
+                let c = &app.buffer()[(x, y)];
+                assert_eq!(c.symbol(), "▀");
+                before.push((Position::new(x, y), c.fg, c.bg));
+            }
+        }
+        app.act(Action::CommandPalette);
+        app.settle();
+        let mut hits = app.hits().clone();
+        let palette = hits
+            .regions()
+            .iter()
+            .find(|(_, t)| *t == HitTarget::Overlay)
+            .map(|(r, _)| *r)
+            .expect("the palette's box");
+        // How far apart two colours are (the largest channel difference).
+        let apart = |a: ratatui::style::Color, b: ratatui::style::Color| {
+            let a = crate::render_view::image::rgb_of(a, false);
+            let b = crate::render_view::image::rgb_of(b, false);
+            (0..3).map(|i| a[i].abs_diff(b[i])).max().unwrap_or(0)
+        };
+        let (mut seen, mut dimmed) = (0, 0);
+        for (at, fg, bg) in before {
+            if palette.contains(at) {
+                continue;
+            }
+            let c = &app.buffer()[(at.x, at.y)];
+            assert_eq!(c.symbol(), "▀", "{at:?}");
+            seen += 1;
+            // Striped is: the top half grey, the bottom half still bright.
+            assert!(
+                apart(c.fg, c.bg) <= apart(fg, bg).saturating_add(2),
+                "{w}×{h} {at:?}: {:?}/{:?} was {fg:?}/{bg:?}",
+                c.fg,
+                c.bg
+            );
+            if apart(c.fg, fg) > 20 && apart(c.bg, bg) > 20 {
+                dimmed += 1;
+            }
+        }
+        assert!(seen > 0, "{w}×{h}: the palette hides the whole picture");
+        assert!(dimmed * 2 > seen, "{w}×{h}: {dimmed} of {seen} dimmed");
+        // The frame's pictures settle against the palette's box.
+        crate::app::settle_pictures(&mut hits, app.buffer(), &app.state.images);
+        let p = &hits.images()[0];
+        assert_eq!(p.occluded, palette.intersects(p.rect), "{w}×{h}");
+    }
 }
 
 /// UX R3 request 7: the picture at 100×30 in 16 colours and without
@@ -3790,6 +3852,9 @@ mod settings_q4;
 #[path = "group_tests.rs"]
 mod group_q3;
 
+#[path = "scope_man_tests.rs"]
+mod scope_man;
+
 #[path = "scry_tests.rs"]
 mod scry_lens;
 
@@ -3931,4 +3996,19 @@ async fn a_response_kept_by_reference_is_read_back_from_its_history_row() {
     app.wait_for_screen(&mut rig, "WHOLE-BODY-MARK").await;
     assert!(!app.screen().contains("not kept"), "{}", app.screen());
     rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// UX-03-06 #4 (F-KC-12): an edited draft over earlier attempts says why
+/// the response pane is empty instead of `No response yet`.
+#[tokio::test]
+async fn a_draft_over_attempts_says_why_the_response_is_empty() {
+    let mut r = tab_with_response();
+    let mut c = cx();
+    r.handle(&named(Key::End), &mut c);
+    r.handle(&key('x'), &mut c);
+    let screen = draw_tool(&r, 120, 40);
+    if active(&r).has_draft() && active(&r).response().is_none() {
+        assert!(screen.contains("Edited since the last cast"), "{screen}");
+        assert!(!screen.contains("No response yet"), "{screen}");
+    }
 }

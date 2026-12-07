@@ -311,6 +311,30 @@ no colour underline instead. A disabled menu row does not light up.
 - `[mouse] hover = false` turns it off and asks the terminal for no pointer
   motion at all. Splitters keep their static grip glyph.
 
+### 6.1 What a click does (UX-02-01, 2026-12-02)
+
+Rule: a click gives the same result as the key, and no action exists only
+as a double click (`ux-loop/iter-02/roadmap.md` UX-02-01).
+
+| Row type | One click | Click on the already-selected row | Double click |
+| --- | --- | --- | --- |
+| Value row with its choices drawn (Findings Status/Severity, Settings enum chips) | on a choice: sets it | same | same, once |
+| Value row drawn as `‹ value ›` (Ritual Attack/Type/Base/…, Settings steppers) | on `‹` / `›`: steps back / forward, wrapping; elsewhere: selects | runs what Enter does | runs what Enter does, once |
+| Boolean (Settings `[x] on`) | anywhere on the row: flips | flips | flips once (not back) |
+| Pick list that adds or opens (Transmuter Operations) | selects | adds / opens, as Enter | adds once |
+| Text field row (Settings, Ritual form) | selects | opens the field, as Enter | opens the field |
+
+A double click is a click followed by a second click: when the first click
+already acted, the second does not act again. A click on a control inside
+an unfocused pane focuses the pane and runs the control.
+
+A second left click on the already-selected Traffic row in one column
+(under 100 cells) toggles the peek, as `{traffic.peek}` does, once the
+double-click interval has passed (400 ms, so a double click still opens
+the exchange on the layout it was aimed at); Enter opens it too; a right
+press only selects
+(`ux-loop/iter-03/roadmap.md` UX-03-02).
+
 ## 7. Focus and scroll rules
 
 - **Exactly one focused pane**, shown with a thick `border_focus` border plus

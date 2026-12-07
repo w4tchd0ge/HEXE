@@ -1,9 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
-assertion_line: 941
+assertion_line: 982
 expression: mask(screen)
 ---
- Recast  1 GET /start  to http://127.0.0.1:PORT_                                                         attempts 1 302 
+ Recast ▾ 1 GET /start  to http://127.0.0.1:PORT_                                                        attempts 1 302 
  [ Cast ]  [ Follow redirect ]                                                 [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 37 B ━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 112 B · N ms ─────────────────── raw  render ─
   1 GET /start HTTP/1.1                                     │  1 HTTP/1.1 302 Found                                     
@@ -42,4 +42,4 @@ expression: mask(screen)
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           
- Recast │ Intercept off  1:1   ^Space cast · ^G go to · F8 mode · M-Sh-. history · M-. next tab · ^P palette · M-; menu
+ Recast › Request │ Intercept off  1:1      ^Space cast · F8 mode · M-Sh-. history · ^G go to · ^P palette · M-; menu

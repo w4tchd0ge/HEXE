@@ -1,0 +1,460 @@
+plugin: script.header-tally
+source: Rhai
+loaded as plugin API: 1.2
+state: ENABLED
+
+[surfaces]
+in registration order: Http, View
+Http: 1
+Passive: 0
+ContextMenu: 0
+InsertionDetector: 0
+Matcher: 0
+View: 1
+GraphComponent: 0
+GraphRelation: 0
+GraphSystem: 0
+GraphPivot: 0
+Operation: 0
+Register: 0
+handlers in the registry: 1
+
+[views]
+view tally
+  title: "Header tally"
+  pane 0: Table "Headers"
+  pane 1: KeyValue "About"
+  split: Cols [60, 40]
+  lens hint: -
+  suggested key: "m" -> mark
+  suggested key: "c" -> clear
+  config key: "plugin-script-header-tally-tally"
+refused views: none
+
+[operations]
+none
+refused operations: none
+
+[matchers]
+none
+
+[graph declarations]
+components: none
+relations: none
+systems: 0
+pivot providers: 0
+
+[context menu]
+request pane, "sid=abc123" selected:
+  items: none
+request pane, nothing selected:
+  items: none
+response pane, "sid=abc123" selected:
+  items: none
+response pane, nothing selected:
+  items: none
+list row, "sid=abc123" selected:
+  items: none
+list row, nothing selected:
+  items: none
+
+[insertion points]
+request `login`: none
+request `cart`: none
+request `root`: none
+
+[traffic]
+exchange `login`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: script.header-tally/tally
+exchange `cart`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: script.header-tally/tally
+exchange `root`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: script.header-tally/tally
+
+[view tally after the traffic]
+rev: 1
+status: Plain"7 header names"
+pane 0: Table, title -, truncated -
+  column: "Header", align -
+  column: "Responses", align Right
+  column: "Mark", align -
+  row: Code"content-length" | Plain"3" | (empty)
+  row: Code"content-security-policy" | Plain"1" | (empty)
+  row: Code"content-type" | Plain"2" | (empty)
+  row: Code"location" | Plain"1" | (empty)
+  row: Code"server" | Plain"2" | (empty)
+  row: Code"set-cookie" | Plain"1" | (empty)
+  row: Code"x-request-id" | Plain"1" | (empty)
+pane 1: KeyValue, title -, truncated -
+  pair: "header" = Code"content-length"
+  pair: "responses" = Plain"3"
+  pair: "marked" = Plain"no"
+action mark: "Mark this header", enabled, reason -
+action clear: "Clear the tally", enabled, reason -
+panes truncated: false, actions truncated: false
+
+[view tally events]
+event opened:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 2
+      status: Plain"7 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+        row: Code"content-length" | Plain"3" | (empty)
+        row: Code"content-security-policy" | Plain"1" | (empty)
+        row: Code"content-type" | Plain"2" | (empty)
+        row: Code"location" | Plain"1" | (empty)
+        row: Code"server" | Plain"2" | (empty)
+        row: Code"set-cookie" | Plain"1" | (empty)
+        row: Code"x-request-id" | Plain"1" | (empty)
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Code"content-length"
+        pair: "responses" = Plain"3"
+        pair: "marked" = Plain"no"
+      action mark: "Mark this header", enabled, reason -
+      action clear: "Clear the tally", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: script.header-tally/tally
+    the view then:
+      rev: 3
+      status: Plain"7 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+        row: Code"content-length" | Plain"3" | (empty)
+        row: Code"content-security-policy" | Plain"1" | (empty)
+        row: Code"content-type" | Plain"2" | (empty)
+        row: Code"location" | Plain"1" | (empty)
+        row: Code"server" | Plain"2" | (empty)
+        row: Code"set-cookie" | Plain"1" | (empty)
+        row: Code"x-request-id" | Plain"1" | (empty)
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Code"content-length"
+        pair: "responses" = Plain"3"
+        pair: "marked" = Plain"no"
+      action mark: "Mark this header", enabled, reason -
+      action clear: "Clear the tally", enabled, reason -
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 0:
+    answer model: none
+    answer effect notify: "marked content-length"
+    views marked dirty: script.header-tally/tally
+    the view then:
+      rev: 4
+      status: Plain"7 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+        row: Code"content-length" | Plain"3" | Accent"marked"
+        row: Code"content-security-policy" | Plain"1" | (empty)
+        row: Code"content-type" | Plain"2" | (empty)
+        row: Code"location" | Plain"1" | (empty)
+        row: Code"server" | Plain"2" | (empty)
+        row: Code"set-cookie" | Plain"1" | (empty)
+        row: Code"x-request-id" | Plain"1" | (empty)
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Code"content-length"
+        pair: "responses" = Plain"3"
+        pair: "marked" = Plain"yes"
+      action mark: "Mark this header", enabled, reason -
+      action clear: "Clear the tally", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: script.header-tally/tally
+    the view then:
+      rev: 5
+      status: Plain"7 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+        row: Code"content-length" | Plain"3" | Accent"marked"
+        row: Code"content-security-policy" | Plain"1" | (empty)
+        row: Code"content-type" | Plain"2" | (empty)
+        row: Code"location" | Plain"1" | (empty)
+        row: Code"server" | Plain"2" | (empty)
+        row: Code"set-cookie" | Plain"1" | (empty)
+        row: Code"x-request-id" | Plain"1" | (empty)
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Code"content-security-policy"
+        pair: "responses" = Plain"1"
+        pair: "marked" = Plain"no"
+      action mark: "Mark this header", enabled, reason -
+      action clear: "Clear the tally", enabled, reason -
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 1:
+    answer model: none
+    answer effect notify: "marked content-security-policy"
+    views marked dirty: script.header-tally/tally
+    the view then:
+      rev: 6
+      status: Plain"7 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+        row: Code"content-length" | Plain"3" | Accent"marked"
+        row: Code"content-security-policy" | Plain"1" | Accent"marked"
+        row: Code"content-type" | Plain"2" | (empty)
+        row: Code"location" | Plain"1" | (empty)
+        row: Code"server" | Plain"2" | (empty)
+        row: Code"set-cookie" | Plain"1" | (empty)
+        row: Code"x-request-id" | Plain"1" | (empty)
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Code"content-security-policy"
+        pair: "responses" = Plain"1"
+        pair: "marked" = Plain"yes"
+      action mark: "Mark this header", enabled, reason -
+      action clear: "Clear the tally", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1000:
+    answer model: none
+    answer effects: none
+    views marked dirty: script.header-tally/tally
+    the view then:
+      rev: 7
+      status: Plain"7 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+        row: Code"content-length" | Plain"3" | Accent"marked"
+        row: Code"content-security-policy" | Plain"1" | Accent"marked"
+        row: Code"content-type" | Plain"2" | (empty)
+        row: Code"location" | Plain"1" | (empty)
+        row: Code"server" | Plain"2" | (empty)
+        row: Code"set-cookie" | Plain"1" | (empty)
+        row: Code"x-request-id" | Plain"1" | (empty)
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Code"x-request-id"
+        pair: "responses" = Plain"1"
+        pair: "marked" = Plain"no"
+      action mark: "Mark this header", enabled, reason -
+      action clear: "Clear the tally", enabled, reason -
+      panes truncated: false, actions truncated: false
+event activate pane 9 row 0:
+    answer model: none
+    answer effect notify: "mark cleared on content-length"
+    views marked dirty: script.header-tally/tally
+    the view then:
+      rev: 8
+      status: Plain"7 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+        row: Code"content-length" | Plain"3" | (empty)
+        row: Code"content-security-policy" | Plain"1" | Accent"marked"
+        row: Code"content-type" | Plain"2" | (empty)
+        row: Code"location" | Plain"1" | (empty)
+        row: Code"server" | Plain"2" | (empty)
+        row: Code"set-cookie" | Plain"1" | (empty)
+        row: Code"x-request-id" | Plain"1" | (empty)
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Code"content-length"
+        pair: "responses" = Plain"3"
+        pair: "marked" = Plain"no"
+      action mark: "Mark this header", enabled, reason -
+      action clear: "Clear the tally", enabled, reason -
+      panes truncated: false, actions truncated: false
+event input pane 0 "corpus":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 9
+      status: Plain"7 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+        row: Code"content-length" | Plain"3" | (empty)
+        row: Code"content-security-policy" | Plain"1" | Accent"marked"
+        row: Code"content-type" | Plain"2" | (empty)
+        row: Code"location" | Plain"1" | (empty)
+        row: Code"server" | Plain"2" | (empty)
+        row: Code"set-cookie" | Plain"1" | (empty)
+        row: Code"x-request-id" | Plain"1" | (empty)
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Code"content-length"
+        pair: "responses" = Plain"3"
+        pair: "marked" = Plain"no"
+      action mark: "Mark this header", enabled, reason -
+      action clear: "Clear the tally", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke an action it never offered:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 10
+      status: Plain"7 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+        row: Code"content-length" | Plain"3" | (empty)
+        row: Code"content-security-policy" | Plain"1" | Accent"marked"
+        row: Code"content-type" | Plain"2" | (empty)
+        row: Code"location" | Plain"1" | (empty)
+        row: Code"server" | Plain"2" | (empty)
+        row: Code"set-cookie" | Plain"1" | (empty)
+        row: Code"x-request-id" | Plain"1" | (empty)
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Code"content-length"
+        pair: "responses" = Plain"3"
+        pair: "marked" = Plain"no"
+      action mark: "Mark this header", enabled, reason -
+      action clear: "Clear the tally", enabled, reason -
+      panes truncated: false, actions truncated: false
+event closed:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 11
+      status: Plain"7 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+        row: Code"content-length" | Plain"3" | (empty)
+        row: Code"content-security-policy" | Plain"1" | Accent"marked"
+        row: Code"content-type" | Plain"2" | (empty)
+        row: Code"location" | Plain"1" | (empty)
+        row: Code"server" | Plain"2" | (empty)
+        row: Code"set-cookie" | Plain"1" | (empty)
+        row: Code"x-request-id" | Plain"1" | (empty)
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Code"content-length"
+        pair: "responses" = Plain"3"
+        pair: "marked" = Plain"no"
+      action mark: "Mark this header", enabled, reason -
+      action clear: "Clear the tally", enabled, reason -
+      panes truncated: false, actions truncated: false
+event opened again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 12
+      status: Plain"7 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+        row: Code"content-length" | Plain"3" | (empty)
+        row: Code"content-security-policy" | Plain"1" | Accent"marked"
+        row: Code"content-type" | Plain"2" | (empty)
+        row: Code"location" | Plain"1" | (empty)
+        row: Code"server" | Plain"2" | (empty)
+        row: Code"set-cookie" | Plain"1" | (empty)
+        row: Code"x-request-id" | Plain"1" | (empty)
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Code"content-length"
+        pair: "responses" = Plain"3"
+        pair: "marked" = Plain"no"
+      action mark: "Mark this header", enabled, reason -
+      action clear: "Clear the tally", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0 again:
+    answer model: none
+    answer effects: none
+    views marked dirty: script.header-tally/tally
+    the view then:
+      rev: 13
+      status: Plain"7 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+        row: Code"content-length" | Plain"3" | (empty)
+        row: Code"content-security-policy" | Plain"1" | Accent"marked"
+        row: Code"content-type" | Plain"2" | (empty)
+        row: Code"location" | Plain"1" | (empty)
+        row: Code"server" | Plain"2" | (empty)
+        row: Code"set-cookie" | Plain"1" | (empty)
+        row: Code"x-request-id" | Plain"1" | (empty)
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Code"content-length"
+        pair: "responses" = Plain"3"
+        pair: "marked" = Plain"no"
+      action mark: "Mark this header", enabled, reason -
+      action clear: "Clear the tally", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke mark:
+    answer model: none
+    answer effect notify: "marked content-length"
+    views marked dirty: script.header-tally/tally
+    the view then:
+      rev: 14
+      status: Plain"7 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+        row: Code"content-length" | Plain"3" | Accent"marked"
+        row: Code"content-security-policy" | Plain"1" | Accent"marked"
+        row: Code"content-type" | Plain"2" | (empty)
+        row: Code"location" | Plain"1" | (empty)
+        row: Code"server" | Plain"2" | (empty)
+        row: Code"set-cookie" | Plain"1" | (empty)
+        row: Code"x-request-id" | Plain"1" | (empty)
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Code"content-length"
+        pair: "responses" = Plain"3"
+        pair: "marked" = Plain"yes"
+      action mark: "Mark this header", enabled, reason -
+      action clear: "Clear the tally", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke clear:
+    answer model: none
+    answer effect notify: "tally cleared"
+    views marked dirty: script.header-tally/tally
+    the view then:
+      rev: 15
+      status: Plain"0 header names"
+      pane 0: Table, title -, truncated -
+        column: "Header", align -
+        column: "Responses", align Right
+        column: "Mark", align -
+      pane 1: KeyValue, title -, truncated -
+        pair: "header" = Muted"none yet"
+        pair: "hint" = Plain"send a request through the proxy"
+      action mark: "Mark this header", disabled, reason "no header seen yet"
+      action clear: "Clear the tally", disabled, reason "nothing to clear"
+      panes truncated: false, actions truncated: false
+
+[graph run]
+systems to resync: 0
+first resync: 0 batches applied
+finding 1 found on the host: offered to 0 systems, 0 batches applied
+finding 2 found on the host: offered to 0 systems, 0 batches applied
+stats: runs 0, strikes 0, refused 0, missing 0, applied 0, resyncs 0
+plugin components on host:ip:10.0.0.5: none
+pivots on host:ip:10.0.0.5: none
+
+[end]
+state: ENABLED
+faults: none

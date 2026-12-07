@@ -1,4 +1,4 @@
- Findings
+ Findings ▾
 ━ ▸ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail ──────────────────────────────────────────────────
  / filter                                                   │
                                                             │
@@ -37,4 +37,4 @@
                                                             │
                                                             │
                                                             │
- Findings │ Intercept off          / filter · ^G go to · F8 mode · . pivot · n new · s status · ^P palette · Space menu
+ Findings │ Intercept off          / filter · F8 mode · . pivot · n new · s status · ^G go to · ^P palette · Space menu

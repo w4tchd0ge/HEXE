@@ -1,4 +1,4 @@
- Traffic  proxy · 127.0.0.1:9000  / filter…   static  20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
     # Meth┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓raw  hex ─
     1 GET ┃› filter                                                                                          ┃
     2 GET ┃ Here: global > proxy > history > list                                                            ┃

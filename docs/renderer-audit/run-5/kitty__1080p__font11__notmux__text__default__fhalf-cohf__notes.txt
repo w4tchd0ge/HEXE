@@ -1,0 +1,67 @@
+case: kitty__1080p__font11__notmux__text__default__fhalf-cohf
+terminal: kitty (kitty 0.41.1 created by Kovid Goyal)
+tmux: none  font: 11 pt  screen: [1920, 1080]  window: [1920, 1080]
+content: text  layout: default
+settings: {"protocol": "halfblocks", "chromium_on_halfblocks": false}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe
+tty size (cols, rows): (213, 60)  real cell px (window/cells): (9, 18)
+curl: photo=- page=200
+render wait: 30.2 s, first picture at None s after render.toggle
+truth viewport (CSS px, from the marker): None
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:57207"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "halfblocks"
+image_backend = "builtin"
+chromium_on_halfblocks = false
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+kitty --config NONE -o font_size=11 -o font_family=DejaVu Sans Mono -o remember_window_size=no -o initial_window_width=1920 -o initial_window_height=1080 -o window_padding_width=0 -o placement_strategy=top-left -o confirm_os_window_close=0 -o enable_audio_bell=no -o linux_display_server=x11 sh -c sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/target/debug/hexe --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/log
+
+--- keys/events ---
+10:01:46 window resize 1920x1080
+10:01:50 key down x1
+10:01:50 key enter x1
+10:01:51 key alt+r x1
+10:02:22 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: null
+final: null
+
+--- result / metrics ---
+{
+ "id": "kitty__1080p__font11__notmux__text__default__fhalf-cohf",
+ "ok": false,
+ "geometry": null,
+ "extra": {},
+ "error": "no rendered page found (aspect marker missing)"
+}
+layout extra: {}
+elapsed: 37.8 s
+
+--- hexe log (render-related lines) ---
+2026-11-30T09:01:48.067810Z  INFO main hexe::logging: terminal term=xterm-kitty colorterm=truecolor term_program=<unset>
+2026-11-30T09:01:48.067819Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/log/crash
+2026-11-30T09:01:48.067834Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/cfg files=["config.toml"]
+2026-11-30T09:01:48.068747Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/data
+2026-11-30T09:01:48.081037Z  INFO main hexe: project opened project=temporary id=11e7b2d0-b4b5-4b3d-8c11-c2bfde40199a dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/data/temporary/20261130-090148-07c30ad0 temporary=true
+2026-11-30T09:01:48.081403Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/kitty__1080p__font11__notmux__text__default__fhalf-cohf/data/temporary/20261130-090148-07c30ad0 why="named on the command line"
+2026-11-30T09:01:48.150653Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T09:01:48.153765Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=true background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: false, sixel: false, tmux_sixel: false, cell: None, window: None, kitty_passthrough: false, tmux_passthrough: None, tmux_client: None, tmux_pane: None }
+2026-11-30T09:01:48.153872Z  INFO            main hexe::app: render graphics measured again protocol="halfblocks" cell=(9, 18) cell_source="tty" measured=Some((9, 18))
+2026-11-30T09:01:48.153918Z  INFO            main hexe::app: render graphics protocol="halfblocks" cell=(9, 18) cell_source="tty" measured=Some((9, 18)) source="[render] protocol" tmux=false passthrough_off=false
+2026-11-30T09:01:48.153972Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=true flags=31

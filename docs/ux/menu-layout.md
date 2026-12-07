@@ -655,6 +655,31 @@ node knows. Two surfaces, one data source.
 
 ### 7.2 The pivot popup
 
+> **[UX-01-08, 2026-12-02]** The pivot section stays the context menu's
+> first section (orchestrator decision on `ux-loop/iter-01/roadmap.md` §4.2).
+> The menu is titled with the thing it acts on (`request #204`, not `Pivot ·
+> request #204`); a right press on a control (a column header, a chip, a
+> button) opens that control's own menu with no pivots of the selected row.
+> The section is **seven rows high from the first frame** (`menu::PIVOT_ROWS`):
+> `Pivot · loading…` and blank rows until the pivots land, filled in place;
+> fewer pivots leave blank rows, more put the rest under `More pivots ▸`,
+> none says `No pivots here`, so no row below ever moves under the pointer.
+> A menu that is only pivots reserves nothing.
+> **[UX-02-07, 2026-12-02]** The pivot order is unchanged; only the reserved
+> height changes: once loaded, a section with no pivots is the one row `No
+> pivots here` (the rows below move up once, when the answer lands), so a
+> menu on a thing with no pivots (a finding without a request, a task) is
+> not seven blank rows taller. Reason: the Findings list menu hid Export and
+> Import under `▾ N more` at 80x24 (`ux-loop/iter-02/roadmap.md` UX-02-07).
+> Every list with a header also has `Columns and sort…` (`list.column_menu`)
+> in its row menu, the palette and a provisional key (UX-01-02).
+> **[UX-03-02, 2026-12-06]** Under the lens shell the Traffic and Logger
+> row menus open their first section after the pivots with ` Peek`
+> (`traffic.peek`, its live key; `Close peek` while open), at every width; the
+> Space menu's Traffic block gains `peek` and, while a message view is
+> open, `view: brief · raw · hex` (letter-less). Reason: at 80x24 the peek
+> had no mouse route (`ux-loop/iter-03/roadmap.md` UX-03-02).
+
 `pivot.open` = **`.`** on any list/read-only pane, and the **first section of
 the context menu** (`Shift+F10` / `Menu` / `Alt+M` / right-click) everywhere,
 including editors where bare `.` is text. It lists grouped next actions for the

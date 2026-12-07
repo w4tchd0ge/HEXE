@@ -14,7 +14,7 @@ expression: app.screen()
 │                           Ctrl+T toggles intercept                           │
 │                 Select a row · . pivots to every next action                 │
 │                                                                              │
-━ Apprentice · main ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━
+━ Apprentice · main ━[ Halt ]━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━
  about  #23                                                                     
  cook_recipe · refused                                                          
  Stopped · the model kept making calls HEXE refuses · try a narrower question   

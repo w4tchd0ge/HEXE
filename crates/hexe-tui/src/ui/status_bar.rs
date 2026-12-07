@@ -151,6 +151,9 @@ static MODE_HINT: Hint = Hint::new(
     Action::Shell(crate::shell::quick_menu::ShellCmd::ModeMenu),
     "mode",
 );
+/// UX-01-02: `M-V views` (the view menu), on a lens with more than one
+/// view whose pane has no view key of its own in its hints.
+static VIEW_HINT: Hint = Hint::new(Action::ViewMenu, "views");
 /// `Sh-F9 halt`, pinned whenever the Apprentice runs (apprentice.md §9).
 const HALT_HINT: Hint = Hint::new(
     Action::Apprentice(crate::apprentice::ApprenticeCmd::Halt),
@@ -468,14 +471,26 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
                 .map_or(&[][..], |t| t.hints())
                 .iter()
                 .filter(|h| hint_key(&labels, &chain, h).is_some())
+                // UX-03-03 #3: a hint is a promise.
+                .filter(|h| {
+                    state
+                        .active_tool()
+                        .is_none_or(|t| t.hint_enabled(&h.action))
+                })
                 .collect();
             primary = tool.first().copied();
             lead = tool.get(1).copied();
             let (top, rest) = tool.split_at(tool.len().min(1));
+            // Not when the pane already names its own view key (`M-Right
+            // view`): two `view` hints would read as one key twice.
+            let own_view = tool.iter().any(|h| h.verb == "view");
+            let views = (has_views(state) && !own_view).then_some((&VIEW_HINT, false));
             top.iter()
                 .map(|h| (*h, false))
                 .chain([(&GO_HINT, false), (&MODE_HINT, false)])
                 .chain(rest.iter().map(|h| (*h, false)))
+                // After the pane's own keys, so it never pushes one out.
+                .chain(views)
                 .chain([(&QUIT_HINT, false)])
                 .chain(apprentice.iter().map(|(h, p)| (h, *p)))
                 .chain([(&PALETTE_HINT, true), (&SPACE_HINT, true)])
@@ -490,6 +505,11 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
                 .active_tool()
                 .map_or(&[][..], |t| t.hints())
                 .iter()
+                .filter(|h| {
+                    state
+                        .active_tool()
+                        .is_none_or(|t| t.hint_enabled(&h.action))
+                })
                 .map(|h| (h, false))
                 .collect();
             // Right after the pane's leading pair (`expand`, `cast`), so it
@@ -538,6 +558,16 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
             })
         })
         .collect()
+}
+
+/// UX-01-02: true when the shown lens has more than one view (its view
+/// menu has somewhere to go), so the status line names the view menu.
+fn has_views(state: &AppState) -> bool {
+    // Read from the static lens table (cheap: the status line is drawn
+    // every frame), not from the tool's context line.
+    state
+        .active_builtin()
+        .is_some_and(crate::shell::lens::tool_has_views)
 }
 
 /// A hint verb under the lens shell: tool-name verbs are lowercase as in
@@ -793,12 +823,28 @@ fn middle(state: &AppState, form: Form) -> (Vec<Span<'static>>, Option<(u16, u16
         // (the count of the Logger it matches), never `in history`.
         spans.push(Span::styled(format!("{SEP}{n} logged"), muted));
     }
+    // SCOPE-MAN: manual scope enforcement off, muted, with the optional
+    // indicators (it goes first when the row is short).
+    if form.oast && !state.manual_enforcement {
+        spans.push(Span::styled(SEP, muted));
+        spans.push(Span::styled(crate::scope_gate::NOT_ENFORCED, muted));
+    }
     if let Some(oast) = oast_indicator(state, wide).filter(|_| form.oast) {
         spans.push(Span::styled(SEP, muted));
         spans.extend(oast);
     }
     spans.push(Span::raw(" "));
     (spans, pending)
+}
+
+/// Where SCOPE-MAN's `scope not enforced` sits in a middle segment's
+/// `spans` (cell offset and width), if it is drawn.
+fn not_enforced_at(spans: &[Span]) -> Option<(u16, u16)> {
+    let at = spans
+        .iter()
+        .position(|s| s.content == crate::scope_gate::NOT_ENFORCED)?;
+    let before = span_w(spans.get(..at).unwrap_or_default());
+    Some((before, width(crate::scope_gate::NOT_ENFORCED)))
 }
 
 /// Blank cells kept between the middle segment and the first hint, on top
@@ -932,7 +978,7 @@ fn build(state: &AppState, form: Form) -> Middle {
 /// True if `form` asks for the Oracle indicator and none shows (it
 /// would duplicate the form without it).
 fn indicator_missing(state: &AppState, form: Form) -> bool {
-    form.oast && oast_indicator(state, form.listener).is_none()
+    form.oast && oast_indicator(state, form.listener).is_none() && state.manual_enforcement
 }
 
 /// `order` without the forms `room` has no space for or that duplicate
@@ -948,12 +994,19 @@ fn usable(state: &AppState, room: u16, order: &[Form]) -> Vec<Form> {
         .collect()
 }
 
+/// True if the indicator form outlasts the listener and the history count:
+/// unseen Oracle hits (K5), or `scope not enforced` (SCOPE-MAN), which
+/// says sends are not checked and must not give way to hints.
+fn outlasts(state: &AppState) -> bool {
+    state.oast_unseen > 0 || !state.manual_enforcement
+}
+
 /// Middle forms while a toast shows, widest first: the listener and the
 /// count go together, and the Oracle indicator (K4) is the first
 /// thing to go at each width; with unseen hits it outlasts the listener
 /// and the history count (K5).
 fn toast_forms(state: &AppState, room: u16) -> Vec<Form> {
-    let order: &[Form] = if state.oast_unseen > 0 {
+    let order: &[Form] = if outlasts(state) {
         &[
             Form::new(true, true, true),
             Form::new(false, false, true),
@@ -975,7 +1028,7 @@ fn toast_forms(state: &AppState, room: u16) -> Vec<Form> {
 /// the listener. The Oracle indicator goes first, unless it carries
 /// unseen hits, when it outlasts both (K5).
 fn hint_forms(state: &AppState, room: u16) -> Vec<Form> {
-    let order: &[Form] = if state.oast_unseen > 0 {
+    let order: &[Form] = if outlasts(state) {
         &[
             Form::new(true, true, true),
             Form::new(true, false, true),
@@ -999,18 +1052,45 @@ fn hint_forms(state: &AppState, room: u16) -> Vec<Form> {
 /// listener and the count stay while the whole toast still fits,
 /// otherwise they give way (shell spec section 5). `N pending` is never
 /// hidden.
-fn choose_middle(state: &AppState, room: u16, used: u16, toast_w: u16) -> Option<Middle> {
+///
+/// `anchored`: the anchors are a fixed cluster to the right (UX-02-03), so
+/// the toast cannot take the hints' room. There the narrowest form
+/// (`│ Proxy stopped · Intercept off`) left a toast 25 cells at 100
+/// columns, the error that explains the stopped proxy included
+/// (`✗ Proxy not started: por…`; pty `pty_config_broken`): when no form
+/// leaves the whole toast its room but the row without the middle segment
+/// does, the middle gives way for the toast's few seconds (`N pending`
+/// stays).
+fn choose_middle(
+    state: &AppState,
+    room: u16,
+    used: u16,
+    toast_w: u16,
+    anchored: bool,
+) -> Option<Middle> {
     let mut forms: Vec<Middle> = toast_forms(state, room)
         .into_iter()
         .map(|f| build(state, f))
         .collect();
     let fits =
         |m: &Middle, extra: u16| used.saturating_add(span_w(&m.0)).saturating_add(extra) <= room;
+    if anchored && !forms.iter().any(|m| fits(m, toast_w)) {
+        let bare = pending_only(state);
+        let bare_w = bare.as_ref().map_or(0, |m| span_w(&m.0));
+        if used.saturating_add(bare_w).saturating_add(toast_w) <= room {
+            return bare;
+        }
+    }
     let fitting = forms.iter().position(|m| fits(m, toast_w)).or_else(|| {
         // No form leaves the whole toast its room: the narrowest one (the
-        // toast is cut), if it fits at all.
+        // toast is cut), if it still leaves the toast TOAST_FLOOR cells
+        // (UX-03-01: beside the fixed anchors a toast is cut, never to a
+        // stub).
         let last = forms.len().checked_sub(1)?;
-        forms.get(last).filter(|m| fits(m, 0)).map(|_| last)
+        forms
+            .get(last)
+            .filter(|m| fits(m, toast_w.min(TOAST_FLOOR)))
+            .map(|_| last)
     });
     match fitting {
         Some(i) => Some(forms.swap_remove(i)),
@@ -2102,17 +2182,198 @@ pub struct Left {
 /// Draws the status bar into the one-row `area`. Under the lens shell,
 /// `left.text` replaces `Tool › Pane` ([`lens_left`]).
 pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap, left: Left) {
-    let Left {
-        text: lens_left,
-        lens: left_lens,
-        name: lens_name,
-    } = left;
     if render_insertion_bar(state, area, frame, hits) {
         return;
     }
     if render_mode_bar(state, area, frame, hits) {
         return;
     }
+    // UX-02-03 (ux-loop iter 2): under the lens shell the anchors `^G go to
+    // · ^P palette · Space menu` are a fixed cluster at the right edge in
+    // every non-modal state (a toast, `A set`, `‹ back`, the Apprentice
+    // window, an opened exchange): the same cells whatever the left text,
+    // so a habitual click never lands on another hint (it halted the
+    // Apprentice). Everything else is drawn in the room to their left.
+    // UX-03-01: a toast never moves an anchor; it is ellipsized to the
+    // room the full cluster leaves, its link clause kept (`toast_text`).
+    if let Some(cluster) = fixed_cluster(state, area.width) {
+        let theme = &state.theme;
+        let bar = Style::default().bg(theme.surface).fg(theme.text);
+        let total = row_width(&cluster);
+        let gap = width(SEP);
+        let right_edge = area.x.saturating_add(area.width).saturating_sub(1);
+        let start = right_edge.saturating_sub(total.saturating_add(gap));
+        if start > area.x {
+            frame.render_widget(
+                Block::default().style(bar),
+                Rect::new(start, area.y, area.x + area.width - start, 1),
+            );
+            let (w, targets) = draw_hint_row(
+                cluster,
+                (right_edge, area.y),
+                frame,
+                (
+                    theme.key_label(),
+                    Style::default().fg(theme.text),
+                    bar,
+                    Style::default().fg(theme.border),
+                ),
+            );
+            for (rect, action) in targets {
+                hits.push(rect, HitTarget::Button(Box::new(action)));
+            }
+            let sep_x = right_edge.saturating_sub(w.saturating_add(gap));
+            frame.render_widget(
+                Paragraph::new(Span::styled(SEP, Style::default().fg(theme.border))).style(bar),
+                Rect::new(sep_x, area.y, gap, 1),
+            );
+            // The separator's leading blank is the body's right margin.
+            let body = Rect {
+                width: sep_x.saturating_sub(area.x).saturating_add(1),
+                ..area
+            };
+            render_body(state, body, frame, hits, left, Some(area.width));
+            return;
+        }
+    }
+    render_body(state, area, frame, hits, left, None);
+}
+
+/// The fixed anchor cluster's hints (UX-02-03), or `None` where the line
+/// has none (classic shell, a modal, a mode bar).
+fn fixed_cluster(state: &AppState, room: u16) -> Option<Vec<ShownHint>> {
+    if !state.theme.shell.is_lens() || is_modal(state) || modal_keys(state, room).is_some() {
+        return None;
+    }
+    // A quick menu (Go to, Mode, Space) or the Go to id prompt is a menu of
+    // its own keys (letters, text): its line names them, with no cluster.
+    if matches!(state.overlay, Some(Overlay::Quick(_) | Overlay::GoToId(_))) {
+        return None;
+    }
+    // Under 64 columns the Apprentice window's own keys (its way out,
+    // `Esc hide = deny`) need the whole row.
+    if room < CLUSTER_FULL_ROOM && matches!(state.overlay, Some(Overlay::Apprentice(_))) {
+        return None;
+    }
+    // Under 160 columns a send waiting for the user's decision keeps its
+    // keys (`y approve · n deny · Esc hide = deny`) on the row: the decision
+    // outranks the anchors (fail-closed confirm queue).
+    if room < 160 {
+        if let Some(Overlay::Apprentice(win)) = &state.overlay {
+            let deciding = win.tier3.is_none()
+                && crate::apprentice::hints(&state.apprentice_snapshot, &state.apprentice, win)
+                    .iter()
+                    .any(|(h, _)| {
+                        h.action
+                            == Action::Apprentice(crate::apprentice::ApprenticeCmd::ApproveSend)
+                    });
+            if deciding {
+                return None;
+            }
+        }
+    }
+    // A tool's own modal (Import scope rules, Rerun scan) traps the keys
+    // the anchors name: its own keys only, as before.
+    if tool_window(state).is_some()
+        || state
+            .active_tool()
+            .and_then(|t| t.modal())
+            .is_some_and(|m| m.modal_open())
+    {
+        return None;
+    }
+    let chain = state.chain();
+    let labels = state.labeler();
+    let mut out: Vec<ShownHint> = [&GO_HINT, &PALETTE_HINT, &SPACE_HINT]
+        .into_iter()
+        .filter_map(|h| {
+            hint_key(&labels, &chain, h).map(|key| ShownHint {
+                key,
+                verb: lens_verb(h.verb),
+                action: h.action.clone(),
+                pinned: true,
+                kept: false,
+                primary: false,
+                rank: 0,
+                over_palette: false,
+            })
+        })
+        .collect();
+    // Where Space is text the hint names its alternate (`M-; menu`); it is
+    // padded to the width of `Space menu` so the other anchors keep their
+    // cells (the slot never shrinks).
+    const MENU_PAD: [&str; 5] = ["menu", "menu ", "menu  ", "menu   ", "menu    "];
+    for h in &mut out {
+        if is_anchor_space(&h.action) {
+            let pad = usize::from(width("Space").saturating_sub(width(&h.key)));
+            if let Some(v) = MENU_PAD.get(pad) {
+                h.verb = v;
+            }
+        }
+    }
+    // Below 64 cells the Space menu gives way first, `^G go to` never.
+    // Below that the pane's primary action needs the room: `^P palette`
+    // goes too (as it gave way before the primary action, L12).
+    if room < CLUSTER_FULL_ROOM {
+        out.retain(|h| !is_anchor_space(&h.action) && h.action != Action::CommandPalette);
+    }
+    while out.len() > 1 && row_width(&out).saturating_mul(2) > room {
+        out.pop();
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// Cells the progress indicator takes at most (UX-02-03 #3).
+const PROGRESS_MAX: u16 = 40;
+
+/// Width below which the cluster drops `Space menu` (UX-02-03).
+const CLUSTER_FULL_ROOM: u16 = 64;
+
+fn is_anchor_space(a: &Action) -> bool {
+    *a == Action::Shell(crate::shell::quick_menu::ShellCmd::SpaceMenu)
+}
+
+/// True for the actions of the fixed anchor cluster.
+fn is_anchor(a: &Action) -> bool {
+    use crate::shell::quick_menu::ShellCmd;
+    *a == Action::Shell(ShellCmd::GoMenu) || *a == Action::CommandPalette || is_anchor_space(a)
+}
+
+/// Cells a hint row takes, separators included.
+fn row_width(hints: &[ShownHint]) -> u16 {
+    hints
+        .iter()
+        .enumerate()
+        .map(|(n, h)| h.width().saturating_add(if n > 0 { width(SEP) } else { 0 }))
+        .fold(0u16, u16::saturating_add)
+}
+
+/// Under a modal the bar is informational only (muted, not clickable); the
+/// Apprentice window and the quick menus leave it live.
+fn is_modal(state: &AppState) -> bool {
+    state.scry.is_some()
+        || state.overlay.is_some()
+            && !matches!(
+                state.overlay,
+                Some(Overlay::Apprentice(_) | Overlay::Quick(_) | Overlay::GoToId(_))
+            )
+}
+
+/// The status line left of the fixed cluster (`cluster`: the full width,
+/// when the cluster is drawn), or the whole line.
+fn render_body(
+    state: &AppState,
+    area: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    left: Left,
+    cluster: Option<u16>,
+) {
+    let Left {
+        text: lens_left,
+        lens: left_lens,
+        name: lens_name,
+    } = left;
     let theme = &state.theme;
     let bar = Style::default().bg(theme.surface).fg(theme.text);
     frame.render_widget(Block::default().style(bar), area);
@@ -2162,6 +2423,7 @@ pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap
             text,
             level: ToastLevel::Info,
             expires: state.now(),
+            link: None,
         }),
         _ => None,
     };
@@ -2169,12 +2431,7 @@ pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap
     // Under a modal the bar is informational only: muted, not clickable.
     // The Apprentice window leaves the status line live: its hints are its
     // keys and click targets (AP2, §10).
-    let modal = state.scry.is_some()
-        || state.overlay.is_some()
-            && !matches!(
-                state.overlay,
-                Some(Overlay::Apprentice(_) | Overlay::Quick(_) | Overlay::GoToId(_))
-            );
+    let modal = is_modal(state);
 
     // Left: `Tool › Pane`, or just the tool while a toast needs the room
     // or before the first tool hint would be dropped (rule 5).
@@ -2231,6 +2488,7 @@ pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap
             let held: Vec<ShownHint> = hints(state)
                 .into_iter()
                 .filter(|h| h.pinned || h.kept || h.primary)
+                .filter(|h| cluster.is_none() || !is_anchor(&h.action))
                 .collect();
             let shown = |left: &str| {
                 let used = (width(left) + 2).saturating_add(mid);
@@ -2274,7 +2532,7 @@ pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap
     let toast_w = toast.map_or(0, |t| {
         width(t.level.glyph())
             .saturating_add(width(&t.text))
-            .saturating_add(1)
+            .saturating_add(if t.link.is_some() { 3 } else { 1 })
     });
     let lens_part = lens_prefix.map(|l| {
         (
@@ -2294,7 +2552,38 @@ pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap
         tool_w.saturating_add(width(&pane_part.0)).min(room)
     };
     let all_hints = if toast.is_none() {
-        hints(state)
+        let mut all = hints(state);
+        if let Some(full) = cluster {
+            // The anchors are in the fixed cluster; `F8 mode` keeps its
+            // room right after them from 80 columns (UX-02-03 #2).
+            all.retain(|h| !is_anchor(&h.action));
+            for h in &mut all {
+                if full >= 80
+                    && h.action == Action::Shell(crate::shell::quick_menu::ShellCmd::ModeMenu)
+                {
+                    // Ranked with the pane's highest hints: a pane's kept
+                    // hint (`Esc back`, the way out) still outlasts it.
+                    h.rank = 0;
+                }
+                // The pinned tail is the cluster now: another pinned hint
+                // (`Sh-F9 halt`) is kept, never above the primary action.
+                if h.pinned {
+                    h.pinned = false;
+                    h.kept = true;
+                }
+                // A send waiting for a decision keeps both its keys.
+                if matches!(
+                    h.action,
+                    Action::Apprentice(
+                        crate::apprentice::ApprenticeCmd::ApproveSend
+                            | crate::apprentice::ApprenticeCmd::DenySend
+                    )
+                ) {
+                    h.kept = true;
+                }
+            }
+        }
+        all
     } else {
         Vec::new()
     };
@@ -2331,7 +2620,13 @@ pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap
             .saturating_add(anchor_chip(state).map_or(0, |(_, w, _)| w));
         (
             false,
-            choose_middle(state, room, tool_w.saturating_add(chips), toast_w),
+            choose_middle(
+                state,
+                room,
+                tool_w.saturating_add(chips),
+                toast_w,
+                cluster.is_some(),
+            ),
         )
     } else {
         choose_layout(state, room, tool_w, pane_w, &all_hints, want_project)
@@ -2360,6 +2655,26 @@ pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap
         let t = ellipsize(&text, room.saturating_sub(used));
         used = used.saturating_add(width(&t));
         spans.push(Span::styled(t, style));
+    }
+
+    // UX-02-03 #3: work in progress (`Recording the example session…`) is a
+    // muted indicator here until it ends, never a toast over the hints.
+    // UX-03-01 #3: the start-up note (`Temporary · …`) shows the same way
+    // for a few seconds, out of the toast's slot: right-aligned hints keep
+    // their cells when it goes.
+    // A toast outranks the start-up note (it is news; the note is not).
+    let note = state.progress.as_deref().or(state
+        .start_note
+        .as_ref()
+        .filter(|_| state.toast.is_none())
+        .map(|(t, _)| t.as_str()));
+    if let Some(p) = note.filter(|_| !modal) {
+        let t = ellipsize(
+            &format!("{p} "),
+            room.saturating_sub(used).min(PROGRESS_MAX),
+        );
+        used = used.saturating_add(width(&t));
+        spans.push(Span::styled(t, theme.muted()));
     }
 
     // The autonomous-run chip (AT9): a run and what waits in it, wherever
@@ -2425,6 +2740,15 @@ pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap
                 HitTarget::Button(Box::new(Action::Intercept(InterceptCmd::ShowIntercept))),
             );
         }
+        if let Some((at, w)) = not_enforced_at(&m).filter(|_| !modal) {
+            let x = area.x.saturating_add(used).saturating_add(at);
+            hits.push(
+                Rect::new(x, area.y, w, 1),
+                HitTarget::Button(Box::new(Action::Settings(
+                    crate::action::SettingsCmd::GoSection(crate::config::schema::SectionId::Scope),
+                ))),
+            );
+        }
         if let Some(w) = oast_w.filter(|_| !modal) {
             let before = middle_w.saturating_sub(w).saturating_sub(1);
             let x = area.x.saturating_add(used).saturating_add(before);
@@ -2479,19 +2803,56 @@ pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap
             ToastLevel::Warn => theme.warn,
             ToastLevel::Error => theme.danger,
         };
+        // UX-01-06: under the lens the anchor hints (`^G go to · ^P palette
+        // · Space menu`) stay beside a toast in the room the toast leaves:
+        // the toast keeps its whole text up to TOAST_MIN cells (built-in
+        // toasts fit in 48); the other hints give way to it.
+        let toast_w = width(toast.level.glyph())
+            .saturating_add(width(&toast.text))
+            .min(TOAST_MIN);
+        let anchors = if state.theme.shell.is_lens() && !modal && cluster.is_none() {
+            fit_hints(
+                anchor_hints(state),
+                free.saturating_sub(toast_w).saturating_sub(width(SEP)),
+            )
+        } else {
+            Vec::new()
+        };
+        let (anchors_w, targets) = draw_hint_row(
+            anchors,
+            (right_edge, area.y),
+            frame,
+            (
+                theme.key_label(),
+                Style::default().fg(theme.text),
+                bar,
+                Style::default().fg(theme.border),
+            ),
+        );
+        for (rect, action) in targets {
+            hits.push(rect, HitTarget::Button(Box::new(action)));
+        }
+        let gap = if anchors_w > 0 { width(SEP) } else { 0 };
+        let right_edge = right_edge.saturating_sub(anchors_w.saturating_add(gap));
+        let free = free.saturating_sub(anchors_w.saturating_add(gap));
+        if gap > 0 {
+            frame.render_widget(
+                Paragraph::new(Span::styled(SEP, Style::default().fg(theme.border))).style(bar),
+                Rect::new(right_edge, area.y, gap, 1),
+            );
+        }
         // theme.md §5: the level glyph is the non-colour signal.
-        let glyph = toast.level.glyph();
-        let text = ellipsize(&format!("{glyph}{}", toast.text), free);
+        let linked = toast.link.is_some() && !modal;
+        let text = toast_text(toast.level.glyph(), &toast.text, linked, free);
         let w = width(&text);
         let rect = Rect::new(right_edge.saturating_sub(w), area.y, w, 1);
-        frame.render_widget(
-            Paragraph::new(Span::styled(
-                text,
-                Style::default().fg(color).add_modifier(Modifier::BOLD),
-            ))
-            .style(bar),
-            rect,
-        );
+        let mut style = Style::default().fg(color).add_modifier(Modifier::BOLD);
+        // UX-02-03 #4: a toast that names where to go is a link there.
+        if let Some(link) = toast.link.clone().filter(|_| !modal) {
+            style = style.add_modifier(Modifier::UNDERLINED);
+            hits.push(rect, HitTarget::Button(Box::new(link)));
+        }
+        frame.render_widget(Paragraph::new(Span::styled(text, style)).style(bar), rect);
         return;
     }
     let (key_style, verb_style) = if modal {
@@ -2500,34 +2861,114 @@ pub fn render(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut HitMap
         (theme.key_label(), Style::default().fg(theme.text))
     };
     let shown = fit_hints(all_hints, hint_room(room, used));
+    let border = Style::default().fg(theme.border);
+    let (_, targets) = draw_hint_row(
+        shown,
+        (right_edge, area.y),
+        frame,
+        (key_style, verb_style, bar, border),
+    );
+    if !modal {
+        for (rect, action) in targets {
+            // UX-02-03 #5: `halt` is text here; the window's `[ Halt ]`
+            // button is the click (a misclick here halted the Apprentice).
+            if action == HALT_HINT.action {
+                continue;
+            }
+            hits.push(rect, HitTarget::Button(Box::new(action)));
+        }
+    } else if matches!(state.overlay, Some(Overlay::EntityEdit(_))) {
+        // UX-03-03 #3: a dialog's way out is clickable where it is named
+        // (`Esc close`), over the dialog's backdrop.
+        for (rect, action) in targets {
+            if action == Action::Cancel {
+                hits.push_on_top(rect, HitTarget::Button(Box::new(action)));
+            }
+        }
+    }
+}
+
+/// UX-03-01: the toast as drawn in `free` cells: glyph, text and, for a
+/// link, ` ↗` (every clickable toast looks clickable). Cut with `…`; a
+/// link keeps its last clause (`· Alt+Shift+F goes there`) whole and cuts
+/// the text before it.
+pub(crate) fn toast_text(glyph: &str, text: &str, link: bool, free: u16) -> String {
+    let mark = if link { " ↗" } else { "" };
+    let full = format!("{glyph}{text}{mark}");
+    if width(&full) <= free {
+        return full;
+    }
+    if link {
+        if let Some((head, clause)) = text.rsplit_once(" · ") {
+            let tail = format!(" · {clause}{mark}");
+            let room = free.saturating_sub(width(&tail));
+            // At least a few cells of the text itself, or a plain cut.
+            if room >= 6 {
+                return format!("{}{tail}", ellipsize(&format!("{glyph}{head}"), room));
+            }
+        }
+    }
+    ellipsize(&full, free)
+}
+
+/// UX-03-01: the fewest cells a cut toast keeps beside the fixed anchors
+/// (the middle segment gives way first).
+const TOAST_FLOOR: u16 = 20;
+
+/// Cells a toast keeps before the anchor hints get any (UX-01-06): its
+/// whole text up to this, the width every built-in toast fits in.
+const TOAST_MIN: u16 = 48;
+
+/// UX-01-06: the anchor hints a toast never replaces under the lens shell,
+/// `^G go to · ^P palette · Space menu` (pinned, so they drop from the
+/// right when even they do not fit).
+fn anchor_hints(state: &AppState) -> Vec<ShownHint> {
+    let anchors = [
+        Action::Shell(crate::shell::quick_menu::ShellCmd::GoMenu),
+        Action::CommandPalette,
+        Action::Shell(crate::shell::quick_menu::ShellCmd::SpaceMenu),
+    ];
+    hints(state)
+        .into_iter()
+        .filter(|h| anchors.contains(&h.action))
+        .map(|h| ShownHint { pinned: true, ..h })
+        .collect()
+}
+
+/// Draws a hint row right-aligned to `(right_edge, y)` in `(key, verb,
+/// bar, separator)` styles; returns the cells used and each hint's rect
+/// with its action (the caller records the click targets).
+fn draw_hint_row(
+    shown: Vec<ShownHint>,
+    (right_edge, y): (u16, u16),
+    frame: &mut Frame,
+    (key_style, verb_style, bar, sep_style): (Style, Style, Style, Style),
+) -> (u16, Vec<(Rect, Action)>) {
     let total = shown
         .iter()
         .enumerate()
         .map(|(n, h)| h.width().saturating_add(if n > 0 { width(SEP) } else { 0 }))
         .fold(0u16, u16::saturating_add);
+    let mut out = Vec::new();
     let mut x = right_edge.saturating_sub(total);
     for (n, hint) in shown.into_iter().enumerate() {
         if n > 0 {
-            let sep_rect = Rect::new(x, area.y, width(SEP), 1);
-            frame.render_widget(
-                Paragraph::new(Span::styled(SEP, Style::default().fg(theme.border))),
-                sep_rect,
-            );
+            let sep_rect = Rect::new(x, y, width(SEP), 1);
+            frame.render_widget(Paragraph::new(Span::styled(SEP, sep_style)), sep_rect);
             x = x.saturating_add(width(SEP));
         }
         let w = hint.width();
-        let rect = Rect::new(x, area.y, w, 1);
+        let rect = Rect::new(x, y, w, 1);
         let mut parts = vec![Span::styled(hint.key, key_style)];
         // A bare pinned hint (L12) is its key alone.
         if !hint.verb.is_empty() {
             parts.push(Span::styled(format!(" {}", hint.verb), verb_style));
         }
         frame.render_widget(Paragraph::new(Line::from(parts)).style(bar), rect);
-        if !modal {
-            hits.push(rect, HitTarget::Button(Box::new(hint.action)));
-        }
+        out.push((rect, hint.action));
         x = x.saturating_add(w);
     }
+    (total, out)
 }
 
 /// For QA-68's sweep: the cells left on the barest row (the tool name,

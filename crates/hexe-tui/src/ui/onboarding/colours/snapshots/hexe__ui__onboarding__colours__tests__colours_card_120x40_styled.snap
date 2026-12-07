@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/ui/onboarding/colours/tests.rs
+assertion_line: 67
 expression: app.styled()
 ---
- Traffic  proxy   / filter…                 static scope │
-    · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 @selection | 10-16 selection_fg@selection b | 16-18 @surface | 18-20 key@surface b | 20-44 text_disabled@surface | 44-57 text_muted@surface | 57-58 border
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
+    · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-27 key@surface b | 27-57 text_muted@surface | 57-58 border
                                                          │─ Request ────────────────────────────────────────────────────
     · 57-59 border | 60-67 text | 68-120 border
                                                          │

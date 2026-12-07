@@ -1,10 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/methods.rs
-assertion_line: 379
+assertion_line: 395
 expression: "a.styled_at(Depth::None)"
 ---
- Map  surface  scope 3  creds   / filter…     in scope hide:404 hide:static   3
-    · 0-1 @surface r | 1-5 accent@surface br | 5-6 @surface | 6-15 text@surface bu | 15-32 text_muted@surface | 32-34 key@surface b | 34-46 text_disabled@surface | 46-78 text_muted@surface | 78-80 text@surface b
+ Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3
+    · 0-1 @surface r | 1-5 accent@surface br | 5-7 text_muted@surface | 7-16 text@surface bu | 16-33 text_muted@surface | 33-35 key@surface b | 35-46 text_disabled@surface | 46-78 text_muted@surface | 78-80 text@surface b
    Host, service, path                                          Req Status Sev.
     · 3-79 text_muted
          /account  GET                                            2
@@ -49,5 +49,5 @@ expression: "a.styled_at(Depth::None)"
     · 7-16 text | 18-40 text_muted
  ● ▼ fs01.corp.acme.test  192.0.2.20
     · 1-4 text_muted | 5-24 text b | 26-36 text_muted
- 42 │ Intercept off   Enter open · ^R recast · t traffic · . pivot · Space menu
-    · 0-1 @surface | 1-4 text@surface | 4-22 text_muted@surface | 22-28 key@surface b | 28-33 text@surface | 33-35 border@surface | 35-38 key@surface b | 38-45 text@surface | 45-47 border@surface | 47-49 key@surface b | 49-57 text@surface | 57-59 border@surface | 59-61 key@surface b | 61-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface
+ 42 │ Intercept off             Enter open · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-4 text@surface | 4-32 text_muted@surface | 32-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

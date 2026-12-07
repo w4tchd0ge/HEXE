@@ -1,4 +1,4 @@
- ◆               │ Ritual  1 POST /api/v1/cart  +
+ ◆               │ Ritual ▾ 1 POST /api/v1/cart  +
                  │ Positions  Payloads  Options  Results                                                                                                                         0 requests  ▶ Start F4
   Traffic      – │ Target http://127.0.0.1:9000                                                                                                                                                 ^L edit
   Held         0 │━ ▸ Template · 2 § ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Positions · Sniper ───────────────────────────────────────────────────
@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │                                                                                                             │
     :8080        │                                                                                                             │
   Intercept off  │                                                                                                             │
- Ritual › Template │ Intercept off  Ln 9, Col 15 · 214/245 B   JSON · ascii · CRLF              M-A add § · ^G go to · F8 mode · F4 start · M-Right view · ^N new tab · ^Q quit · ^P palette · M-; menu
+ Ritual › Template │ Intercept off  Ln 9, Col 15 · 214/245 B   JSON · ascii · CRLF            M-A add § · F8 mode · F4 start · M-Right view · ^N new tab · ^Q quit · ^G go to · ^P palette · M-; menu

@@ -86,8 +86,8 @@ pub use view::{
 
 pub use surface::{
     Annotation, ContextMenuContributor, FindingSide, HttpHandler, HttpOutcome, MenuContext,
-    MenuItem, MenuSurface, NoteLevel, ObservedExchange, PassiveCheck, PluginEffect, PluginFinding,
-    Selection, SurfaceMeta,
+    MenuItem, MenuSurface, NoteLevel, ObservedExchange, PassiveCheck, PassiveHit, PassiveInput,
+    PluginEffect, PluginFinding, Selection, SurfaceMeta, PLUGIN_FINDING_CONFIDENCE,
 };
 
 /// The current plugin-boundary version.
@@ -97,10 +97,13 @@ pub use surface::{
 /// plugin lifecycle and Rhai views kept 1.0 (defaulted additions), so the
 /// merged boundary is one value, 1.1. 1.2 (TX-T10) added transmutation
 /// operations ([`Registrar::operation`], [`Surface::Operation`]): additive,
-/// so a 1.0 or 1.1 plugin still loads. Bump the major on a breaking change (a
+/// so a 1.0 or 1.1 plugin still loads. 1.3 (SC2) added the passive check's
+/// graded [`PassiveCheck::observe`] hook (a defaulted method over `inspect`)
+/// with [`PassiveInput`] and [`PassiveHit`]: additive, so an older plugin's
+/// `inspect` is filed as firm hits and it still loads. Bump the major on a breaking change (a
 /// trait method added/removed, a boundary type reshaped); bump the minor on a
 /// purely additive change.
-pub const API_VERSION: ApiVersion = ApiVersion { major: 1, minor: 2 };
+pub const API_VERSION: ApiVersion = ApiVersion { major: 1, minor: 3 };
 
 /// A plugin-boundary version: `major.minor`, independent of the crate semver.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

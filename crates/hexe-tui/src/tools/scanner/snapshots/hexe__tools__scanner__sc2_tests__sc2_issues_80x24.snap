@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/scanner/sc2_tests.rs
+expression: "draw_tool(&tool, 80, 24)"
+---
+┌ Scan tasks ────────────────────┐┏ ▸ Issues (2) · source: all ━━━━━━━━━━━━━━━━┓
+│  #     Check         Requests  │┃   sev  conf s   × check                    ┃
+│▸   1 ✓ Reflected in… 6/40      │┃ ▾ med    90 A   2 Reflected input          ┃
+│    2 ✓ Reflected in… 6/40      │┃     #22 · task #2 · 0.90 · <svg            ┃
+│                                │┃     #21 · task #1 · 0.60 · <x>             ┃
+│                                │┃ ▸ low   100 P   · HSTS missing             ┃
+│                                │┃                                            ┃
+│                                │┃                                            ┃
+│                                │┃                                            ┃
+│                                │┃                                            ┃
+│                                │┃                                            ┃
+│                                │┃                                            ┃
+│                                │┃                                            ┃
+└────────────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+┌ Ran · #1 ────────────────────────────────────────────────────────────────────┐
+│Result         done · 6/40 requests                                           │
+│Request        #14 GET /search?q=<script>                                     │
+│Point          param.value q = <script>                                       │
+│Check          Reflected input · info                                         │
+│Recipe         none                                                           │
+│Max requests   40                                                             │
+│Calibrate      on  2 control samples                                          │
+│Shared cookies on                                                             │
+└──────────────────────────────────────────────────────────────────────────────┘

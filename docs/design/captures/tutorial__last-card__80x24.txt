@@ -1,16 +1,16 @@
- Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
-
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
 
 
 
      ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓
      ┃ No leads found yet: they are still there to find.                  ┃
      ┃                                                                    ┃
-     ┃  Ctrl+G go anywhere                 v      peek a request or a card┃
-     ┃  Space  every verb                  Enter  open, and Esc goes back ┃
-     ┃  Ctrl+P any action by name          Ctrl+R recast a request        ┃
-     ┃  ?      keys for this place         Ctrl+Space cast                ┃
-     ┃  /      filter the list             F9     insertion points        ┃
+     ┃  Ctrl+G go anywhere                 Enter  open, and Esc goes back ┃
+     ┃  Space  every verb                  Ctrl+R recast a request        ┃
+     ┃  Ctrl+P any action by name          Ctrl+Space cast                ┃
+     ┃  ?      keys for this place         F9     insertion points        ┃
+     ┃  /      filter the list             palette issue source           ┃
+     ┃  v      peek a request or a card                                   ┃
      ┃                                                                    ┃
      ┃ Left for you: an account you should not be able to read.           ┃
      ┃                                                                    ┃

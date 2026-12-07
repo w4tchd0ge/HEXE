@@ -416,6 +416,12 @@ impl Runner {
         self.example || !self.data.chapters.get(chapter).is_some_and(|c| c.sends)
     }
 
+    /// True once left mid-way (UX-03-03 #3: the Go menu row then reads
+    /// `Continue the tutorial`).
+    pub fn paused(&self) -> bool {
+        self.at.is_none() && self.left_at.is_some()
+    }
+
     /// True while a step or closing line is on.
     pub fn running(&self) -> bool {
         self.at.is_some()

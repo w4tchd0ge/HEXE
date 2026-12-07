@@ -1,19 +1,20 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 467
+assertion_line: 475
 expression: app.screen()
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
 ┌ Sections ────────┐┏ ▸ Mouse · [mouse] · read-only ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │ !   Problems   1 │┃ ✗ config.toml:2:16: invalid string                       ┃
 │   Proxy          │┃   The file does not parse, so hexe will not rewrite it.  ┃
-│   Browser        │┃   Showing the last good settings, read-only.             ┃
-│   Display        │┃                                                          ┃
-│ ▸ Mouse       •1 │┃   [ Copy path ]                                          ┃
-│   Clipboard      │┃                                                          ┃
-│   Render         │┃   Double-click      400 ms                       50–2000 ┃
-│   Oracle         │┃ ▸ Scroll lines    • 5 lines                        1–100 ┃
-│   Apprentice     │┃   Hover highlight   [x] on                               ┃
+│   Scope          │┃   Showing the last good settings, read-only.             ┃
+│   Browser        │┃                                                          ┃
+│   Display        │┃   [ Copy path ]                                          ┃
+│ ▸ Mouse       •1 │┃                                                          ┃
+│   Clipboard      │┃   Double-click      400 ms                       50–2000 ┃
+│   Render         │┃ ▸ Scroll lines    • 5 lines                        1–100 ┃
+│   Oracle         │┃   Hover highlight   [x] on                               ┃
+│   Apprentice     │┃                                                          ┃
 │   Scanner        │┃                                                          ┃
 │   Jobs           │┃                                                          ┃
 │   Findings       │┃                                                          ┃
@@ -21,9 +22,8 @@ expression: app.screen()
 │   Wordlists      │┃                                                          ┃
 │   Startup        │┃                                                          ┃
 │     Tutorial     │┃                                                          ┃
-│   Logging        │┃                                                          ┃
-│   Keymap         │┃ [mouse] scroll_lines ────────────────────────────────────┃
-│ ── read-only ──  │┃ Lines scrolled per mouse-wheel notch                     ┃
-│   Editors        │┃ Default 3 · set in config.toml:2 · [ Reset to 3 ]        ┃
-└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│   Logging        │┃ [mouse] scroll_lines ────────────────────────────────────┃
+│   Keymap         │┃ Lines scrolled per mouse-wheel notch                     ┃
+│ ── read-only ──  │┃ Default 3 · set in config.toml:2 · [ Reset to 3 ]        ┃
+└ ↓ 5 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings │ Intercept off ✗ Config not reloaded: config.toml:2:16: invalid str…

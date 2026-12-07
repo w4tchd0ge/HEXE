@@ -1,4 +1,4 @@
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
     # Method Path                                  Status  Size      Type  Time
     1 GET    /                                        200   481 ▌    html 16 ms
     2 GET    /static/app.js                           200  3784 ████ js   29 ms
@@ -9,7 +9,7 @@
     7 GET    /api/v1/users/42                         200   266 ▎    json  4 ms
     8 GET    /api/v1/users/1                          403   219 ▎    json 17 ms
     9 GET    /api/v1/users/9001                       404   196 ▎    json 30 ms
-━ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━
+━ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━
  about  no selection attached
  1 MCP client connected · waiting for its first call
 
@@ -21,4 +21,4 @@
 
 
  > prompts come from your MCP client · 1 connected
- Apprentice │ Intercept off           z open · M-; menu · Sh-F9 halt · Esc hide
+ Apprentice │ Intercept off     Sh-F9 halt · ^G go to · ^P palette · M-; menu

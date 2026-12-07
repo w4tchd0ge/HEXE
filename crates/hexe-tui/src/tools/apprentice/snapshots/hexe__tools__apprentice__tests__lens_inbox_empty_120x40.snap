@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
+assertion_line: 437
 expression: app.screen()
 ---
- Apprentice  inbox  thread  activity  cage  memory       │ Nothing selected                                             
+ Apprentice ▾ inbox  thread  activity  cage  memory      │ Nothing selected                                             
  your pentest data never leaves this box                 │                                                              
  temporary project · handoffs are not kept               │                                                              
                                                          │                                                              
@@ -41,4 +42,4 @@ expression: app.screen()
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              
- Apprentice off │ Intercept off   M-Sh-A window · ^G go to · F8 mode · M-Right view · ^Q quit · ^P palette · Space menu
+ Apprentice off │ Intercept off   M-Sh-A window · F8 mode · M-Right view · ^Q quit · ^G go to · ^P palette · Space menu

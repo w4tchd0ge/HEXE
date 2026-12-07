@@ -1,4 +1,4 @@
- Ritual  1 POST /api/v1/cart  +
+ Ritual ▾ 1 POST /api/v1/cart  +
  Positions  Payloads  Options  Results                                                           0 requests  ▶ Start F4
  Target http://127.0.0.1:9000                                                                                   ^L edit
 ━ ▸ Template · 2 § ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Positions · Sniper ──────────────────────────
@@ -37,4 +37,4 @@
                                                                         │
                                                                         │
                                                                         │
- Ritual │ Intercept off  9:15          M-A add § · ^G go to · F8 mode · F4 start · M-Right view · ^P palette · M-; menu
+ Ritual │ Intercept off  9:15        M-A add § · F8 mode · F4 start · M-Right view · ^G go to · ^P palette · M-; menu

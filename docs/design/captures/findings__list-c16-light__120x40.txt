@@ -1,4 +1,4 @@
- Findings                                                                                                    5 findings
+ Findings ▾                                                                                                  5 findings
 ━ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail · F-5 · v1 ───────────────────────────────────────
  / filter                                                   │ Title       Missing HSTS header
  crit high med low info none                                │ Status       Draft  Confirmed [False positive] Fixed
@@ -37,4 +37,4 @@
                                                             │
                                                             │
                                                             │
- 1/5 │ Intercept off     / filter · ^G go to · F8 mode · . pivot · n new · s status · ^Q quit · ^P palette · Space menu
+ 1/5 │ Intercept off     / filter · F8 mode · . pivot · n new · s status · ^Q quit · ^G go to · ^P palette · Space menu

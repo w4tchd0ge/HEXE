@@ -1,4 +1,4 @@
- Held  proxy 127.0.0.1:8080                                                                                   1 pending
+ Held ▾ proxy 127.0.0.1:8080                                                                                  1 pending
  [ Forward ] [ Drop ] [ Forward all ]                                             [ Intercept is on ] [ Responses off ]
 ━ ▸ Intercept · response 1 of 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  ← 200 for GET http://example.com/a · from 127.0.0.1:50001 · 22:13:21
@@ -37,4 +37,4 @@
 ─ Pending · 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
  ▸  1 ← 200     http://example.com/a                                                                            22:13:21
 
- Held │ Intercept on · 1 pending  1:1   Content-Type says Text, body looks like…     ^F forward · ^P palette · M-; menu
+ Held │ Intercept on · 1 pending  1:1   Content-Type says Text, body …  ^F forward · ^G go to · ^P palette · M-; menu

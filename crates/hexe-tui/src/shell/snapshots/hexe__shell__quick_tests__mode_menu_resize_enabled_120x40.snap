@@ -1,9 +1,9 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
-assertion_line: 931
+assertion_line: 1004
 expression: screen
 ---
- Traffic  proxy   / filter…      static scope   20 flows │ #2 · proxy · 11-14 22:13 UTC                                 
+ Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #2 · proxy · 11-14 22:13 UTC                                 
     # Method Host             Path          Status  Size │─ Request · 103 B ────────────────────────── brief  raw  hex ─
     1 POST   www.example.com  /login?next=/ac… 302  1037 │  1 GET /api/v1/users/42 HTTP/1.1                             
 ▸   2 GET    www.example.com  /api/v1/users/42 404  1074 │  2 Host: www.example.com                                     

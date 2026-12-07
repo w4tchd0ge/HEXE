@@ -1,0 +1,744 @@
+#!/usr/bin/env python3
+"""harness: drive the real hexe binary in a pseudo-terminal and read the screen.
+
+Each session is a background daemon owning the pty + a screen emulator,
+controlled over a unix socket in ./run/. See README.md.
+"""
+
+import json
+import os
+import shlex
+import shutil
+import signal
+import socket
+import struct
+import sys
+import tempfile
+import threading
+import time
+import traceback
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import keys  # noqa: E402
+import vt  # noqa: E402
+
+RUN = os.path.join(HERE, "run")
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+DEFAULT_BIN = os.path.join(REPO, "target", "release", "hexe")
+
+SEED_CONFIG = """\
+# Written by the ux-loop harness: first-run onboarding already answered.
+[startup]
+# the authorized-use statement was acknowledged (first-run walkthrough)
+walkthrough_seen = true
+# the "Your terminal" step was answered
+terminal_seen = true
+
+[tutorial]
+# the tutorial question was answered: "No tutorial"
+mode = "off"
+
+[ui]
+# the "Your colours" card is only offered while theme/accent are unset
+theme = "dark"
+"""
+
+DEFAULT_IDLE = 0.25
+DEFAULT_TIMEOUT = 5.0
+PRESS_HOLD = 0.01      # press → release of one click
+DCLICK_GAP = 0.06      # press → press of `dclick` (a quick user's double-click)
+CLICK_SPACING = 0.6    # min press → press of two separate `click`s on one cell
+ATTR_MODES = ("digest", "full", "off")
+
+
+# ============================================================ daemon side
+class Session:
+    def __init__(self, name, cols, rows, first_run, kitty, binary, extra_args, example=True):
+        self.name = name
+        self.cols, self.rows = cols, rows
+        self.kitty = kitty
+        self.lock = threading.Lock()
+        self.screen = vt.Screen(rows, cols, kitty=kitty)
+        self.tmp = tempfile.mkdtemp(prefix="hexe-harness-%s-" % name)
+        self.cfg = os.path.join(self.tmp, "config")
+        self.logd = os.path.join(self.tmp, "log")
+        self.data = os.path.join(self.tmp, "data")
+        self.home = os.path.join(self.tmp, "home")
+        for d in (self.cfg, self.logd, self.data, self.home):
+            os.makedirs(d, mode=0o700)
+        if not first_run:
+            with open(os.path.join(self.cfg, "config.toml"), "w") as f:
+                f.write(SEED_CONFIG)
+        self.last_change = time.time()
+        self.last_output = time.time()
+        self.snapshot = ""
+        self.exit_status = None
+        self.raw_bytes = 0
+        self.last_press = None  # (time, col, row, button) of the last mouse press
+        argv =[binary] + (["--example"] if example else []) + ["--config-dir", self.cfg, "--log-dir", self.logd,
+                "--data-dir", self.data] + extra_args
+        env = {
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "HOME": self.home,
+            "USER": os.environ.get("USER", "tester"),
+            "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+            "TERM": "xterm-256color",
+            "XDG_CONFIG_HOME": os.path.join(self.home, ".config"),
+            "XDG_DATA_HOME": os.path.join(self.home, ".local", "share"),
+            "XDG_STATE_HOME": os.path.join(self.home, ".local", "state"),
+            "XDG_CACHE_HOME": os.path.join(self.home, ".cache"),
+            "XDG_RUNTIME_DIR": self.tmp,
+        }
+        if os.environ.get("HARNESS_HEXE_ENV"):
+            for kv in os.environ["HARNESS_HEXE_ENV"].split():
+                k, _, v = kv.partition("=")
+                env[k] = v
+        self.argv = argv
+        import pty
+        pid, fd = pty.fork()
+        if pid == 0:
+            try:
+                import fcntl
+                import termios
+                fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+                os.execve(binary, argv, env)
+            finally:
+                os._exit(127)
+        self.pid, self.fd = pid, fd
+        self.set_size(rows, cols, signal_app=False)
+        self.reader = threading.Thread(target=self.read_loop, daemon=True)
+        self.reader.start()
+
+    def set_size(self, rows, cols, signal_app=True):
+        import fcntl
+        import termios
+        fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+        with self.lock:
+            self.rows, self.cols = rows, cols
+            self.screen.resize(rows, cols)
+            self.touch()
+        if signal_app and self.alive():
+            try:
+                os.kill(self.pid, signal.SIGWINCH)
+            except ProcessLookupError:
+                pass
+
+    def touch(self):
+        self.last_change = time.time()
+
+    def read_loop(self):
+        import select
+        while True:
+            try:
+                r, _, _ = select.select([self.fd], [], [], 0.2)
+            except (OSError, ValueError):
+                break
+            if not r:
+                if not self.alive():
+                    break
+                continue
+            try:
+                data = os.read(self.fd, 65536)
+            except OSError:
+                data = b""
+            if not data:
+                self.alive()
+                break
+            with self.lock:
+                self.raw_bytes += len(data)
+                self.last_output = time.time()
+                self.screen.feed(data)
+                replies, self.screen.replies = self.screen.replies, []
+                # attributes count as a change too (a focus bar that only moves
+                # its colour must not look "settled" before it is drawn)
+                snap = ("\n".join(self.screen.lines()),
+                        hash(tuple(map(tuple, self.screen.buf.a))))
+                if snap != self.snapshot:
+                    self.snapshot = snap
+                    self.touch()
+            for rep in replies:
+                try:
+                    os.write(self.fd, rep.encode())
+                except OSError:
+                    pass
+        with self.lock:
+            self.touch()
+
+    def alive(self):
+        if self.exit_status is not None:
+            return False
+        try:
+            p, st = os.waitpid(self.pid, os.WNOHANG)
+        except ChildProcessError:
+            self.exit_status = "unknown"
+            return False
+        if p:
+            if os.WIFEXITED(st):
+                self.exit_status = "exit code %d" % os.WEXITSTATUS(st)
+            elif os.WIFSIGNALED(st):
+                self.exit_status = "killed by signal %d" % os.WTERMSIG(st)
+            else:
+                self.exit_status = "status %d" % st
+            return False
+        return True
+
+    def write(self, data):
+        if not self.alive():
+            raise RuntimeError("the app is not running (%s)" % self.exit_status)
+        os.write(self.fd, data)
+
+    def settle(self, idle=DEFAULT_IDLE, timeout=DEFAULT_TIMEOUT, since=None, min_wait=0.1):
+        """Waits until the screen content has not changed for `idle` seconds."""
+        t0 = since or time.time()
+        end = t0 + timeout
+        while True:
+            now = time.time()
+            with self.lock:
+                quiet = now - self.last_change
+            if now - t0 >= min_wait and quiet >= idle:
+                return True
+            if now >= end:
+                return False
+            if not self.alive() and quiet >= 0.1:
+                return True
+            time.sleep(0.02)
+
+    # ---- rendering ---------------------------------------------------------
+    def render(self, settled=True, notes=(), attrs="digest"):
+        with self.lock:
+            cells = self.screen.cells()
+            styles = self.screen.styles()
+            cx, cy = self.screen.x, self.screen.y
+            vis = self.screen.cursor_visible
+            alt = self.screen.alt_active
+            mouse = sorted(self.screen.mouse)
+            kflags = self.screen.kitty_flags
+            cols, rows = self.cols, self.rows
+        w = len(str(rows - 1))
+        pad = " " * (w + 1)
+        tens = "".join(str((c // 10) % 10) if c % 10 == 0 else " " for c in range(cols))
+        ones = "".join(str(c % 10) for c in range(cols))
+        out = [pad + "|" + tens, pad + "|" + ones, pad + "+" + "-" * cols]
+        if cols > 100:
+            hund = "".join(str(c // 100) if c % 10 == 0 and c >= 100 else " " for c in range(cols))
+            out.insert(0, pad + "|" + hund)
+        for y, row in enumerate(cells):
+            line = "".join(c for c in row if c != "").rstrip()
+            out.append("%*d |%s" % (w, y, line))
+        out.append(pad + "+" + "-" * cols)
+        alive = self.alive()
+        proc = "alive (pid %d)" % self.pid if alive else "EXITED (%s)" % self.exit_status
+        out.append("session %s · size %dx%d · cursor col %d row %d (%s) · process %s"
+                   % (self.name, cols, rows, cx, cy, "visible" if vis else "hidden", proc))
+        out.append("screen %s · alt screen %s · mouse modes %s · kitty keyboard %s"
+                   % ("settled" if settled else "STILL CHANGING (timeout)",
+                      "on" if alt else "off", ",".join(map(str, mouse)) or "none",
+                      ("flags %d" % kflags) if kflags else ("off" if not self.kitty else "supported, not pushed")))
+        for n in notes:
+            out.append("note: " + n)
+        if attrs in ("digest", "full"):
+            out += vt.digest(cells, styles, attrs)
+        return "\n".join(out)
+
+    def cell(self, col, row):
+        with self.lock:
+            if not (0 <= col < self.cols and 0 <= row < self.rows):
+                raise ValueError("(%d,%d) is outside the %dx%d screen" % (col, row, self.cols, self.rows))
+            return "\n".join(vt.describe_cell(self.screen.cells(), self.screen.styles(), col, row))
+
+    def text(self):
+        with self.lock:
+            return self.screen.lines()
+
+    # ---- commands ----------------------------------------------------------
+    def mouse_seq(self, btn, col, row, release=False):
+        if not (0 <= col < self.cols and 0 <= row < self.rows):
+            raise ValueError("(%d,%d) is outside the %dx%d screen" % (col, row, self.cols, self.rows))
+        return ("\x1b[<%d;%d;%d%s" % (btn, col + 1, row + 1, "m" if release else "M")).encode()
+
+    def handle(self, req):
+        cmd = req["cmd"]
+        a = req.get("args", {})
+        idle = a.get("idle", DEFAULT_IDLE)
+        timeout = a.get("timeout", DEFAULT_TIMEOUT)
+        attrs = a.get("attrs", "digest")
+        notes = []
+        t0 = time.time()
+        if cmd == "screen":
+            if "cell" in a:
+                return self.cell(*a["cell"])
+            return self.render(attrs=attrs)
+        if cmd == "text":
+            return "\n".join(self.text())
+        if cmd == "start":
+            ok = self.settle(idle=max(idle, 0.6), timeout=max(timeout, 15), since=t0, min_wait=1.0)
+            return self.render(ok, ["started: " + " ".join(shlex.quote(x) for x in self.argv),
+                                    "temp dir: " + self.tmp], attrs)
+        if cmd == "key":
+            for spec in a["keys"]:
+                if spec.startswith("text:"):
+                    data, warn = keys.text_bytes(spec[5:], self.screen.kitty_flags)
+                elif spec.startswith("paste:"):
+                    body = spec[6:].encode()
+                    if self.screen.bracketed_paste:
+                        data = b"\x1b[200~" + body + b"\x1b[201~"
+                        warn = []
+                    else:
+                        data, warn = body, ["bracketed paste is off; sent as typed text"]
+                else:
+                    data, warn = keys.encode(spec, self.screen.kitty_flags, self.screen.app_cursor)
+                notes += ["%s: %s" % (spec, w) for w in warn]
+                self.write(data)
+                if len(a["keys"]) > 1:
+                    time.sleep(a.get("gap", 0.03))
+        elif cmd in ("click", "dclick"):
+            btn = {"left": 0, "middle": 1, "right": 2}[a.get("button", "left")]
+            btn |= mod_bits(a.get("mods", ""))
+            col, row = a["col"], a["row"]
+            count = 2 if cmd == "dclick" else a.get("count", 1)
+            press, release = self.mouse_seq(btn, col, row), self.mouse_seq(btn, col, row, release=True)
+            if count == 1 and self.last_press and self.last_press[1:] == (col, row, btn):
+                # Two separate `click`s on one cell must stay two single
+                # clicks, as a user's deliberate clicks are; without this the
+                # second can land inside a double-click window by accident.
+                gap = time.time() - self.last_press[0]
+                if gap < CLICK_SPACING:
+                    time.sleep(CLICK_SPACING - gap)
+                    notes.append("waited %d ms so this click is not read as a double-click "
+                                 "(use dclick for one)" % ((CLICK_SPACING - gap) * 1000))
+            # one real click: press and release ~10 ms apart; a double-click's
+            # two presses ~DCLICK_GAP apart, as a terminal reports a quick user
+            for i in range(count):
+                if i:
+                    time.sleep(DCLICK_GAP - PRESS_HOLD)
+                self.write(press)
+                self.last_press = (time.time(), col, row, btn)
+                time.sleep(PRESS_HOLD)
+                self.write(release)
+            if not self.screen.mouse:
+                notes.append("the app has no mouse mode enabled; it may ignore this")
+        elif cmd == "drag":
+            btn = {"left": 0, "middle": 1, "right": 2}[a.get("button", "left")] | mod_bits(a.get("mods", ""))
+            c1, r1, c2, r2 = a["c1"], a["r1"], a["c2"], a["r2"]
+            self.write(self.mouse_seq(btn, c1, r1))
+            self.last_press = (time.time(), c1, r1, btn)
+            time.sleep(0.03)
+            steps = max(abs(c2 - c1), abs(r2 - r1), 1)
+            steps = min(steps, 12)
+            for k in range(1, steps + 1):
+                c = c1 + round((c2 - c1) * k / steps)
+                r = r1 + round((r2 - r1) * k / steps)
+                self.write(self.mouse_seq(btn + 32, c, r))
+                time.sleep(0.02)
+            self.write(self.mouse_seq(btn, c2, r2, release=True))
+        elif cmd == "scroll":
+            code = {"up": 64, "down": 65, "left": 66, "right": 67}[a["dir"]] | mod_bits(a.get("mods", ""))
+            for _ in range(a.get("count", 1)):
+                self.write(self.mouse_seq(code, a["col"], a["row"]))
+                time.sleep(0.02)
+        elif cmd == "move":
+            self.write(self.mouse_seq(35 | mod_bits(a.get("mods", "")), a["col"], a["row"]))
+            if 1003 not in self.screen.mouse:
+                notes.append("the app has not enabled any-motion tracking (1003); a real terminal "
+                             "would not report this hover")
+        elif cmd == "resize":
+            self.set_size(a["rows"], a["cols"])
+        elif cmd == "wait":
+            time.sleep(a["seconds"])
+        elif cmd == "waitfor":
+            needle = a["text"]
+            end = time.time() + a.get("timeout", 10)
+            found = False
+            while time.time() < end:
+                if any(needle in ln for ln in self.text()):
+                    found = True
+                    break
+                time.sleep(0.05)
+            notes.append(("found %r" % needle) if found else ("NOT FOUND within timeout: %r" % needle))
+        elif cmd == "focus":
+            self.write(b"\x1b[I" if a["on"] else b"\x1b[O")
+        elif cmd == "raw":
+            self.write(a["data"].encode("latin-1"))
+        else:
+            raise ValueError("unknown command %r" % cmd)
+        ok = self.settle(idle=idle, timeout=timeout, since=t0)
+        return self.render(ok, notes, attrs)
+
+    def stop(self):
+        if self.alive():
+            try:
+                os.kill(self.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            end = time.time() + 4
+            while time.time() < end and self.alive():
+                time.sleep(0.05)
+            if self.alive():
+                try:
+                    os.killpg(self.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
+                try:
+                    os.kill(self.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                time.sleep(0.2)
+                self.alive()
+        status = self.exit_status
+        try:
+            os.close(self.fd)
+        except OSError:
+            pass
+        shutil.rmtree(self.tmp, ignore_errors=True)
+        return status
+
+
+def mod_bits(mods):
+    bits = 0
+    for m in filter(None, mods.split("+")):
+        bits |= {"shift": 4, "alt": 8, "meta": 8, "ctrl": 16}[m]
+    return bits
+
+
+def daemon_main(name, cols, rows, first_run, kitty, binary, extra, example=True):
+    sock_path = sock_for(name)
+    try:
+        os.unlink(sock_path)
+    except FileNotFoundError:
+        pass
+    srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    srv.bind(sock_path)
+    srv.listen(4)
+    sess = Session(name, cols, rows, first_run, kitty, binary, extra, example)
+    with open(pidfile_for(name), "w") as f:
+        json.dump({"daemon": os.getpid(), "app": sess.pid, "tmp": sess.tmp}, f)
+    running = True
+    while running:
+        conn, _ = srv.accept()
+        with conn:
+            buf = b""
+            while not buf.endswith(b"\n"):
+                d = conn.recv(65536)
+                if not d:
+                    break
+                buf += d
+            try:
+                req = json.loads(buf.decode())
+                if req["cmd"] == "stop":
+                    status = sess.stop()
+                    resp = {"ok": True, "out": "stopped session %s (app: %s); temp dir removed"
+                            % (name, status or "exited")}
+                    running = False
+                else:
+                    resp = {"ok": True, "out": sess.handle(req)}
+            except Exception as e:  # report, keep serving
+                resp = {"ok": False, "out": "error: %s" % e,
+                        "trace": traceback.format_exc()}
+            try:
+                conn.sendall(json.dumps(resp).encode() + b"\n")
+            except OSError:
+                pass
+    srv.close()
+    for p in (sock_path, pidfile_for(name)):
+        try:
+            os.unlink(p)
+        except FileNotFoundError:
+            pass
+
+
+# ============================================================ client side
+def sock_for(name):
+    return os.path.join(RUN, name + ".sock")
+
+
+def pidfile_for(name):
+    return os.path.join(RUN, name + ".pid")
+
+
+def log_for(name):
+    return os.path.join(RUN, name + ".log")
+
+
+def call(name, cmd, args=None, timeout=60):
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(timeout)
+    try:
+        s.connect(sock_for(name))
+    except (FileNotFoundError, ConnectionRefusedError):
+        raise SystemExit("no running session %r (run: harness --session %s start)" % (name, name))
+    s.sendall(json.dumps({"cmd": cmd, "args": args or {}}).encode() + b"\n")
+    buf = b""
+    while not buf.endswith(b"\n"):
+        d = s.recv(1 << 20)
+        if not d:
+            break
+        buf += d
+    s.close()
+    resp = json.loads(buf.decode())
+    return resp
+
+
+def session_running(name):
+    if not os.path.exists(sock_for(name)):
+        return False
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        s.connect(sock_for(name))
+        s.close()
+        return True
+    except OSError:
+        return False
+
+
+def append_log(name, argv):
+    os.makedirs(RUN, exist_ok=True)
+    with open(log_for(name), "a") as f:
+        f.write(" ".join(shlex.quote(x) for x in argv) + "\n")
+
+
+USAGE = """\
+usage: harness [--session NAME] COMMAND ...
+
+  start [--cols 120] [--rows 40] [--first-run] [--no-example] [--kitty] [--bin PATH] [-- EXTRA_HEXE_ARGS]
+  key KEYSPEC... [--idle MS] [--timeout S]
+  click COL ROW [left|right|middle] [--mods ctrl+shift] [--double]
+  dclick COL ROW [left|right|middle] [--mods ...]   (a real double-click, presses 60 ms apart)
+  drag C1 R1 C2 R2 [left|right|middle] [--mods ...]
+  scroll COL ROW up|down|left|right [--count N]
+  move COL ROW                      (hover; no button)
+  resize COLS ROWS
+  wait SECONDS                      (then print the screen)
+  waitfor TEXT [--timeout S]        (wait until TEXT is on screen)
+  screen [--cell COL ROW]           (print the screen, or one cell's full style; sends nothing)
+  text                              (screen as plain lines, no ruler)
+  log                               (this session's action log)
+  replay LOGFILE [--verbose]        (run a log's commands in this session)
+  list                              (running sessions)
+  stop                              (end the app, remove temp dirs)
+
+Session: --session NAME or env HARNESS_SESSION (default "default").
+Attributes under the screen: --attrs digest|full|off on any command that
+prints a screen, or env HARNESS_ATTRS (default digest).
+Coordinates are 0-based (col, row) as on the ruler.
+"""
+
+
+def parse_opts(args, flags, valued):
+    """Pulls --flag and --opt VALUE out of args; returns (positional, opts)."""
+    pos, opts = [], {}
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--":
+            opts["--"] = args[i + 1:]
+            break
+        if a in flags:
+            opts[a] = True
+        elif a in valued:
+            if i + 1 >= len(args):
+                raise SystemExit("%s needs a value" % a)
+            opts[a] = args[i + 1]
+            i += 1
+        else:
+            pos.append(a)
+        i += 1
+    return pos, opts
+
+
+def common(opts):
+    out = {}
+    if "--idle" in opts:
+        out["idle"] = int(opts["--idle"]) / 1000.0
+    if "--timeout" in opts:
+        out["timeout"] = float(opts["--timeout"])
+    return out
+
+
+def run_command(name, argv, log=True):
+    """Runs one harness command (argv without the program/session); returns output text."""
+    if not argv:
+        raise SystemExit(USAGE)
+    cmd, rest = argv[0], list(argv[1:])
+    out = None
+    attrs = os.environ.get("HARNESS_ATTRS", "digest")
+    if "--attrs" in rest and "--" not in rest[:rest.index("--attrs")]:
+        k = rest.index("--attrs")
+        if k + 1 >= len(rest):
+            raise SystemExit("--attrs needs a value: full, digest or off")
+        attrs = rest[k + 1]
+        del rest[k:k + 2]
+    if attrs not in ATTR_MODES:
+        raise SystemExit("--attrs must be full, digest or off (got %r)" % attrs)
+    if cmd == "start":
+        pos, o = parse_opts(rest, {"--first-run", "--kitty", "--no-example"}, {"--cols", "--rows", "--bin"})
+        if session_running(name):
+            raise SystemExit("session %r is already running; stop it first" % name)
+        binary = os.path.abspath(o.get("--bin") or os.environ.get("HEXE_BIN") or DEFAULT_BIN)
+        if not os.access(binary, os.X_OK):
+            raise SystemExit("hexe binary not found at %s" % binary)
+        os.makedirs(RUN, exist_ok=True)
+        cols, rows = int(o.get("--cols", 120)), int(o.get("--rows", 40))
+        spec = json.dumps({"name": name, "cols": cols, "rows": rows,
+                           "first_run": bool(o.get("--first-run")), "kitty": bool(o.get("--kitty")),
+                           "bin": binary, "extra": o.get("--", []),
+                           "example": not o.get("--no-example")})
+        dlog = open(os.path.join(RUN, name + ".daemon.err"), "w")
+        import subprocess
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), "_daemon", spec],
+                         stdin=subprocess.DEVNULL, stdout=dlog, stderr=dlog,
+                         start_new_session=True, close_fds=True)
+        end = time.time() + 10
+        while not session_running(name):
+            if time.time() > end:
+                raise SystemExit("daemon did not come up; see run/%s.daemon.err" % name)
+            time.sleep(0.05)
+        if log:
+            with open(log_for(name), "a") as f:
+                f.write("# session %s started %s\n" % (name, time.strftime("%Y-%m-%d %H:%M:%S")))
+            append_log(name, argv)
+        resp = call(name, "start", dict(common(o), attrs=attrs))
+        return resp["out"]
+    if cmd == "screen":
+        pos, o = parse_opts(rest, {"--cell"}, set())
+        args = {"attrs": attrs}
+        if o.get("--cell"):
+            if len(pos) != 2:
+                raise SystemExit("screen --cell COL ROW")
+            args["cell"] = [int(pos[0]), int(pos[1])]
+        resp = call(name, cmd, args)
+        if not resp["ok"]:
+            raise SystemExit(resp["out"])
+        return resp["out"]
+    if cmd == "text":
+        return call(name, cmd)["out"]
+    if cmd == "log":
+        try:
+            return open(log_for(name)).read().rstrip("\n")
+        except FileNotFoundError:
+            return "(no log for session %s)" % name
+    if cmd == "list":
+        names = sorted(f[:-5] for f in os.listdir(RUN) if f.endswith(".sock")) if os.path.isdir(RUN) else []
+        return "\n".join("%s %s" % (n, "running" if session_running(n) else "stale") for n in names) or "(none)"
+    if cmd == "replay":
+        pos, o = parse_opts(rest, {"--verbose"}, set())
+        if not pos:
+            raise SystemExit("replay needs a log file")
+        last = ""
+        for line in open(pos[0]):
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            sub = shlex.split(line)
+            if sub[0] in ("replay", "log", "screen", "text", "list"):
+                continue
+            print(">>> " + line, flush=True)
+            last = run_command(name, sub, log=log)
+            if o.get("--verbose"):
+                print(last, flush=True)
+        return last
+    if cmd == "stop":
+        if not session_running(name):
+            return "no running session %r" % name
+        resp = call(name, "stop", timeout=30)
+        if log:
+            append_log(name, argv)
+        return resp["out"]
+
+    # input commands
+    if cmd == "key":
+        pos, o = parse_opts(rest, set(), {"--idle", "--timeout", "--gap"})
+        if not pos:
+            raise SystemExit("key needs at least one keyspec")
+        for spec in pos:  # validate before sending anything
+            if not spec.startswith(("text:", "paste:")):
+                try:
+                    keys.parse(spec)
+                except ValueError as e:
+                    raise SystemExit("bad keyspec: %s" % e)
+        args = dict(common(o), keys=pos)
+        if "--gap" in o:
+            args["gap"] = int(o["--gap"]) / 1000.0
+    elif cmd == "click":
+        pos, o = parse_opts(rest, {"--double"}, {"--mods", "--idle", "--timeout"})
+        if len(pos) < 2:
+            raise SystemExit("click COL ROW [left|right|middle]")
+        args = dict(common(o), col=int(pos[0]), row=int(pos[1]),
+                    button=pos[2] if len(pos) > 2 else "left", mods=o.get("--mods", ""),
+                    count=2 if o.get("--double") else 1)
+        if args["button"] not in ("left", "right", "middle"):
+            raise SystemExit("button must be left, right or middle")
+    elif cmd == "dclick":
+        pos, o = parse_opts(rest, set(), {"--mods", "--idle", "--timeout"})
+        if len(pos) < 2:
+            raise SystemExit("dclick COL ROW [left|right|middle]")
+        args = dict(common(o), col=int(pos[0]), row=int(pos[1]),
+                    button=pos[2] if len(pos) > 2 else "left", mods=o.get("--mods", ""))
+        if args["button"] not in ("left", "right", "middle"):
+            raise SystemExit("button must be left, right or middle")
+    elif cmd == "drag":
+        pos, o = parse_opts(rest, set(), {"--mods", "--idle", "--timeout"})
+        if len(pos) < 4:
+            raise SystemExit("drag C1 R1 C2 R2 [button]")
+        args = dict(common(o), c1=int(pos[0]), r1=int(pos[1]), c2=int(pos[2]), r2=int(pos[3]),
+                    button=pos[4] if len(pos) > 4 else "left", mods=o.get("--mods", ""))
+    elif cmd == "scroll":
+        pos, o = parse_opts(rest, set(), {"--mods", "--count", "--idle", "--timeout"})
+        if len(pos) < 3 or pos[2] not in ("up", "down", "left", "right"):
+            raise SystemExit("scroll COL ROW up|down|left|right")
+        args = dict(common(o), col=int(pos[0]), row=int(pos[1]), dir=pos[2],
+                    count=int(o.get("--count", 1)), mods=o.get("--mods", ""))
+    elif cmd == "move":
+        pos, o = parse_opts(rest, set(), {"--mods", "--idle", "--timeout"})
+        if len(pos) < 2:
+            raise SystemExit("move COL ROW")
+        args = dict(common(o), col=int(pos[0]), row=int(pos[1]), mods=o.get("--mods", ""))
+    elif cmd == "resize":
+        pos, o = parse_opts(rest, set(), {"--idle", "--timeout"})
+        if len(pos) < 2:
+            raise SystemExit("resize COLS ROWS")
+        args = dict(common(o), cols=int(pos[0]), rows=int(pos[1]))
+    elif cmd == "wait":
+        pos, o = parse_opts(rest, set(), {"--idle", "--timeout"})
+        args = dict(common(o), seconds=float(pos[0]) if pos else 1.0)
+    elif cmd == "waitfor":
+        pos, o = parse_opts(rest, set(), {"--timeout", "--idle"})
+        if not pos:
+            raise SystemExit("waitfor TEXT")
+        args = {"text": " ".join(pos), "timeout": float(o.get("--timeout", 10))}
+    elif cmd == "focus":
+        pos, o = parse_opts(rest, set(), set())
+        args = {"on": (pos[0] if pos else "in") == "in"}
+    else:
+        raise SystemExit("unknown command %r\n\n%s" % (cmd, USAGE))
+    if log:
+        append_log(name, argv)
+    args["attrs"] = attrs
+    resp = call(name, cmd, args, timeout=120)
+    if not resp["ok"]:
+        raise SystemExit(resp["out"])
+    return resp["out"]
+
+
+def main():
+    argv = sys.argv[1:]
+    if argv[:1] == ["_daemon"]:
+        spec = json.loads(argv[1])
+        daemon_main(spec["name"], spec["cols"], spec["rows"], spec["first_run"], spec["kitty"],
+                    spec["bin"], spec["extra"], spec.get("example", True))
+        return
+    name = os.environ.get("HARNESS_SESSION", "default")
+    if argv[:1] == ["--session"] and len(argv) > 1:
+        name, argv = argv[1], argv[2:]
+    elif argv[:1] and argv[0].startswith("--session="):
+        name, argv = argv[0].split("=", 1)[1], argv[1:]
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(USAGE)
+        return
+    if not name.replace("-", "").replace("_", "").isalnum():
+        raise SystemExit("session names: letters, digits, - and _")
+    print(run_command(name, argv))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,248 @@
+case: foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel
+terminal: foot (foot version: 1.21.0 +pgo +ime +graphemes -assertions)
+tmux: passthrough  font: 11 pt  screen: [1920, 1080]  window: [1920, 1080]
+content: wide3k  layout: pan
+settings: {}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/bin/hexe-release
+tty size (cols, rows): (213, 60)  real cell px (window/cells): (9, 18)
+curl: photo=- page=200
+render wait: 3.0 s, first picture at 1.8 s after render.toggle
+truth viewport (CSS px, from the marker): [873, 900]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:42123"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "auto"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+foot -o font=DejaVu Sans Mono:size=11 -o pad=0x0 -o dpi-aware=no sh -c tmux -L ra1821615_33_foot__1080p__font11__tmux-passthrough__w -f /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/tmux.conf new-session -s ra 'sh -c '"'"'sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/bin/hexe-release --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/log'"'"''
+
+--- keys/events ---
+12:41:57 key down x1
+12:41:57 key enter x1
+12:41:58 key alt+r x1
+12:42:01 key tab x1
+12:42:02 key right x1
+12:42:03 key right x5
+12:42:05 key shift+right x1
+12:42:06 key left x1
+12:42:08 key shift+left x1
+12:42:09 key shift+left x1
+12:42:17 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [1789, 62, 1908, 181], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [1044, 54, 1916, 953], "W_css_est": 873.0, "hexe_bg": [28, 28, 28]}
+final: {"marker": [1789, 62, 1908, 181], "marker_wh": [120, 120], "sx": 1.0, "sy": 1.0, "aspect": 1.0, "pane": [1044, 54, 1916, 953], "W_css_est": 873.0, "hexe_bg": [28, 28, 28]}
+
+--- result / metrics ---
+{
+ "id": "foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   1789,
+   62,
+   1908,
+   181
+  ],
+  "marker_wh": [
+   120,
+   120
+  ],
+  "sx": 1.0,
+  "sy": 1.0,
+  "aspect": 1.0,
+  "pane": [
+   1044,
+   54,
+   1916,
+   953
+  ],
+  "W_css_est": 873.0,
+  "hexe_bg": [
+   28,
+   28,
+   28
+  ]
+ },
+ "extra": {
+  "pan_timings": {
+   "right": {
+    "first_change_s": 0.43,
+    "settled_s": 0.77,
+    "distinct_frames": 1,
+    "changed": true,
+    "input_sent_s": 0.05
+   },
+   "right5": {
+    "first_change_s": 0.44,
+    "settled_s": 0.98,
+    "distinct_frames": 2,
+    "changed": true,
+    "input_sent_s": 0.35
+   },
+   "end": {
+    "first_change_s": 0.41,
+    "settled_s": 0.78,
+    "distinct_frames": 1,
+    "changed": true,
+    "input_sent_s": 0.08
+   },
+   "left": {
+    "first_change_s": 0.45,
+    "settled_s": 0.77,
+    "distinct_frames": 1,
+    "changed": true,
+    "input_sent_s": 0.05
+   },
+   "start": {
+    "first_change_s": 0.16,
+    "settled_s": 0.51,
+    "distinct_frames": 1,
+    "changed": true,
+    "input_sent_s": 0.05
+   },
+   "start2": {
+    "first_change_s": null,
+    "settled_s": 2.04,
+    "distinct_frames": 0,
+    "changed": false,
+    "input_sent_s": 0.05
+   }
+  },
+  "pan_box": [
+   1044,
+   54,
+   1916,
+   953
+  ],
+  "identical_after_return": true
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 0.999977,
+  "psnr_vs_dpr1": 56.8858,
+  "ssim_vs_ideal": 0.927084,
+  "psnr_vs_ideal": 23.5507,
+  "edge_pane": 11.289,
+  "edge_ideal": 10.724,
+  "sharpness_ratio": 1.053,
+  "colors_pane": 254,
+  "colors_ideal": 3447
+ }
+}
+layout extra: {"pan_timings": {"right": {"first_change_s": 0.43, "settled_s": 0.77, "distinct_frames": 1, "changed": true, "input_sent_s": 0.05}, "right5": {"first_change_s": 0.44, "settled_s": 0.98, "distinct_frames": 2, "changed": true, "input_sent_s": 0.35}, "end": {"first_change_s": 0.41, "settled_s": 0.78, "distinct_frames": 1, "changed": true, "input_sent_s": 0.08}, "left": {"first_change_s": 0.45, "settled_s": 0.77, "distinct_frames": 1, "changed": true, "input_sent_s": 0.05}, "start": {"first_change_s": 0.16, "settled_s": 0.51, "distinct_frames": 1, "changed": true, "input_sent_s": 0.05}, "start2": {"first_change_s": null, "settled_s": 2.04, "distinct_frames": 0, "changed": false, "input_sent_s": 0.05}}, "pan_box": [1044, 54, 1916, 953], "identical_after_return": true}
+elapsed: 25.6 s
+
+--- tmux capture-pane (text) ---
+ ◆ temporary     │ #1 · proxy · 11:41:56 UTC
+                 │─ Request · 120 B ───────────────────────────────────────────────────────────── brief  raw  hex ─│━ ▸ Response · 200 OK · 13 KiB · 0 ms ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  hex  render ━
+▸ Traffic      1 │  1 GET /wide3k.html HTTP/1.1                                                                    │HTML · Chromium ▸ · Alt+N / F6 text
+  Held         0 │  2 Host: 127.0.0.1:32813                                                                        │
+  Map          1 │  3 User-Agent: curl/8.14.1                                                                      │
+  Findings     0 │  4 Accept: */*                                                                                  │
+  Signals      0 │  5 Proxy-Connection: Keep-Alive                                                                 │
+  Jobs         0 │  6                                                                                              │
+                 │  7                                                                                              │
+                 │                                                                                                 │
+  Bench          │                                                                                                 │
+  nothing pinned │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+  Apprentice   0 │                                                                                                 │
+  ○ off          │                                                                                                 │
+                 │                                                                                                 │
+                 │                                                                                                 │
+  Proxy          │                                                                                                 │
+  ● 127.0.0.1    │                                                                                                 │
+    :42123       │                                                                                                 │
+  Intercept off  │                                                                                                 │↔ 0–873 of 3000 px · HTML · 3000 × 900 px · 2 requests blocked · builtin · sixel ▸
+ Traffic › 1/1 │ Intercept off                                                                           ^R recast · ^G go to · F8 mode · M-R raw · M-N/F6 renderer · ^T intercept · ^Q quit · ^P palette · M-; menu
+
+
+--- hexe log (render-related lines) ---
+2026-11-30T11:41:54.755941Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/log/crash
+2026-11-30T11:41:54.755944Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/cfg files=["config.toml"]
+2026-11-30T11:41:54.756828Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/data
+2026-11-30T11:41:54.786920Z  INFO main hexe: project opened project=temporary id=3521167e-1a44-4daa-b40b-5a83903c42b8 dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/data/temporary/20261130-114154-161cd258 temporary=true
+2026-11-30T11:41:54.787169Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/foot__1080p__font11__tmux-passthrough__wide3k__pan__default__rel/data/temporary/20261130-114154-161cd258 why="named on the command line"
+2026-11-30T11:41:54.794948Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T11:41:54.894165Z DEBUG hexe-chromium-sweep hexe_core::render::chromium: removed stale Chromium profiles n=1
+2026-11-30T11:41:55.116995Z  INFO          hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#242424") answered=true graphics=GraphicsReplies { kitty: false, sixel: false, tmux_sixel: true, cell: Some((9, 18)), window: Some((1917, 1080)), kitty_passthrough: false, tmux_passthrough: Some(true), tmux_client: Some(Client { terminal: Other, sixel: true }), tmux_pane: Some(true) }
+2026-11-30T11:41:55.117057Z  INFO                main hexe::app: render graphics measured again protocol="halfblocks" cell=(9, 18) cell_source="tty" measured=Some((9, 18))
+2026-11-30T11:41:55.117097Z  INFO                main hexe::app: render graphics protocol="sixel" cell=(9, 18) cell_source="reported" measured=Some((9, 18)) source="detected" tmux=true passthrough_off=false
+2026-11-30T11:41:55.117130Z  INFO                main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-30T11:41:58.272270Z DEBUG     tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-1965752-So7JFV", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]
+2026-11-30T11:41:58.756648Z DEBUG     tokio-rt-worker hexe::render: Chromium screenshot width=1024 shot_ms=476 png_bytes=84278 decode_ms=8
+2026-11-30T11:41:58.778453Z DEBUG     tokio-rt-worker hexe::render: picture encoded cols=97 rows=50 protocol="sixel" bytes=110398 ms=21
+2026-11-30T11:41:58.781360Z DEBUG                main hexe::render: pictures written ms=2
+2026-11-30T11:41:59.036801Z DEBUG     tokio-rt-worker hexe::render: Chromium screenshot width=873 shot_ms=271 png_bytes=84287 decode_ms=8
+2026-11-30T11:41:59.058134Z DEBUG     tokio-rt-worker hexe::render: picture encoded cols=97 rows=50 protocol="sixel" bytes=113438 ms=20
+2026-11-30T11:41:59.060865Z DEBUG                main hexe::render: pictures written ms=1
+2026-11-30T11:42:02.150229Z DEBUG     tokio-rt-worker hexe::render: picture encoded cols=97 rows=50 protocol="sixel" bytes=109223 ms=20
+2026-11-30T11:42:02.152836Z DEBUG                main hexe::render: pictures written ms=1
+2026-11-30T11:42:03.568269Z DEBUG     tokio-rt-worker hexe::render: picture encoded cols=97 rows=50 protocol="sixel" bytes=105914 ms=21
+2026-11-30T11:42:03.571167Z DEBUG                main hexe::render: pictures written ms=1
+2026-11-30T11:42:03.630903Z DEBUG     tokio-rt-worker hexe::render: picture encoded cols=97 rows=50 protocol="sixel" bytes=103206 ms=21
+2026-11-30T11:42:03.633648Z DEBUG                main hexe::render: pictures written ms=1
+2026-11-30T11:42:03.692932Z DEBUG     tokio-rt-worker hexe::render: picture encoded cols=97 rows=50 protocol="sixel" bytes=97886 ms=21
+2026-11-30T11:42:03.695634Z DEBUG                main hexe::render: pictures written ms=1
+2026-11-30T11:42:03.770226Z DEBUG     tokio-rt-worker hexe::render: picture encoded cols=97 rows=50 protocol="sixel" bytes=92915 ms=25
+2026-11-30T11:42:03.779612Z DEBUG                main hexe::render: pictures written ms=6
+2026-11-30T11:42:03.842840Z DEBUG     tokio-rt-worker hexe::render: picture encoded cols=97 rows=50 protocol="sixel" bytes=91090 ms=20
+2026-11-30T11:42:03.848512Z DEBUG                main hexe::render: pictures written ms=4
+2026-11-30T11:42:05.205823Z DEBUG     tokio-rt-worker hexe::render: picture encoded cols=97 rows=50 protocol="sixel" bytes=60169 ms=35
+2026-11-30T11:42:05.207645Z DEBUG                main hexe::render: pictures written ms=0
+2026-11-30T11:42:06.615942Z DEBUG     tokio-rt-worker hexe::render: picture encoded cols=97 rows=50 protocol="sixel" bytes=55585 ms=18
+2026-11-30T11:42:06.617680Z DEBUG                main hexe::render: pictures written ms=0
+2026-11-30T11:42:07.999970Z DEBUG                main hexe::render: pictures written ms=1
+2026-11-30T11:42:17.714506Z DEBUG                main hexe::render: pictures written ms=4

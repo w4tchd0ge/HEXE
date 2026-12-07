@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
+assertion_line: 1721
 expression: screen
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
@@ -24,5 +25,5 @@ expression: screen
 ┃ History table (mouse)                                                        ┃
 ┃   Sort by a column, again to reverse ·························· Click header ┃
 ┃   Turn a filter chip on or off ·································· Click chip ┃
-┗ ↓ 666 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+┗ ↓ 669 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Proxy › Keyboard shortcuts │ Intercept off │ ◆ acme     Esc close · ^P palette

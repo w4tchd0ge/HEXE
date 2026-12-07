@@ -1,9 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/levels_tests.rs
-assertion_line: 215
+assertion_line: 214
 expression: screen
 ---
- ◆ temporary     │ #11 · proxy · 13:46:10 UTC                                                                                                                   
+ ◆ temporary     │ ‹ back │ #11 · proxy · 13:46:10 UTC                                                                                                          
                  │━ ▸ Request · 275 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 193 B · 0 ms ───────────────────────── raw  hex  render ─
 ▸ Traffic     20 │  1 POST /api/v1/cart HTTP/1.1                                         │  1 HTTP/1.1 201 Created                                              
   Held         0 │  2 Host: 127.0.0.1:9000                                               │  2 Server: BaseHTTP/0.6 Python/3.13.18                               
@@ -47,4 +47,4 @@ expression: screen
   ● 127.0.0.1    │                                                                       │                                                                      
     :8080        │                                                                       │                                                                      
   Intercept off  │                                                                       │                                                                      
- Traffic › 11/20 │ Intercept off  1:1 · 0/275 B    read-only · JSON  ^R recast · ^G go to · F8 mode · M-I ritual · F9 points · Esc back · ^P palette · M-; menu
+ Traffic › 11/20 │ Intercept off  1:1 · 0/275 B        ^R recast · F8 mode · M-I ritual · F9 points · Esc back · M-V views · ^G go to · ^P palette · M-; menu

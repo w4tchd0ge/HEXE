@@ -6,24 +6,24 @@ expression: app.screen()
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
 ┌ Sections ────────┐┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │   Proxy          │┃   Context          ‹ Recast ›   [recast] · inherits Glo… ┃
-│   Browser        │┃   Search           "recast.cast" · 2 matches · Esc clea… ┃
-│   Display        │┃   Default keys · no keymap.toml yet, your first change c…┃
-│   Mouse          │┃                                                          ┃
-│   Clipboard      │┃   Bound here ────────────────────────────────────────    ┃
-│   Render         │┃ ▸ Cast request     [Ctrl+Space] F5  + add                ┃
-│   Oracle         │┃   Cast group        Shift+F5  F17  + add                 ┃
-│   Apprentice     │┃                                                          ┃
-│   Scanner        │┃   [ Show keyboard shortcuts ]                            ┃
+│   Scope          │┃   Search           "recast.cast" · 2 matches · Esc clea… ┃
+│   Browser        │┃   Default keys · no keymap.toml yet, your first change c…┃
+│   Display        │┃                                                          ┃
+│   Mouse          │┃   Bound here ────────────────────────────────────────    ┃
+│   Clipboard      │┃ ▸ Cast request     [Ctrl+Space] F5  + add                ┃
+│   Render         │┃   Cast group        Shift+F5  F17  + add                 ┃
+│   Oracle         │┃                                                          ┃
+│   Apprentice     │┃   [ Show keyboard shortcuts ]                            ┃
+│   Scanner        │┃                                                          ┃
 │   Jobs           │┃                                                          ┃
 │   Findings       │┃                                                          ┃
 │   Target         │┃                                                          ┃
-│   Wordlists      │┃                                                          ┃
-│   Startup        │┃ Cast request · [recast] · change Ctrl+Space ─────────────┃
-│     Tutorial     │┃ Got Ctrl+I · the terminal sent 'i' + Ctrl                ┃
-│   Logging        │┃ ! It hides [global] Send to Ritual (selection becomes a  ┃
-│ ▸ Keymap         │┃   payload position) wherever [recast] has focus          ┃
-│ ── read-only ──  │┃ ! Needs the kitty keyboard protocol, which is off here:  ┃
-│   Editors        │┃   this terminal sends Tab                                ┃
-│     Tools        │┃ [ Bind ]  [ Bind, unbind it ]  [ Other key ]  [ Cancel ] ┃
-└ ↓ 3 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│   Wordlists      │┃ Cast request · [recast] · change Ctrl+Space ─────────────┃
+│   Startup        │┃ Got Ctrl+I · the terminal sent 'i' + Ctrl                ┃
+│     Tutorial     │┃ ! It hides [global] Send to Ritual (selection becomes a  ┃
+│   Logging        │┃   payload position) wherever [recast] has focus          ┃
+│ ▸ Keymap         │┃ ! Needs the kitty keyboard protocol, which is off here:  ┃
+│ ── read-only ──  │┃   this terminal sends Tab                                ┃
+│   Editors        │┃ [ Bind ]  [ Bind, unbind it ]  [ Other key ]  [ Cancel ] ┃
+└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings │ Intercept off   Enter choose · Right next · Esc cancel · ^P palette

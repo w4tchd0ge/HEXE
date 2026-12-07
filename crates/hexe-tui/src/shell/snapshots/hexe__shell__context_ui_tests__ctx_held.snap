@@ -4,14 +4,14 @@ assertion_line: 112
 expression: at_every_size(&mut a)
 ---
 80x24:
- Held  proxy 127.0.0.1:8080                                           0 pending 
- Held │ Intercept off           ^T intercept · ^G go to · ^P palette · M-; menu 
+ Held ▾ proxy 127.0.0.1:8080                                          0 pending 
+ Held │ Intercept off         ^T intercept · ^G go to · ^P palette · M-; menu   
 120x40:
- Held  proxy 127.0.0.1:8080                                                                                   0 pending 
- Held │ Intercept off                               ^T intercept · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
+ Held ▾ proxy 127.0.0.1:8080                                                                                  0 pending 
+ Held │ Intercept off                 ^T intercept · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu   
 200x60:
  ◆               │ proxy 127.0.0.1:8080                                                                                                                                                       0 pending 
- Held │ Intercept off                                                                                                               ^T intercept · ^G go to · F8 mode · ^Q quit · ^P palette · M-; menu 
+ Held │ Intercept off                                                                                                 ^T intercept · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu   
 60x16:
- Held  proxy 127.0.0.1:8080                       0 pending 
- Held │ Intercept off  ^T intercept · ^P palette · M-; menu
+ Held ▾ proxy 127.0.0.1:8080                      0 pending 
+ Held │ Intercept off     ^T intercept · F8 mode · ^G go to

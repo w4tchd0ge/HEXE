@@ -1,4 +1,4 @@
- Traffic  all   / filter…    from proxy recast ritual ffuf  2xx 3xx 4xx 5xx  24
+ Traffic ▾ all ▾       from proxy recast ritual ffuf  2xx 3xx 4xx 5xx pause  24
     # Tool    Method Host             Path                       Status  Size
     1 Recast  GET    api.shop.test    /login                        302   501  ▀
 ▸   2 Ritual  GET    shop.test        /api/users/42                 404   502  ▀
@@ -21,4 +21,4 @@
    19 Recast  GET    api.shop.test    /search?q=x                   500   519  ▀
    20 Ritual  POST   shop.test        /                             200   520  ▀
    21 Proxy   GET    api.shop.test    /login                        302   521  ▀
- 2/24 │ Intercept off  Enter open · ^G go to · v peek · ^P palette · Space menu
+ 2/24 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu

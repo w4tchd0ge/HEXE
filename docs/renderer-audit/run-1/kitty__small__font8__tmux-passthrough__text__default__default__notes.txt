@@ -1,0 +1,115 @@
+case: kitty__small__font8__tmux-passthrough__text__default__default
+terminal: kitty (kitty 0.41.1 created by Kovid Goyal)
+tmux: passthrough  font: 8 pt  screen: [800, 600]  window: [800, 600]
+content: text  layout: default
+settings: {}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-chromium
+tty size (cols, rows): (133, 46)  real cell px (window/cells): (6, 13)
+curl: photo=- page=200
+render wait: 30.8 s, first picture at None s after render.toggle
+truth viewport (CSS px, from the marker): None
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:59925"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "auto"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+kitty --config NONE -o font_size=8 -o font_family=DejaVu Sans Mono -o remember_window_size=no -o initial_window_width=800 -o initial_window_height=600 -o window_padding_width=0 -o placement_strategy=top-left -o confirm_os_window_close=0 -o enable_audio_bell=no -o linux_display_server=x11 sh -c tmux -L ra2421679_64938 -f /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/tmux.conf new-session -s ra 'sh -c '"'"'sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-chromium --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/log'"'"''
+
+--- keys/events ---
+23:54:26 window resize 800x600
+23:54:30 key down x1
+23:54:30 key enter x1
+23:54:30 key alt+r x1
+23:55:01 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: null
+final: null
+
+--- result / metrics ---
+{
+ "id": "kitty__small__font8__tmux-passthrough__text__default__default",
+ "ok": false,
+ "geometry": null,
+ "extra": {},
+ "error": "no rendered page found (aspect marker missing)"
+}
+layout extra: {}
+elapsed: 38.1 s
+
+--- tmux capture-pane (text) ---
+ Traffic  #1 · proxy · 22:54:28 UTC
+━ ▸ Request · 118 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 200 OK · 3.6 KiB · 6 ms ────────── raw  hex  render ─
+  1 GET /text.html HTTP/1.1                                       │HTML · HTML text ▸ · Alt+N / F6 source
+  2 Host: 127.0.0.1:55179                                         │# The Quiet Art of Reading Pixels
+  3 User-Agent: curl/8.14.1                                       │
+  4 Accept: */*                                                   │By A. Auditor · 29 November 2026 · 6 min read
+  5 Proxy-Connection: Keep-Alive                                  │
+  6                                                               │## 1. Introduction
+  7                                                               │
+                                                                  │Sphinx of black quartz, judge my vow. The quick brown fox jumps
+                                                                  │over the lazy dog 0123456789. Pack my box with five dozen liquor
+                                                                  │jugs. How vexingly quick daft zebras jump! This paragraph is body
+                                                                  │text at sixteen CSS pixels in a serif face, the size most articles
+                                                                  │use.
+                                                                  │
+                                                                  │Il1|O0 rn/m cl/d vv/w: glyph pairs that blur together first when a
+                                                                  │picture is scaled down: Illinois, modern, clock, wvvw, 1lI1lI,
+                                                                  │O0O0O0.
+                                                                  │
+                                                                  │## 2. Small and light text
+                                                                  │
+                                                                  │Twelve pixel caption text in mid grey (#555): The five boxing
+                                                                  │wizards jump quickly over 42 lazy dogs.
+                                                                  │
+                                                                  │Light grey (#999) body text, a common secondary colour: Jackdaws
+                                                                  │love my big sphinx of quartz.
+                                                                  │
+                                                                  │Ten pixel footnote: Bright vixens jump; dozy fowl quack.
+                                                                  │9876543210.
+                                                                  │
+                                                                  │## 3. Links and emphasis
+                                                                  │
+                                                                  │An underlined blue link[1], bold text, italic text, monospace
+                                                                  │code(), and highlighted text.
+                                                                  │* First bullet point with a few words
+                                                                  │* Second bullet point, slightly longer than the first one
+                                                                  │* Third bullet
+                                                                  │
+                                                                  │> A blockquote in dark grey. Waltz, bad nymph, for quick jigs vex.
+                                                                  │
+                                                                  │## 4. More body
+                                                                  │
+                                                                  │Paragraph 1. Lorem ipsum dolor sit amet, consectetur adipiscing
+                                                                  │elit, sed do eiusmod tempor incididunt ut labore et dolore magna
+                                                                  │aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco
+ 1/1 │ Intercept off  1:1 · 0/118 B       ^R recast · ^G go to · F8 mode · M-I ritual · F9 points · Esc back · ^P palette · M-; menu
+
+
+--- hexe log (render-related lines) ---
+2026-11-29T22:54:27.442840Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/log/crash
+2026-11-29T22:54:27.442850Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/cfg files=["config.toml"]
+2026-11-29T22:54:27.443946Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/data
+2026-11-29T22:54:27.457527Z  INFO main hexe: project opened project=temporary id=1a2e2c8e-b560-49b2-a7b3-41ac002fa7ac dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/data/temporary/20261129-225427-5b35382a temporary=true
+2026-11-29T22:54:27.458591Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font8__tmux-passthrough__text__default__default/data/temporary/20261129-225427-5b35382a why="named on the command line"
+2026-11-29T22:54:27.537222Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-29T22:54:27.539601Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: false, sixel: false, cell: Some((6, 13)), window: Some((798, 598)) }
+2026-11-29T22:54:27.539736Z  INFO            main hexe::app: render graphics protocol="halfblocks" cell=(6, 13) cell_source="reported" source="detected" tmux=true
+2026-11-29T22:54:27.539813Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+
+--- truth rendered separately at 1024x800 CSS px (no measurable marker) ---

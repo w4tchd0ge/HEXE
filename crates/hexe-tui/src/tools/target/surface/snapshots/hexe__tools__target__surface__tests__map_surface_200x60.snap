@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests.rs
 assertion_line: 734
 expression: app.screen()
 ---
- ◆               │ surface  scope 3  creds   / filter…     in scope hide:404  3 │ POST /api/v1/cart                                                            endpoint · shop.acme.test:443 · in scope 
+ ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ POST /api/v1/cart                                                            endpoint · shop.acme.test:443 · in scope 
                  │   Host, service, path                        Req Status Sev. │                                                                                                                       
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │                                                                                                                       
   Held         0 │       22 ssh  OpenSSH 9.7p1                                  │                                                                                                                       
@@ -62,4 +62,4 @@ expression: app.screen()
   ○ 127.0.0.1    │                                                              │                                                                                                                       
     :8080        │                                                              │                                                                                                                       
   Intercept off  │                                                              │                                                                                                                       
- Map › shop.acme.test:443/api/v1/cart │ Intercept off  Enter open · ^G go to · F8 mode · ^R recast · t traffic · . pivot · a include · e exclude · r run · / filter · ^Q quit · ^P palette · Space menu
+ Map › shop.acme.test:443/api/v1/cart │ Intercept off            Enter open · F8 mode · ^R recast · t traffic · . pivot · a include · e exclude · r run · / filter · ^G go to · ^P palette · Space menu

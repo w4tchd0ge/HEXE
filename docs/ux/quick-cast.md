@@ -237,3 +237,38 @@ step named; a payload the recipe fails on is an error row, never sent.
 - Practice:       none
 - Last card/help: none
 - Data and test:  not needed
+
+## Manual scope enforcement for quick scans (SCOPE-MAN, built)
+
+User decision 2026-12-06 (`docs/design/decisions.md`; setting `[scope]
+manual_enforcement`, `docs/CONFIG.md`). A quick scan the operator fires —
+a check picked in the insertion-mode dropdown, a check row of this menu,
+the Scanner's Rerun, Run as it was and Rerun with changes… `[ Run ]` — is
+read against the scope as the scanner reads it (nothing without an include
+rule):
+
+- **In scope:** runs as before.
+- **Excluded** by a rule: refused without a question, `Not scanned ·
+  <host> is excluded from the scope` (`Rerun refused · …` in the Scanner);
+  nothing widens past an exclude.
+- **Out of scope, enforcement on:** `<host> is out of scope` with `[ Send
+  once ]` `[ Turn enforcement off ]` `[ Cancel ]` (Cancel the default,
+  Enter and Esc keep; `Y` sends once, `T` turns it off; every button a
+  click target), body `Nothing is sent unless you choose.` / `Send once runs
+  this scan, held to this one host.` / `Turn enforcement off sends this too and stops asking
+  (Settings › Scope).`. Cancel says `Not scanned · nothing was sent` (`Rerun
+  cancelled · …`); a Rerun with changes… form comes back as it was.
+- **Out of scope, enforcement off, or Send once:** the scan runs through
+  the same scope-gated runner, its scope widened by exactly that target
+  (scheme, host, port) for that run only; the project scope is unchanged
+  and every probe is still checked. The Rerun with changes… form shows the
+  Target's `out of scope` state but no longer blocks `[ Run ]` on it.
+
+### Tutorial checklist (manual scope enforcement for quick scans)
+
+- Main tutorial:  none (the example shop is in scope).
+- First visit:    none.
+- Live tip:       none.
+- Practice:       none.
+- Last card/help: none.
+- Data and test:  not needed.

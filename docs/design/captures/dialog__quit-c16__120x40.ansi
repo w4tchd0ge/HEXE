@@ -1,4 +1,4 @@
-[1;7;90m Traffic [0m[1;4;90m proxy [0m[90m· 127.0.0.1:9000  [0m[1;90m/[0m[90m filter…   static  [0m[1;90m20[0m[90m │ [0m[1;90m#11[0m[90m · proxy · 13:41:17 UTC             coupon applied twice? [0m
+[1;7;90m Traffic [0m[90m▾[0m[1;4;90m proxy [0m[90m▾   [0m[1;90m/[0m[90m  2xx 3xx 4xx 5xx scope   [0m[1;90m20[0m[90m flows │ [0m[1;90m#11[0m[90m · proxy · 13:41:17 UTC             coupon applied twice? [0m
 [1;90m    # Method Path                           Status  Size [0m[90m│─ Request · 245 B ────────────────────────── brief [0m[1;4;90m raw [0m[90m hex ─[0m
 [90m    1 [0m[1;90mGET   [0m[90m /                                 [0m[1;90m200[0m[90m   481 │  1 [0m[1;90mPOST[0m[90m /api/v1/cart HTTP/1.1                                [0m
 [90m    2 [0m[1;90mGET   [0m[90m /static/app.js                    [0m[1;90m200[0m[90m  3784 │  2 Host: 127.0.0.1:9000                                      [0m

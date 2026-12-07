@@ -50,6 +50,10 @@ pub struct RenderRequest {
     /// ([`Renderer::reflows`](super::Renderer::reflows)) lay out for
     /// (clamped into [`TEXT_WIDTH`](super::TEXT_WIDTH); 0: the default).
     pub params: u64,
+    /// The absolute URL the response answered, when the caller knows it
+    /// ([`document_url`](super::document_url)); page renderers resolve
+    /// relative URLs against it. Not a clean `http(s)` URL: ignored.
+    pub url: Option<String>,
 }
 
 /// A finished render.
@@ -288,7 +292,9 @@ impl RenderService {
             message,
             choice: quick,
             params,
+            url,
         } = req;
+        let url = url.as_deref().and_then(super::clean_document_url);
 
         let msg = message.clone();
         let digest = blocking(move || sha256(msg.as_bytes())).await?;
@@ -296,6 +302,7 @@ impl RenderService {
             digest,
             choice: quick.clone(),
             params,
+            url: url.clone(),
         };
         if let Some(hit) = self
             .cache
@@ -411,6 +418,7 @@ impl RenderService {
             complete: p.complete,
             charset: p.charset,
             width: u16::try_from(params).unwrap_or(u16::MAX),
+            url,
         };
         let mut tried: Vec<&'static str> = Vec::new();
         let output = loop {

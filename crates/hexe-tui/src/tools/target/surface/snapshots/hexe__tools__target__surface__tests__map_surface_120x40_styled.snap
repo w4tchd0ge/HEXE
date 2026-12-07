@@ -3,8 +3,8 @@ source: crates/hexe-tui/src/tools/target/surface/tests.rs
 assertion_line: 749
 expression: a.styled()
 ---
- Map  surface  scope 3  creds   / filter…    in scope  3 │ POST /api/v1/cart   endpoint · shop.acme.test:443 · in scope
-    · 0-1 @accent | 1-5 accent_fg@accent b | 5-6 @selection | 6-14 selection_fg@selection b | 14-15 @surface | 15-32 text_muted@surface | 32-34 key@surface b | 34-45 text_disabled@surface | 45-55 text_muted@surface | 55-57 text@surface b | 57-58 border | 59-76 text b | 79-119 text_muted
+ Map ▾ surface  scope 3  creds      in scope hide:404  3 │ POST /api/v1/cart   endpoint · shop.acme.test:443 · in scope
+    · 0-1 @accent | 1-5 accent_fg@accent b | 5-6 text_muted@surface | 6-7 @selection | 7-15 selection_fg@selection b | 15-16 @surface | 16-55 text_muted@surface | 55-57 text@surface b | 57-58 border | 59-76 text b | 79-119 text_muted
    Host, service, path                   Req Status Sev. │
     · 3-56 text_muted | 57-58 border
  ● ▼ shop.acme.test  192.0.2.10           23 ▄▄▄▄▄▄      │
@@ -81,5 +81,5 @@ expression: a.styled()
     · 57-58 border
                                                          │
     · 57-58 border
- cart │ Intercept off       Enter open · ^G go to · F8 mode · ^R recast · t traffic · . pivot · ^P palette · Space menu
-    · 0-1 @surface | 1-6 text@surface | 6-28 text_muted@surface | 28-34 key@surface b | 34-39 text@surface | 39-41 border@surface | 41-44 key@surface b | 44-50 text@surface | 50-52 border@surface | 52-55 key@surface b | 55-60 text@surface | 60-62 border@surface | 62-65 key@surface b | 65-72 text@surface | 72-74 border@surface | 74-76 key@surface b | 76-84 text@surface | 84-86 border@surface | 86-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ cart │ Intercept off       Enter open · F8 mode · ^R recast · t traffic · . pivot · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-6 text@surface | 6-28 text_muted@surface | 28-34 key@surface b | 34-39 text@surface | 39-41 border@surface | 41-44 key@surface b | 44-49 text@surface | 49-51 border@surface | 51-54 key@surface b | 54-61 text@surface | 61-63 border@surface | 63-65 key@surface b | 65-73 text@surface | 73-75 border@surface | 75-77 key@surface b | 77-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

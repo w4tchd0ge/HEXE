@@ -283,6 +283,11 @@ pub struct DriverConfig {
     pub max_tasks: usize,
     /// The model endpoint (`None`: the driver is off).
     pub endpoint: Option<Endpoint>,
+    /// The keychain account of the endpoint as written, even while the
+    /// driver is off because the model is not set yet (F-KA-08, ux-loop
+    /// iter 2: a key is saved for the endpoint, so the key row works as
+    /// soon as the endpoint is saved). `None`: derived from `endpoint`.
+    pub key_account: Option<String>,
     /// The model id.
     pub model: Option<String>,
     /// A non-loopback endpoint is allowed.
@@ -319,9 +324,15 @@ impl DriverConfig {
     /// `apprentice/<scheme>://<host>:<port>` (bound to the endpoint, so a
     /// changed endpoint finds no key).
     pub fn account(&self) -> Option<String> {
-        self.endpoint.as_ref().map(account_for)
+        self.key_account
+            .clone()
+            .or_else(|| self.endpoint.as_ref().map(account_for))
     }
 }
+
+/// Why an API key cannot be saved yet (F-KA-08): the next step, never a
+/// claim about the key.
+pub const NO_KEY_ENDPOINT: &str = "save the model endpoint first";
 
 /// The keychain account for `ep`'s API key.
 pub fn account_for(ep: &Endpoint) -> String {
@@ -1311,7 +1322,7 @@ fn idle_state(g: &Inner, own: &[OwnListener]) -> DriverState {
 }
 
 fn key_view(g: &Inner, cfg: &DriverConfig) -> KeyView {
-    if !cfg.use_api_key || cfg.endpoint.is_none() {
+    if !cfg.use_api_key || cfg.account().is_none() {
         return KeyView::NotUsed;
     }
     g.key.clone().unwrap_or(KeyView::Checking)
@@ -1809,7 +1820,8 @@ impl ApprenticeApi<'_> {
             {
                 g.observer.consent = false;
             }
-            changed_key = old.endpoint != config.endpoint || old.use_api_key != config.use_api_key;
+            changed_key =
+                old.account() != config.account() || old.use_api_key != config.use_api_key;
             if let Some(ep) = &config.endpoint {
                 if !ep.class().is_loopback() {
                     tracing::warn!(
@@ -2365,7 +2377,7 @@ impl ApprenticeApi<'_> {
         let handle = self.handle.clone();
         tokio::spawn(async move {
             let result = match account {
-                None => Err("no model endpoint is configured".to_owned()),
+                None => Err(NO_KEY_ENDPOINT.to_owned()),
                 Some(account) => {
                     let job = tokio::task::spawn_blocking(move || match key {
                         Some(k) => backend.set(&account, &k),

@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 681
 expression: app.styled_at(depth)
 ---
- Traffic  proxy   / filter…   2xx 3xx 4xx 5xx  static scope
-    · 0-1 @accent | 1-9 border@accent b | 9-10 @selection | 10-16 border@selection b | 16-18 @surface | 18-20 border@surface b | 20-60 border@surface
+ Traffic ▾ proxy ▾   /        2xx 3xx 4xx 5xx  static scope
+    · 0-1 @accent | 1-9 border@accent b | 9-10 border@surface | 10-11 @selection | 11-17 border@selection b | 17-21 border@surface | 21-30 border@surface b | 30-60 border@surface
   ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
     · 2-4 border_focus@surface | 4-20 accent@surface b | 20-58 border_focus@surface
   ┃ How much help do you want? You can change this in    ┃

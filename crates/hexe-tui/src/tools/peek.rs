@@ -54,6 +54,12 @@ use crate::theme::Theme;
 use crate::tools::proxy::columns;
 use crate::tools::tab::TabId;
 
+/// How long a second click on the selected row waits before it peeks
+/// (UX-03-02): long enough for the double click it may begin (which opens
+/// the row instead) to arrive on the unchanged layout; the default double
+/// click interval.
+pub const PEEK_CLICK_DELAY: std::time::Duration = std::time::Duration::from_millis(400);
+
 /// Most content rows of the peek (mock 4: 10 at 80×24).
 pub const MAX_ROWS: u16 = 10;
 /// Rows the list keeps: its column header and four rows (U4 review: the
@@ -178,11 +184,36 @@ pub const NO_VIEW_TOAST: &str = "Open a peek or an exchange first";
 /// request's view; a response shows raw, hex or render).
 pub const RESPONSE_BRIEF_TOAST: &str = "Brief is for the request · raw or hex here";
 
+/// UX-03-02: the Traffic/Logger tool rows of the Space menu: the peek
+/// toggle, then (while a message view is open) the view switch, then
+/// `more` (Scry's rows).
+pub fn space_rows(
+    peek_open: bool,
+    viewing: bool,
+    more: &[(Action, &'static str)],
+) -> Vec<(Action, &'static str)> {
+    let mut rows = vec![(
+        Action::View(ViewCmd::Peek),
+        if peek_open { "close peek" } else { "peek" },
+    )];
+    if viewing {
+        rows.extend([
+            (Action::View(ViewCmd::Brief), "view: brief"),
+            (Action::View(ViewCmd::Raw), "view: raw"),
+            (Action::View(ViewCmd::Hex), "view: hex"),
+        ]);
+    }
+    rows.extend_from_slice(more);
+    rows
+}
+
 /// The lens Traffic list's hints (shell.md L12, mock 3: `Enter open ·
 /// v peek · ^R recast`).
 pub const LIST_HINTS: &[crate::tools::Hint] = &[
     crate::tools::Hint::new(Action::Confirm, "open"),
-    crate::tools::Hint::new(Action::View(ViewCmd::Peek), "peek"),
+    // UX-03-02: kept, so it is on the row from the first selection at
+    // 80x24 (above `^R recast`, `F8 mode`, `F9 points`).
+    crate::tools::Hint::new(Action::View(ViewCmd::Peek), "peek").kept(),
     crate::tools::HINT_TO_RECAST,
     crate::tools::HINT_FILTER,
     crate::tools::HINT_PIVOT,
@@ -513,6 +544,7 @@ pub fn exchange_line(
             .map(columns::clean)
             .filter(|c| !c.trim().is_empty()),
         chip: None,
+        back: None,
     }
 }
 
@@ -531,6 +563,7 @@ pub fn exchange_line_of(
             time: String::new(),
             comment: None,
             chip: None,
+            back: None,
         }),
         (None, None) => None,
     }
@@ -579,6 +612,14 @@ pub const EXCHANGE_HINTS: &[crate::tools::Hint] = &[
         Action::Insertion(crate::tools::insertion::InsertionCmd::Toggle),
         "points",
     ),
+    crate::tools::Hint::new(Action::Cancel, "back").kept(),
+];
+
+/// A rendering response pane in an opened exchange (UX-01-03): the render
+/// keys, and the way back kept.
+pub const RENDERING_EXCHANGE_HINTS: &[crate::tools::Hint] = &[
+    crate::render_view::HINT_SHOW_RAW,
+    crate::render_view::HINT_CYCLE,
     crate::tools::Hint::new(Action::Cancel, "back").kept(),
 ];
 

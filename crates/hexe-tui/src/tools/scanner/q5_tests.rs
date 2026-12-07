@@ -25,11 +25,11 @@ fn key(k: Key) -> Action {
     Action::Key(KeyChord::new(Mods::NONE, k))
 }
 
-fn registry() -> CheckRegistry {
+pub(super) fn registry() -> CheckRegistry {
     CheckRegistry::builtin().expect("builtins")
 }
 
-fn get_request() -> HttpMessage {
+pub(super) fn get_request() -> HttpMessage {
     HttpMessage::request(
         b"GET /search?q=<script> HTTP/1.1\r\nHost: 127.0.0.1:9000\r\n\r\n".to_vec(),
     )
@@ -42,7 +42,7 @@ fn json_request() -> HttpMessage {
     )
 }
 
-fn point(msg: &HttpMessage, name: &str, ctx: &str) -> InsertionPoint {
+pub(super) fn point(msg: &HttpMessage, name: &str, ctx: &str) -> InsertionPoint {
     discover_with(
         msg,
         DiscoverOptions {
@@ -56,7 +56,7 @@ fn point(msg: &HttpMessage, name: &str, ctx: &str) -> InsertionPoint {
     .unwrap_or_else(|| panic!("no point {name} {ctx}"))
 }
 
-fn spec(msg: HttpMessage, name: &str, ctx: &str, check: &str) -> ScanSpec {
+pub(super) fn spec(msg: HttpMessage, name: &str, ctx: &str, check: &str) -> ScanSpec {
     let p = point(&msg, name, ctx);
     let check = registry().get(check).cloned().expect("check");
     let mut s = ScanSpec::new(Target::new(Scheme::Http, "127.0.0.1", 9000), msg, p, check);
@@ -428,8 +428,9 @@ fn an_edited_target_is_parsed_and_its_scope_shown() {
         f.was_text(Field::Target).as_deref(),
         Some("http://127.0.0.1:9000")
     );
+    // SCOPE-MAN: out of scope no longer blocks the form; Run asks.
     f.env.scope = ScopeState::Out;
-    assert!(f.blocker().is_some_and(|b| b.contains("out of scope")));
+    assert!(f.blocker().is_none(), "{:?}", f.blocker());
     f.env.scope = ScopeState::In;
     assert_eq!(f.build().expect("builds").target.port, 9001);
 }
@@ -542,7 +543,7 @@ fn snapshot_task_list_80x24_and_120x40() {
     insta::assert_snapshot!("q5_tasks_120x40", super::tests::draw_tool(&tool, 120, 40));
 }
 
-fn lens_app_with(tool: Scanner, w: u16, h: u16, lens: bool) -> App {
+pub(super) fn lens_app_with(tool: Scanner, w: u16, h: u16, lens: bool) -> App {
     let mut app = App::sized(w, h);
     app.install(Box::new(tool));
     app.act(Action::SelectTab(ToolId::Scanner.tab()));
@@ -658,6 +659,17 @@ fn clicks_focus_fields_open_dropdowns_and_pick() {
     assert!(form_open(&app));
     app.keys("enter");
     assert!(!form_open(&app), "{}", app.screen());
+}
+
+/// UX-03-08 #4: a click on a dropdown field's label opens its picker (the
+/// field is part of the form, not a label to select first).
+#[test]
+fn a_click_on_a_dropdown_row_opens_its_picker() {
+    let mut app = lens_app_with(with_form(|_| {}), 80, 24, true);
+    let (x, y) = app.find_text("Recipe");
+    app.click(x, y);
+    let screen = app.screen();
+    assert!(screen.contains("double-url"), "{screen}");
 }
 
 #[test]
@@ -1181,7 +1193,14 @@ async fn an_edited_target_runs_as_shown_and_out_of_scope_sends_nothing() {
     assert!(row.contains("out of scope"), "{row}");
     let (x, y) = app.find_text("[ Run ]");
     app.click(x, y);
-    assert!(form_open(&app), "refused: the form stays");
+    // SCOPE-MAN: Run asks; Esc sends nothing and the form is back.
+    assert!(
+        app.screen().contains("localhost is out of scope"),
+        "{}",
+        app.screen()
+    );
+    app.keys("esc");
+    assert!(form_open(&app), "cancelled: the form is back");
     app.pump(&mut rig, Duration::from_millis(300)).await;
     assert_eq!(rig.engine.handle().scan_tasks().len(), 1, "nothing queued");
     assert_eq!(first.load(Ordering::SeqCst), before, "zero requests");
@@ -1212,5 +1231,94 @@ async fn an_edited_target_runs_as_shown_and_out_of_scope_sends_nothing() {
         "the shown target was hit"
     );
     assert_eq!(first.load(Ordering::SeqCst), before, "not the old one");
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// SCOPE-MAN: Rerun to a target that left the scope asks `<host> is out of
+/// scope` while manual enforcement is on: Esc sends nothing, `Send once`
+/// (its letter) runs it held to that target; with enforcement off the next
+/// Rerun runs without asking. The project scope never changes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_out_of_scope_rerun_asks_then_runs_once_or_unenforced() {
+    use std::sync::atomic::Ordering;
+    use std::time::Duration;
+    let (port, hits) = counting_origin().await;
+    let mut rig = crate::testkit::engine::RealEngine::start().await;
+    let rule = hexe_core::scope::ScopeRule::host("127.0.0.1").expect("rule");
+    rig.engine
+        .handle()
+        .scope()
+        .set(hexe_core::scope::Scope::new().include(rule));
+    let mut app = App::sized(120, 40);
+    app.attach(&rig);
+    app.act(Action::SelectTab(ToolId::Scanner.tab()));
+    let msg = get_request();
+    let p = point(&msg, "q", "param.value");
+    let check = rig
+        .engine
+        .handle()
+        .scanner_registry()
+        .get("reflected-input")
+        .cloned()
+        .expect("check");
+    rig.engine
+        .handle()
+        .scan_quick(crate::engine::ScanRequest::new(
+            Target::new(Scheme::Http, "127.0.0.1", port),
+            msg,
+            p,
+            check,
+        ));
+    app.wait_for_screen(&mut rig, "done").await;
+    app.pump(&mut rig, Duration::from_millis(200)).await;
+    // The scope moves elsewhere.
+    let elsewhere = hexe_core::scope::Scope::new()
+        .include(hexe_core::scope::ScopeRule::host("in-scope.test").expect("rule"));
+    rig.engine.handle().scope().set(elsewhere.clone());
+    let before = hits.load(Ordering::SeqCst);
+
+    app.keys("r");
+    assert!(
+        app.screen().contains("127.0.0.1 is out of scope"),
+        "{}",
+        app.screen()
+    );
+    app.keys("esc");
+    app.pump(&mut rig, Duration::from_millis(300)).await;
+    assert_eq!(rig.engine.handle().scan_tasks().len(), 1, "nothing queued");
+    assert_eq!(hits.load(Ordering::SeqCst), before, "zero requests");
+
+    app.keys("r y");
+    app.wait_for_screen(&mut rig, "↻1").await;
+    app.pump(&mut rig, Duration::from_millis(500)).await;
+    assert_eq!(rig.engine.handle().scan_tasks().len(), 2);
+    assert!(hits.load(Ordering::SeqCst) > before, "sent once");
+    assert_eq!(
+        *rig.engine.handle().scope().get(),
+        elsewhere,
+        "scope unchanged"
+    );
+
+    // Enforcement off: no question.
+    app.state.sync_manual_enforcement(false);
+    app.keys("home r");
+    assert!(
+        !app.screen().contains("is out of scope"),
+        "{}",
+        app.screen()
+    );
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    while rig.engine.handle().scan_tasks().len() < 3 {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "the rerun never ran"
+        );
+        app.pump(&mut rig, Duration::from_millis(100)).await;
+    }
+    assert_eq!(
+        *rig.engine.handle().scope().get(),
+        elsewhere,
+        "scope unchanged"
+    );
     rig.shutdown(Duration::from_secs(3)).await;
 }

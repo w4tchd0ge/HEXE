@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │
     :8080        │
   Intercept off  │
- Canaries │ Intercept off                                                                                          n new · ^G go to · F8 mode · y copy · Space active · ^Q quit · ^P palette · M-; menu
+ Canaries │ Intercept off                                                                            n new · F8 mode · y copy · Space active · M-V views · ^Q quit · ^G go to · ^P palette · M-; menu

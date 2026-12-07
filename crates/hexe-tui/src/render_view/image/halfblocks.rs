@@ -28,13 +28,28 @@ pub struct HalfCell {
     pub bg: Color,
 }
 
+/// `img` at `w × h` (triangle filter). The scaling runs inside the
+/// `image` crate (`DynamicImage`, not a generic instantiated here), so it
+/// is optimised in dev builds too: instantiated here it took a second
+/// for every slice of a page wider than the pane (a fixed viewport), and
+/// such a page seemed not to scroll (renderer audit run 3, S2). Measured
+/// in a release build: 44 ms for a 2560 × 2845 px slice into 864 × 954.
+fn resized(img: image::RgbaImage, w: u32, h: u32) -> image::RgbaImage {
+    use image::imageops::FilterType::Triangle;
+    if img.dimensions() == (w, h) {
+        return img;
+    }
+    image::DynamicImage::ImageRgba8(img)
+        .resize_exact(w, h, Triangle)
+        .into_rgba8()
+}
+
 /// `page` resized to `w × h` and composited onto `bg`, as RGB rows.
 pub fn scaled_rgb(page: &PixelPage, w: u32, h: u32, bg: [u8; 3]) -> Vec<u8> {
     let (w, h) = (w.max(1), h.max(1));
     let src = image::RgbaImage::from_raw(page.width, page.height, page.rgba.clone());
     let resized = match src {
-        Some(img) if img.dimensions() == (w, h) => img,
-        Some(img) => image::imageops::resize(&img, w, h, image::imageops::FilterType::Triangle),
+        Some(img) => resized(img, w, h),
         // A page whose buffer does not match its size: draw nothing (the
         // background) rather than guess.
         None => image::RgbaImage::new(w, h),

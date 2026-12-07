@@ -1,29 +1,29 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
-assertion_line: 670
+assertion_line: 675
 expression: app.screen()
 ---
- Settings  / filter…                                                            
+ Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    Proxy            │ ▸ Help         • full  [tips]  off                 2 of 3 
-   Browser          │                                                           
-   Display          │   Live tips ────────────────────────────────────────      
-   Mouse            │   [ ] All tips                                            
-   Clipboard        │   [x] Select bytes: Cast Settings decodes …  shown 2 of 3 
-   Render           │   [x] Scan done · Ctrl+G, then the bench.    shown 0 of 3 
-   Oracle           │   [x] HEXE asks before an out-of-scope sen…  shown 0 of 3 
-   Apprentice       │   [x] The rail is hidden. Ctrl+G goes anyw…  shown 0 of 3 
-   Scanner          │   [x] Alt+Z toggles wrapping.                shown 0 of 3 
-   Jobs             │   [x] Requests wait in Held until you forw…  shown 0 of 3 
-   Findings         │   [ ] Paste a curl command into Recast.            hidden 
-   Target           │   [x] F1 lists the keys here.                shown 0 of 3 
-   Wordlists        │   [x] Tasks: thread view · memory: memory …  shown 0 of 3 
-   Startup          │   [x] ! probes the target · HEXE asks firs…  shown 0 of 3 
- ▸   Tutorial    •1 │   [x] Flags are leads · Extensions: palett…  shown 0 of 3 
-   Logging          │   [x] Variables fill in-scope hosts only, …  shown 0 of 3 
-   Keymap           │   [x] palette › Reload this plugin reloads…  shown 0 of 3 
- ── read-only ──    │   [x] Plugin key taken · palette › Go to E…  shown 0 of 3 
-   Editors          │ [tutorial] mode ──────────────────────────────────────────
-     Tools          │ How much help appears by itself                           
-     Actions        │ Unset by default · set in config.toml:2 · [ Reset ]       
- Settings │ Intercept off more   Right next · Left prev · ^P palette · M-; menu
+   Scope            │                                                           
+   Browser          │   Live tips ────────────────────────────────────────      
+   Display          │   [ ] All tips                                            
+   Mouse            │   [x] Select bytes: Cast Settings decodes …  shown 2 of 3 
+   Clipboard        │   [x] Scan done · Ctrl+G, then the bench.    shown 0 of 3 
+   Render           │   [x] HEXE asks before an out-of-scope sen…  shown 0 of 3 
+   Oracle           │   [x] The rail is hidden. Ctrl+G goes anyw…  shown 0 of 3 
+   Apprentice       │   [x] Alt+Z toggles wrapping.                shown 0 of 3 
+   Scanner          │   [x] Requests wait in Held until you forw…  shown 0 of 3 
+   Jobs             │   [ ] Paste a curl command into Recast.            hidden 
+   Findings         │   [x] F1 lists the keys here.                shown 0 of 3 
+   Target           │   [x] Tasks: thread view · memory: memory …  shown 0 of 3 
+   Wordlists        │   [x] ! probes the target · HEXE asks firs…  shown 0 of 3 
+   Startup          │   [x] Flags are leads · Extensions: palett…  shown 0 of 3 
+ ▸   Tutorial    •1 │   [x] Variables fill in-scope hosts only, …  shown 0 of 3 
+   Logging          │   [x] palette › Reload this plugin reloads…  shown 0 of 3 
+   Keymap           │   [x] Plugin key taken · palette › Go to E…  shown 0 of 3 
+ ── read-only ──    │ [tutorial] mode ──────────────────────────────────────────
+   Editors          │ How much help appears by itself                           
+     Tools          │ Unset by default · set in config.toml:2 · [ Reset ]       
+ Settings │ Intercept off more  Right next · ^G go to · ^P palette · M-; menu

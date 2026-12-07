@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/shell/ui_tests.rs
 expression: app.screen()
 ---
- Jobs  tools  scans                                                      0 jobs 
+ Jobs ▾ tools  scans                                                     0 jobs 
 ─ Jobs ────────────────────────────────────────────────────────── + Run a tool ─
                                                                                 
                                                                                 

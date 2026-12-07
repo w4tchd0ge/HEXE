@@ -1,20 +1,21 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 603
 expression: steady(app.screen())
 ---
- ◆ example :9000 │ proxy · 127.0.0.1:9000   / filter…   static scope   20 flows │                                                                               
-                 │    # Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────────────────────────
-▸ Traffic     20 │    1 GET    /                                 200   914 █▊   │                                                                               
-  Held         0 │    2 GET    /static/app.js                    200  2031 ████ │                                                                               
-  Map          1 │    3 GET    /static/site.css                  200  1551 ███  │                                                                               
-  Findings     0 │    4 POST   /login                            302   462 ▉    │                                                                               
-  Signals      0 │    5 GET    /account                          200   815 █▋   │                                                                               
-  Jobs         0 │    6 GET    /search?q=hexe&sort=name&page=1   200   890 █▊   │                                                                               
-                 │    7 GET    /api/v1/users/42                  200   418 ▉    │                                                                               
-                 │    8 GET    /api/v1/users/1                   403   339 ▋    │                                                                               
-  Bench          │    9 GET    /api/v1/users/9001                404   342 ▋    │                              No request selected                              
-  nothing pinned │   10 GET    /api/v1/orders                    200   936 █▉   │                          Select one in HTTP history                           
-                 │   11 POST   /api/v1/cart                      201   329 ▋    │                         Ctrl+R Recast · Alt+I Ritual                          
+ ◆ example :9000 │ proxy ▾   / filter…  2xx 3xx 4xx 5xx  static scope  20 flows │ #20 · proxy · MM-DD HH:MM UTC                                                 
+                 │    # Method Path                           Status  Size      │─ Request · 288 B ─────────────────────────────────────────── brief  raw  hex ─
+▸ Traffic     20 │    1 GET    /                                 200   914 █▊   │  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1                              
+  Held         0 │    2 GET    /static/app.js                    200  2031 ████ │  2 Host: 127.0.0.1:9000                                                       
+  Map          1 │    3 GET    /static/site.css                  200  1551 ███  │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0                  
+  Findings     0 │    4 POST   /login                            302   462 ▉    │  4 Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8    
+  Signals      0 │    5 GET    /account                          200   815 █▋   │  5 Proxy-Connection: Keep-Alive                                               
+  Jobs         0 │    6 GET    /search?q=hexe&sort=name&page=1   200   890 █▊   │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=                      
+                 │    7 GET    /api/v1/users/42                  200   418 ▉    │  7                                                                            
+                 │    8 GET    /api/v1/users/1                   403   339 ▋    │  8                                                                            
+  Bench          │    9 GET    /api/v1/users/9001                404   342 ▋    │                                                                               
+  nothing pinned │   10 GET    /api/v1/orders                    200   936 █▉   │                                                                               
+                 │   11 POST   /api/v1/cart                      201   329 ▋    │                                                                               
                  │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 █▎   │                                                                               
                  │   13 GET    /admin                            401   743 █▌   │                                                                               
                  │   14 GET    /search?q=%3Cscript%3E&sort=price 200   788 █▌   │                                                                               
@@ -23,27 +24,27 @@ expression: steady(app.screen())
                  │   17 GET    /favicon.ico                      404   678 █▍   │                                                                               
                  │   18 GET    /api/v1/orders                    200   936 █▉   │                                                                               
                  │   19 GET    /account                          200   815 █▋   │                                                                               
-                 │   20 GET    /search?q=shoes&sort=name&page=2  200   891 █▊   │                                                                               
-                 │                                                              │─ Response ────────────────────────────────────────────────────────────────────
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                             No response selected                              
-                 │                                                              │                          Select one in HTTP history                           
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Apprentice   0 │                                                              │                                                                               
-  ○ off          │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │              ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓ 
-  Proxy          │                                                              │              ┃ ? lists every key for this place.                            ┃ 
-  ● 127.0.0.1    │                                                              │              ┃                                                              ┃ 
-    :NNNNN       │                                                              │              ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃ 
-  Intercept off  │                                                              │              ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▼━━━━━━━━━━━━━┛ 
- Tutorial │ Recording the example session…                                                                                                   ? help · Esc leave
+                 │▸  20 GET    /search?q=shoes&sort=name&page=2  200   891 █▊   │                                                                               
+                 │                                                              │─ Response · 891 B · 0 ms ────────────────────────────────── raw  hex  render ─
+                 │                                                              │  1 HTTP/1.1 200 OK                                                            
+                 │                                                              │  2 Server: shopd/2.4                                                          
+                 │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                                        
+                 │                                                              │  4 Content-Type: text/html; charset=utf-8                                     
+                 │                                                              │  5 Content-Length: 582                                                        
+                 │                                                              │  6 X-Content-Type-Options: nosniff                                            
+                 │                                                              │  7 Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'sel
+                 │                                                              │    f'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'            
+                 │                                                              │  8                                                                            
+                 │                                                              │  9 <!doctype html>                                                            
+                 │                                                              │ 10 <html lang="en">                                                           
+                 │                                                              │ 11 <head>                                                                     
+                 │                                                              │ 12 <meta charset="utf-8">                                                     
+  Apprentice   0 │                                                              │ 13 <title>Search · Acme demo shop</title>                                     
+  ○ off          │                                                              │ 14 <link rel="stylesheet" href="/static/site.css">                            
+                 │                                                              │ 15 </head>                                                                    
+                 │                                                              │ 16 <body>    ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓ 
+  Proxy          │                                                              │ 17 <header><h┃ ? lists every key for this place.                            ┃"
+  ● 127.0.0.1    │                                                              │    >Account</┃                                                              ┃ 
+    :NNNNN       │                                                              │ 18 <main><h2>┃ [ Show me ]                               [ Back ]  [ Skip ] ┃ 
+  Intercept off  │                                                              │ 19 <p>Results┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▼━━━━━━━━━━━━━┛<
+ Tutorial │ example project · nothing leaves this machine                                                                                    ? help · Esc leave

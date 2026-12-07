@@ -22,9 +22,9 @@ use serde::{Deserialize, Serialize};
 use crate::render_view::image::{ImageBackend, RATATUI_IMAGE_COMPILED};
 use hexe_core::render::{
     known, Category, Choice, Choices, ChromiumSettings, GraphicsProtocol, ImagePolicy, Limits,
-    RenderSettings, Viewport, HARD_MAX_BODY_HTML, HARD_MAX_BODY_IMAGE, HARD_MAX_BODY_PDF,
+    RenderSettings, Scale, Viewport, HARD_MAX_BODY_HTML, HARD_MAX_BODY_IMAGE, HARD_MAX_BODY_PDF,
     HARD_MAX_BODY_SVG, HARD_MAX_CACHE, HARD_MAX_IMAGES, HARD_MAX_PDF_DPI, HARD_MAX_PDF_PAGES,
-    HARD_MAX_TIMEOUT, KNOWN, MIN_PDF_DPI, VIEWPORT_PX,
+    HARD_MAX_TIMEOUT, KNOWN, MIN_PDF_DPI, SCALE, VIEWPORT_PX,
 };
 
 const MIB: u64 = 1024 * 1024;
@@ -109,6 +109,9 @@ pub struct RenderOptions {
     pub image_backend: ImageBackend,
     /// `[render] allow_tmux_passthrough`.
     pub allow_tmux_passthrough: bool,
+    /// `[render] kitty_placeholders`: kitty pictures are shown through
+    /// Unicode placeholders outside tmux too (inside it they always are).
+    pub kitty_placeholders: bool,
     /// `[render] cell_px`: one cell in pixels, `(width, height)`, set by
     /// the user (`None`: auto, from the probe). Wins over the probe.
     pub cell_px: Option<(u16, u16)>,
@@ -139,9 +142,15 @@ pub struct RenderConfig {
     /// Let the `ratatui-image` backend run inside tmux (it turns on the
     /// pane's `allow-passthrough`).
     pub allow_tmux_passthrough: bool,
+    /// Show kitty pictures through Unicode placeholders outside tmux too
+    /// (inside tmux they always are).
+    pub kitty_placeholders: bool,
     /// `"auto"` or `[w, h]` pixels per cell; any TOML value is read so a
     /// bad one is a warning, not a parse error ([`parse_cell_px`]).
     pub cell_px: RawValue,
+    /// Chromium also renders HTML when pictures can only be drawn as half
+    /// blocks (no pixel protocol); false: HTML text there.
+    pub chromium_on_halfblocks: bool,
     /// Render cache budget, MiB.
     pub cache_mb: i64,
     /// `[render.renderer]`
@@ -162,7 +171,9 @@ impl Default for RenderConfig {
             graphics: None,
             image_backend: "builtin".to_owned(),
             allow_tmux_passthrough: false,
+            kitty_placeholders: false,
             cell_px: RawValue(toml::Value::String("auto".to_owned())),
+            chromium_on_halfblocks: true,
             cache_mb: 128,
             renderer: RendererSection::default(),
             chromium: ChromiumSection::default(),
@@ -256,13 +267,13 @@ impl RendererSection {
     }
 }
 
-/// `viewport = "auto"` or a width in pixels.
+/// `viewport = "auto"` or a width in pixels; `scale = "auto"` or a factor.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum ViewportValue {
     /// A word (`auto`).
     Word(String),
-    /// Pixels.
+    /// Pixels (or the scale factor).
     Px(i64),
 }
 
@@ -276,6 +287,8 @@ pub struct ChromiumSection {
     pub timeout_secs: i64,
     /// `auto` or 320..=2560 pixels.
     pub viewport: ViewportValue,
+    /// `auto` (from the cell height) or 1..=3 device pixels per CSS pixel.
+    pub scale: ViewportValue,
     /// `none | history-only`.
     pub images: String,
 }
@@ -286,6 +299,7 @@ impl Default for ChromiumSection {
             binary: String::new(),
             timeout_secs: 10,
             viewport: ViewportValue::Word("auto".to_owned()),
+            scale: ViewportValue::Word("auto".to_owned()),
             images: "history-only".to_owned(),
         }
     }
@@ -569,6 +583,26 @@ impl RenderConfig {
                 Viewport::Px(u16::try_from(used).unwrap_or(*VIEWPORT_PX.end()))
             }
         };
+        let scale = match &self.chromium.scale {
+            ViewportValue::Word(s) if s == "auto" => Scale::Auto,
+            ViewportValue::Word(s) => {
+                w.push(format!(
+                    "[render.chromium] scale `{}` is not auto, 1, 2 or 3; using auto",
+                    clean(s)
+                ));
+                Scale::Auto
+            }
+            ViewportValue::Px(n) => {
+                let used = clamp(
+                    &mut w,
+                    "chromium.scale",
+                    *n,
+                    u64::from(*SCALE.start()),
+                    u64::from(*SCALE.end()),
+                );
+                Scale::Fixed(u8::try_from(used).unwrap_or(*SCALE.end()))
+            }
+        };
         let images = match self.chromium.images.as_str() {
             "none" => ImagePolicy::None,
             "history-only" => ImagePolicy::HistoryOnly,
@@ -602,7 +636,9 @@ impl RenderConfig {
             chromium: ChromiumSettings {
                 binary: self.chromium.binary.clone(),
                 viewport,
+                scale,
                 images,
+                on_halfblocks: self.chromium_on_halfblocks,
             },
         };
         (
@@ -611,6 +647,7 @@ impl RenderConfig {
                 graphics,
                 image_backend,
                 allow_tmux_passthrough: self.allow_tmux_passthrough,
+                kitty_placeholders: self.kitty_placeholders,
                 cell_px,
                 settings,
             },
@@ -784,7 +821,11 @@ mod tests {
         assert!(w.is_empty(), "{w:?}");
         assert!(o.enabled);
         assert_eq!(o.graphics, GraphicsChoice::Auto);
-        assert_eq!(o.settings, RenderSettings::default());
+        // The engine's defaults, plus the one thing the TUI opts into:
+        // Chromium pages as half blocks (renderer audit D3).
+        let mut engine = RenderSettings::default();
+        engine.chromium.on_halfblocks = true;
+        assert_eq!(o.settings, engine);
     }
 
     #[test]
@@ -867,9 +908,61 @@ mod tests {
             "enabled = \"yes\"",
             "[renderer]\nhtml = 1",
             "[chromium]\nviewport = true",
+            "[chromium]\nscale = true",
+            "[chromium]\nscale = 1.5",
         ] {
             assert!(toml::from_str::<RenderConfig>(bad).is_err(), "{bad}");
         }
+    }
+
+    /// Renderer audit D8: `[render.chromium] scale = "auto" | 1 | 2 | 3`.
+    #[test]
+    fn chromium_scale_is_auto_or_one_to_three() {
+        let scale = |text: &str| {
+            let (o, w) = parse(text).resolve();
+            (o.settings.chromium.scale, w)
+        };
+        assert_eq!(scale(""), (Scale::Auto, vec![]));
+        assert_eq!(scale("[chromium]\nscale = \"auto\""), (Scale::Auto, vec![]));
+        for n in 1..=3u8 {
+            assert_eq!(
+                scale(&format!("[chromium]\nscale = {n}")),
+                (Scale::Fixed(n), vec![])
+            );
+        }
+        assert_eq!(
+            scale("[chromium]\nscale = 8"),
+            (
+                Scale::Fixed(3),
+                vec!["[render] chromium.scale = 8 is over the hard maximum 3; using 3".to_owned()]
+            )
+        );
+        assert_eq!(
+            scale("[chromium]\nscale = 0"),
+            (
+                Scale::Fixed(1),
+                vec!["[render] chromium.scale = 0 is under the minimum 1; using 1".to_owned()]
+            )
+        );
+        assert_eq!(
+            scale("[chromium]\nscale = \"retina\""),
+            (
+                Scale::Auto,
+                vec![
+                    "[render.chromium] scale `retina` is not auto, 1, 2 or 3; using auto"
+                        .to_owned()
+                ]
+            )
+        );
+        // A project's override layers over the global value like any key.
+        let global = parse("[chromium]\nscale = 2");
+        let (o, _) = global.layered(&override_table("[chromium]\nviewport = 1024"));
+        assert_eq!(o.settings.chromium.scale, Scale::Fixed(2));
+        let (o, _) = global.layered(&override_table("[chromium]\nscale = \"auto\""));
+        assert_eq!(o.settings.chromium.scale, Scale::Auto);
+        // What is written back is what was read.
+        let text = toml::to_string(&parse("[chromium]\nscale = 3")).unwrap();
+        assert!(text.contains("scale = 3"), "{text}");
     }
 
     #[test]
@@ -1004,6 +1097,19 @@ mod tests {
         );
     }
 
+    /// Audit D3: `chromium_on_halfblocks` is on by default, reaches the
+    /// engine's Chromium settings, and a project can turn it off.
+    #[test]
+    fn chromium_on_halfblocks_defaults_on() {
+        let (o, w) = RenderConfig::default().resolve();
+        assert!(o.settings.chromium.on_halfblocks && w.is_empty());
+        let (o, w) = parse("chromium_on_halfblocks = false").resolve();
+        assert!(!o.settings.chromium.on_halfblocks && w.is_empty(), "{w:?}");
+        let (o, _) = parse("").layered(&override_table("chromium_on_halfblocks = false"));
+        assert!(!o.settings.chromium.on_halfblocks);
+        assert!(toml::from_str::<RenderConfig>("chromium_on_halfblocks = \"no\"").is_err());
+    }
+
     /// R3: `image_backend`, `protocol` (with `graphics` as its old name)
     /// and `allow_tmux_passthrough`.
     #[test]
@@ -1050,6 +1156,11 @@ mod tests {
             assert_eq!(GraphicsChoice::parse(c.key()), Some(c));
         }
         assert!(toml::from_str::<RenderConfig>("allow_tmux_passthrough = \"yes\"").is_err());
+        // Audit D4: kitty placeholders outside tmux are opt-in.
+        assert!(!RenderConfig::default().resolve().0.kitty_placeholders);
+        let (o, w) = parse("kitty_placeholders = true").resolve();
+        assert!(o.kitty_placeholders && w.is_empty(), "{w:?}");
+        assert!(toml::from_str::<RenderConfig>("kitty_placeholders = 1").is_err());
     }
 
     #[test]

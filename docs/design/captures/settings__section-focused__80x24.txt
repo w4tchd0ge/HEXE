@@ -1,10 +1,11 @@
- Settings  / filter…
-─ Sections ─────────│━ ▸ Clipboard · [clipboard] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   Proxy            │ ▸ Clipboard      [auto]  osc52  native  internal   1 of 4
-   Browser          │   OSC 52 limit   100000 B                   1024–10485760
+ Settings ▾ / filter…
+─ Sections ─────────│━ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Proxy            │ ▸ Double-click      400 ms                        50–2000
+   Scope            │   Scroll lines      3 lines                         1–100
+   Browser          │   Hover highlight   [x] on
    Display          │
-   Mouse            │
- ▸ Clipboard        │
+ ▸ Mouse            │
+   Clipboard        │
    Render           │
    Oracle           │
    Apprentice       │
@@ -17,8 +18,7 @@
      Tutorial       │
    Logging          │
    Keymap           │
- ── read-only ──    │
-   Editors          │ [clipboard] backend ──────────────────────────────────────
-     Tools          │ Where Copy, Cut and Copy as curl put text
-     Actions        │ Default auto
- Settings │ Intercept off  ^E path · ^G go to · F8 mode · ^P palette · M-; menu
+ ── read-only ──    │ [mouse] double_click_ms ──────────────────────────────────
+   Editors          │ Two clicks within this time are a double-click
+     Tools          │ Default 400
+ Settings › Mouse │ Intercept off  ^E path · ^G go to · ^P palette · M-; menu

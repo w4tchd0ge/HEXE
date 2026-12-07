@@ -195,6 +195,21 @@ match (one more control, then the same payload again) and drops it when the
 payload does not match again. A response cut at the client's size limit is never
 judged (the run is inconclusive).
 
+**Passive checks.** `kind = "passive"` checks read recorded traffic and send
+nothing (see `[scanner] passive`). They take no `payloads`, `contexts`,
+`recipe`, `[[check.step]]` or `[check.run]`; their `[check.detect]` members are
+`signature` matchers with three more keys: `in = "request" | "response"`
+(default response), `header = "Name"` (match that header's value, the
+evidence is the whole header line) and `missing = true` (with `header`: holds
+when no such header is sent, or, with `patterns`, when no line of it
+matches). `negate = true` makes a member a gate that adds no confidence.
+`body_only = false` searches the whole message instead of the body (the first
+1 MiB). `[check.when]` takes `scheme = ["https"]` and the response's
+`media_type`; `dedup = "path"` keeps one issue per path template instead of
+one per host. A passive file loaded from `checks/` sweeps the existing
+history once when it is new or changed. The built-in profile
+`passive-baseline` names every built-in passive check.
+
 `time-delay` is time-based: no built-in profile runs it. Start it from the
 insertion dropdown, and give it your own delay shapes with `payloads =
 "@…"` in a copy under `checks/` (the built-in payload is a benign marker).
@@ -1319,6 +1334,8 @@ display (`DISPLAY` or `WAYLAND_DISPLAY`).
 | Key | Default | Meaning |
 |---|---|---|
 | `intrusive_checks` | `false` | Offer and run scanner checks whose `class` is `"intrusive"`: checks that change state on the target (a poisoned cache entry, a spent one-time action) or can lock an account. While off they are left out of the insertion dropdown and refused if started another way. The Apprentice agent can never run one. |
+| `passive` | `true` | Run the passive checks (security headers, cookie flags, CORS, JWTs, secrets, disclosure, …) over every recorded row that is **in scope** (an empty scope reads nothing). Passive checks send nothing: they read the traffic already in the history, on a worker of their own (a full queue skips rows rather than slowing the proxy), up to 1 MiB of each body. Their issues join the scan issues (`issues.jsonl`). Rows the Scanner and Ritual recorded are not read. |
+| `trusted_origins` | `[]` | Origins the project trusts, e.g. `["https://partner.test"]`: `cors-reflected-origin` stays quiet when the origin a response allows with credentials is one of them. |
 
 Read at startup; restart hexe after changing it. Where check files are loaded
 from is described under [Scanner checks](#scanner-checks).
@@ -1467,9 +1484,11 @@ re-renders what is shown.
 |---|---|---|
 | `enabled` | `true` | `false` hides the Raw \| Render chips (responses show raw). |
 | `image_backend` | `"builtin"` | Who draws pictures (images, SVG). `"builtin"`: hexe's own encoders for kitty graphics, iTerm2 inline images, Sixel and Unicode half blocks; no side effects on your terminal or tmux. `"ratatui-image"`: the `ratatui-image` crate, only in builds with the cargo feature `render-ratatui-image` (needs **Rust ≥ 1.90**; see the README). In a build without it the value is kept, a warning says `ratatui-image isn't in this build · using builtin`, and builtin draws. Anything else is a warning and means `"builtin"`. |
-| `protocol` | `"auto"` | How pictures reach the terminal. `"auto"`: asked at startup together with the other terminal probes (kitty graphics query, Sixel in the device attributes, cell size with `CSI 16 t` / `CSI 14 t`; iTerm2 from `TERM_PROGRAM` / `LC_TERMINAL`), in the order kitty → iTerm2 → Sixel → half blocks. `"kitty"`, `"iterm2"`, `"sixel"` force a protocol (tmux, SSH); `"halfblocks"` uses Unicode half blocks only, which work everywhere (colours follow `[ui] color`: truecolor, 256, 16; without colour each cell is a shade). Anything else is a warning and means `"auto"`. `graphics` is the old name of this key and is still read: it applies while `protocol` is `"auto"`; when both choose a protocol, `protocol` wins with a warning. |
-| `cell_px` | unset (`"auto"`) | One terminal cell in pixels, `[width, height]`, each 1..=64, e.g. `cell_px = [20, 40]`. Unset or `"auto"`: asked at startup with the other probes (`CSI 16 t`, else window pixels from `CSI 14 t` ÷ columns and rows, else 10 × 20). When set it **wins over the terminal's answer** (tmux can answer wrongly). Use it when tmux or SSH gives no answer and pictures or Chromium screenshots look blurry (they are encoded for 10 × 20 cells and stretched over bigger real cells). To measure it, run `printf '\033[16t'` in the terminal **outside tmux** (inside tmux, tmux answers with its own idea of the size): the reply `ESC[6;<h>;<w>t` lands on the prompt as typed text (`^[[6;40;20t` = height 40, width 20); or divide the window's size in pixels by its columns and rows. To check what hexe used, look for the `render graphics` line in the log file: `cell_source="[render] cell_px"` means this value took effect (`reported`, `window`, `default` otherwise). Any other value (wrong type or length, 0, over 64, negative) is a warning naming the value and means `"auto"`. Not in Settings; edit `config.toml`. |
-| `allow_tmux_passthrough` | `false` | Inside tmux, `ratatui-image` is only used when this is `true`, because it runs **`tmux set -p allow-passthrough on`**, which changes the current pane's tmux option (hexe runs it off the UI thread, once per protocol). Otherwise builtin draws, with the notice `ratatui-image needs allow_tmux_passthrough = true under tmux · using builtin`. Builtin never changes tmux: its kitty and iTerm2 pictures are wrapped for passthrough and only show if you enabled `allow-passthrough` yourself (Sixel goes to tmux ≥ 3.4 directly); the half blocks under them show otherwise. |
+| `protocol` | `"auto"` | How pictures reach the terminal. `"auto"`: asked at startup together with the other terminal probes (kitty graphics query, Sixel in the device attributes, cell size with `CSI 16 t` / `CSI 14 t`; iTerm2 from `TERM_PROGRAM` / `LC_TERMINAL`), in the order kitty → iTerm2 → Sixel → half blocks. **Inside tmux** (`$TMUX` set, or `TERM` / `TERM_PROGRAM` naming tmux) tmux answers those queries itself and knows no kitty graphics, so the terminal around it is asked too, through tmux passthrough, and tmux is asked which terminal that is (`tmux display-message -p '#{client_termname}|#{client_termtype}'`, read once at startup, off the UI thread, at most 250 ms). A kitty picture can only be placed through tmux as placeholder cells (see `kitty_placeholders`), and not every terminal that answers the kitty query draws those, so the answer alone is not enough: **kitty ≥ 0.28 and Ghostty** get kitty (placeholders); **WezTerm and iTerm2** get iTerm2 pictures through passthrough (WezTerm 20240203 answers the kitty query but draws a placeholder picture at the window's top-left, over the UI); for **any other terminal, or when tmux cannot say** (no `tmux` to run on this host, no client attached, a kitty older than 0.28), `auto` sends no kitty picture: Sixel if there is, else half blocks, and the Render footer reads `halfblocks · kitty placeholders unconfirmed`. If your terminal does draw kitty placeholders, set `kitty_placeholders = true` or `protocol = "kitty"`: both are taken at your word. The terminal is read once: after re-attaching the tmux session from another terminal, restart hexe. **Sixel inside tmux** is tmux's own business (tmux ≥ 3.4 built with Sixel parses the picture and draws it again for the terminal; no passthrough needed), and `auto` picks it when both ends can: tmux's own device attributes list Sixel (`ESC[?1;2;4c`; tmux says that in every terminal, so it is not enough) **and** tmux's terminal features for its client list `sixel` (the third field of the same `tmux display-message`, `#{client_termfeatures}`; tmux sets it when the terminal's own device attributes list Sixel: foot, WezTerm, mlterm, contour, Konsole, xterm started as a VT340 (`xterm -ti vt340`), …; a plain xterm does not, and gets half blocks). If tmux has the feature wrong, fix it there (`set -as terminal-features ',xterm*:sixel'`) or set `protocol = "sixel"`. With tmux's `allow-passthrough` **off** nothing can get through: hexe reads the option once at startup (`tmux show-options -Apv allow-passthrough`, off the UI thread, at most 250 ms; it never changes tmux) and, when it is off or nothing answers through tmux, draws half blocks instead, also under `protocol = "kitty"` or `"iterm2"`, and says once `Pictures need tmux: set -g allow-passthrough on` (turn it on in tmux, then restart hexe); the Render footer reads `halfblocks · tmux passthrough off` for as long as that holds. `"kitty"`, `"iterm2"`, `"sixel"` force a protocol (tmux, SSH); `"halfblocks"` uses Unicode half blocks only, which work everywhere (colours follow `[ui] color`: truecolor, 256, 16; without colour each cell is a shade). Anything else is a warning and means `"auto"`. `graphics` is the old name of this key and is still read: it applies while `protocol` is `"auto"`; when both choose a protocol, `protocol` wins with a warning. |
+| `chromium_on_halfblocks` | `true` | Render HTML with Chromium (builds with `render-chromium`) also when pictures can only be drawn as Unicode half blocks: terminals without kitty graphics, iTerm2 images or Sixel, `protocol = "halfblocks"`, and tmux when no protocol was detected through it. The page is then a low-resolution half-block picture (one half block is about 8 × 8 CSS px) that still shows the layout and colours; its width is the pane's columns × the measured cell width, or 8 px a column when nothing was measured. `false`: Chromium is unavailable there (`no terminal graphics`), `auto` shows HTML text, and a pinned `html = "html.chromium"` says so in a muted row. Not in Settings; edit `config.toml`. |
+| `cell_px` | unset (`"auto"`) | One terminal cell in pixels, `[width, height]`, each 1..=64, e.g. `cell_px = [20, 40]`. It is the **fallback when the terminal measures nothing**. The cell is measured at startup with the other probes and again after every resize (`CSI 16 t`, else window pixels from `CSI 14 t` ÷ columns and rows, else the tty's own pixel size from `TIOCGWINSZ` ÷ columns and rows). **A measured cell wins over `cell_px`**: a picture sized from a wrong cell is squeezed or, with Sixel, overflows its pane. When both exist and differ by more than 15 %, the log has a warning and one toast names the measured cell (`cell_px 64×64 ignored · terminal says 8×16`). With nothing measured and `cell_px` unset, 10 × 20 is assumed. Exception: inside tmux with kitty or iTerm2 pictures the answer is tmux's own guess, not the outer terminal that draws the picture, so a set `cell_px` still wins there (`cell_px 8×16 kept · tmux says 16×32`); Sixel inside tmux always uses tmux's answer, because tmux lays the Sixel out itself. Use `cell_px` when tmux or SSH gives no or a wrong answer and pictures or Chromium screenshots look blurry (they are encoded for 10 × 20 cells and stretched over bigger real cells). To measure it, run `printf '\033[16t'` in the terminal **outside tmux** (inside tmux, tmux answers with its own idea of the size): the reply `ESC[6;<h>;<w>t` lands on the prompt as typed text (`^[[6;40;20t` = height 40, width 20); or divide the window's size in pixels by its columns and rows. To check what hexe used, look for the `render graphics` line in the log file: `cell_source="[render] cell_px"` means this value took effect (`reported`, `window`, `tty`, `default` otherwise; `measured=` is what the terminal said). After a resize the line is `render graphics measured again`. Any other value (wrong type or length, 0, over 64, negative) is a warning naming the value and means `"auto"`. Not in Settings; edit `config.toml`. |
+| `allow_tmux_passthrough` | `false` | Inside tmux, `ratatui-image` is only used when this is `true`, because it runs **`tmux set -p allow-passthrough on`**, which changes the current pane's tmux option (hexe runs it off the UI thread, once per protocol). Otherwise builtin draws, with the notice `ratatui-image needs allow_tmux_passthrough = true under tmux · using builtin`. Builtin never changes tmux: its kitty and iTerm2 pictures are wrapped for passthrough and only show if you enabled `allow-passthrough` yourself (Sixel goes to tmux ≥ 3.4 directly, see `protocol`); the half blocks under them show otherwise. |
+| `kitty_placeholders` | `false` | Draw kitty pictures through **Unicode placeholders** outside tmux too. **Inside tmux they always are**, whatever this says: a kitty picture placed "at the cursor" lands at the outer terminal's cursor there (top-left, over the UI), so hexe sends the image with a virtual placement (`a=T,U=1`, wrapped for passthrough) and writes the picture's cells as text (U+10EEEE with row and column marks; the image id is the cell's foreground colour, a 256-colour index, so tmux need not know true colour). tmux then moves, clips and clears the picture like any other text. Needs kitty ≥ 0.28 (or another terminal with kitty placeholders, e.g. Ghostty) and, inside tmux, `allow-passthrough on`. `true` is for other multiplexers or wrappers that only pass text through, **and it is your word that the terminal draws placeholders**: inside tmux, `protocol = "auto"` then picks kitty for any terminal that answers the kitty query through passthrough, not only for the ones hexe knows (kitty ≥ 0.28, Ghostty; see `protocol`). Do not set it for WezTerm (20240203 draws the picture over the UI instead). A picture is at most 297 × 297 cells this way (the rest shows half blocks). Not in Settings; edit `config.toml`. |
 | `cache_mb` | `128` | Memory for rendered results, MiB, least recently used dropped first. 1..=1024 (clamped). |
 
 **Pictures.** Images (PNG, JPEG, GIF first frame, WebP, BMP, ICO; pure-Rust
@@ -1571,13 +1590,20 @@ Chrome (nothing is downloaded) through `chromiumoxide` and needs **Linux**
 with **`bwrap`** (bubblewrap) or util-linux **`unshare`** that may create
 user and network namespaces.
 
-Under `[render.renderer] html = "auto"`, Chromium is used only when it is
-available **and the terminal has a pixel graphics protocol** (kitty,
-iTerm2, Sixel); otherwise the Render view shows `html.text`, which reads
-better than a page in half blocks. Chromium is not switched off there:
-`html = "html.chromium"` or `Alt+N` / `F6` shows the screenshot in half
-blocks. For real pixels under tmux/SSH set `[render] protocol` to
-`"kitty"`, `"iterm2"` or `"sixel"`, or run a graphics-capable terminal.
+Under `[render.renderer] html = "auto"`, Chromium is used whenever it is
+available. With a pixel graphics protocol (kitty, iTerm2, Sixel) the page
+is drawn in real pixels; without one (a terminal with no graphics,
+`[render] protocol = "halfblocks"`, tmux when no protocol was detected
+through it) it is drawn as a **half-block picture**: low resolution, but
+the layout and colours read. Set `[render] chromium_on_halfblocks = false`
+to keep HTML text there instead: under `html = "auto"` the Render view
+then shows `html.text` and **no extra row** (no pixel protocol is an
+expected fact about the terminal, not a fault, so `auto` picks the next
+renderer without a word). Only a pinned `html = "html.chromium"` adds
+the muted row `Chromium unavailable (no terminal graphics) · showing HTML
+text`. For a sharp
+page set `[render] protocol` to `"kitty"`, `"iterm2"` or `"sixel"` (for
+tmux/SSH), or run a graphics-capable terminal.
 
 Isolation, none of it configurable: Chromium's own sandbox is always on
 (if it cannot start, Chromium is unavailable and the view says why, e.g.
@@ -1593,8 +1619,12 @@ fresh private (0700) profile per launch under a short base directory
 (profiles left by a crash are removed at the next start; Chromium's own
 scratch dirs are kept inside the profile, so nothing is left in the temp
 dir). Each page: JavaScript off (`Emulation.setScriptExecutionDisabled`),
-service workers bypassed, downloads denied, content set on `about:blank`
-only after request interception is on. Every request is refused except
+service workers bypassed, downloads denied, content given to a fresh `about:blank` page
+only after request interception is on. When the response's URL is known (Proxy
+history rows, Recast sends) the page is loaded **as that URL's document**: HEXE
+answers the one document request itself with the stored body, so relative
+URLs (`src="/logo.png"`) resolve as they did on the wire and are looked up in
+history; the URL is never fetched. Every request is refused except
 images, which follow `images` below: under `history-only` (the default) an
 image is served from **this project's history** — the newest 2xx response
 for the image's exact URL, decoded and confirmed to really be an image by
@@ -1621,7 +1651,8 @@ well, not only when `html.chromium` is pinned.
 |---|---|---|
 | `binary` | `""` | The browser; empty searches `PATH` for `chromium`, `chromium-browser`, `google-chrome`, `google-chrome-stable`, `chrome`. A name is searched on `PATH`; a path must be absolute. Not found: `Chromium unavailable (chromium not found)`. Changing it restarts the browser and retries an unavailable one. |
 | `timeout_secs` | `10` | Seconds before a render is abandoned. Also bounds every other renderer. 1..=30. |
-| `viewport` | `"auto"` | Screenshot width: `"auto"` (pane width in cells × the cell width the terminal reported, or `[render] cell_px`; 1024 before the pane was drawn) or pixels, 320..=2560 (then a resize does not render again). |
+| `viewport` | `"auto"` | Layout width of the page: `"auto"` (the pane: its width in cells × the cell width the terminal reported, or `[render] cell_px`, divided by `scale`, kept within 320..=2560 CSS px; 1024 before the pane was drawn) or CSS pixels, 320..=2560 (then a resize does not render again). Under `"auto"` the picture is exactly the pane's pixels wide, so it is shown without being resized. |
+| `scale` | `"auto"` | Device pixels per CSS pixel of the screenshot (the browser's device scale factor): `"auto"`, `1`, `2` or `3`. `"auto"` is `clamp(round(cell height in px / 20), 1, 3)`: a page's default 16 px text sits on a line about 20 CSS px tall, so page text comes out about as tall as the terminal's own and is drawn at the screen's resolution instead of being scaled up (1 on 10×20 px cells, 2 on 20×40, 3 from 50 px cells; 1 when the cell size is unknown). `"auto"` goes above 1 only where the picture is shown pixel for pixel, that is under `viewport = "auto"`: with a fixed `viewport` (a picture that wide is shown as it is or shrunk to the pane, never enlarged) and before the pane was drawn, `"auto"` is 1; in a pane narrower than `320 × scale` px it is the highest scale at which the picture is still the pane's pixels (`pane px / 320`, rounded down, at least 1). A number is used as you set it, also with a fixed `viewport`. The picture caps are in device pixels (16 Mpx, 16 384 px a side, and 16 000 CSS px), so a higher scale captures less of a very long page (`Page cut at …` is shown): at scale 2 at most 8192 CSS px, at scale 3 at most 5461, less on a wide pane. Set `scale = 1` to capture the most. Out of range is clamped with a warning. Hot-reloaded; not in the Settings tool yet. |
 | `images` | `"history-only"` | Images in rendered HTML: `"none"` (every image refused), or `"history-only"` (served from this project's history by exact URL, magic-checked; a miss is refused; **nothing is ever fetched**). `"history+live-in-scope"` (hexe's own client, never the proxy, GET only, no cookies, scope-checked per hop) is a **per-project opt-in** that is OFF by default: setting it in the **global** config is a warning and means `"history-only"` — it is honoured only in a project's own `[settings.render.chromium] images` (see [Per-project render overrides](#per-project-render-overrides-r10)). |
 
 #### `[render.pdf]`
@@ -1844,6 +1875,16 @@ is allowed in the built-in profile only: an edited action command
 `args` has it. Each run shows the exact command and passes the scope
 gate (`docs/ux/target.md` §15.25); the job's report is imported into
 Services as `job #N nmap`.
+
+### `[scope]`
+
+How the sends you fire by hand treat the project scope (SCOPE-MAN, user
+decision 2026-12-06). Applied on reload; Settings › Scope ("Manual request
+scope enforcement").
+
+| Key | Default | Meaning |
+|---|---|---|
+| `manual_enforcement` | `true` | On: a single Recast `[ Cast ]` (or its key) and a quick scan you fire (the insertion-mode dropdown, a Quick Cast check row, the Scanner's Rerun and Rerun with changes…) to a target out of scope ask `<host> is out of scope` first, with `[ Cancel ]` the default (Enter and Esc), `[ Send once ]` (sends that one; the next asks again) and `[ Turn enforcement off ]` (writes `false` here, then sends; with no config folder or a failed write it holds for this session only and says so); the cast key does not answer the question. Off: nothing asks, and a muted `scope not enforced` shows on the Recast action bar and the status line (a click opens Settings › Scope). Recast reads the scope as the app does (no include rule means everything not excluded); a quick scan reads it as the scanner does (nothing without an include rule), an exclude rule always refuses a scan, and while this is on it refuses a single cast too (no question, the toast names the rule). What you accepted travels with the send: the engine refuses an out-of-scope cast without it, and a quick scan sent once runs through the same scope-gated runner with the scope widened by exactly that target (scheme, host, port) for that run only. A group cast (`Cast group?`), Ritual's out-of-scope confirm and the Apprentice's cage never read this key. |
 
 ### `[tools.<id>]`
 

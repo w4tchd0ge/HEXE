@@ -1,0 +1,72 @@
+case: foot__small__font8__notmux__login__overlay__cellmax
+terminal: foot (foot version: 1.21.0 +pgo +ime +graphemes -assertions)
+tmux: none  font: 8 pt  screen: [800, 600]  window: [800, 600]
+content: login  layout: overlay
+settings: {"cell_px": [64, 64]}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-chromium
+tty size (cols, rows): (133, 46)  real cell px (window/cells): (6, 13)
+curl: photo=- page=200
+render wait: 30.9 s, first picture at None s after render.toggle
+truth viewport (CSS px, from the marker): None
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:58385"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "auto"
+image_backend = "builtin"
+cell_px = [64, 64]
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+foot -o font=DejaVu Sans Mono:size=8 -o pad=0x0 -o dpi-aware=no sh -c python3 -I /home/user/HEXE/.claude/worktrees/renderer-audit/docs/renderer-audit/tools/ptyrelay.py /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/keys.fifo -- sh -c 'sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-chromium --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/log'
+
+--- keys/events ---
+00:00:34 key down x1
+00:00:34 key enter x1
+00:00:35 key alt+r x1
+00:01:06 key tab x1
+00:01:06 key ctrl+p x1
+00:01:08 key esc x1
+00:01:34 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: null
+final: null
+
+--- result / metrics ---
+{
+ "id": "foot__small__font8__notmux__login__overlay__cellmax",
+ "ok": false,
+ "geometry": null,
+ "extra": {
+  "identical_after_close": false
+ },
+ "error": "no rendered page found (aspect marker missing)"
+}
+layout extra: {"identical_after_close": false}
+elapsed: 65.7 s
+
+--- hexe log (render-related lines) ---
+2026-11-29T23:00:31.710701Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/log/crash
+2026-11-29T23:00:31.710710Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/cfg files=["config.toml"]
+2026-11-29T23:00:31.711741Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/data
+2026-11-29T23:00:31.730727Z  INFO main hexe: project opened project=temporary id=9a01f9f2-1b12-4830-b097-deaddd12d1f8 dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/data/temporary/20261129-230031-cedfcc81 temporary=true
+2026-11-29T23:00:31.731019Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/foot__small__font8__notmux__login__overlay__cellmax/data/temporary/20261129-230031-cedfcc81 why="named on the command line"
+2026-11-29T23:00:31.799529Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-29T23:00:31.800058Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=true background=Some("#242424") answered=true graphics=GraphicsReplies { kitty: false, sixel: true, cell: Some((6, 13)), window: Some((798, 598)) }
+2026-11-29T23:00:31.800159Z  INFO            main hexe::app: render graphics protocol="sixel" cell=(64, 64) cell_source="[render] cell_px" source="detected" tmux=false
+2026-11-29T23:00:31.800227Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=true flags=31
+2026-11-29T23:00:35.126741Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-2471045-qJdxzf", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]
+
+--- truth rendered separately at 2560x800 CSS px (no measurable marker) ---

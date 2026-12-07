@@ -137,6 +137,7 @@ fn draw_tool(tool: &Canary, w: u16, h: u16) -> String {
         images: Default::default(),
         level: Default::default(),
         now: crate::tools::wall_now(),
+        scope_enforced: true,
     };
     let mut term = match Terminal::new(TestBackend::new(w, h)) {
         Ok(t) => t,
@@ -191,14 +192,42 @@ fn every_letter_typed_into_the_label_field_is_text() {
     app.act(crate::action::Action::SelectTab(ToolId::Canary.tab()));
     assert_eq!(app.active(), ToolId::Canary);
     app.act(crate::action::Action::Canary(CanaryCmd::New));
-    assert!(
-        app.screen().contains("New canary label"),
-        "{}",
-        app.screen()
-    );
+    assert!(app.screen().contains("┏ New canary"), "{}", app.screen());
     app.type_text("mymark jkly?");
     let screen = app.screen();
     assert!(screen.contains("mymark jkly?"), "{screen}");
+}
+
+/// UX-03-08 #3: the new-canary dialog is framed, shows its keys, and a
+/// click outside it cancels visibly; `[ Cancel ]` closes it by mouse.
+#[test]
+fn the_new_canary_dialog_is_framed_and_mouse_driven() {
+    use crate::hit::HitTarget;
+    let mut app = crate::testkit::App::sized(120, 40);
+    app.install(Box::new(populated()));
+    app.act(crate::action::Action::SelectTab(ToolId::Canary.tab()));
+    app.act(crate::action::Action::Canary(CanaryCmd::New));
+    let screen = app.screen();
+    assert!(screen.contains("[ Create ]"), "{screen}");
+    assert!(screen.contains("[ Cancel ]"), "{screen}");
+    assert!(screen.contains("Enter create · Esc cancel"), "{screen}");
+    // A click inside the frame keeps it.
+    let (x, y) = app.find(|t| matches!(t, HitTarget::Overlay));
+    app.click(x, y);
+    assert!(app.screen().contains("┏ New canary"), "{}", app.screen());
+    // `[ Cancel ]` closes it.
+    let (x, y) =
+        app.find(|t| matches!(t, HitTarget::Button(a) if **a == crate::action::Action::Cancel));
+    app.tick(1000);
+    app.click(x, y);
+    assert!(!app.screen().contains("┏ New canary"), "{}", app.screen());
+    // A click outside cancels and says so.
+    app.act(crate::action::Action::Canary(CanaryCmd::New));
+    app.tick(1000);
+    let (x, y) = app.find(|t| matches!(t, HitTarget::Pane { .. } | HitTarget::Row { .. }));
+    app.click(x, y);
+    assert!(!app.screen().contains("┏ New canary"), "{}", app.screen());
+    assert!(app.toast().contains("Not created"), "{}", app.toast());
 }
 
 /// Twenty hits on canary A (`#20` newest … `#1` oldest, a request hit)
@@ -790,6 +819,7 @@ fn draw_laid_out(tool: &mut Canary, w: u16, h: u16) -> String {
             images: Default::default(),
             level: Default::default(),
             now: crate::tools::wall_now(),
+            scope_enforced: true,
         };
         let mut term = match Terminal::new(TestBackend::new(w, h)) {
             Ok(t) => t,

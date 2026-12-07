@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
+assertion_line: 320
 expression: styled.styled_at(depth)
 ---
  ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  1 new
@@ -90,5 +91,5 @@ expression: styled.styled_at(depth)
     · 4-9 text | 17-18 border
   Intercept off  │
     · 2-15 text | 17-18 border
- Apprentice › Tier 1 read-only · local │ Intercept off        Enter card · ^G go to · F8 mode · Esc files · M-Right view · Sh-F9 halt · ^P palette · Space menu
-    · 0-1 @surface | 1-12 accent@surface b | 12-39 text@surface | 39-62 text_muted@surface | 62-68 key@surface b | 68-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-84 text@surface | 84-86 border@surface | 86-89 key@surface b | 89-94 text@surface | 94-96 border@surface | 96-100 key@surface b | 100-106 text@surface | 106-108 border@surface | 108-116 key@surface b | 116-121 text@surface | 121-123 border@surface | 123-129 key@surface b | 129-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface
+ Apprentice › Tier 1 read-only · local │ Intercept off        Enter card · F8 mode · Esc files · M-Right view · Sh-F9 halt · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-39 text@surface | 39-62 text_muted@surface | 62-68 key@surface b | 68-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-89 key@surface b | 89-95 text@surface | 95-97 border@surface | 97-105 key@surface b | 105-110 text@surface | 110-112 border@surface | 112-118 key@surface b | 118-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface

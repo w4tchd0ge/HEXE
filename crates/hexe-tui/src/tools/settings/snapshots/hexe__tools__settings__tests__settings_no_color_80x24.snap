@@ -7,23 +7,23 @@ expression: app.screen()
 ┌ Sections ────────┐┏ ▸ Display · [ui] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │ !   Problems   1 │┃ ▸ Key labels     [physical]  produced             1 of 2 ┃
 │   Proxy          │┃   Theme        ! [sepia]  auto  dark  light  ansi        ┃
-│   Browser        │┃               [ui] theme `sepia` is not auto, graphite(… ┃
-│ ▸ Display     •1 │┃   Colour depth   [auto]  truecolor  256  16  none        ┃
-│   Mouse       •1 │┃   Accent         default                 name or #rrggbb ┃
-│   Clipboard      │┃   [ Choose your colours… ]                               ┃
-│   Render         │┃   Shell          classic  [lens]                  2 of 2 ┃
-│   Oracle         │┃   Glyphs         [auto]  unicode  plain           1 of 3 ┃
-│   Apprentice     │┃   Terminal       ‹ auto ›                        1 of 14 ┃
-│   Scanner        │┃   Inside         ‹ auto ›                         1 of 5 ┃
-│   Jobs           │┃   [ Choose your terminal… ]                              ┃
-│   Findings       │┃   Brief folds    Host, User-…rver, Sec-*                 ┃
-│   Target         │┃   Window title   [x] on                                  ┃
+│   Scope          │┃               [ui] theme `sepia` is not auto, graphite(… ┃
+│   Browser        │┃   Colour depth   [auto]  truecolor  256  16  none        ┃
+│ ▸ Display     •1 │┃   Accent         default                 name or #rrggbb ┃
+│   Mouse       •1 │┃   [ Choose your colours… ]                               ┃
+│   Clipboard      │┃   Shell          classic  [lens]                  2 of 2 ┃
+│   Render         │┃   Glyphs         [auto]  unicode  plain           1 of 3 ┃
+│   Oracle         │┃   Terminal       ‹ auto ›                        1 of 14 ┃
+│   Apprentice     │┃   Inside         ‹ auto ›                         1 of 5 ┃
+│   Scanner        │┃   [ Choose your terminal… ]                              ┃
+│   Jobs           │┃   Brief folds    Host, User-…rver, Sec-*                 ┃
+│   Findings       │┃   Window title   [x] on                                  ┃
+│   Target         │┃                                                          ┃
 │   Wordlists      │┃                                                          ┃
 │   Startup        │┃                                                          ┃
 │     Tutorial     │┃                                                          ┃
-│   Logging        │┃                                                          ┃
-│   Keymap         │┃ [ui] key_labels ─────────────────────────────────────────┃
-│ ── read-only ──  │┃ How chords are labelled in the palette, help, menus      ┃
-│   Editors        │┃ Default physical · not in config.toml · applies now      ┃
-└ ↓ 4 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│   Logging        │┃ [ui] key_labels ─────────────────────────────────────────┃
+│   Keymap         │┃ How chords are labelled in the palette, help, menus      ┃
+│ ── read-only ──  │┃ Default physical · not in config.toml · applies now      ┃
+└ ↓ 5 more ────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings │ Intercept off ! Config: config.toml: [ui] theme `sepia` is not aut…

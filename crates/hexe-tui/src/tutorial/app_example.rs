@@ -45,6 +45,9 @@ pub enum ExampleExit {
     Leave,
 }
 
+/// The example session's progress indicator (UX-02-03 #3).
+pub const RECORDING: &str = "Recording the example session…";
+
 /// `Open example project` cannot restart hexe here (no `exec`).
 pub const NO_RESTART: &str = "This needs a restart · start hexe with --example";
 
@@ -100,6 +103,15 @@ impl AppState {
             info: None,
             tutorial_on_ready: tutorial,
         });
+        // UX-03-03 #1: the example says what it is, never `Save project
+        // as… keeps it` (the example refuses that action).
+        if self
+            .start_note
+            .as_ref()
+            .is_none_or(|(t, _)| t == crate::app::TEMPORARY_HINT)
+        {
+            self.show_start_note(crate::app::EXAMPLE_NOTE);
+        }
         // QA-2050: a body edited here (the cart's `-3`) is cast with its
         // `Content-Length` right; each new Recast tab starts with Cast
         // Settings' fix on, shown there like any tab's option.
@@ -130,9 +142,16 @@ impl AppState {
         // The status line's slot: only while the policy holds.
         self.tutorial.label = self.example_offline().then(|| LABEL.to_owned());
         // The list fills within a second; until then, say what is coming.
-        if let ExampleUpdate::Ready(i) = update {
-            if i.shop.is_some() && i.seeded.is_none() {
-                self.toast("Recording the example session…", ToastLevel::Info);
+        // UX-02-03 #3: a muted indicator on the status line's left until
+        // the session is recorded (it held the hints as a toast).
+        match update {
+            ExampleUpdate::Ready(i) if i.shop.is_some() && i.seeded.is_none() => {
+                self.progress = Some(RECORDING.to_owned());
+            }
+            _ => {
+                if self.progress.as_deref() == Some(RECORDING) {
+                    self.progress = None;
+                }
             }
         }
         if let ExampleUpdate::Degraded(i) = update {

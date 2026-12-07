@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 603
 expression: steady(app.screen())
 ---
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20 
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows 
     # Method Path                                  Status  Size      Type  Time 
     1 GET    /                                        200   914 █▊   html  0 ms 
     2 GET    /static/app.js                           200  2031 ████ js    0 ms 
@@ -18,11 +19,11 @@ expression: steady(app.screen())
    12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   641 █▎   text  0 ms 
    13 GET    /admin                                   401   743 █▌   html  0 ms 
    14 GET    /search?q=%3Cscript%3E&sort=price        200   788 █▌   html  0 ms 
-   15 PUT    /api/v1/users/42                         200   418 ▉    json  0 ms 
-   16 DELETE /api/v1/users/42                         200   363 ▊    json  0 ms 
-   17 GET    /f┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓ 
-   18 GET    /a┃ ? lists every key for this place.                            ┃ 
-   19 GET    /a┃                                                              ┃ 
-   20 GET    /s┃ [ Show me ]                               [ Back ]  [ Skip ] ┃ 
-               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▼━━━━━━━━━━━━━┛ 
- Tutorial │ Recording the example session…                   ? help · Esc leave
+   15 PUT    /a┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓ 
+   16 DELETE /a┃ ? lists every key for this place.                            ┃ 
+   17 GET    /f┃                                                              ┃ 
+   18 GET    /a┃ [ Show me ]                               [ Back ]  [ Skip ] ┃ 
+   19 GET    /a┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms 
+                                                                                
+ Tutorial │ example project · nothing leaves this machine    ? help · Esc leave

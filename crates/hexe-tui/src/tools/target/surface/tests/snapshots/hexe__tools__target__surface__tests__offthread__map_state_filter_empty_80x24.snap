@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
+assertion_line: 539
 expression: app.screen()
 ---
- Map  surface  scope 3  creds   / zzz    in scope hide:404 clear   0 of 3 hosts 
+ Map ▾ surface  scope 3  creds   / zzz   in scope hide:404 clear   0 of 3 hosts 
                                                                                 
                                                                                 
                                                                                 
@@ -25,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- Map │ Intercept off  Enter open · v peek · a include · ^P palette · Space menu
+ Map │ Intercept off   Enter open · v peek · ^G go to · ^P palette · Space menu

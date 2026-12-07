@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 610
 expression: styled
 ---
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
-    · 0-1 @surface | 1-10 accent@surface | 10-16 text@surface | 16-18 border@surface | 18-34 text@surface | 34-36 key@surface | 36-46 text_disabled@surface | 46-77 text_muted@surface | 77-80 text@surface
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
+    · 0-1 @surface | 1-9 accent@surface | 9-11 text_muted@surface | 11-17 text@surface | 17-21 text_muted@surface | 21-23 key@surface | 23-39 text_disabled@surface | 39-71 text_muted@surface | 71-74 text@surface | 74-80 text_muted@surface
     # Method Path                                  Status  Size      Type  Time
     · 4-79 text_muted
     1 GET    /                                        200   914 █▊   html  0 ms
@@ -34,19 +35,18 @@ expression: styled
     · 3-5 text_muted | 6-19 text | 54-57 warn | 60-63 text | 64-66 text_disabled | 69-79 text_muted
    14 GET    /search?q=%3Cscript%3E&sort=price        200   788 █▌   html  0 ms
     · 3-5 text_muted | 6-20 text | 20-46 text_muted | 54-57 ok | 60-63 text | 64-66 text_disabled | 69-79 text_muted
-   15 PUT    /api/v1/users/42                         200   418 ▉    json  0 ms
-    · 3-5 text_muted | 6-29 text | 54-57 ok | 60-63 text | 64-65 text_disabled | 69-79 text_muted
-   16 DELETE /api/v1/users/42                         200   363 ▊    json  0 ms
-    · 3-5 text_muted | 6-29 text | 54-57 ok | 60-63 text | 64-65 text_disabled | 69-79 text_muted
-   17 GET    /f┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓
+   15 PUT    /a┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓
     · 3-5 text_muted | 6-15 text | 15-17 border_focus@surface | 17-40 accent@surface b | 40-70 border_focus@surface | 70-77 text_muted@surface | 77-79 border_focus@surface
-   18 GET    /a┃ ? lists every key for this place.                            ┃
+   16 DELETE /a┃ ? lists every key for this place.                            ┃
     · 3-5 text_muted | 6-15 text | 15-17 border_focus@surface | 17-78 text@surface | 78-79 border_focus@surface
-   19 GET    /a┃                                                              ┃
+   17 GET    /f┃                                                              ┃
     · 3-5 text_muted | 6-15 text | 15-79 border_focus@surface
-   20 GET    /s┃ [ Show me ]                               [ Back ]  [ Skip ] ┃
+   18 GET    /a┃ [ Show me ]                               [ Back ]  [ Skip ] ┃
     · 3-5 text_muted | 6-15 text | 15-17 border_focus@surface | 17-78 accent@surface | 78-79 border_focus@surface
-               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▼━━━━━━━━━━━━━┛
-    · 15-79 border_focus@surface
- Tutorial │ Recording the example session…                  ▶? help◀· Esc leave
-    · 0-1 @surface | 1-10 accent@surface b | 10-61 text@surface b | 61-63 key@surface b | 63-67 text@surface b | 67-68 text_muted@surface b | 68-70 text_muted@surface | 70-74 key@surface b | 74-80 text@surface
+   19 GET    /a┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 3-5 text_muted | 6-15 text | 15-79 border_focus@surface
+▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
+    · 0-79 text
+
+ Tutorial │ example project · nothing leaves this machine   ▶? help◀· Esc leave
+    · 0-1 @surface | 1-10 accent@surface b | 10-60 text@surface | 60-61 text@surface b | 61-63 key@surface b | 63-67 text@surface b | 67-68 text_muted@surface b | 68-70 text_muted@surface | 70-74 key@surface b | 74-80 text@surface

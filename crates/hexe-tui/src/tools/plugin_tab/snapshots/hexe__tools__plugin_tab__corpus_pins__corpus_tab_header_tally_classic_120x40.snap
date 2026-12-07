@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/corpus_pins.rs
+expression: "tab_alone(& app, id)"
+---
+ ◇ script.header-tally · 7 header names                                  [ Mark this header ] [ Clear the tally ] [ ⋯ ] 
+┏ ▸ Headers · 7 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌ About ───────────────────────────────────────┐
+┃  Header                   Responses  Mark                            ┃│ header     content-length                    │
+┃▸ content-length                   3                                  ┃│ responses  3                                 │
+┃  content-security-policy          1                                  ┃│ marked     no                                │
+┃  content-type                     2                                  ┃│                                              │
+┃  location                         1                                  ┃│                                              │
+┃  server                           2                                  ┃│                                              │
+┃  set-cookie                       1                                  ┃│                                              │
+┃  x-request-id                     1                                  ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┃                                                                      ┃│                                              │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────┘

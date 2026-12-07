@@ -1,4 +1,4 @@
- ◆               │ Ritual  1 POST /api/v1/cart  +
+ ◆               │ Ritual ▾ 1 POST /api/v1/cart  +
                  │ Positions  Payloads  Options  Results                                                                                                                         0 requests  ▶ Start F4
   Traffic      – │━ ▸ Options ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Held         0 │ Requests
@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │
     :8080        │
   Intercept off  │
- Ritual › Options │ Intercept off                                                                           F4 start · ^G go to · F8 mode · M-Right view · ^N new tab · ^Q quit · ^P palette · M-; menu
+ Ritual › Options │ Intercept off                                                                         F4 start · F8 mode · M-Right view · ^N new tab · ^Q quit · ^G go to · ^P palette · M-; menu

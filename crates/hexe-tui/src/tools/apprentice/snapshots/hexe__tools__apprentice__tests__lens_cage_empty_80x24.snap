@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
+assertion_line: 437
 expression: app.screen()
 ---
- Apprentice  inbox  thread  activity  cage  memory                              
+ Apprentice ▾ inbox  thread  activity  cage  memory                             
  your pentest data never leaves this box                                        
  temporary project · handoffs are not kept                                      
  Tier     off · no tier is in force                                             
@@ -25,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- Apprentice off │ Intercept off          M-Right view · ^P palette · Space menu
+ Apprentice │ Intercept off   M-Right view · ^G go to · ^P palette · Space menu

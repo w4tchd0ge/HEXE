@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/keymap.rs
+assertion_line: 624
 expression: app.screen()
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
 ┌ Sections ────────┐┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │   Proxy          │┃   Context               ‹ Recast ›   [recast] · inherit… ┃
-│   Browser        │┃   Search                / an action's title, id or key   ┃
-│   Display        │┃   keymap.toml · 1 override · 0 warnings                  ┃
-│   Mouse          │┃                                                          ┃
-│   Clipboard      │┃   Bound here ────────────────────────────────────────    ┃
-│   Render         │┃   Cast request        •  F9  + add                       ┃
-│   Oracle         │┃   Next request in hi…    Alt+Shift+.  Alt+→  +1 + add    ┃
-│   Apprentice     │┃ ▸ Previous request i…   [Ctrl+Shift+, (kitty)] +2 + add  ┃
-│   Scanner        │┃   Next Recast tab        Ctrl+. (kitty)  Alt+.  + add    ┃
-│   Jobs           │┃   Previous Recast tab    Ctrl+, (kitty)  Alt+,  + add    ┃
-│   Findings       │┃   New Recast tab         Ctrl+N  + add                   ┃
-│   Target         │┃   Close Recast tab       Ctrl+W  Alt+W  + add            ┃
-│   Wordlists      │┃   Reopen closed tab      Alt+Shift+T  +1 + add           ┃
+│   Scope          │┃   Search                / an action's title, id or key   ┃
+│   Browser        │┃   keymap.toml · 1 override · 0 warnings                  ┃
+│   Display        │┃                                                          ┃
+│   Mouse          │┃   Bound here ────────────────────────────────────────    ┃
+│   Clipboard      │┃   Cast request        •  F9  + add                       ┃
+│   Render         │┃   Next request in hi…    Alt+Shift+.  Alt+→  +1 + add    ┃
+│   Oracle         │┃ ▸ Previous request i…   [Ctrl+Shift+, (kitty)] +2 + add  ┃
+│   Apprentice     │┃   Next Recast tab        Ctrl+. (kitty)  Alt+.  + add    ┃
+│   Scanner        │┃   Previous Recast tab    Ctrl+, (kitty)  Alt+,  + add    ┃
+│   Jobs           │┃   New Recast tab         Ctrl+N  + add                   ┃
+│   Findings       │┃   Close Recast tab       Ctrl+W  Alt+W  + add            ┃
+│   Target         │┃   Reopen closed tab      Alt+Shift+T  +1 + add           ┃
+│   Wordlists      │┃   Tab menu…              Shift+F4  + add                 ┃
 │   Startup        │┃   Rename Recast tab      F2  + add                       ┃
 │     Tutorial     │┃   Duplicate Recast t…    unbound here  + add             ┃
 │   Logging        │┃   Restore automatic …    unbound here  + add             ┃
-│ ▸ Keymap      •1 │┃   Edit target            Ctrl+L  + add                   ┃
-│ ── read-only ──  │┃ [recast] "recast.history_prev" ──────────────────────────┃
-│   Editors        │┃ Previous request in history · Enter changes Ctrl+Shift+,…┃
-│     Tools        │┃ Default Ctrl+Shift+,, Alt+Shift+,, Alt+←                 ┃
-└ ↓ 3 more ────────┘┗ ↓ 64 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│ ▸ Keymap      •1 │┃ [recast] "recast.history_prev" ──────────────────────────┃
+│ ── read-only ──  │┃ Previous request in history · Enter changes Ctrl+Shift+,…┃
+│   Editors        │┃ Default Ctrl+Shift+,, Alt+Shift+,, Alt+←                 ┃
+└ ↓ 4 more ────────┘┗ ↓ 67 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings │ Intercept off     Enter change · Del remove · / search · ^P palette

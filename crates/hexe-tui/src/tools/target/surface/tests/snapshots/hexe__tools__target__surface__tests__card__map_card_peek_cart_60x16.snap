@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+assertion_line: 1491
 expression: app.screen()
 ---
- Map  surface  scope 3  creds   / filter…       in scope  3 
+ Map ▾ surface  scope 3  creds   in scope hide:404  3 hosts 
    Host, service, path                    Req Status Sev.   
          /account  GET                      2 ▄▄▄▄▄▄       ▀
          /admin  GET                        1 ▄▄▄▄▄▄       ▀
@@ -17,4 +18,4 @@ expression: app.screen()
                                                             
                                                             
                                                             
- cart │ Intercept off             v close peek · Space menu
+ cart │ Intercept off       v close peek · r run · ^G go to

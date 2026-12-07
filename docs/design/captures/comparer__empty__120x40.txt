@@ -1,4 +1,4 @@
- Comparer
+ Comparer ▾
 ━ ▸ Item 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Item 2 ──────────────────────────────────────────────────
                                                             │
                                                             │
@@ -37,4 +37,4 @@
                                                             │
                                                             │
                                                             │
- Comparer › Item 1 │ Intercept off                               ^G go to · F8 mode · ^Q quit · ^P palette · Space menu
+ Comparer › Item 1 │ Intercept off                               F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

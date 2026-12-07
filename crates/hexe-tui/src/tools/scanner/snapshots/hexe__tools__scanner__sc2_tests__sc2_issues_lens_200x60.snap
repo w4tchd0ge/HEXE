@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/scanner/sc2_tests.rs
+expression: wide.screen()
+---
+ ◆               │ tools  scans · 2 tasks                                                                                                                             passive 1 · active 1  source: all 
+                 │─ Scan tasks ──────────────────────────────────────────────────────────────────────────────│━ ▸ Issues (2) · Reflected input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Traffic      – │  #     Check                  Point                         Requests  Issues  State       │   sev  conf src       × check                     target                 point           
+  Held         0 │▸   1 ✓ Reflected input        param.value q                 6/40      1 MED   done        │ ▸ med    90 active    2 Reflected input           127.0.0.1:9000 /search param.value q   
+  Map          0 │    2 ✓ Reflected input        param.value q                 6/40      1 MED   done        │ ▸ low   100 passive   · HSTS missing              shop.test              –               
+  Findings     – │                                                                                           │                                                                                          
+  Signals      0 │                                                                                           │                                                                                          
+▸ Jobs         0 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Bench          │                                                                                           │                                                                                          
+  #1 Reflecte… ✓ │                                                                                           │                                                                                          
+  #2 Reflecte… ✓ │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │─ Ran · #1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │Result         done · 6/40 requests                                                                                                                                                   
+                 │Request        #14 GET /search?q=<script>                                                                                                                                             
+                 │Point          param.value q = <script>                                                                                                                                               
+                 │Check          Reflected input · info                                                                                                                                                 
+                 │Recipe         none                                                                                                                                                                   
+                 │Max requests   40                                                                                                                                                                     
+                 │Calibrate      on  2 control samples                                                                                                                                                  
+                 │Shared cookies on                                                                                                                                                                     
+                 │Target         http://127.0.0.1:9000                                                                                                                                                  
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+  Apprentice   0 │                                                                                                                                                                                      
+  ○ off          │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+  Proxy          │                                                                                                                                                                                      
+  ○ 127.0.0.1    │                                                                                                                                                                                      
+    :8080        │                                                                                                                                                                                      
+  Intercept off  │                                                                                                                                                                                      
+ Jobs › 1/2 │ Intercept off                                             Enter detail · F8 mode · m mark to compare · ^R recast · M-F finding · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

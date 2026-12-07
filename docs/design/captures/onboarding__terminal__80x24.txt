@@ -1,4 +1,4 @@
- Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
 ┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ HEXE could not tell which terminal this is. Pick yours, or choose Other if   ┃
 ┃ it isn't listed.                                                             ┃

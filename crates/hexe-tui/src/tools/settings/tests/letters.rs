@@ -155,6 +155,14 @@ fn every_section_has_a_live_unique_default_letter() {
     for s in SectionId::ALL {
         let action = Action::Settings(SettingsCmd::GoSection(s));
         let chords = km.declared(Context::SettingsSections, &action);
+        assert!(Action::all().contains(&action), "{s:?} not in the palette");
+        // SCOPE-MAN: no letter is free for Scope (keybindings.md §3.11);
+        // the palette, the list and Enter reach it until the user settles
+        // the provisional letters.
+        if s == SectionId::Scope {
+            assert!(chords.is_empty(), "{s:?}: {chords:?}");
+            continue;
+        }
         assert_eq!(chords.len(), 1, "{s:?}: {chords:?}");
         let c = chords[0];
         assert!(!seen.contains(&c), "{s:?}: {c:?} twice");

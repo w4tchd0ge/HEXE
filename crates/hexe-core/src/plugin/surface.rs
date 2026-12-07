@@ -16,6 +16,7 @@
 
 use crate::findings::Severity;
 use crate::http::{HttpMessage, Span};
+use crate::net::Target;
 
 use super::{ApiVersion, PluginContext, Source};
 
@@ -209,6 +210,127 @@ pub struct PluginFinding {
     pub span: Option<Span>,
 }
 
+/// One observed exchange as the scanner's passive runner hands it to a
+/// [`PassiveCheck::observe`] (SC2): the [`ObservedExchange`] parts plus
+/// where it went and the project's passive settings.
+#[derive(Debug, Clone, Copy)]
+pub struct PassiveInput<'a> {
+    /// The request.
+    pub request: &'a HttpMessage,
+    /// The response, if one was observed.
+    pub response: Option<&'a HttpMessage>,
+    /// Which tool observed it.
+    pub source: Source,
+    /// Where it was sent (the connection target).
+    pub target: &'a Target,
+    /// Origins the project trusts (`[scanner] trusted_origins`).
+    pub trusted_origins: &'a [String],
+}
+
+impl<'a> PassiveInput<'a> {
+    /// The [`ObservedExchange`] view of this input.
+    pub fn exchange(&self) -> ObservedExchange<'a> {
+        ObservedExchange {
+            request: self.request,
+            response: self.response,
+            source: self.source,
+        }
+    }
+}
+
+/// What a [`PassiveCheck::observe`] reports: a [`PluginFinding`] with the
+/// grade and dedup identity the scanner's issue book needs (SC2).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PassiveHit {
+    /// The check id the issue is filed under; `None`: the surface's id.
+    pub check_id: Option<String>,
+    /// Short title (never the secret a check found: mask it first).
+    pub title: String,
+    /// Severity.
+    pub severity: Severity,
+    /// Confidence `0.0..=1.0`.
+    pub confidence: f64,
+    /// Detail text (masked like the title).
+    pub detail: String,
+    /// The evidence: byte ranges on either side of the exchange.
+    pub spans: Vec<(FindingSide, Span)>,
+    /// What makes this flaw distinct on its host (a cookie name, a
+    /// parameter, a secret's hash); `None`: one issue per host.
+    pub item: Option<String>,
+    /// The flaw is per path (template) as well as per host.
+    pub per_path: bool,
+}
+
+/// The confidence a plain [`PluginFinding`] is filed with (firm).
+pub const PLUGIN_FINDING_CONFIDENCE: f64 = 0.7;
+
+impl PassiveHit {
+    /// A hit with `title`, `severity` and `confidence`, no evidence yet.
+    pub fn new(title: impl Into<String>, severity: Severity, confidence: f64) -> Self {
+        Self {
+            check_id: None,
+            title: title.into(),
+            severity,
+            confidence: if confidence.is_finite() {
+                confidence.clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
+            detail: String::new(),
+            spans: Vec::new(),
+            item: None,
+            per_path: false,
+        }
+    }
+
+    /// Files the hit under `check_id`.
+    #[must_use]
+    pub fn check(mut self, check_id: impl Into<String>) -> Self {
+        self.check_id = Some(check_id.into());
+        self
+    }
+
+    /// Sets the detail text.
+    #[must_use]
+    pub fn detail(mut self, detail: impl Into<String>) -> Self {
+        self.detail = detail.into();
+        self
+    }
+
+    /// Adds an evidence span.
+    #[must_use]
+    pub fn span(mut self, side: FindingSide, span: Span) -> Self {
+        self.spans.push((side, span));
+        self
+    }
+
+    /// Sets the dedup item.
+    #[must_use]
+    pub fn item(mut self, item: impl Into<String>) -> Self {
+        self.item = Some(item.into());
+        self
+    }
+
+    /// Makes the flaw per path template.
+    #[must_use]
+    pub fn per_path(mut self) -> Self {
+        self.per_path = true;
+        self
+    }
+}
+
+impl From<PluginFinding> for PassiveHit {
+    fn from(f: PluginFinding) -> Self {
+        let mut hit = PassiveHit::new(f.title.clone(), f.severity, PLUGIN_FINDING_CONFIDENCE)
+            .detail(f.detail);
+        if let Some(span) = f.span {
+            hit = hit.span(f.side, span);
+        }
+        // Distinct findings of one plugin stay distinct issues.
+        hit.item(f.title)
+    }
+}
+
 /// A passive scanner check contributed by a plugin: read-only over one observed
 /// exchange, never sends.
 pub trait PassiveCheck: Send + Sync {
@@ -217,4 +339,15 @@ pub trait PassiveCheck: Send + Sync {
 
     /// Inspect one exchange; return zero or more findings. No `net`, no `oast`.
     fn inspect(&self, exchange: &ObservedExchange<'_>, cx: &PluginContext) -> Vec<PluginFinding>;
+
+    /// The scanner's passive runner calls this (SC2): the exchange with its
+    /// target, answered with graded hits for the issue book. The default
+    /// files every [`inspect`](Self::inspect) finding as a firm hit; a
+    /// check that knows its confidence or dedup identity overrides it.
+    fn observe(&self, input: &PassiveInput<'_>, cx: &PluginContext) -> Vec<PassiveHit> {
+        self.inspect(&input.exchange(), cx)
+            .into_iter()
+            .map(PassiveHit::from)
+            .collect()
+    }
 }

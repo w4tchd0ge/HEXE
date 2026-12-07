@@ -2,15 +2,15 @@
 source: crates/hexe-tui/src/shell/context_ui_tests.rs
 expression: a.screen()
 ---
- Jobs  tools  scans · 0 tasks                                                   
-━ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━│─ Issues ────────────────────────────────────
+ Jobs ▾ tools  scans · 0 tasks                                                  
+━ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━│─ Issues (0) ────────────────────────────────
                                   │                                             
-                                  │                                             
-                                  │                                             
-                                  │                                             
-           No scans yet           │                No issues yet                
-         Reveal points: F9        │          Matched checks show here           
-         then pick a check        │         with severity and evidence          
+                                  │ Nothing seen yet.                           
+                                  │ Passive checks read in-scope traffic only,  
+                                  │ and the scope is empty.                     
+           No scans yet           │ Add a target in Map › scope.                
+         Reveal points: F9        │                                             
+         then pick a check        │                                             
                                   │                                             
                                   │                                             
                                   │                                             
@@ -25,4 +25,4 @@ expression: a.screen()
                                                                                 
                                                                                 
                                                                                 
- Scan tasks │ Intercept off      Del cancel · x clear · ^P palette · Space menu
+ Scan tasks │ Intercept off        x clear · ^G go to · ^P palette · Space menu

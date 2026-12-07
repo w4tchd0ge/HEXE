@@ -1,4 +1,4 @@
- Signals  oracle  canary                                                                                     0 canaries
+ Signals ▾ oracle  canary                                                                                    0 canaries
 ━ ▸ Canaries ━━━━━━━━━━━━━━━━━│─ Forms ─────────────────────────────────────────────────────────────────────────────────
                               │
                               │                         Select a canary to see its match forms
@@ -37,4 +37,4 @@
 
 
 
- Canaries │ Intercept off          n new · ^G go to · F8 mode · y copy · Space active · ^Q quit · ^P palette · M-; menu
+ Canaries │ Intercept off      n new · F8 mode · y copy · Space active · M-V views · ^G go to · ^P palette · M-; menu

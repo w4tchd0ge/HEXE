@@ -3,8 +3,8 @@ source: crates/hexe-tui/src/shell/ui_tests.rs
 assertion_line: 151
 expression: "app.styled_at(Depth::C16)"
 ---
- Traffic  all  proxy  sockets   / filter…    2xx 3xx 4xx 5xx  static scope   20
-    · 0-1 @surface r | 1-9 accent@surface br | 9-10 @surface | 10-15 text_muted@surface | 15-22 text@surface bu | 22-32 text_muted@surface | 32-34 key@surface b | 34-45 text_disabled@surface | 45-77 text_muted@surface | 77-80 text@surface b
+ Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20
+    · 0-1 @surface r | 1-9 accent@surface br | 9-16 text_muted@surface | 16-23 text@surface bu | 23-33 text_muted@surface | 33-35 key@surface b | 35-45 text_disabled@surface | 45-77 text_muted@surface | 77-80 text@surface b
     # Method Host             Path                            Status  Size
     · 4-74 text_muted b
     1 POST   www.example.com  /login?next=/account               302  1037
@@ -48,5 +48,5 @@ expression: "app.styled_at(Depth::C16)"
    20 GET    www.example.com  /                                  200  1740
     · 3-5 text_muted | 6-9 text b | 13-31 text | 65-68 ok b | 70-74 text
 
- 2/20 │ Intercept off  Enter open · ^G go to · v peek · ^P palette · Space menu
-    · 0-1 @surface | 1-6 text@surface | 6-23 text_muted@surface | 23-29 key@surface b | 29-34 text@surface | 34-36 border@surface | 36-39 key@surface b | 39-45 text@surface | 45-47 border@surface | 47-49 key@surface b | 49-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface
+ 2/20 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-6 text@surface | 6-23 text_muted@surface | 23-29 key@surface b | 29-34 text@surface | 34-36 border@surface | 36-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

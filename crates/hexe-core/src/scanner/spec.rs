@@ -19,7 +19,7 @@ pub(super) struct CheckFile {
     pub check: CheckSpec,
 }
 
-/// `kind = "single" | "sequence"`.
+/// `kind = "single" | "sequence" | "passive"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum KindSpec {
@@ -27,6 +27,9 @@ pub(super) enum KindSpec {
     Single,
     /// Ordered `[[check.step]]`s; exactly one `source = "insertion"`.
     Sequence,
+    /// Zero requests (SC2): `detect` judges observed, in-scope exchanges;
+    /// no payloads, steps, recipe or run knobs.
+    Passive,
 }
 
 /// Payloads: an `@file` reference, or an inline list of dumb strings.
@@ -87,6 +90,10 @@ pub(super) struct CheckSpec {
     /// Preconditions: when they do not hold the run is `not applicable`.
     #[serde(default)]
     pub when: Option<WhenSpec>,
+    /// Passive checks: what makes two issues one (`host`, the default, or
+    /// `path`: per host and path template).
+    #[serde(default)]
+    pub dedup: Option<String>,
     /// The detect matcher expression.
     pub detect: DetectSpec,
     /// Grade raises: when a raise's matcher holds on a matched payload, the
@@ -122,6 +129,10 @@ pub(super) struct WhenSpec {
     /// The baseline response carries every one of these headers.
     #[serde(default)]
     pub header: Option<Vec<String>>,
+    /// The exchange went over one of these schemes (`http`, `https`); for a
+    /// passive check, the observed target's.
+    #[serde(default)]
+    pub scheme: Option<Vec<String>>,
 }
 
 /// The check's `recipe` field: a named reference or an inline chain.
@@ -194,6 +205,18 @@ pub(super) struct MatcherSpec {
     /// `signature`: ignore a pattern the baseline response already matches.
     #[serde(default)]
     pub new_only: Option<bool>,
+    /// `signature` in a passive check: which message it reads, `request` or
+    /// `response` (default).
+    #[serde(default, rename = "in")]
+    pub in_: Option<String>,
+    /// `signature` in a passive check: read only this header's values (by
+    /// name, case-insensitive) instead of the body.
+    #[serde(default)]
+    pub header: Option<String>,
+    /// `signature` in a passive check: holds when no `header` line matches
+    /// (any line when there are no patterns): a negated header match.
+    #[serde(default)]
+    pub missing: Option<bool>,
     // signature
     /// `signature` patterns (regexes over the response): a plain string, or a
     /// `{ pattern = "…", weight = 0.4 }` table for a per-pattern weight.

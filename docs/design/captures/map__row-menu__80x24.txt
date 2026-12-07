@@ -1,4 +1,4 @@
- Map  surface  scope 3  creds   / filter…     in scope hide:404 hide:static   3
+ Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3
    Host, serv┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓Status Sev.
  ● ▼ shop.acm┃▸ Include in scope                               a ┃▄▄▄▄▄▄       ▀
 ▸      22 ssh┃  Exclude from scope                             e ┃             ▀

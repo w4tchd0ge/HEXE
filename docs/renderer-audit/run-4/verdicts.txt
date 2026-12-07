@@ -1,0 +1,295 @@
+kitty__1080p__font11__notmux__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__small__font8__notmux__table__pane_small__vp320|PASS|pane resized small: picture crisp in the new rect|-|same
+kitty__4k__font20__notmux__long__scroll__vp2560|PASS|2560 px page shrunk into the pane now scrolls (PgDn, End reach later sections); cut notice|-|fixed (S2)
+kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty|PASS|old picture kept cropped during the resize, settles to the new width|-|same
+kitty__1080p__font8__notmux__image__tabswitch__cellsmall|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|same
+kitty__small__font11__notmux__dark__overlay__cellmax|PASS*|while the palette is open the picture is a dimmed half-block copy; crisp again 0.3 s after Esc|R3|same
+kitty__4k__font20__notmux__text__pane_large__to1|PASS|pane resized large: picture crisp in the new rect|-|same
+kitty__1080p__font11__tmux-plain__table__scroll__fkitty-to30|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|same
+kitty__1080p__font11__notmux__image__default__rimage|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__small__font8__tmux-passthrough__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__text__default__fhalf|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it|-|same
+xterm__1080p__font11__notmux__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+xterm__small__font11__notmux__image__pane_large__vp2560|PASS|pane resized large: picture crisp in the new rect|-|same
+xterm__1080p__font8__notmux__dark__scroll__cellsmall|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|same
+xterm__1080p__font11__tmux-plain__table__resize_live__fsixel|PASS|old picture kept cropped during the resize, settles to the new width|-|fixed (S4)
+xterm__4k__font20__notmux__login__tabswitch__cellmax|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|same
+xterm__small__font8__notmux__long__scroll__vp320|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|same
+xterm__1080p__font20__notmux__table__overlay__to30|PASS*|while the palette is open the picture is a dimmed half-block copy; crisp again 0.3 s after Esc|R3|same
+xterm__4k__font20__notmux__dark__default__rimage|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+xterm__1080p__font8__notmux__login__pane_small__to1|PASS|pane resized small: picture crisp in the new rect|-|same
+xterm__small__font11__tmux-plain__text__tabswitch__default|PASS|auto picks Sixel inside tmux; tab switch back crisp at 0.3 s|-|fixed (S5)
+foot__1080p__font11__notmux__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+foot__small__font8__notmux__login__overlay__cellmax|PASS*|while the palette is open the picture is a dimmed half-block copy; crisp again 0.3 s after Esc|R3|same
+foot__4k__font20__notmux__image__scroll__vp2560|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|same
+foot__1080p__font11__tmux-plain__dark__tabswitch__fsixel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|same
+foot__1080p__font20__notmux__long__pane_large__vp320|PASS|pane resized large: picture crisp in the new rect|-|same
+foot__small__font11__notmux__table__resize_live__to1|PASS*|during (0.4 s): old 387 px picture plus a flat light-pink (255,201,255) block filling the rest of the wider pane; settles crisp|R4-2|**regressed** (run 3 PASS)
+foot__1080p__font8__notmux__text__pane_small__rimage|PASS|pane resized small: picture crisp in the new rect|-|same
+foot__4k__font20__notmux__table__default__cellsmall|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+foot__1080p__font11__notmux__image__resize_live__to30|PASS|old picture kept cropped during the resize, settles to the new width|-|same
+foot__small__font8__tmux-plain__long__scroll__default|PASS*|auto picks Sixel inside tmux (footer `sixel`); crisp, scroll/End work; 3 px black strip between picture and footer|R4-4|fixed (S5)
+wezterm__1080p__font11__notmux__text__default__fiterm2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+wezterm__small__font8__notmux__dark__pane_large__fiterm2-vp320|PASS|pane resized large: picture crisp in the new rect|-|same
+wezterm__4k__font20__notmux__table__scroll__fiterm2-cellsmall|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|same
+wezterm__1080p__font11__tmux-passthrough__image__overlay__fiterm2|PASS*|while the palette is open the picture is a dimmed half-block copy; crisp again 0.3 s after Esc|R3|same
+wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|same
+wezterm__small__font11__notmux__long__scroll__fiterm2-to30|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|same
+wezterm__1080p__font8__notmux__table__resize_live__fiterm2-cellmax|PASS|old picture kept cropped during the resize, settles to the new width|-|fixed (S4)
+wezterm__4k__font20__notmux__text__pane_small__fiterm2-to1|PASS|pane resized small: picture crisp in the new rect|-|same
+wezterm__1080p__font11__notmux__dark__default__fiterm2-rimage|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+wezterm__1080p__font11__notmux__image__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|fixed (S11)
+wezterm__small__font8__tmux-plain__login__default__default|PASS*|auto picks Sixel through tmux; crisp; 4 px black strip between picture and footer|R4-4|better
+kitty__1080p__font11__notmux__imageabs__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+foot__1080p__font11__notmux__imageabs__scroll__default|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|same
+wezterm__1080p__font11__notmux__imageabs__default__fiterm2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+nogfx__1080p__font11__notmux__text__default__default|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it|-|same
+nogfx__1080p__font11__notmux__table__default__chromium|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it|-|same
+nogfx__small__font8__tmux-plain__image__scroll__default|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it; sky bands in the half-block quantiser|R7|same
+nogfx__4k__font20__notmux__login__overlay__default|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it|-|same
+kitty__4k__font20__notmux__text__default__sc1|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__4k__font20__notmux__text__default__scauto|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__4k__font20__notmux__text__default__sc2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__4k__font20__notmux__text__default__sc3|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__text__default__sc3|PASS*|scale 3 hits the 320 CSS px minimum, shown at x0.91 (slightly soft)|S9|same
+kitty__1080p__font11__notmux__imageabs__default__imgnone|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__imageabs__default__imglive|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__table__tabswitch__cache1|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|same
+kitty__1080p__font11__notmux__table__tabswitch__cache1024|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|fixed (S11)
+kitty__1080p__font11__notmux__text__default__cellmin|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__text__default__binpath|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__text__default__binbad|PASS|no Chromium: HTML text with `Chromium unavailable (/nonexistent/chromium not found)`|-|same
+kitty__1080p__font11__notmux__text__default__disabled|PASS|[render] enabled=false: raw response, no render view (as configured)|-|same
+kitty__1080p__font11__tmux-passthrough__text__default__rimage-pt|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__text__resize_grow__default|PASS|grow while shown: old picture kept, new width settles|-|same
+kitty__1080p__font11__notmux__dark__resize_burst__default|PASS|4 resizes in 1 s: identical picture after return, nothing stale|-|same
+kitty__1080p__font11__notmux__long__tabswitch_scrolled__default|PASS|scrolled position kept after the tab switch, crisp at 0.3 s|-|same
+kitty__1080p__font11__notmux__text__font_zoom__default|PASS|font zoom while shown: re-measured cell, picture crisp|-|same
+kitty__1080p__font11__notmux__table__pane_live__default|PASS|pane shrunk live: old picture cropped, then re-render; crisp|-|same
+xterm__1080p__font20__notmux__text__default__sc2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+xterm__1080p__font11__notmux__imageabs__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+xterm__1080p__font11__notmux__text__default__cellmin|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+xterm__1080p__font11__notmux__text__resize_live__default|PASS|old picture kept cropped during the resize, settles to the new width|-|fixed (S4)
+xterm__1080p__font11__notmux__dark__resize_burst__default|PASS|4 resizes in 1 s: identical picture after return, nothing stale|-|same
+xterm__1080p__font11__notmux__table__tabswitch_resize__default|PASS|resized while away: new size crisp at 0.3 s after return|-|fixed (S4)
+xterm__1080p__font11__notmux__text__tabswitch_rapid__default|PASS|4 rapid switches: picture identical after return|-|same
+xterm__1080p__font11__notmux__table__pane_live__default|PASS|pane shrunk live: old picture cropped, then re-render; crisp|-|fixed (S4)
+foot__1080p__font20__notmux__text__default__sc2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+foot__1080p__font11__notmux__imageabs__default__imgnone|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+foot__1080p__font11__notmux__text__resize_grow__default|PASS|grow while shown: old picture kept, new width settles|-|same
+foot__1080p__font11__notmux__dark__resize_burst__default|PASS|4 resizes in 1 s: identical picture after return, nothing stale|-|same
+foot__1080p__font11__notmux__table__tabswitch__default|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|same
+foot__1080p__font11__tmux-passthrough__text__default__fsixel|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+wezterm__4k__font20__notmux__text__default__fiterm2-sc3|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+wezterm__1080p__font11__notmux__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+wezterm__1080p__font11__notmux__text__resize_live__fiterm2|PASS|old picture kept cropped during the resize, settles to the new width|-|same
+wezterm__1080p__font11__notmux__long__tabswitch_scrolled__fiterm2|PASS|scrolled position kept after the tab switch, crisp at 0.3 s|-|same
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2|PASS*|debug: during and in the final shot the picture runs one row past the pane, the pane footer is drawn inside the picture and `4. More body` covers the status bar. Release clean|R4-6|same verdict (run 3: S4)
+wezterm__1080p__font11__notmux__table__tabswitch_resize__fiterm2-cache1|PASS*|debug: back-0.3s is a blurred half-block frame (cache 1 MiB); release crisp at 0.3 s|R4-7|**regressed** (run 3 PASS)
+nogfx__1080p__font11__notmux__text__default__cohf|PASS*|HTML text view without the `Chromium unavailable` row CONFIG.md prose mentions (doc)|S10|same
+nogfx__1080p__font11__notmux__text__resize_live__default|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it|-|same
+nogfx__1080p__font11__tmux-plain__dark__tabswitch__fhalf|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it|-|same
+nogfx__1080p__font11__notmux__text__default__fhalf-sc2|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it|-|same
+kitty__1080p__font11__tmux-passthrough__text__default__default|PASS|auto in tmux+passthrough: kitty placeholders inside the pane, footer `kitty placeholders`|-|same
+kitty__1080p__font11__tmux-passthrough__long__scroll__default|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|same
+kitty__1080p__font11__tmux-passthrough__text__resize_live__default|PASS|old picture kept cropped during the resize, settles to the new width|-|same
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__default|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|same
+kitty__1080p__font11__tmux-passthrough__dark__overlay__default|PASS|palette clips the placeholder picture (crisp, not dimmed); restored at 0.3 s|-|same
+kitty__1080p__font11__tmux-passthrough__text__default__fkitty|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__tmux-passthrough__long__scroll__fkitty|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|same
+kitty__1080p__font11__tmux-passthrough__text__resize_live__fkitty|PASS|old picture kept cropped during the resize, settles to the new width|-|same
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__fkitty|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|same
+kitty__1080p__font11__tmux-passthrough__dark__overlay__fkitty|PASS|palette clips the placeholder picture (crisp, not dimmed); restored at 0.3 s|-|same
+kitty__1080p__font11__tmux-plain__text__default__default|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|same
+kitty__1080p__font11__tmux-plain__long__scroll__default|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|same
+kitty__1080p__font11__tmux-plain__text__resize_live__default|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|fixed (S8)
+kitty__1080p__font11__tmux-plain__table__tabswitch__default|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|same
+kitty__1080p__font11__tmux-plain__dark__overlay__default|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|same
+kitty__1080p__font11__tmux-plain__text__default__fkitty|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|same
+kitty__1080p__font11__tmux-plain__long__scroll__fkitty|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|same
+kitty__1080p__font11__tmux-plain__text__resize_live__fkitty|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|same
+kitty__1080p__font11__tmux-plain__table__tabswitch__fkitty|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|same
+kitty__1080p__font11__tmux-plain__dark__overlay__fkitty|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|same
+wezterm__1080p__font11__tmux-passthrough__text__default__default|PASS|auto in tmux+passthrough: iTerm2 (footer `iterm2`), inside the pane, crisp|-|fixed (S1)
+wezterm__1080p__font11__tmux-passthrough__text__default__fiterm2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+wezterm__1080p__font11__tmux-passthrough__long__scroll__fiterm2|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|same
+wezterm__1080p__font11__tmux-passthrough__text__resize_live__fiterm2|PASS|old picture kept cropped during the resize, settles to the new width|-|same
+kitty__1080p__font11__notmux__text__shrink_timed__default|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|same
+kitty__1080p__font11__notmux__text__grow_timed__default|PASS|0.1/0.3/1 s after grow: old picture kept, full-width render by 1 s|-|fixed (S6)
+kitty__1080p__font11__tmux-passthrough__text__shrink_timed__default|PASS*|debug: first pass (3 jobs) showed a blurred half-block frame at 0.3 s; rerun at 1 job clean. Release clean|R4-7|fixed (S3)
+kitty__1080p__font11__tmux-passthrough__text__grow_timed__default|PASS*|debug only: 1 s shot = new placeholder picture half drawn (top crisp, lower part blurred half blocks); settles 1.5 s. Release clean|R4-7|same verdict (run 3: S6)
+kitty__1080p__font11__notmux__text__shrink_timed__kph|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|fixed (S3)
+kitty__1080p__font11__notmux__text__grow_timed__kph|PASS|0.1/0.3/1 s after grow: old picture kept, full-width render by 1 s|-|fixed (S6)
+xterm__1080p__font11__notmux__text__shrink_timed__default|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|fixed (S4)
+xterm__1080p__font11__notmux__text__grow_timed__default|PASS*|debug: 1 s shot still the old narrow picture (final at 1.6 s). Release full width by 1 s|S6|same
+foot__1080p__font11__notmux__text__shrink_timed__default|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|fixed (S4)
+foot__1080p__font11__notmux__text__grow_timed__default|PASS|0.1/0.3/1 s after grow: old picture kept, full-width render by 1 s|-|fixed (S6)
+wezterm__1080p__font11__notmux__text__shrink_timed__fiterm2|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|fixed (S4)
+wezterm__1080p__font11__notmux__text__grow_timed__fiterm2|PASS|0.1/0.3/1 s after grow: old picture kept, full-width render by 1 s|-|fixed (S6)
+xterm__4k__font20__notmux__text__default__scauto|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+xterm__4k__font20__notmux__text__default__sc1|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+xterm__4k__font20__notmux__text__default__sc3|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+wezterm__4k__font20__notmux__text__default__fiterm2-scauto|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+wezterm__4k__font20__notmux__text__default__fiterm2-sc2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+foot__1080p__font20__notmux__text__default__scauto|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+foot__1080p__font20__notmux__text__default__sc3|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__text__default__sc1|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__text__default__sc2|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__text__default__kph|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__text__default__kphoff|PASS|first attempt: no picture within 30 s (harness/kitty flake); rerun crisp|S11|same
+kitty__1080p__font11__notmux__long__scroll__kph|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|same
+kitty__1080p__font11__notmux__table__tabswitch__kph|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|same
+kitty__1080p__font11__notmux__dark__overlay__kph|PASS|palette clips the placeholder picture (crisp, not dimmed); restored at 0.3 s|-|same
+kitty__4k__font20__notmux__text__default__kph|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+xterm__1080p__font11__notmux__text__default__kph|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+nogfx__1080p__font11__notmux__text__default__cohtrue|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it|-|same
+kitty__1080p__font11__notmux__text__default__fhalf-cohf|PASS|chromium_on_halfblocks=false: HTML text view, no picture (as configured)|-|same
+kitty__1080p__font11__notmux__text__default__fhalf-cohtrue|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it|-|same
+kitty__1080p__font11__notmux__table__tabswitch__cache128|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|same
+xterm__1080p__font11__notmux__table__tabswitch__cache1|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|same
+kitty__1080p__font11__notmux__text__default__to10|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__text__default__vpauto|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__text__default__cellmax|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__text__default__enabledtrue|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__imageabs__default__imghist|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__tmux-passthrough__text__default__fkitty-passopt|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+foot__1080p__font11__tmux-plain__text__default__fsixel|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|same
+kitty__1080p__font11__notmux__long__scroll__default|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|same
+kitty__1080p__font11__notmux__long__scroll__vp2560|PASS|shrunk 2560 px page scrolls; `Page cut at 6553 px of 22051 px`|-|fixed (S2)
+kitty__1080p__font11__notmux__long__scroll__sc2|PASS|scale 2: `Page cut at 8192 px of 22051 px` (CSS px now); scrolls|-|fixed (S7)
+xterm__1080p__font11__notmux__long__scroll__vp2560|PASS|shrunk 2560 px page scrolls on Sixel; cut notice|-|fixed (S2)
+wezterm__1080p__font11__tmux-plain__text__default__default|PASS|auto in tmux without passthrough: Sixel through tmux, crisp, footer `sixel`|-|new
+foot__1080p__font11__tmux-passthrough__text__default__default|PASS|auto in tmux: Sixel, crisp, footer `sixel`, footer/status rows clear|-|new
+foot__1080p__font11__tmux-plain__text__default__default|PASS|auto in tmux without passthrough: Sixel, crisp, footer `sixel`|-|new
+xterm__1080p__font11__tmux-passthrough__text__default__default|PASS|auto in tmux: Sixel, crisp, footer `sixel`|-|new
+xterm__1080p__font11__tmux-plain__text__default__default|PASS|auto in tmux without passthrough: Sixel, crisp, footer `sixel`|-|new
+nogfx__1080p__font11__tmux-passthrough__text__default__default|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it (`halfblocks`)|-|new
+nogfx__1080p__font11__tmux-plain__text__default__default|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it (`halfblocks · tmux passthrough off`)|-|new
+foot__1080p__font11__tmux-passthrough__long__scroll__default|PASS|Sixel long page in tmux: PgDn/End/Home crisp, bottom edge ends at the pane, footer row intact|-|new
+foot__1080p__font11__tmux-plain__long__scroll__default|PASS|Sixel long page in tmux (no passthrough): crisp, bottom edge at the pane, footer intact|-|new
+xterm__1080p__font11__tmux-passthrough__long__scroll__default|PASS|Sixel long page in tmux: crisp, bottom edge at the pane, footer intact|-|new
+xterm__1080p__font11__tmux-plain__long__scroll__default|PASS|Sixel long page in tmux (no passthrough): crisp, footer intact|-|new
+kitty__4k__font20__notmux__text__shrink_timed__default|PASS|0.1 s shot: kitty's own torn resize frame (stripes over the whole window, terminal); 0.3 s old picture cropped crisp|-|new
+kitty__4k__font20__notmux__long__shrink_timed__sc2|PASS|0.1 s shot (0.1-0.7 s): kitty's torn resize frame (terminal); 0.3 s crisp|-|new
+kitty__4k__font20__notmux__text__grow_timed__default|PASS*|0.3 s and 1 s: old narrow picture, blank strip to the right; full width at ~2.2 s|S6|new
+xterm__4k__font20__notmux__text__shrink_timed__default|FAIL|0.1 s shot (taken 0.10-0.24 s): blurred half blocks in place of the picture; 0.3 s old picture cropped crisp; new render by 1 s|R4-1|new
+xterm__4k__font20__notmux__long__shrink_timed__sc2|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|new
+foot__4k__font20__notmux__text__shrink_timed__default|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|new
+wezterm__4k__font20__notmux__text__shrink_timed__fiterm2|FAIL|0.1 s shot (0.10-0.75 s): blurred half blocks; 0.3 s / 1 s crisp|R4-1|new
+kitty__1080p__font11__notmux__long__scroll_timed__vp2560|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|new
+kitty__1080p__font11__notmux__long__scroll_timed__sc2|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|new
+xterm__1080p__font11__notmux__long__scroll_timed__vp2560|PASS*|every step lands crisp in 0.3-0.4 s (release); the first changed frame after PgDn/End is blurred half blocks for one capture (~0.1-0.2 s)|R4-3|new
+xterm__1080p__font11__notmux__long__scroll_timed__sc2|PASS*|steps crisp in ~0.3 s (release); End/Home first frame = blurred half blocks for one capture|R4-3|new
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-vp2560|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|new
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-sc2|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|new
+foot__1080p__font11__notmux__long__scroll_timed__vp2560|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|new
+foot__1080p__font11__notmux__long__scroll_timed__sc2|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|new
+kitty__4k__font20__notmux__long__scroll_timed__sc2|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|new
+kitty__1080p__font11__tmuxenv__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|new
+kitty__1080p__font11__tmuxenv__long__scroll__default|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|new
+wezterm__1080p__font11__tmuxenv__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|new
+xterm__1080p__font11__tmuxenv__text__default__default|PASS|crisp, aspect 1.0, matches the DPR-1 truth|-|new
+foot__1080p__font11__tmuxenv__text__default__default|PASS*|picture crisp, but log `tmux=true` without any tmux ($TMUX inherited); kitty/WezTerm/xterm say tmux=false|R4-5|new
+kitty__small__font8__notmux__table__pane_small__vp320__rel|PASS|pane resized small: picture crisp in the new rect|-|release copy (new)
+kitty__4k__font20__notmux__long__scroll__vp2560__rel|PASS|2560 px page shrunk into the pane now scrolls (PgDn, End reach later sections); cut notice|-|release copy (new)
+kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty__rel|PASS|old picture kept cropped during the resize, settles to the new width|-|release copy (new)
+kitty__1080p__font8__notmux__image__tabswitch__cellsmall__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|release copy (new)
+kitty__4k__font20__notmux__text__pane_large__to1__rel|PASS|pane resized large: picture crisp in the new rect|-|release copy (new)
+kitty__1080p__font11__tmux-plain__table__scroll__fkitty-to30__rel|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|release copy (new)
+xterm__small__font11__notmux__image__pane_large__vp2560__rel|PASS|pane resized large: picture crisp in the new rect|-|release copy (new)
+xterm__1080p__font8__notmux__dark__scroll__cellsmall__rel|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|release copy (new)
+xterm__1080p__font11__tmux-plain__table__resize_live__fsixel__rel|PASS|old picture kept cropped during the resize, settles to the new width|-|release copy (new)
+xterm__4k__font20__notmux__login__tabswitch__cellmax__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|release copy (new)
+xterm__small__font8__notmux__long__scroll__vp320__rel|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|release copy (new)
+xterm__1080p__font8__notmux__login__pane_small__to1__rel|PASS|pane resized small: picture crisp in the new rect|-|release copy (new)
+xterm__small__font11__tmux-plain__text__tabswitch__default__rel|PASS|auto picks Sixel inside tmux; tab switch back crisp at 0.3 s|-|release copy (new)
+foot__4k__font20__notmux__image__scroll__vp2560__rel|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|release copy (new)
+foot__1080p__font11__tmux-plain__dark__tabswitch__fsixel__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|release copy (new)
+foot__1080p__font20__notmux__long__pane_large__vp320__rel|PASS|pane resized large: picture crisp in the new rect|-|release copy (new)
+foot__small__font11__notmux__table__resize_live__to1__rel|PASS*|during (0.4 s): old 387 px picture plus a flat light-pink (255,201,255) block filling the rest of the wider pane; settles crisp|R4-2|release copy (new)
+foot__1080p__font11__notmux__image__resize_live__to30__rel|PASS|old picture kept cropped during the resize, settles to the new width|-|release copy (new)
+foot__small__font8__tmux-plain__long__scroll__default__rel|PASS*|auto picks Sixel inside tmux (footer `sixel`); crisp, scroll/End work; 3 px black strip between picture and footer|R4-4|release copy (new)
+wezterm__small__font8__notmux__dark__pane_large__fiterm2-vp320__rel|PASS|pane resized large: picture crisp in the new rect|-|release copy (new)
+wezterm__4k__font20__notmux__table__scroll__fiterm2-cellsmall__rel|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|release copy (new)
+wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|release copy (new)
+wezterm__small__font11__notmux__long__scroll__fiterm2-to30__rel|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|release copy (new)
+wezterm__1080p__font8__notmux__table__resize_live__fiterm2-cellmax__rel|PASS|old picture kept cropped during the resize, settles to the new width|-|release copy (new)
+wezterm__4k__font20__notmux__text__pane_small__fiterm2-to1__rel|PASS|pane resized small: picture crisp in the new rect|-|release copy (new)
+foot__1080p__font11__notmux__imageabs__scroll__default__rel|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|release copy (new)
+nogfx__small__font8__tmux-plain__image__scroll__default__rel|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it; sky bands in the half-block quantiser|R7|release copy (new)
+kitty__1080p__font11__notmux__table__tabswitch__cache1__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|release copy (new)
+kitty__1080p__font11__notmux__table__tabswitch__cache1024__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|release copy (new)
+kitty__1080p__font11__notmux__text__resize_grow__default__rel|PASS|grow while shown: old picture kept, new width settles|-|release copy (new)
+kitty__1080p__font11__notmux__dark__resize_burst__default__rel|PASS|4 resizes in 1 s: identical picture after return, nothing stale|-|release copy (new)
+kitty__1080p__font11__notmux__long__tabswitch_scrolled__default__rel|PASS|scrolled position kept after the tab switch, crisp at 0.3 s|-|release copy (new)
+kitty__1080p__font11__notmux__text__font_zoom__default__rel|PASS|font zoom while shown: re-measured cell, picture crisp|-|release copy (new)
+kitty__1080p__font11__notmux__table__pane_live__default__rel|PASS|pane shrunk live: old picture cropped, then re-render; crisp|-|release copy (new)
+xterm__1080p__font11__notmux__text__resize_live__default__rel|PASS|old picture kept cropped during the resize, settles to the new width|-|release copy (new)
+xterm__1080p__font11__notmux__dark__resize_burst__default__rel|PASS|4 resizes in 1 s: identical picture after return, nothing stale|-|release copy (new)
+xterm__1080p__font11__notmux__table__tabswitch_resize__default__rel|PASS|resized while away: new size crisp at 0.3 s after return|-|release copy (new)
+xterm__1080p__font11__notmux__text__tabswitch_rapid__default__rel|PASS|4 rapid switches: picture identical after return|-|release copy (new)
+xterm__1080p__font11__notmux__table__pane_live__default__rel|PASS|pane shrunk live: old picture cropped, then re-render; crisp|-|release copy (new)
+foot__1080p__font11__notmux__text__resize_grow__default__rel|PASS|grow while shown: old picture kept, new width settles|-|release copy (new)
+foot__1080p__font11__notmux__dark__resize_burst__default__rel|PASS|4 resizes in 1 s: identical picture after return, nothing stale|-|release copy (new)
+foot__1080p__font11__notmux__table__tabswitch__default__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|release copy (new)
+wezterm__1080p__font11__notmux__text__resize_live__fiterm2__rel|PASS|old picture kept cropped during the resize, settles to the new width|-|release copy (new)
+wezterm__1080p__font11__notmux__long__tabswitch_scrolled__fiterm2__rel|PASS|scrolled position kept after the tab switch, crisp at 0.3 s|-|release copy (new)
+wezterm__1080p__font11__notmux__text__font_zoom__fiterm2__rel|PASS|release: clean (the debug-only issue does not occur)|-|release copy (new)
+wezterm__1080p__font11__notmux__table__tabswitch_resize__fiterm2-cache1__rel|PASS|release: clean (the debug-only issue does not occur)|-|release copy (new)
+nogfx__1080p__font11__notmux__text__resize_live__default__rel|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it|-|release copy (new)
+nogfx__1080p__font11__tmux-plain__dark__tabswitch__fhalf__rel|FAIL*|half blocks by design (no pixel protocol reaches the terminal); footer names it|-|release copy (new)
+kitty__1080p__font11__tmux-passthrough__long__scroll__default__rel|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|release copy (new)
+kitty__1080p__font11__tmux-passthrough__text__resize_live__default__rel|PASS|old picture kept cropped during the resize, settles to the new width|-|release copy (new)
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__default__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|release copy (new)
+kitty__1080p__font11__tmux-passthrough__long__scroll__fkitty__rel|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|release copy (new)
+kitty__1080p__font11__tmux-passthrough__text__resize_live__fkitty__rel|PASS|old picture kept cropped during the resize, settles to the new width|-|release copy (new)
+kitty__1080p__font11__tmux-passthrough__table__tabswitch__fkitty__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|release copy (new)
+kitty__1080p__font11__tmux-plain__long__scroll__default__rel|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|release copy (new)
+kitty__1080p__font11__tmux-plain__text__resize_live__default__rel|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|release copy (new)
+kitty__1080p__font11__tmux-plain__table__tabswitch__default__rel|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|release copy (new)
+kitty__1080p__font11__tmux-plain__long__scroll__fkitty__rel|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|release copy (new)
+kitty__1080p__font11__tmux-plain__text__resize_live__fkitty__rel|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|release copy (new)
+kitty__1080p__font11__tmux-plain__table__tabswitch__fkitty__rel|FAIL*|kitty under tmux with allow-passthrough off: half blocks, footer `halfblocks · tmux passthrough off`|-|release copy (new)
+wezterm__1080p__font11__tmux-passthrough__long__scroll__fiterm2__rel|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|release copy (new)
+wezterm__1080p__font11__tmux-passthrough__text__resize_live__fiterm2__rel|PASS|old picture kept cropped during the resize, settles to the new width|-|release copy (new)
+kitty__1080p__font11__notmux__text__shrink_timed__default__rel|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|release copy (new)
+kitty__1080p__font11__notmux__text__grow_timed__default__rel|PASS|0.1/0.3/1 s after grow: old picture kept, full-width render by 1 s|-|release copy (new)
+kitty__1080p__font11__tmux-passthrough__text__shrink_timed__default__rel|PASS|release: clean (the debug-only issue does not occur)|-|release copy (new)
+kitty__1080p__font11__tmux-passthrough__text__grow_timed__default__rel|PASS|release: clean (the debug-only issue does not occur)|-|release copy (new)
+kitty__1080p__font11__notmux__text__shrink_timed__kph__rel|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|release copy (new)
+kitty__1080p__font11__notmux__text__grow_timed__kph__rel|PASS|0.1/0.3/1 s after grow: old picture kept, full-width render by 1 s|-|release copy (new)
+xterm__1080p__font11__notmux__text__shrink_timed__default__rel|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|release copy (new)
+xterm__1080p__font11__notmux__text__grow_timed__default__rel|PASS|release: clean (the debug-only issue does not occur)|-|release copy (new)
+foot__1080p__font11__notmux__text__shrink_timed__default__rel|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|release copy (new)
+foot__1080p__font11__notmux__text__grow_timed__default__rel|PASS|0.1/0.3/1 s after grow: old picture kept, full-width render by 1 s|-|release copy (new)
+wezterm__1080p__font11__notmux__text__shrink_timed__fiterm2__rel|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|release copy (new)
+wezterm__1080p__font11__notmux__text__grow_timed__fiterm2__rel|PASS|0.1/0.3/1 s after grow: old picture kept, full-width render by 1 s|-|release copy (new)
+kitty__1080p__font11__notmux__long__scroll__kph__rel|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|release copy (new)
+kitty__1080p__font11__notmux__table__tabswitch__kph__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|release copy (new)
+kitty__1080p__font11__notmux__table__tabswitch__cache128__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|release copy (new)
+xterm__1080p__font11__notmux__table__tabswitch__cache1__rel|PASS|away and back: picture back crisp at 0.3 s, identical to before|-|release copy (new)
+kitty__1080p__font11__notmux__long__scroll__default__rel|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|release copy (new)
+kitty__1080p__font11__notmux__long__scroll__vp2560__rel|PASS|shrunk 2560 px page scrolls; `Page cut at 6553 px of 22051 px`|-|release copy (new)
+kitty__1080p__font11__notmux__long__scroll__sc2__rel|PASS|scale 2: `Page cut at 8192 px of 22051 px` (CSS px now); scrolls|-|release copy (new)
+xterm__1080p__font11__notmux__long__scroll__vp2560__rel|PASS|shrunk 2560 px page scrolls on Sixel; cut notice|-|release copy (new)
+foot__1080p__font11__tmux-passthrough__long__scroll__default__rel|PASS|Sixel long page in tmux: PgDn/End/Home crisp, bottom edge ends at the pane, footer row intact|-|release copy (new)
+foot__1080p__font11__tmux-plain__long__scroll__default__rel|PASS|Sixel long page in tmux (no passthrough): crisp, bottom edge at the pane, footer intact|-|release copy (new)
+xterm__1080p__font11__tmux-passthrough__long__scroll__default__rel|PASS|Sixel long page in tmux: crisp, bottom edge at the pane, footer intact|-|release copy (new)
+xterm__1080p__font11__tmux-plain__long__scroll__default__rel|PASS|Sixel long page in tmux (no passthrough): crisp, footer intact|-|release copy (new)
+kitty__4k__font20__notmux__text__shrink_timed__default__rel|PASS|0.1 s shot: kitty's own torn resize frame (stripes over the whole window, terminal); 0.3 s old picture cropped crisp|-|release copy (new)
+kitty__4k__font20__notmux__long__shrink_timed__sc2__rel|PASS|0.1 s shot (0.1-0.7 s): kitty's torn resize frame (terminal); 0.3 s crisp|-|release copy (new)
+kitty__4k__font20__notmux__text__grow_timed__default__rel|PASS*|0.3 s and 1 s: old narrow picture, blank strip to the right; full width at ~2.2 s|S6|release copy (new)
+xterm__4k__font20__notmux__text__shrink_timed__default__rel|FAIL|0.1 s shot (taken 0.10-0.24 s): blurred half blocks in place of the picture; 0.3 s old picture cropped crisp; new render by 1 s|R4-1|release copy (new)
+xterm__4k__font20__notmux__long__shrink_timed__sc2__rel|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|release copy (new)
+foot__4k__font20__notmux__text__shrink_timed__default__rel|PASS|0.1/0.3/1 s after shrink: old picture cropped (crisp), new render by 1 s|-|release copy (new)
+wezterm__4k__font20__notmux__text__shrink_timed__fiterm2__rel|FAIL|0.1 s shot (0.10-0.75 s): blurred half blocks; 0.3 s / 1 s crisp|R4-1|release copy (new)
+kitty__1080p__font11__notmux__long__scroll_timed__vp2560__rel|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|release copy (new)
+kitty__1080p__font11__notmux__long__scroll_timed__sc2__rel|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|release copy (new)
+xterm__1080p__font11__notmux__long__scroll_timed__vp2560__rel|PASS*|every step lands crisp in 0.3-0.4 s (release); the first changed frame after PgDn/End is blurred half blocks for one capture (~0.1-0.2 s)|R4-3|release copy (new)
+xterm__1080p__font11__notmux__long__scroll_timed__sc2__rel|PASS*|steps crisp in ~0.3 s (release); End/Home first frame = blurred half blocks for one capture|R4-3|release copy (new)
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-vp2560__rel|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|release copy (new)
+wezterm__1080p__font11__notmux__long__scroll_timed__fiterm2-sc2__rel|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|release copy (new)
+foot__1080p__font11__notmux__long__scroll_timed__vp2560__rel|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|release copy (new)
+foot__1080p__font11__notmux__long__scroll_timed__sc2__rel|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|release copy (new)
+kitty__4k__font20__notmux__long__scroll_timed__sc2__rel|PASS|PgDn, End, Home, wheel: each step lands crisp, one changed frame (no spinner)|-|release copy (new)
+kitty__1080p__font11__tmuxenv__long__scroll__default__rel|PASS|PgDn/End/Home move the page; picture crisp at every step; footer intact|-|release copy (new)

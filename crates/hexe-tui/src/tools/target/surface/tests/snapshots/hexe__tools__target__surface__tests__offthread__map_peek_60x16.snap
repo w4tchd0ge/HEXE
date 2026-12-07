@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
+assertion_line: 574
 expression: app.screen()
 ---
- Map  surface  scope 3  creds   / filter…       in scope  3 
+ Map ▾ surface  scope 3  creds   in scope hide:404  3 hosts 
    Host, service, path                    Req Status Sev.   
        ▶ /static  2 files                   2 ▄▄▄▄▄▄       ▀
        8080 http  Jetty 11 · not browsed                   ▀
@@ -17,4 +18,4 @@ expression: app.screen()
                                                             
                                                             
                                                             
- 445 smb │ Intercept off          v close peek · Space menu
+ 445 smb │ Intercept off    v close peek · r run · ^G go to

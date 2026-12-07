@@ -1,22 +1,24 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/keymap.rs
+assertion_line: 630
 expression: app.screen()
 ---
  Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice                                                     
 ┌ Sections ──────────────┐┏ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│   Proxy                │┃   Context                          ‹ Recast ›   [recast] · inherits Global · 15 bound here                                                                                 ┃
-│   Browser              │┃   Search                           / an action's title, id or key                                                                                                          ┃
-│   Display              │┃   keymap.toml · 1 override · 0 warnings                                                                                                                                    ┃
-│   Mouse                │┃                                                                                                                                                                            ┃
-│   Clipboard            │┃   Bound here ────────────────────────────────────────                                                                                                                      ┃
-│   Render               │┃   Cast request                   •  F9  + add                                                    recast.cast                                                               ┃
-│   Oracle               │┃   Next request in history           Ctrl+Shift+. (kitty)  Alt+Shift+.  Alt+→  + add              recast.history_next                                                       ┃
-│   Apprentice           │┃ ▸ Previous request in history      [Ctrl+Shift+, (kitty)] Alt+Shift+,  Alt+←  + add              recast.history_prev                                                       ┃
-│   Scanner              │┃   Next Recast tab                   Ctrl+. (kitty)  Alt+.  + add                                 recast.tab_next                                                           ┃
-│   Jobs                 │┃   Previous Recast tab               Ctrl+, (kitty)  Alt+,  + add                                 recast.tab_prev                                                           ┃
-│   Findings             │┃   New Recast tab                    Ctrl+N  + add                                                recast.tab_new                                                            ┃
-│   Target               │┃   Close Recast tab                  Ctrl+W  Alt+W  + add                                         recast.tab_close                                                          ┃
-│   Wordlists            │┃   Reopen closed tab                 Ctrl+Shift+T (kitty)  Alt+Shift+T  + add                     recast.tab_reopen                                                         ┃
+│   Proxy                │┃   Context                          ‹ Recast ›   [recast] · inherits Global · 16 bound here                                                                                 ┃
+│   Scope                │┃   Search                           / an action's title, id or key                                                                                                          ┃
+│   Browser              │┃   keymap.toml · 1 override · 0 warnings                                                                                                                                    ┃
+│   Display              │┃                                                                                                                                                                            ┃
+│   Mouse                │┃   Bound here ────────────────────────────────────────                                                                                                                      ┃
+│   Clipboard            │┃   Cast request                   •  F9  + add                                                    recast.cast                                                               ┃
+│   Render               │┃   Next request in history           Ctrl+Shift+. (kitty)  Alt+Shift+.  Alt+→  + add              recast.history_next                                                       ┃
+│   Oracle               │┃ ▸ Previous request in history      [Ctrl+Shift+, (kitty)] Alt+Shift+,  Alt+←  + add              recast.history_prev                                                       ┃
+│   Apprentice           │┃   Next Recast tab                   Ctrl+. (kitty)  Alt+.  + add                                 recast.tab_next                                                           ┃
+│   Scanner              │┃   Previous Recast tab               Ctrl+, (kitty)  Alt+,  + add                                 recast.tab_prev                                                           ┃
+│   Jobs                 │┃   New Recast tab                    Ctrl+N  + add                                                recast.tab_new                                                            ┃
+│   Findings             │┃   Close Recast tab                  Ctrl+W  Alt+W  + add                                         recast.tab_close                                                          ┃
+│   Target               │┃   Reopen closed tab                 Ctrl+Shift+T (kitty)  Alt+Shift+T  + add                     recast.tab_reopen                                                         ┃
+│   Wordlists            │┃   Tab menu…                         Shift+F4  + add                                              recast.tab_menu                                                           ┃
 │   Startup              │┃   Rename Recast tab                 F2  + add                                                    recast.tab_rename                                                         ┃
 │     Tutorial           │┃   Duplicate Recast tab              unbound here  + add                                          recast.tab_duplicate                                                      ┃
 │   Logging              │┃   Restore automatic title           unbound here  + add                                          recast.title_restore                                                      ┃
@@ -48,11 +50,10 @@ expression: app.screen()
 │                        │┃   Toggle split orientation          Ctrl+Shift+F11 · global  + add                               layout.split_toggle                                                       ┃
 │                        │┃   Next tool                         Ctrl+. (kitty)  Alt+.  Ctrl+PgDn · global  + add             tab.next                                                                  ┃
 │                        │┃   Previous tool                     Ctrl+, (kitty)  Alt+,  Ctrl+PgUp · global  + add             tab.prev                                                                  ┃
+│                        │┃   Open view menu                    Alt+V · global  + add                                        shell.view_menu                                                           ┃
+│                        │┃   Columns and sort…                 Shift+F6 · global  + add                                     list.column_menu                                                          ┃
 │                        │┃   Open navigation menu              Ctrl+G  Ctrl+Shift+G (kitty) · global  + add                 shell.go_menu                                                             ┃
 │                        │┃   Open mode menu                    F8 · global  + add                                           shell.mode_menu                                                           ┃
-│                        │┃   Open Space menu                   Alt+; · global  + add                                        leader.open                                                               ┃
-│                        │┃   Confirm                           Enter · global  + add                                        nav.confirm                                                               ┃
-│                        │┃   Cancel or close                   Esc · global  + add                                          nav.cancel                                                                ┃
 │                        │┃ Previous request in history · [recast] · change Ctrl+Shift+, ──────────────────────────────────────────────────────────────────────────────────────────────────────────────┃
 │                        │┃ Got Ctrl+T · the terminal sent 't' + Ctrl                                                                                                                                  ┃
 │                        │┃ ! It hides [global] Toggle intercept wherever [recast] has focus                                                                                                           ┃
@@ -60,5 +61,5 @@ expression: app.screen()
 │                        │┃                                                                                                                                                                            ┃
 │                        │┃                                                                                                                                                                            ┃
 │                        │┃ [ Bind ]  [ Bind, unbind it ]  [ Other key ]  [ Cancel ]                                                                                                                   ┃
-└────────────────────────┘┗ ↓ 32 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+└────────────────────────┘┗ ↓ 35 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings › Keymap │ 127.0.0.1:8080 · Intercept off                                                                            Enter choose · Right next · Esc cancel · M-M menu · ^Q quit · ^P palette

@@ -1003,7 +1003,7 @@ lens list, inherits `[list]`) hold what differs. The window's chain is its own
 |---|---|---|---|
 | `apprentice.toggle` | `ctrl+shift+a`, `alt+shift+a` | global | window: open, or hide (hide denies pending) |
 | `apprentice.halt` | `shift+f9`, `f21` | global, every chain | panic key; idempotent; never asks; `f21` added in AP2 (C14) |
-| `apprentice.start` / `start_tier2` | none | palette, `[ Start ]` button (Tier 1 only) | Tier 2 is never one key |
+| `apprentice.start` / `start_tier2` | none | palette, `[ Start ]` button (Tier 1 only), Settings › Apprentice `Server` rows | Tier 2 is never one key; **every Tier 2 start asks** (§13 item 9) |
 | `apprentice.zoom` ("Open the Apprentice lens") | `z` (card or list focus), **`alt+z`** (prompt focus) | `[apprentice]` | `z` is typed text in the prompt, so the prompt's way in is `alt+z`; hint reads `M-z open` there |
 | `apprentice.send` | `enter` | `[apprentice_prompt]` | newline `shift+enter` / `alt+enter` |
 | `apprentice.stop` | `esc` while an answer runs | window | otherwise `esc` hides; palette; `[ Stop ]` button |
@@ -1163,6 +1163,16 @@ Written assuming each recommendation; say which to change.
 8. **`Space a` in the Space menu's App group** (opens the window); the group is
    one row from full (`l` events, Extensions). *Recommendation:* add it; U6 owns
    the table.
+9. **Settled (user decision 2026-12-06): every start at Tier 2 asks.** From any
+   entry point (palette, the Space / menu rows, Settings › Apprentice's `[ Start
+   · Tier 2, scope-caged send… ]`, inside the window, any key bound to
+   `apprentice.start_tier2`) the app asks `Start the Apprentice at Tier 2?` /
+   `It can send requests to in-scope hosts.` with `[ Start at Tier 2 ]` and
+   `[ Cancel ]`, Cancel the default (Enter and Esc keep it; `Y` or the button
+   starts). One question, asked by the app (Settings' row no longer asks its
+   own). Nothing asks while the server already runs (the start says why).
+   **Tier 1 start is unchanged** (never asks). Built in SCOPE-MAN
+   (`crate::apprentice::tier2_confirm`). Tutorial checklist: §16.7.
 
 Wording facts, not decisions: `Tier::label()` says `Tier 1 read-only` and `Tier 2
 scope-caged send`; `menu-layout.md`'s old `Tier 2 can send, confirms mutations` is
@@ -1451,3 +1461,13 @@ applies to a request the operator has had on screen.**
 - Main tutorial:  none (needs an MCP client). First visit: none. Live tip: none. Practice: none.
 - Last card/help: none.
 - Data and test:  none needed; regression `a_waiting_request_taller_than_the_sheet_scrolls_into_view_at_80x24` (`apprentice/tests.rs`).
+
+### 16.7 Tutorial checklist: the Tier 2 start confirm (2026-12-06)
+
+- Main tutorial:  none (the tutorial runs in the example project, where the
+  Apprentice does not start; no step starts Tier 2).
+- First visit:    none.
+- Live tip:       none (the question explains itself).
+- Practice:       none.
+- Last card/help: none (no new action; `apprentice.start_tier2` keeps its row).
+- Data and test:  not needed.

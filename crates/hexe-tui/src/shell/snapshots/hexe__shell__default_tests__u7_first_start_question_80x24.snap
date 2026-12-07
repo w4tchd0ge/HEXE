@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/shell/default_tests.rs
-assertion_line: 74
 expression: app.screen()
 ---
- Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope 
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
                                                                                 
                                                                                 
                                                                                 

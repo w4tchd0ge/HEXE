@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 assertion_line: 442
 expression: screen
 ---
- Recast  1 GET /search  to http://127.0.0.1:9000                                                                        
+ Recast ▾ 1 GET /search  to http://127.0.0.1:9000                                                                       
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ] 
 ━ ▸ Request · 134 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
   1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1          │                                                           
@@ -42,4 +42,4 @@ expression: screen
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           
- Recast │ Intercept off                                               HTTP/2 needs https · this target is sent HTTP/1.1
+ Recast │ Intercept off          HTTP/2 needs https · this target is sent HTTP/1.1 · ^G go to · ^P palette · M-; menu

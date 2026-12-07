@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/testkit/tests.rs
+assertion_line: 160
 expression: app.styled()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
@@ -34,6 +35,8 @@ expression: app.styled()
     · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-60 text@surface | 60-77 text_disabled@surface | 77-78 border_focus@surface | 78-80 border
 │ ┃  Recast: Reopen closed tab                         Alt+Shift+T in Recast ┃ │
     · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-55 text@surface | 55-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
+│ ┃  Recast: Tab menu…                                    Shift+F4 in Recast ┃ │
+    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-58 text@surface | 58-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
 │ ┃  Recast: Rename Recast tab                                  F2 in Recast ┃ │
     · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-64 text@surface | 64-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
 │ ┃  Recast: Edit target                                    Ctrl+L in Recast ┃ │
@@ -41,8 +44,6 @@ expression: app.styled()
 │ ┃  Recast: Change request template                         Alt+T in Recast ┃ │
     · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-61 text@surface | 61-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
 │ ┃  Recast: Cast Settings: selection view                1 in Cast Settings ┃ │
-    · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-58 text@surface | 58-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
-│ ┃  Recast: Cast Settings: request view                  2 in Cast Settings ┃ │
     · 0-1 border | 2-5 border_focus@surface | 5-8 accent@surface b | 8-58 text@surface | 58-77 text_disabled@surface | 77-78 border_focus@surface | 79-80 border
 │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛ │
     · 0-1 border | 2-55 border_focus@surface | 55-77 text_muted@surface | 77-78 border_focus@surface | 79-80 border

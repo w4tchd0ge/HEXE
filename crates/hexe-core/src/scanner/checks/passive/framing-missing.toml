@@ -1,0 +1,31 @@
+# framing-missing — an HTML response that any site may frame: no usable
+# X-Frame-Options (DENY / SAMEORIGIN; ALLOW-FROM is obsolete) and no CSP
+# frame-ancestors directive.
+[check]
+id = "framing-missing"
+name = "Framing protection missing"
+kind = "passive"
+severity = "info"
+tags = ["passive", "headers"]
+description = "An HTML page sets neither X-Frame-Options DENY/SAMEORIGIN nor a Content-Security-Policy frame-ancestors directive, so another site can frame it (clickjacking). X-Frame-Options ALLOW-FROM is ignored by current browsers."
+remediation = "Send Content-Security-Policy: frame-ancestors 'self' (or 'none'), and X-Frame-Options: DENY or SAMEORIGIN for older browsers."
+references = ["CWE-1021"]
+
+[check.when]
+media_type = ["text/html", "application/xhtml+xml"]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  header = "X-Frame-Options"
+  missing = true
+  case_insensitive = true
+  patterns = ['^\s*(deny|sameorigin)\s*$']
+
+  [[check.detect.of]]
+  type = "signature"
+  header = "Content-Security-Policy"
+  missing = true
+  case_insensitive = true
+  patterns = ['(^|;)\s*frame-ancestors\b']

@@ -1046,7 +1046,39 @@ pub(super) fn render_compact(
             ])),
             Rect::new(body.x, body.y + k, body.width, 1),
         );
+        // UX-03-04: a click on a peek row selects the card line it shows
+        // (so `Enter open` opens that row, not the card's first).
+        if let Some(line) = compact_line(shown, label) {
+            hits.push(
+                Rect::new(body.x, body.y + k, body.width, 1),
+                HitTarget::Row {
+                    tool: index,
+                    pane: SURF_CARD,
+                    row: super::card::row_hit(t.card.gen, line),
+                },
+            );
+        }
     }
+}
+
+/// UX-03-04: the card line a compact peek row (`label`) stands for: the
+/// first selectable line of its section (`Creds` is Credentials), or the
+/// fact of that label.
+fn compact_line(shown: &super::card::Shown, label: &str) -> Option<usize> {
+    let section = match label {
+        "Creds" => "Credentials",
+        l => l,
+    };
+    let mut in_section = "";
+    for (i, l) in shown.lines.iter().enumerate() {
+        match l {
+            CLine::Rule { title, .. } => in_section = title,
+            CLine::Fact { label: f, .. } if *f == label && l.selectable() => return Some(i),
+            CLine::Row { .. } if in_section == section && l.selectable() => return Some(i),
+            _ => {}
+        }
+    }
+    None
 }
 
 /// The compact peek's rows: Facts first (Product, SMB, …), then one row

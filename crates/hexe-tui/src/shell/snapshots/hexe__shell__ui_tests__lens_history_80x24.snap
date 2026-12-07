@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/shell/ui_tests.rs
 assertion_line: 150
 expression: app.screen()
 ---
- Traffic  all  proxy  sockets   / filter…    2xx 3xx 4xx 5xx  static scope   20 
+ Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20 
     # Method Host             Path                            Status  Size      
     1 POST   www.example.com  /login?next=/account               302  1037      
 ▸   2 GET    www.example.com  /api/v1/users/42                   404  1074      
@@ -26,4 +26,4 @@ expression: app.screen()
    19 GET    www.example.com  /search?q=hexe                     200  1703      
    20 GET    www.example.com  /                                  200  1740      
                                                                                 
- 2/20 │ Intercept off  Enter open · ^G go to · v peek · ^P palette · Space menu
+ 2/20 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu

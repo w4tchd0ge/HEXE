@@ -1,4 +1,4 @@
- ◆               │ proxy · 127.0.0.1:9000  / api/v1       static clear  9 of 20 │
+ ◆               │ proxy ▾   / api/v1      2xx 3xx 4xx 5xx scope clear  9 of 20 │
                  │    # Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic     20 │    7 GET    /api/v1/users/42                  200   266 ▌    │
   Held         0 │    8 GET    /api/v1/users/1                   403   219 ▍    │
@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │                                                              │
     :8080        │                                                              │
   Intercept off  │                                                              │
- Traffic › 0/9 │ Intercept off                                            Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · ^Q quit · ^P palette · Space menu
+ Traffic › 0/9 │ Intercept off                                            Enter open · F8 mode · ^R recast · M-I ritual · . pivot · / filter · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

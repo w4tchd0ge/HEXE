@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 610
 expression: styled
 ---
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
-    · 0-1 @accent | 1-9 border@accent b | 9-10 @selection | 10-16 border@selection b | 16-34 border@surface | 34-36 border@surface b | 36-77 border@surface | 77-80 border@surface b
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
+    · 0-1 @accent | 1-9 border@accent b | 9-10 border@surface | 10-11 @selection | 11-17 border@selection b | 17-21 border@surface | 21-23 border@surface b | 23-71 border@surface | 71-74 border@surface b | 74-80 border@surface
     # Method Path                                  Status  Size      Type  Time
     · 4-79 border b
     1 GET    /                                        200   914 █▊   html  0 ms
@@ -18,34 +19,34 @@ expression: styled
     · 4-5 border | 5-7 border_focus@surface | 7-74 text@surface | 74-75 border_focus@surface | 75-79 border
     6┃                                                                    ┃0 ms
     · 4-5 border | 5-75 border_focus@surface | 75-79 border
-    7┃  Ctrl+G go anywhere                 v      peek a request or a card┃0 ms
+    7┃  Ctrl+G go anywhere                 Enter  open, and Esc goes back ┃0 ms
     · 4-5 border | 5-8 border_focus@surface | 8-15 key@surface b | 15-43 text@surface | 43-50 key@surface b | 50-74 text@surface | 74-75 border_focus@surface | 75-79 border
-    8┃  Space  every verb                  Enter  open, and Esc goes back ┃0 ms
+    8┃  Space  every verb                  Ctrl+R recast a request        ┃0 ms
     · 4-5 border | 5-8 border_focus@surface | 8-15 key@surface b | 15-43 text@surface | 43-50 key@surface b | 50-74 text@surface | 74-75 border_focus@surface | 75-79 border
-    9┃  Ctrl+P any action by name          Ctrl+R recast a request        ┃0 ms
-    · 4-5 border | 5-8 border_focus@surface | 8-15 key@surface b | 15-43 text@surface | 43-50 key@surface b | 50-74 text@surface | 74-75 border_focus@surface | 75-79 border
-   10┃  ?      keys for this place         Ctrl+Space cast                ┃0 ms
-    · 3-5 border | 5-8 border_focus@surface | 8-15 key@surface b | 15-43 text@surface | 43-54 key@surface b | 54-74 text@surface | 74-75 border_focus@surface | 75-79 border
-   11┃  /      filter the list             F9     insertion points        ┃0 ms
+    9┃  Ctrl+P any action by name          Ctrl+Space cast                ┃0 ms
+    · 4-5 border | 5-8 border_focus@surface | 8-15 key@surface b | 15-43 text@surface | 43-54 key@surface b | 54-74 text@surface | 74-75 border_focus@surface | 75-79 border
+   10┃  ?      keys for this place         F9     insertion points        ┃0 ms
     · 3-5 border | 5-8 border_focus@surface | 8-15 key@surface b | 15-43 text@surface | 43-50 key@surface b | 50-74 text@surface | 74-75 border_focus@surface | 75-79 border
-   12┃                                                                    ┃0 ms
+   11┃  /      filter the list             palette issue source           ┃0 ms
+    · 3-5 border | 5-8 border_focus@surface | 8-15 key@surface b | 15-43 text@surface | 43-51 key@surface b | 51-74 text@surface | 74-75 border_focus@surface | 75-79 border
+   12┃  v      peek a request or a card                                   ┃0 ms
+    · 3-5 border | 5-8 border_focus@surface | 8-15 key@surface b | 15-74 text@surface | 74-75 border_focus@surface | 75-79 border
+   13┃                                                                    ┃0 ms
     · 3-5 border | 5-75 border_focus@surface | 75-79 border
-   13┃ Left for you: an account you should not be able to read.           ┃0 ms
+   14┃ Left for you: an account you should not be able to read.           ┃0 ms
     · 3-5 border | 5-7 border_focus@surface | 7-74 text@surface | 74-75 border_focus@surface | 75-79 border
-   14┃                                                                    ┃0 ms
+   15┃                                                                    ┃0 ms
     · 3-5 border | 5-75 border_focus@surface | 75-79 border
-   15┃  [ Keep exploring ]  [ Set up my browser ]  [ Open a project ]     ┃0 ms
+   16┃  [ Keep exploring ]  [ Set up my browser ]  [ Open a project ]     ┃0 ms
     · 3-5 border | 5-8 border_focus@surface | 8-26 accent_fg@accent b | 26-28 @surface | 28-74 accent@surface | 74-75 border_focus@surface | 75-79 border
-   16┃                                                                    ┃0 ms
+   17┃                                                                    ┃0 ms
     · 3-5 border | 5-75 border_focus@surface | 75-79 border
-   17┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms
+   18┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms
     · 3-5 border | 5-75 border_focus@surface | 75-79 border
-   18 GET    /api/v1/orders                           200   936 █▉   json  0 ms
-    · 3-5 border | 6-9 border b | 13-27 border | 54-57 border b | 60-79 border
    19 GET    /account                                 200   815 █▋   html  0 ms
     · 3-5 border | 6-9 border b | 13-21 border | 54-57 border b | 60-79 border
-   20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
-    · 3-5 border | 6-9 border b | 13-45 border | 54-57 border b | 60-79 border
+▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
+    · 0-6 border@selection | 6-13 border@selection b | 13-54 border@selection | 54-60 border@selection b | 60-79 border@selection
 
  Tutorial │ Practice tasks · palette           Enter keep exploring · Esc close
     · 0-1 @surface | 1-10 accent@surface b | 10-80 text@surface

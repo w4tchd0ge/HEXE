@@ -1100,6 +1100,7 @@ pub(super) fn withheld_caveats(
         Some(W::HostOutOfScope) => Some("host not in scope"),
         Some(W::RequestOutOfScope) => Some("request not in scope"),
         Some(W::OtherOrigin) => Some("not this origin"),
+        Some(W::Undefined) => Some("not defined"),
         // An attempt recorded before the reason was kept.
         None => None,
     };
@@ -1108,7 +1109,9 @@ pub(super) fn withheld_caveats(
         forms.push(format!("! {which} not filled · {reason}"));
     }
     forms.push(format!("! {which} not filled"));
-    forms.push(if other_origin(why) {
+    forms.push(if why == Some(W::Undefined) {
+        "! vars not defined".to_owned()
+    } else if other_origin(why) {
         "! vars not filled · [target]".to_owned()
     } else {
         "! vars not filled · scope".to_owned()
@@ -1127,6 +1130,12 @@ pub(super) fn withheld_detail(
     let Some(which) = withheld_names(withheld) else {
         return Vec::new();
     };
+    if why == Some(hexe_core::vars::WithheldWhy::Undefined) {
+        return vec![
+            format!("{which} not filled: no variable of that name · Variables… defines one"),
+            format!("{which} not filled · not defined"),
+        ];
+    }
     if other_origin(why) {
         return vec![
             format!("{which} not filled: only another origin's [target] table has it"),
@@ -1887,6 +1896,18 @@ fn render_response(
                 theme.muted(),
             ),
             Line::styled("Check the target and send again", theme.muted()),
+        ]
+    } else if tab.has_draft() && !tab.history().is_empty() {
+        // UX-03-06 #4 (F-KC-12): an edited (or reopened) draft over earlier
+        // attempts says why the pane is empty; the strip keeps theirs.
+        let n = tab.history().len();
+        let s = if n == 1 { "" } else { "s" };
+        vec![
+            headline("Edited since the last cast"),
+            Line::styled(
+                format!("Cast it to see its response · {n} earlier attempt{s} kept"),
+                theme.muted(),
+            ),
         ]
     } else {
         vec![

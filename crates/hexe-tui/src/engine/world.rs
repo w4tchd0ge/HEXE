@@ -405,6 +405,12 @@ impl WorldSlot {
         self.overlay_status.backlog()
     }
 
+    /// Rows the overlay writer is trying to save right now.
+    #[cfg(test)]
+    pub(super) fn overlay_holding(&self) -> u64 {
+        self.overlay_status.holding()
+    }
+
     /// Batches that found the overlay's write queue full.
     #[cfg(test)]
     pub(super) fn overlay_overflows(&self) -> u64 {

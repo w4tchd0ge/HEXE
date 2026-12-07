@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/apprentice/tests.rs
-assertion_line: 2174
+assertion_line: 2372
 expression: app.screen()
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
@@ -14,7 +14,7 @@ expression: app.screen()
 │                           Ctrl+T toggles intercept                           │
 │                 Select a row · . pivots to every next action                 │
 │                                                                              │
-━ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━
+━ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━━━━━━━ Tier 2 scope-caged send · local ━
  about  no selection attached                                                   
  ▸ Send  POST http://127.0.0.1:23702/json?id=7&next=/admin             needs you
    cage    in scope                                                             

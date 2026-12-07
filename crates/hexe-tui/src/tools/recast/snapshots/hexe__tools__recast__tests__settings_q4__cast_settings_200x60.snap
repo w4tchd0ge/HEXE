@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 636
 expression: screen
 ---
- ◆               │ Recast  1 GET /search  to http://127.0.0.1:9000                                                                                                                                      
+ ◆               │ Recast ▾ 1 GET /search  to http://127.0.0.1:9000                                                                                                                                     
                  │ [ Cast ]                                                                                                                                    [ Group… ]  [ Cast Settings ]  [ + New ] 
   Traffic      – │━ ▸ Request · 134 B ━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────│─ Cast Settings ──── selection  request  response  options ─
   Held         0 │  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1           │                                                           │   Selection   12 B · line 1, col 15 · param.value q        
@@ -61,4 +62,4 @@ expression: screen
   ○ 127.0.0.1    │                                                             │                                                           │                                                            
     :8080        │                                                             │                                                           │                                                            
   Intercept off  │                                                             │                                                           │                                                            
- Recast › Request │ Intercept off  1:27 · 26/134 B · 12 B sel            No body  ^Sh-Up expand · ^G go to · F8 mode · ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · ^P palette · M-; menu
+ Recast › Request │ Intercept off  1:27 · 26/134 B · 12 B sel          No body  ^Sh-Up expand · F8 mode · ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · ^G go to · ^P palette · M-; menu

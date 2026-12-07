@@ -1,10 +1,10 @@
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
-    # ┏ Tutorial · Traffic ━━━━━━━━━━━▲━━━━━━━━━ leads found 0 of 3 ━┓ype  Time
-    1 ┃ One request failed. Find it: press /, type export, then      ┃tml 16 ms
-    2 ┃ Enter. Or click 5xx.                                         ┃s   29 ms
-    3 ┃                                                              ┃ss  42 ms
-    4 ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃    55 ms
-    5 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛tml 68 ms
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
+ ┏ Tutorial · Traffic ━━━▲━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓    Type  Time
+ ┃ One request failed. Find it: press /, type export, then      ┃    html 16 ms
+ ┃ Enter. Or click 5xx.                                         ┃███ js   29 ms
+ ┃                                                              ┃███ css  42 ms
+ ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃    -    55 ms
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    html 68 ms
     6 GET    /search?q=hexe&sort=name&page=1          200  2844 ███  html 81 ms
     7 GET    /api/v1/users/42                         200   266 ▎    json  4 ms
     8 GET    /api/v1/users/1                          403   219 ▎    json 17 ms

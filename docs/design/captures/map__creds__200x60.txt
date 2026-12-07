@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │
     :8080        │
   Intercept off  │
- Credentials │ Intercept off                                                                                                             a add · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu
+ Credentials │ Intercept off                                                                                                 a add · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

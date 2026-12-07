@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/ui/onboarding/colours/tests.rs
+assertion_line: 60
 expression: app.screen()
 ---
- Traffic  proxy   / filter…                 static scope │                                                              
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
                                                          │─ Request ────────────────────────────────────────────────────
                                                          │                                                              
                                                          │                                                              

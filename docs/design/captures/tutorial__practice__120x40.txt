@@ -1,4 +1,4 @@
- Traffic  proxy   / filter…                 static scope │
+ Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
                                                          │─ Request ────────────────────────────────────────────────────
                                                          │
                                                          │
@@ -9,19 +9,19 @@
                                                          │
                                                          │                      No request selected
                                                          │                  Select one in HTTP history
-                                                         │                 Ctrl+R Recast · Alt+I Ritual
-                         ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 9 done ━┓
+                         ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 10 done ━┓I Ritual
                          ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
                          ┃                                                                    ┃
                          ┃▸ [ ] Find the request that redirects                     [ Hint ]  ┃
                          ┃  [ ] Read an account you should not                      [ Hint ]  ┃
-                     No t┃  [ ] Cast two requests as a group                        [ Hint ]  ┃
-          Point your brow┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃
-  Get the CA certificate ┃  [ ] Decode a value and edit it                          [ Hint ]  ┃
-                Ctrl+T to┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃─────────────────────────
-      Select a row · . pi┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃
-                         ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
+                         ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃
+                     No t┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃
+          Point your brow┃  [ ] Decode a value and edit it                          [ Hint ]  ┃
+  Get the CA certificate ┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃
+                Ctrl+T to┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃─────────────────────────
+      Select a row · . pi┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
                          ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
+                         ┃  [ ] Find a passive issue in the demo shop               [ Hint ]  ┃
                          ┃                                                                    ┃
                          ┃  [ Close ]                                                         ┃
                          ┃                                                                    ┃

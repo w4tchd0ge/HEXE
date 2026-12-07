@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
 expression: "app.styled_at(crate::theme::Depth::None)"
 ---
- Jobs  tools  scans · 4 tasks                                         1 running
-    · 0-1 @surface r | 1-6 accent@surface br | 6-7 @surface | 7-14 text_muted@surface | 14-20 text@surface bu | 20-22 border@surface | 22-70 text@surface | 70-72 text@surface b | 72-80 text_muted@surface
+ Jobs ▾ tools  scans · 4 tasks                                        1 running
+    · 0-1 @surface r | 1-6 accent@surface br | 6-15 text_muted@surface | 15-21 text@surface bu | 21-23 border@surface | 23-70 text@surface | 70-72 text@surface b | 72-80 text_muted@surface
 ━ ▸ Scan tasks · 1 running ━━━━━━━│─ Issues ────────────────────────────────────
     · 0-1 border | 2-14 border b | 15-80 border
   #     Check           Requests  │

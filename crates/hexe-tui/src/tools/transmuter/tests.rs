@@ -893,7 +893,7 @@ fn send_to_transmuter_from_recast_takes_the_selection_or_everything() {
     app.type_text("GET /?q=aGk%3D HTTP/1.1");
     // No selection: the whole message.
     app.keys("alt+shift+d");
-    assert_eq!(app.toast(), "Sent 23 B to Transmuter");
+    assert_eq!(app.toast(), "Sent 23 B to Transmuter · goes to Transmuter");
     assert_eq!(app.active(), ToolId::Recast, "never switches by itself");
     // A selection: just those bytes (`aGk%3D`), via the editor's menu.
     app.keys("end");
@@ -906,7 +906,7 @@ fn send_to_transmuter_from_recast_takes_the_selection_or_everything() {
     app.keys("alt+m");
     let (x, y) = app.find_text("Send to Transmuter");
     app.click(x, y);
-    assert_eq!(app.toast(), "Sent 6 B to Transmuter");
+    assert_eq!(app.toast(), "Sent 6 B to Transmuter · goes to Transmuter");
     app.act(Action::SelectTab(TabId(6)));
     let screen = app.screen();
     assert!(screen.contains("Input · 6 B"), "{screen}");
@@ -914,7 +914,7 @@ fn send_to_transmuter_from_recast_takes_the_selection_or_everything() {
     // From the palette.
     app.act(Action::SelectTab(TabId(2)));
     app.act(Action::SendToTransmuter);
-    assert_eq!(app.toast(), "Sent 6 B to Transmuter");
+    assert_eq!(app.toast(), "Sent 6 B to Transmuter · goes to Transmuter");
 }
 
 #[test]

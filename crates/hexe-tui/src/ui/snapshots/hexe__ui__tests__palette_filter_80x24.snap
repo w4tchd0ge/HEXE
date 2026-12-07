@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
+assertion_line: 46
 expression: screen
 ---
    Dashboard  Proxy  Recast  Ritual  Target  Scanner  Transmuter  Comparer     ›
@@ -18,11 +19,11 @@ expression: screen
 └─┃  Recast: New Recast tab                                 Ctrl+N in Recast ┃─┘
 ┌ ┃  Recast: Close Recast tab                               Ctrl+W in Recast ┃─┐
 │ ┃  Recast: Reopen closed tab                         Alt+Shift+T in Recast ┃ │
+│ ┃  Recast: Tab menu…                                    Shift+F4 in Recast ┃ │
 │ ┃  Recast: Rename Recast tab                                  F2 in Recast ┃ │
 │ ┃  Recast: Edit target                                    Ctrl+L in Recast ┃ │
 │ ┃  Recast: Change request template                         Alt+T in Recast ┃ │
 │ ┃  Recast: Cast Settings: selection view                1 in Cast Settings ┃ │
-│ ┃  Recast: Cast Settings: request view                  2 in Cast Settings ┃ │
 │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛ │
 └──────────────────────────────────────┘└──────────────────────────────────────┘
  Proxy › Command palette │ Intercept off                  Enter run · Esc close

@@ -1,0 +1,157 @@
+case: kitty__small__font11__notmux__dark__overlay__cellmax
+terminal: kitty (kitty 0.41.1 created by Kovid Goyal)
+tmux: none  font: 11 pt  screen: [800, 600]  window: [800, 600]
+content: dark  layout: overlay
+settings: {"cell_px": [64, 64]}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-chromium
+tty size (cols, rows): (88, 33)  real cell px (window/cells): (9, 18)
+curl: photo=- page=200
+render wait: 4.0 s, first picture at 3.2 s after render.toggle
+truth viewport (CSS px, from the marker): [5393, 123]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:33959"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "auto"
+image_backend = "builtin"
+cell_px = [64, 64]
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+kitty --config NONE -o font_size=11 -o font_family=DejaVu Sans Mono -o remember_window_size=no -o initial_window_width=800 -o initial_window_height=600 -o window_padding_width=0 -o placement_strategy=top-left -o confirm_os_window_close=0 -o enable_audio_bell=no -o linux_display_server=x11 sh -c sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/bin/hexe-chromium --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/log
+
+--- keys/events ---
+23:53:47 window resize 800x600
+23:53:51 key down x1
+23:53:51 key enter x1
+23:53:52 key alt+r x1
+23:53:56 key tab x1
+23:53:57 key ctrl+p x1
+23:53:59 key esc x1
+23:54:05 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [747, 56, 763, 90], "marker_wh": [17, 35], "sx": 0.1417, "sy": 0.2917, "aspect": 0.4857, "pane": [1, 54, 764, 89], "W_css_est": 5392.9, "hexe_bg": [22, 24, 29]}
+final: {"marker": [747, 56, 763, 90], "marker_wh": [17, 35], "sx": 0.1417, "sy": 0.2917, "aspect": 0.4857, "pane": [1, 54, 764, 89], "W_css_est": 5392.9, "hexe_bg": [22, 24, 29]}
+
+--- result / metrics ---
+{
+ "id": "kitty__small__font11__notmux__dark__overlay__cellmax",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   747,
+   56,
+   763,
+   90
+  ],
+  "marker_wh": [
+   17,
+   35
+  ],
+  "sx": 0.1417,
+  "sy": 0.2917,
+  "aspect": 0.4857,
+  "pane": [
+   1,
+   54,
+   764,
+   89
+  ],
+  "W_css_est": 5392.9,
+  "hexe_bg": [
+   22,
+   24,
+   29
+  ]
+ },
+ "extra": {
+  "identical_after_close": true
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 0.801302,
+  "psnr_vs_dpr1": 15.809,
+  "ssim_vs_ideal": 0.657275,
+  "psnr_vs_ideal": 16.0108,
+  "edge_pane": 16.036,
+  "edge_ideal": 4.25,
+  "sharpness_ratio": 3.773,
+  "colors_pane": 730,
+  "colors_ideal": 591
+ }
+}
+layout extra: {"identical_after_close": true}
+elapsed: 20.5 s
+
+--- hexe log (render-related lines) ---
+2026-11-29T22:53:49.103428Z  INFO main hexe::logging: terminal term=xterm-kitty colorterm=truecolor term_program=<unset>
+2026-11-29T22:53:49.103440Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/log/crash
+2026-11-29T22:53:49.103451Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/cfg files=["config.toml"]
+2026-11-29T22:53:49.104580Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/data
+2026-11-29T22:53:49.124170Z  INFO main hexe: project opened project=temporary id=7fd16fa6-b26f-42cd-8d78-26a672a1495f dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/data/temporary/20261129-225349-e0359229 temporary=true
+2026-11-29T22:53:49.124466Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/cases/kitty__small__font11__notmux__dark__overlay__cellmax/data/temporary/20261129-225349-e0359229 why="named on the command line"
+2026-11-29T22:53:49.196373Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-29T22:53:49.199737Z  INFO            main hexe::app: render graphics protocol="kitty" cell=(64, 64) cell_source="[render] cell_px" source="detected" tmux=false
+2026-11-29T22:53:49.199721Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=true background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: true, sixel: false, cell: Some((9, 18)), window: Some((792, 594)) }
+2026-11-29T22:53:49.199826Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=true flags=31
+2026-11-29T22:53:52.535092Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-2425811-qBjGFa", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]
+
+--- re-analysis (tighter page-edge scan) ---
+{
+ "id": "kitty__small__font11__notmux__dark__overlay__cellmax",
+ "ok": true,
+ "reanalyzed": true,
+ "geometry": {
+  "marker": [
+   747,
+   56,
+   763,
+   90
+  ],
+  "marker_wh": [
+   17,
+   35
+  ],
+  "sx": 0.1417,
+  "sy": 0.2917,
+  "aspect": 0.4857,
+  "pane": [
+   405,
+   54,
+   764,
+   287
+  ],
+  "W_css_est": 2541.2,
+  "hexe_bg": [
+   22,
+   24,
+   29
+  ]
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 0.918076,
+  "psnr_vs_dpr1": 22.7902,
+  "ssim_vs_ideal": 0.929716,
+  "psnr_vs_ideal": 26.0521,
+  "edge_pane": 6.439,
+  "edge_ideal": 6.41,
+  "sharpness_ratio": 1.005,
+  "colors_pane": 1261,
+  "colors_ideal": 1021
+ },
+ "truth_viewport": [
+  2541,
+  802
+ ]
+}

@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
+assertion_line: 1097
 expression: screen
 ---
- Jobs  tools  scans · 4 tasks                                         1 running 
+ Jobs ▾ tools  scans · 4 tasks                                        1 running 
 ━ ▸ Scan tasks · 1 running ━━━━━━━│─ Issues ────────────────────────────────────
   #     Check           Requests  │                                             
 ▸   1 ✓ Reflected input 14/40     │                                             
@@ -15,7 +16,7 @@ expression: screen
          ┃  Calibrate        on  2 control samples                    ┃         
          ┃  Shared cookies   on                                       ┃         
          ┃▸ Target           http://localhost:9000  out of scope  ▎   ┃         
-         ┃  Target out of scope · add it in Map › scope               ┃         
+         ┃                                                            ┃         
 ─ Ran · #┃  Changed fields are marked. The first run stays listed.    ┃─────────
 Result   ┃                                                            ┃         
 Request  ┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃         

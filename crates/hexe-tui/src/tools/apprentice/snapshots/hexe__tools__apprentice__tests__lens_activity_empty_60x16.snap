@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
+assertion_line: 437
 expression: app.screen()
 ---
- Apprentice  activity   / filter…                           
+ Apprentice ▾ activity ▾   / filter…                        
  your pentest data never leaves this box                    
  temporary project · handoffs are not kept                  
                                                             
@@ -17,4 +18,4 @@ expression: app.screen()
                                                             
                                                             
                                                             
- Apprentice off │ Intercept off       / filter · Space menu
+ Apprentice off │ Intercept off         / filter · ^G go to

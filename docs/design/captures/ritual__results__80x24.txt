@@ -1,4 +1,4 @@
- Ritual  1 POST /login?q=abc ↻  +                                     3 results
+ Ritual ▾ 1 POST /login?q=abc ↻  +                                    3 results
  Positions  Payloads  Options  Results 3         3/6  ⏸ Pause M-P  ■ Cancel M-K
 ━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  █████░░░░░ 3/6 · running · 1 err    differs refl outliers 2xx 3xx 4xx 5xx error
@@ -21,4 +21,4 @@
   6                                     │
   7 user=al&pass=pw                     │
                                         │
- Ritual › Results │ Intercept off  s sort · ^R recast · ^P palette · Space menu
+ Ritual │ Intercept off   s sort · F8 mode · ^G go to · ^P palette · Space menu

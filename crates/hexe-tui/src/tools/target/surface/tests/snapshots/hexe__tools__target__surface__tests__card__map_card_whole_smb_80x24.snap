@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+assertion_line: 528
 expression: app.screen()
 ---
- Map  surface  scope 3  creds   / filter…     in scope hide:404 hide:static   3 
+ Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
 ─ 445 smb on fs01.corp.acme.test ────────────────────────── service · in scope ─
 ─ Facts ────────────────────────────────────────────────────────────────────────
  Product     Windows Server 2016                                                
@@ -25,4 +26,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- Map │ Intercept off            Enter open · Esc back · ^P palette · Space menu
+ Map │ Intercept off            Enter open · ^G go to · ^P palette · Space menu

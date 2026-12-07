@@ -371,10 +371,7 @@ impl AppState {
                 self.apprentice_start(Tier::ReadOnly);
                 self.apprentice_open();
             }
-            Cmd::StartTier2 => {
-                self.apprentice_start(Tier::Send);
-                self.apprentice_open();
-            }
+            Cmd::StartTier2 => self.apprentice_ask_tier2(true),
             Cmd::Halt => self.apprentice_halt(),
             Cmd::ObserveToggle => self.apprentice_observe_toggle(),
             Cmd::ClearFinished => self.apprentice_ask_clear(),
@@ -1673,11 +1670,12 @@ impl AppState {
                     self.apprentice_stop();
                     return;
                 }
+                // UX-03-08 #1: the `about` line's menu opens whenever its
+                // row is drawn (it only picks what a question attaches; a
+                // disabled prompt never sends), so the click is never dead.
                 Cmd::AboutMenu => {
-                    if enabled {
-                        self.apprentice_put(win);
-                        self.apprentice_about_menu();
-                    }
+                    self.apprentice_put(win);
+                    self.apprentice_about_menu();
                     return;
                 }
                 Cmd::AttachSelection | Cmd::AttachRequest | Cmd::AttachNothing => {
@@ -1697,7 +1695,11 @@ impl AppState {
                     return;
                 }
                 Cmd::Start => self.apprentice_start(Tier::ReadOnly),
-                Cmd::StartTier2 => self.apprentice_start(Tier::Send),
+                Cmd::StartTier2 => {
+                    self.apprentice_put(win);
+                    self.apprentice_ask_tier2(false);
+                    return;
+                }
                 Cmd::Zoom | Cmd::Show => {
                     self.apprentice_zoom(None);
                     return;
@@ -2770,6 +2772,15 @@ impl AppState {
         if !yes {
             return;
         }
+        // The start says itself why it cannot run (no project open).
+        if let Ask::StartTier2 { open } = ask {
+            self.apprentice_start(Tier::Send);
+            if open {
+                self.apprentice_open();
+            }
+            self.dirty = true;
+            return;
+        }
         let Some(engine) = self.engine.clone() else {
             return;
         };
@@ -2818,8 +2829,38 @@ impl AppState {
                 self.refresh_apprentice();
             }
             Ask::MemoryWipe => engine.apprentice().memory_wipe(),
+            Ask::StartTier2 { .. } => {}
         }
         self.dirty = true;
+    }
+
+    /// Every start at Tier 2 asks first (user decision 2026-12-06), Cancel
+    /// the default: `Start the Apprentice at Tier 2? It can send requests
+    /// to in-scope hosts.` A Tier 1 start never asks. While it already
+    /// runs nothing is started, so nothing asks; it says so. "Runs" is the
+    /// engine's live state (a stale snapshot must never skip the question),
+    /// and no start is attempted then.
+    pub(super) fn apprentice_ask_tier2(&mut self, open: bool) {
+        let running = self
+            .engine
+            .as_ref()
+            .map_or(self.apprentice_snapshot.running, |e| {
+                e.apprentice().is_running()
+            });
+        if running {
+            self.toast(
+                "Apprentice: the Apprentice server is already running",
+                ToastLevel::Warn,
+            );
+            if open {
+                self.apprentice_open();
+            }
+            return;
+        }
+        let mut d = crate::apprentice::tier2_confirm();
+        d.purpose = dialog::Purpose::Apprentice;
+        self.apprentice.ask = Some(Ask::StartTier2 { open });
+        self.apprentice_show_dialog(d);
     }
 }
 

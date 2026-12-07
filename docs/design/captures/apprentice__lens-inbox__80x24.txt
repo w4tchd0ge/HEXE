@@ -1,4 +1,4 @@
- Apprentice  inbox  thread  activity  cage  memory
+ Apprentice ▾ inbox  thread  activity  cage  memory
  your pentest data never leaves this box
 
  No handoffs yet
@@ -21,4 +21,4 @@
 
 
 
- Apprentice off │ Intercept off         M-Sh-A window · ^P palette · Space menu
+ Apprentice │ Intercept off  M-Sh-A window · ^G go to · ^P palette · Space menu

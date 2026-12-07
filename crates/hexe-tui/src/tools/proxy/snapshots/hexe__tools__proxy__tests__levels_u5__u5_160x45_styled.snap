@@ -1,10 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/levels_tests.rs
-assertion_line: 299
+assertion_line: 298
 expression: app.styled()
 ---
- ◆ temporary     │ proxy · 127.0.0.1:9000   / filter…   static scope   20 flows │ #11 · proxy · 13:46:10 UTC
-    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @selection | 19-25 selection_fg@selection b | 25-27 border@surface | 27-44 text@surface | 44-46 key@surface b | 46-56 text_disabled@surface | 56-71 text_muted@surface | 71-74 text@surface b | 74-80 text_muted@surface | 80-81 border | 81-82 @surface | 82-86 text@surface b | 86-88 border@surface | 88-94 text_muted@surface | 94-96 border@surface | 96-160 text_muted@surface
+ ◆ temporary     │ proxy ▾   / filter…  2xx 3xx 4xx 5xx  static scope  20 flows │ #11 · proxy · 13:46:10 UTC
+    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @selection | 19-25 selection_fg@selection b | 25-29 text_muted@surface | 29-31 key@surface b | 31-40 text_disabled@surface | 40-71 text_muted@surface | 71-74 text@surface b | 74-80 text_muted@surface | 80-81 border | 81-82 @surface | 82-86 text@surface b | 86-88 border@surface | 88-94 text_muted@surface | 94-96 border@surface | 96-160 text_muted@surface
                  │    # Method Path                           Status  Size      │─ Request · 275 B ─────────────────────────────────────────── brief  raw  hex ─
     · 17-18 border | 22-74 text_muted b | 80-82 border | 83-90 text | 91-98 text_muted | 99-142 border | 143-148 text_muted | 149-150 @selection | 150-154 selection_fg@selection b | 155-158 text_muted | 159-160 border
 ▸ Traffic     20 │    1 GET    /                                 200   481 ▌    │  1 POST /api/v1/cart HTTP/1.1
@@ -91,5 +91,5 @@ expression: app.styled()
     · 4-9 text | 17-81 border
   Intercept off  │                                                              │
     · 2-15 text | 17-81 border
- Traffic › 11/20 │ Intercept off  Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · ^Q quit · ^P palette · Space menu
-    · 0-1 @surface | 1-9 accent@surface b | 9-17 text@surface | 17-34 text_muted@surface | 34-40 key@surface b | 40-45 text@surface | 45-47 border@surface | 47-50 key@surface b | 50-56 text@surface | 56-58 border@surface | 58-61 key@surface b | 61-66 text@surface | 66-68 border@surface | 68-71 key@surface b | 71-78 text@surface | 78-80 border@surface | 80-84 key@surface b | 84-91 text@surface | 91-93 border@surface | 93-96 key@surface b | 96-103 text@surface | 103-105 border@surface | 105-107 key@surface b | 107-113 text@surface | 113-115 border@surface | 115-117 key@surface b | 117-124 text@surface | 124-126 border@surface | 126-129 key@surface b | 129-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface
+ Traffic › 11/20 │ Intercept off            Enter open · F8 mode · ^R recast · M-I ritual · F9 points · . pivot · / filter · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-9 accent@surface b | 9-17 text@surface | 17-44 text_muted@surface | 44-50 key@surface b | 50-55 text@surface | 55-57 border@surface | 57-60 key@surface b | 60-65 text@surface | 65-67 border@surface | 67-70 key@surface b | 70-77 text@surface | 77-79 border@surface | 79-83 key@surface b | 83-90 text@surface | 90-92 border@surface | 92-95 key@surface b | 95-102 text@surface | 102-104 border@surface | 104-106 key@surface b | 106-112 text@surface | 112-114 border@surface | 114-116 key@surface b | 116-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface

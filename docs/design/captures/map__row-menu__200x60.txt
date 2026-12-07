@@ -1,4 +1,4 @@
- ◆               │ surface  scope 3  creds   / filter…     in scope hide:404  3 │ 22 ssh on shop.acme.test                                                                           service · in scope
+ ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ 22 ssh on shop.acme.test                                                                           service · in scope
                  │   Host, service, path                        Req Status Sev. │
   Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │
   Held         0 │▸      22 ssh  OpenSSH 9.7p1                                  │

@@ -22,9 +22,12 @@ pub mod actions;
 pub mod form;
 mod form_render;
 mod render;
+mod rows;
 
 #[cfg(test)]
 pub(crate) mod q5_tests;
+#[cfg(test)]
+mod sc2_tests;
 #[cfg(test)]
 pub(crate) mod tests;
 #[cfg(test)]
@@ -295,6 +298,40 @@ fn evidence_txn(view: &ScanIssueView) -> Option<i64> {
 enum Ask {
     /// Cancel the running scan with this id.
     CancelScan(RequestId),
+    /// Clear the passive issues (SC2).
+    ClearPassive,
+}
+
+/// The retroactive passive sweep in progress (SC2, `scanner-issues.md` §6).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Sweep {
+    /// The check(s) it reads with.
+    pub check: String,
+    /// Rows read.
+    pub done: u64,
+    /// Rows in the store.
+    pub total: u64,
+}
+
+impl Sweep {
+    /// Its percentage (`42`).
+    pub(super) fn percent(&self) -> u64 {
+        (self.done.min(self.total) * 100)
+            .checked_div(self.total)
+            .unwrap_or(0)
+    }
+}
+
+/// A rerun waiting on its `<host> is out of scope` question (SCOPE-MAN).
+struct ScopeAsk {
+    /// The dialog.
+    dialog: DialogId,
+    /// The task it reruns.
+    task: hexe_core::scanner::ScanId,
+    /// What runs.
+    spec: Box<hexe_core::scanner::ScanSpec>,
+    /// The Rerun with changes… form it came from, shown again on Cancel.
+    form: Option<form::RerunForm>,
 }
 
 /// The Scanner tool.
@@ -321,6 +358,37 @@ pub struct Scanner {
     next_issue: u64,
     /// The open Rerun with changes… form (Q5).
     form: Option<form::RerunForm>,
+    /// The Issues list's source filter (SC2).
+    source: rows::SourceFilter,
+    /// The row whose occurrences are shown (one at a time, SC2).
+    expanded: Option<rows::RowKey>,
+    /// Where each passive occurrence was seen, by [`IssueRow::id`].
+    passive_targets: std::collections::HashMap<u64, hexe_core::net::Target>,
+    /// Occurrences of a passive key counted beyond the ones kept.
+    passive_extra: std::collections::HashMap<rows::RowKey, usize>,
+    /// The kept occurrences of each passive key, oldest first, by
+    /// [`IssueRow::id`] (plan §19 V4: the key→row index; no prefix scans).
+    passive_kept: std::collections::HashMap<rows::RowKey, std::collections::VecDeque<u64>>,
+    /// Where the selection stood before a run of passive updates, and the
+    /// `sel_issue` it was taken at; put back on the next read or action
+    /// (plan §19 V4: one anchor per run, not two list builds per update).
+    held: Option<(Option<rows::Anchor>, usize)>,
+    /// The passive sweep in progress.
+    sweep: Option<Sweep>,
+    /// The one-time `Passive checks are reading…` toast was shown.
+    sweep_noted: bool,
+    /// `[scanner] passive`, once the config is known.
+    passive_on: Option<bool>,
+    /// The project scope has no include rule, once the engine is known.
+    scope_empty: Option<bool>,
+    /// A tutorial chapter runs: passive rows are held back (SC2).
+    pub(super) tutorial_quiet: bool,
+    /// SCOPE-MAN: the rerun waiting on its `<host> is out of scope`
+    /// question.
+    scope_ask: Option<ScopeAsk>,
+    /// `[scope] manual_enforcement` when there is no engine (tests).
+    #[cfg(test)]
+    pub(crate) test_enforced: Option<bool>,
 }
 
 impl std::fmt::Debug for Scanner {
@@ -340,12 +408,26 @@ impl Default for Scanner {
             issues: Vec::new(),
             cancelled: std::collections::HashSet::new(),
             asked: Questions::default(),
+            scope_ask: None,
+            #[cfg(test)]
+            test_enforced: None,
             sel_task: 0,
             sel_issue: 0,
             evidence: EvidenceView::default(),
             marks: Marks::default(),
             next_issue: 1,
             form: None,
+            source: rows::SourceFilter::default(),
+            expanded: None,
+            passive_targets: std::collections::HashMap::new(),
+            passive_extra: std::collections::HashMap::new(),
+            passive_kept: std::collections::HashMap::new(),
+            held: None,
+            sweep: None,
+            sweep_noted: false,
+            passive_on: None,
+            scope_empty: None,
+            tutorial_quiet: false,
         }
     }
 }
@@ -357,20 +439,99 @@ impl Scanner {
         self.form.as_ref()
     }
 
-    pub(super) fn tasks(&self) -> &[ScanTask] {
-        &self.tasks
+    /// Progress of the retroactive passive sweep (`scanner-issues.md` §6):
+    /// the Issues pane's top line and the status-line chip.
+    pub(crate) fn apply_sweep_progress(&mut self, check: &str, done: u64, total: u64) {
+        self.sweep = Some(Sweep {
+            check: check.to_owned(),
+            done,
+            total,
+        });
     }
 
-    pub(super) fn issues(&self) -> &[IssueRow] {
-        &self.issues
+    /// The retroactive passive sweep ended: `new` issues booked, `known`
+    /// already in the book (`scanner-issues.md` §6).
+    pub(crate) fn apply_sweep_done(&mut self, new: usize, known: usize, cx: &mut ToolCx) {
+        self.sweep = None;
+        if new == 0 {
+            cx.toast("Passive sweep done · nothing new", ToastLevel::Info);
+        } else {
+            cx.toast_keys(
+                format!(
+                    "Passive sweep done · {new} new, {known} already known · \
+                     {{scanner.source_passive}} shows them"
+                ),
+                ToastLevel::Success,
+            );
+        }
+    }
+
+    /// The passive sweep in progress (render).
+    pub(super) fn sweep(&self) -> Option<&Sweep> {
+        self.sweep.as_ref()
+    }
+
+    /// The source filter (render).
+    pub(in crate::tools::scanner) fn source(&self) -> rows::SourceFilter {
+        self.source
+    }
+
+    /// True when `[scanner] passive` is off.
+    pub(super) fn passive_off(&self) -> bool {
+        self.passive_on == Some(false)
+    }
+
+    /// True when the scope has no include rule (or, with no engine yet
+    /// and nothing scanned, is not known to have one).
+    pub(super) fn scope_unset(&self) -> bool {
+        self.scope_empty
+            .unwrap_or(self.tasks.is_empty() && self.issues.is_empty())
+    }
+
+    /// Where a passive occurrence was seen.
+    pub(super) fn passive_target(&self, id: u64) -> Option<&hexe_core::net::Target> {
+        self.passive_targets.get(&id)
+    }
+
+    /// True when the row `key` shows its occurrences.
+    pub(in crate::tools::scanner) fn is_expanded(&self, key: &rows::RowKey) -> bool {
+        self.expanded.as_ref() == Some(key)
+    }
+
+    /// Reads the scope's state from the engine (the empty-state copy).
+    /// Reads the scope and `[scanner] passive` from the engine (sync
+    /// accessors; the empty states and the title's `passive off`).
+    fn refresh_scope(&mut self, cx: &ToolCx) {
+        if let Some(engine) = cx.engine() {
+            self.scope_empty = Some(engine.scope().get().is_empty());
+            self.passive_on = Some(engine.passive_enabled());
+        }
+    }
+
+    pub(super) fn tasks(&self) -> &[ScanTask] {
+        &self.tasks
     }
 
     pub(super) fn sel_task(&self) -> usize {
         self.sel_task
     }
 
+    /// The selected line of the Issues list (where a held anchor puts it).
     pub(super) fn sel_issue(&self) -> usize {
-        self.sel_issue
+        match &self.held {
+            Some((anchor, at)) if *at == self.sel_issue => self.anchored_line(anchor.as_ref()),
+            _ => self.sel_issue,
+        }
+    }
+
+    /// Puts a held selection back (before an action or a notice reads or
+    /// moves it). A `sel_issue` written since the hold wins.
+    pub(super) fn settle_selection(&mut self) {
+        if let Some((anchor, at)) = self.held.take() {
+            if at == self.sel_issue {
+                self.restore_anchor(anchor);
+            }
+        }
     }
 
     pub(super) fn view(&self) -> Side {
@@ -448,6 +609,9 @@ impl Scanner {
     /// recorded to compare, which is said, never invented).
     fn row_source(&self, key: MarkKey) -> Result<ScryRow, String> {
         let issue_label = |row: &IssueRow| {
+            if rows::is_passive(&row.view) {
+                return format!("Passive {}", row.view.name);
+            }
             let n = self
                 .issues
                 .iter()
@@ -531,7 +695,14 @@ impl Scanner {
     }
 
     fn selected_issue(&self) -> Option<&IssueRow> {
-        self.issues.get(self.sel_issue)
+        let (_, _, occ) = self.selected_line()?;
+        self.issues.get(occ)
+    }
+
+    /// True when the selected issue is a passive one.
+    fn passive_selected(&self) -> bool {
+        self.selected_issue()
+            .is_some_and(|r| rows::is_passive(&r.view))
     }
 
     /// The task rows from an engine record (Q5).
@@ -644,6 +815,9 @@ impl Scanner {
                 }
             }
             ScanUpdate::Issue(view) => {
+                // A scan's issue keeps the selected line's index (the scan
+                // the user just ran lists its issue where it was looked
+                // for); a passive one never moves the selection (§6).
                 let id = self.next_issue;
                 self.next_issue += 1;
                 self.issues.push(IssueRow {
@@ -696,7 +870,7 @@ impl Scanner {
         match self.panes.focus() {
             TASKS => self.sel_task = step(self.sel_task, delta, self.tasks.len()),
             ISSUES => {
-                self.sel_issue = step(self.sel_issue, delta, self.issues.len());
+                self.sel_issue = step(self.sel_issue, delta, self.line_count());
                 self.load_detail(cx);
             }
             _ => {}
@@ -719,6 +893,7 @@ impl Scanner {
             ScannerCmd::ViewNext => self.set_view(Side::Response, cx),
             ScannerCmd::ViewPrev => self.set_view(Side::Request, cx),
             ScannerCmd::Mark => self.mark(cx),
+            ScannerCmd::Rerun | ScannerCmd::RerunEdit if !self.issue_task_selected(cx) => {}
             ScannerCmd::Rerun => self.rerun(cx),
             ScannerCmd::RerunEdit => self.open_form(cx),
             ScannerCmd::OpenTraffic => self.open_traffic(cx),
@@ -736,6 +911,14 @@ impl Scanner {
                     let _ = self.panes.set_focus(TASKS);
                 }
             }
+            ScannerCmd::IssueExpand => self.expand(cx),
+            ScannerCmd::IssueCollapse => self.collapse(cx),
+            ScannerCmd::SourceNext => self.set_source(self.source.next(), cx),
+            ScannerCmd::SourceAll => self.set_source(rows::SourceFilter::All, cx),
+            ScannerCmd::SourceActive => self.set_source(rows::SourceFilter::Active, cx),
+            ScannerCmd::SourcePassive => self.set_source(rows::SourceFilter::Passive, cx),
+            ScannerCmd::ClearPassive => self.ask_clear_passive(cx),
+            ScannerCmd::PassiveSweepCancel => self.cancel_sweep(cx),
             ScannerCmd::SelectTaskNumber(n) => {
                 match self
                     .tasks
@@ -754,6 +937,163 @@ impl Scanner {
             }
         }
         Handled::Yes
+    }
+
+    /// Rerun from the Issues list (§8): the selected issue's task is
+    /// selected first; a passive issue has none (`passive · seen, not
+    /// sent`). False when the rerun stops here.
+    fn issue_task_selected(&mut self, cx: &mut ToolCx) -> bool {
+        if !matches!(self.panes.focus(), ISSUES | DETAIL) {
+            return true;
+        }
+        let Some(row) = self.selected_issue() else {
+            return true;
+        };
+        if rows::is_passive(&row.view) {
+            cx.toast(
+                format!("Rerun refused · {PASSIVE_NOT_SENT}"),
+                ToastLevel::Info,
+            );
+            return false;
+        }
+        let task = row.task;
+        match self.tasks.iter().position(|t| t.id == task && t.id != 0) {
+            Some(i) => {
+                self.sel_task = i;
+                true
+            }
+            None => {
+                cx.toast(
+                    "Rerun refused · this issue's scan is not listed",
+                    ToastLevel::Info,
+                );
+                false
+            }
+        }
+    }
+
+    /// `scanner.issue_expand`: lists the selected row's occurrences under
+    /// it (one row at a time); the selection stays on the row.
+    fn expand(&mut self, cx: &mut ToolCx) {
+        let Some((row, ..)) = self.selected_line() else {
+            cx.toast("No issue selected", ToastLevel::Info);
+            return;
+        };
+        let anchor = self.anchor();
+        self.expanded = Some(row.key);
+        self.restore_anchor(anchor);
+    }
+
+    /// `scanner.issue_collapse`: hides the occurrences; a selected
+    /// occurrence hands the selection to its row.
+    fn collapse(&mut self, cx: &mut ToolCx) {
+        let Some(row) = self.selected_line().map(|(r, ..)| r) else {
+            return;
+        };
+        if self.expanded.take().is_some() {
+            let rows = self.rows();
+            let lines = self.lines_of(&rows);
+            if let Some(i) = lines.iter().position(|l| match l {
+                rows::Line::Row(r) => rows.get(*r).is_some_and(|x| x.key == row.key),
+                rows::Line::Occurrence(..) => false,
+            }) {
+                self.sel_issue = i;
+            }
+            self.sync_detail(cx);
+        }
+    }
+
+    /// The source filter (§3): hides rows, never deletes them.
+    fn set_source(&mut self, source: rows::SourceFilter, cx: &mut ToolCx) {
+        let anchor = self.anchor();
+        self.source = source;
+        self.restore_anchor(anchor);
+        if self.panes.focus() != TASKS {
+            self.sync_detail(cx);
+        }
+    }
+
+    /// `scanner.clear_passive`: asks first (Cancel default), then clears
+    /// the passive rows here and in the issue book.
+    fn ask_clear_passive(&mut self, cx: &mut ToolCx) {
+        let (n, _) = self.source_counts();
+        if n == 0 {
+            cx.toast("No passive issues to clear", ToastLevel::Info);
+            return;
+        }
+        if self.asked.any(|a| *a == Ask::ClearPassive) {
+            return;
+        }
+        let dialog = Dialog::destructive(
+            ToolId::Scanner,
+            format!("Clear {n} passive issues?"),
+            vec!["They return when matching traffic is seen again.".into()],
+            ("clears them", "keeps them"),
+            "Clear",
+            Action::Scanner(ScannerCmd::ClearPassive),
+        );
+        self.asked.ask(&dialog, Ask::ClearPassive);
+        cx.request(AppRequest::Confirm(Box::new(dialog)));
+    }
+
+    /// Clears the passive rows (a confirmed `scanner.clear_passive`).
+    fn clear_passive(&mut self, cx: &mut ToolCx) {
+        let anchor = self.anchor();
+        self.issues.retain(|r| !rows::is_passive(&r.view));
+        self.passive_targets.clear();
+        self.passive_extra.clear();
+        self.passive_kept.clear();
+        if matches!(self.expanded, Some(rows::RowKey::Passive { .. })) {
+            self.expanded = None;
+        }
+        self.prune_marks();
+        self.restore_anchor(anchor);
+        self.sync_detail(cx);
+        if let Some(engine) = cx.engine() {
+            engine.scan_issues_clear_passive();
+        }
+        cx.toast("Passive issues cleared", ToastLevel::Info);
+    }
+
+    /// `scanner.passive_sweep_cancel`: stops the sweep; what it found stays.
+    fn cancel_sweep(&mut self, cx: &mut ToolCx) {
+        if self.sweep.take().is_none() {
+            cx.toast("No passive sweep is running", ToastLevel::Info);
+            return;
+        }
+        if let Some(engine) = cx.engine() {
+            engine.passive_sweep_cancel();
+        }
+        cx.toast(
+            "Passive sweep stopped · what it found stays",
+            ToastLevel::Info,
+        );
+    }
+
+    /// Drops marks on rows that went away (by key: no stale indices).
+    fn prune_marks(&mut self) {
+        let tasks: std::collections::HashSet<RequestId> = self.tasks.iter().map(|t| t.id).collect();
+        let issues: std::collections::HashSet<u64> = self.issues.iter().map(|r| r.id).collect();
+        self.marks.retain(|k| match k {
+            MarkKey::Task(id) => tasks.contains(id),
+            MarkKey::Issue(id) => issues.contains(id),
+        });
+    }
+
+    /// Why the selected issue's scan cannot be rerun from its row, if it
+    /// cannot (the engine-side checks run when it is pressed).
+    fn issue_rerun_blocker(&self) -> Option<&'static str> {
+        let row = self.selected_issue()?;
+        let Some(task) = self.task_of(row) else {
+            return Some("this issue's scan is not listed");
+        };
+        if task.running() {
+            return Some("still running");
+        }
+        let Some(rec) = &task.record else {
+            return Some("nothing kept for this scan");
+        };
+        no_base_blocker(&rec.spec)
     }
 
     /// The selected task's record, if it is a task with one.
@@ -780,12 +1120,10 @@ impl Scanner {
         let Some(check) = check else {
             return Some("check not found");
         };
+        // SCOPE-MAN: the scope is settled when it starts (`start_rerun`
+        // asks while manual enforcement is on); the runner checks every
+        // probe against it again.
         if let Some(engine) = cx.engine() {
-            // Without a kept copy the request comes from its history row at
-            // run time; the runner checks every probe against the scope.
-            if rec.spec.base.is_some() && !rec.spec.in_scope(&engine.scope().get()) {
-                return Some("out of scope · add it in Map › scope");
-            }
             if check.is_intrusive() && !engine.intrusive_checks() {
                 return Some("intrusive checks are off in Settings");
             }
@@ -804,18 +1142,65 @@ impl Scanner {
             cx.toast(format!("Rerun refused · {why}"), ToastLevel::Warn);
             return;
         }
-        self.start_rerun(&rec, (*rec.spec).clone(), cx);
+        self.start_rerun(&rec, (*rec.spec).clone(), None, cx);
     }
 
-    /// Starts `spec` as a rerun of `rec`.
+    /// Whether `[scope] manual_enforcement` is on (SCOPE-MAN).
+    fn enforced(&self, cx: &ToolCx) -> bool {
+        #[cfg(test)]
+        if let Some(on) = self.test_enforced {
+            return on;
+        }
+        cx.engine().is_none_or(|e| e.manual_enforcement())
+    }
+
+    /// Starts `spec` as a rerun of `rec`. SCOPE-MAN: a target out of scope
+    /// asks `<host> is out of scope` while manual enforcement is on (unless
+    /// `accepted` is that target, the answer), runs widened by exactly
+    /// that target when it is off; an excluded target is refused.
     fn start_rerun(
         &mut self,
         rec: &CoreTask,
         mut spec: hexe_core::scanner::ScanSpec,
+        accepted: Option<hexe_core::net::Target>,
         cx: &mut ToolCx,
     ) {
         let Some(engine) = cx.engine() else {
             cx.toast("The engine is still starting · try again", ToastLevel::Info);
+            return;
+        };
+        let target = spec.target.clone();
+        let accepted = accepted.filter(|a| *a == target);
+        let scope = engine.scope().get();
+        let accepted = match crate::scope_gate::scan_scope(&scope, &target, spec.base.as_ref()) {
+            crate::scope_gate::ScanScope::In => None,
+            crate::scope_gate::ScanScope::Excluded => {
+                let why = crate::scope_gate::excluded_toast(&target.host);
+                cx.toast(
+                    why.replacen("Not scanned", "Rerun refused", 1),
+                    ToastLevel::Warn,
+                );
+                return;
+            }
+            crate::scope_gate::ScanScope::Out if accepted.is_some() => accepted,
+            crate::scope_gate::ScanScope::Out if !self.enforced(cx) => Some(target),
+            crate::scope_gate::ScanScope::Out => {
+                let dialog = crate::scope_gate::ask(
+                    crate::dialog::Purpose::Tool(ToolId::Scanner),
+                    &target.host,
+                    crate::scope_gate::Send::Scan,
+                );
+                self.scope_ask = Some(ScopeAsk {
+                    dialog: dialog.id,
+                    task: rec.id.clone(),
+                    spec: Box::new(spec),
+                    form: None,
+                });
+                cx.request(AppRequest::Confirm(Box::new(dialog)));
+                return;
+            }
+        };
+        let Some(engine) = cx.engine() else {
             return;
         };
         // A task whose check could not be kept runs the registry's check of
@@ -828,7 +1213,9 @@ impl Scanner {
             }
         }
         let from_row = spec.base.is_none().then_some(spec.base_row).flatten();
-        engine.scan_quick(crate::engine::ScanRequest::rerun(spec, rec.id.clone()));
+        engine.scan_quick(
+            crate::engine::ScanRequest::rerun(spec, rec.id.clone()).accepting(accepted),
+        );
         // QA-1744: say so when the check that runs is not the one it ran.
         let text = if let Some(row) = from_row {
             format!(
@@ -876,6 +1263,18 @@ impl Scanner {
             (rec.requests_sent, rec.budget, issues),
             rec.spec.clone(),
         );
+        // §7: an inconclusive run opens on the field its reason names.
+        if let TaskState::Finished {
+            verdict: ScanVerdictView::Inconclusive(reason),
+            ..
+        } = &task.state
+        {
+            match render::inconclusive_kind(reason) {
+                Some(render::Inconclusive::Budget) => f.focus = form::Field::MaxRequests,
+                Some(render::Inconclusive::Noisy) => f.focus = form::Field::Calibrate,
+                None => {}
+            }
+        }
         if let Some(engine) = cx.engine() {
             f.request = Some(engine.scan_form_options(rec.spec.clone()));
         }
@@ -942,7 +1341,8 @@ impl Scanner {
                     self.form = Some(f);
                     return;
                 }
-                self.start_rerun(&rec, (*rec.spec).clone(), cx);
+                self.start_rerun(&rec, (*rec.spec).clone(), None, cx);
+                self.keep_form_while_asked(f);
             }
             form::FormOutcome::Run(spec) => {
                 let Some(f) = self.form.take() else {
@@ -954,7 +1354,8 @@ impl Scanner {
                 if !f.any_changed() {
                     cx.toast("No field changed · same as Run as it was", ToastLevel::Info);
                 }
-                self.start_rerun(&rec, *spec, cx);
+                self.start_rerun(&rec, *spec, None, cx);
+                self.keep_form_while_asked(f);
             }
         }
     }
@@ -1033,7 +1434,11 @@ impl Scanner {
                     let id = task.id;
                     let unlisted = self.unlisted_issues(task);
                     if let Some(i) = self.issues.iter().position(|r| r.task == id && id != 0) {
-                        self.sel_issue = i;
+                        // A filter that hides it gives way.
+                        if self.source == rows::SourceFilter::Passive {
+                            self.source = rows::SourceFilter::All;
+                        }
+                        self.sel_issue = self.line_of_occurrence(i).unwrap_or(0);
                         self.panes.set_focus(ISSUES);
                         self.load_detail(cx);
                     } else if unlisted > 0 {
@@ -1084,11 +1489,53 @@ impl Scanner {
         cx.request(AppRequest::Confirm(Box::new(dialog)));
     }
 
-    /// The answer to a cancel-confirm: stop the scan and remember it so its
-    /// final verdict renders as `cancelled`.
-    fn on_cancel_answer(&mut self, id: DialogId, confirmed: bool, cx: &mut ToolCx) {
-        let Some(Ask::CancelScan(scan)) = self.asked.answer(id) else {
+    /// The answer to a rerun's `<host> is out of scope` (SCOPE-MAN): run it
+    /// once (`turn_off`: after turning manual enforcement off), or nothing.
+    fn scope_answer(&mut self, run: bool, turn_off: bool, cx: &mut ToolCx) {
+        let Some(ScopeAsk {
+            task, spec, form, ..
+        }) = self.scope_ask.take()
+        else {
             return;
+        };
+        if !run {
+            // Cancel changes nothing: the form, if it asked, is back.
+            if form.is_some() {
+                self.form = form;
+            }
+            cx.toast("Rerun cancelled · nothing was sent", ToastLevel::Info);
+            return;
+        }
+        let Some(rec) = self.record_of(&task) else {
+            return;
+        };
+        let target = spec.target.clone();
+        self.start_rerun(&rec, *spec, Some(target), cx);
+        if turn_off {
+            cx.request(AppRequest::ScopeEnforcementOff);
+        }
+    }
+
+    /// A form whose Run asked `<host> is out of scope` waits with the
+    /// question (shown again if it is cancelled).
+    fn keep_form_while_asked(&mut self, f: form::RerunForm) {
+        if let Some(a) = self.scope_ask.as_mut().filter(|a| a.form.is_none()) {
+            a.form = Some(f);
+        }
+    }
+
+    /// The answer to a confirm: a cancel stops the scan and remembers it so
+    /// its final verdict renders as `cancelled`; Clear passive clears.
+    fn on_answer(&mut self, id: DialogId, confirmed: bool, cx: &mut ToolCx) {
+        let scan = match self.asked.answer(id) {
+            Some(Ask::CancelScan(scan)) => scan,
+            Some(Ask::ClearPassive) => {
+                if confirmed {
+                    self.clear_passive(cx);
+                }
+                return;
+            }
+            None => return,
         };
         if !confirmed {
             return;
@@ -1112,17 +1559,20 @@ impl Scanner {
             .filter(|t| t.running())
             .map(|t| t.id)
             .collect();
+        let anchor = self.anchor();
         self.tasks.retain(|t| keep.contains(&t.id));
-        self.issues.retain(|r| keep.contains(&r.task));
+        // §3: only the active issues of finished tasks; passive rows stay
+        // (`scanner.clear_passive` clears them).
+        self.issues
+            .retain(|r| keep.contains(&r.task) || rows::is_passive(&r.view));
         self.cancelled.retain(|id| keep.contains(id));
+        if matches!(self.expanded, Some(rows::RowKey::Active { .. })) {
+            self.expanded = None;
+        }
         // Marks on rows that went away go too (by key: no stale indices).
-        let issues: std::collections::HashSet<u64> = self.issues.iter().map(|r| r.id).collect();
-        self.marks.retain(|k| match k {
-            MarkKey::Task(id) => keep.contains(id),
-            MarkKey::Issue(id) => issues.contains(id),
-        });
+        self.prune_marks();
         self.sel_task = self.sel_task.min(self.tasks.len().saturating_sub(1));
-        self.sel_issue = self.sel_issue.min(self.issues.len().saturating_sub(1));
+        self.restore_anchor(anchor);
     }
 
     /// Shows `side` of the issue's exchange (the probe request or its
@@ -1247,7 +1697,7 @@ impl Scanner {
         let row = usize::try_from(row).unwrap_or(0);
         match pane {
             TASKS if row < self.tasks.len() => self.sel_task = row,
-            ISSUES if row < self.issues.len() => {
+            ISSUES if row < self.line_count() => {
                 self.sel_issue = row;
                 self.load_detail(cx);
             }
@@ -1255,6 +1705,9 @@ impl Scanner {
         }
     }
 }
+
+/// Why a passive issue has no Rerun (§4).
+const PASSIVE_NOT_SENT: &str = "passive · seen, not sent";
 
 /// Why Rerun with changes… is refused for a task without a kept copy.
 const NOT_KEPT_EDIT: &str = "the request was not kept (over 1 MiB) · Rerun reads its history row";
@@ -1360,11 +1813,21 @@ impl ToolView for Scanner {
         }
     }
 
+    fn hint_enabled(&self, action: &Action) -> bool {
+        // UX-03-03 #3: `Del cancel` only on a task that still runs.
+        match action {
+            Action::Scanner(ScannerCmd::Cancel) => {
+                self.selected_task().is_some_and(|t| t.running())
+            }
+            _ => true,
+        }
+    }
+
     fn hints(&self) -> &'static [Hint] {
         match self.panes.focus() {
             TASKS | ISSUES if !self.marks.is_empty() => MARKED_HINTS,
             TASKS => TASK_HINTS,
-            ISSUES if self.issues.len() >= 2 => ISSUE_MARKABLE_HINTS,
+            ISSUES if self.line_count() >= 2 => ISSUE_MARKABLE_HINTS,
             ISSUES => ISSUE_HINTS,
             DETAIL if self.evidence.side() == Side::Response => DETAIL_RESPONSE_HINTS,
             _ => DETAIL_HINTS,
@@ -1412,8 +1875,15 @@ impl ToolView for Scanner {
     }
 
     fn on_engine(&mut self, notice: &EngineNotice, cx: &mut ToolCx) {
+        if !matches!(notice, EngineNotice::PassiveIssue { .. }) {
+            self.settle_selection();
+        }
         match notice {
-            EngineNotice::ScanTasks(tasks) => self.apply_loaded(tasks),
+            EngineNotice::ScanTasks(tasks) => {
+                self.apply_loaded(tasks);
+                self.refresh_scope(cx);
+            }
+            EngineNotice::PassiveSwitched { enabled } => self.passive_on = Some(*enabled),
             EngineNotice::ScanForm { request, options } => {
                 if let Some(f) = self.form.as_mut() {
                     if f.request == Some(*request) {
@@ -1436,6 +1906,45 @@ impl ToolView for Scanner {
             {
                 self.mark_payload();
             }
+            // SC2: a passive issue is another occurrence or a new row; the
+            // sweep shows its progress and ends with a result toast.
+            EngineNotice::PassiveIssue {
+                target,
+                issue,
+                count,
+                ..
+            } => {
+                self.apply_passive_issues(target.clone(), (**issue).clone(), *count);
+            }
+            EngineNotice::PassiveSweep { update, .. } => match update {
+                crate::engine::PassiveSweepUpdate::Progress { check, done, total } => {
+                    if !self.sweep_noted {
+                        // §6: once, the first time a sweep reads traffic.
+                        self.sweep_noted = true;
+                        cx.toast(
+                            "Passive checks are reading your in-scope traffic · nothing is sent",
+                            ToastLevel::Info,
+                        );
+                    }
+                    self.apply_sweep_progress(check, *done, *total);
+                }
+                crate::engine::PassiveSweepUpdate::Done {
+                    new,
+                    known,
+                    cancelled,
+                } => {
+                    if !*cancelled {
+                        self.apply_sweep_done(*new, *known, cx);
+                    } else if self.sweep.take().is_some() {
+                        // Stopped elsewhere (a newer sweep, passive off).
+                        cx.toast(
+                            format!("Passive sweep stopped · {new} new kept"),
+                            ToastLevel::Info,
+                        );
+                    }
+                }
+            },
+            EngineNotice::ScopeChanged => self.refresh_scope(cx),
             _ => {}
         }
     }
@@ -1521,15 +2030,63 @@ impl ToolView for Scanner {
                 if let Some(key) = self.selected_task().map(|t| MarkKey::Task(t.id)) {
                     entries.extend(self.scry_rows(key));
                 }
+                let mut menu = Menu::new(entries);
+                // UX-02-07: titled by the task it acts on (`#3 · <check>`),
+                // never by its request.
+                menu.title = task.map(|t| {
+                    let name = crate::tools::proxy::columns::clean(&t.name);
+                    match t.number() {
+                        Some(n) => format!("#{n} · {name}"),
+                        None => name,
+                    }
+                });
+                return Some(menu);
+            }
+            ISSUES if self.selected_issue().is_some() => {
+                // §8: Open, Expand/Collapse, Open in Traffic, Rerun and
+                // Rerun with changes… (disabled on passive), Create finding,
+                // Send to Recast / Ritual, then Scry's rows.
+                let passive = self.passive_selected();
+                let expanded = self
+                    .selected_line()
+                    .is_some_and(|(row, ..)| self.is_expanded(&row.key));
+                let item = |cmd: ScannerCmd| Item::new(Action::Scanner(cmd));
+                let rerun_why = if passive {
+                    Some(PASSIVE_NOT_SENT)
+                } else {
+                    self.issue_rerun_blocker()
+                };
+                let mut entries = vec![
+                    Entry::Item(item(ScannerCmd::Open)),
+                    Entry::Item(item(if expanded {
+                        ScannerCmd::IssueCollapse
+                    } else {
+                        ScannerCmd::IssueExpand
+                    })),
+                    Entry::Item(item(ScannerCmd::OpenTraffic)),
+                    Entry::Item(
+                        item(ScannerCmd::Rerun)
+                            .enabled_if(rerun_why.is_none(), rerun_why.unwrap_or_default()),
+                    ),
+                    Entry::Item(
+                        item(ScannerCmd::RerunEdit)
+                            .enabled_if(rerun_why.is_none(), rerun_why.unwrap_or_default()),
+                    ),
+                    Entry::Item(Item::new(Action::Findings(FindingsCmd::CreateFrom))),
+                    Entry::Item(Item::new(Action::SendToRecast)),
+                    Entry::Item(Item::new(Action::SendToRitual)),
+                ];
+                if passive {
+                    entries.push(Entry::Item(item(ScannerCmd::ClearPassive)));
+                }
+                if let Some(key) = self.selected_issue().map(|r| MarkKey::Issue(r.id)) {
+                    entries.extend(self.scry_rows(key));
+                }
                 return Some(Menu::new(entries));
             }
-            ISSUES | DETAIL if self.selected_issue().is_some() => {
-                if focus == ISSUES {
-                    actions.push(Action::Scanner(ScannerCmd::Open));
-                } else {
-                    actions.push(Action::Scanner(ScannerCmd::ViewPrev));
-                    actions.push(Action::Scanner(ScannerCmd::ViewNext));
-                }
+            DETAIL if self.selected_issue().is_some() => {
+                actions.push(Action::Scanner(ScannerCmd::ViewPrev));
+                actions.push(Action::Scanner(ScannerCmd::ViewNext));
                 actions.push(Action::SendToRecast);
                 actions.push(Action::SendToRitual);
                 actions.push(Action::Scanner(ScannerCmd::OpenTraffic));
@@ -1553,6 +2110,7 @@ impl ToolView for Scanner {
     }
 
     fn handle(&mut self, action: &Action, cx: &mut ToolCx) -> Handled {
+        self.settle_selection();
         // The rerun form is modal: it takes every action but Go to Scanner
         // (clicks outside it land on the backdrop and do nothing).
         if self.form.is_some() && !matches!(action, Action::Scanner(ScannerCmd::Show)) {
@@ -1660,7 +2218,7 @@ impl crate::tools::Sources for Scanner {
     fn finding_source(&self) -> Result<super::findings::source::FindingSource, &'static str> {
         use super::findings::source::{FindingSource, SourceExchange};
         use hexe_core::findings::OriginKind;
-        let row = self.issues.get(self.sel_issue).ok_or("no issue selected")?;
+        let row = self.selected_issue().ok_or("no issue selected")?;
         let txn = row
             .view
             .primary
@@ -1668,22 +2226,31 @@ impl crate::tools::Sources for Scanner {
             .map(|p| p.txn)
             .or_else(|| row.view.txns.first().copied())
             .ok_or("the issue has no evidence")?;
-        let task = self
-            .tasks
-            .iter()
-            .find(|t| t.id == row.task)
-            .and_then(|t| t.record.clone())
-            .ok_or("the scan's request is not kept")?;
-        let request = task
-            .spec
-            .base
-            .as_ref()
-            .map(|m| m.as_bytes().to_vec())
-            .unwrap_or_default();
+        // §4: a passive issue's finding is a scan issue too, its row the
+        // one it was seen in.
+        let (request, target) = if rows::is_passive(&row.view) {
+            let target = self
+                .passive_target(row.id)
+                .cloned()
+                .ok_or("where it was seen is not known")?;
+            (Vec::new(), target)
+        } else {
+            let task = self
+                .task_of(row)
+                .and_then(|t| t.record.clone())
+                .ok_or("the scan's request is not kept")?;
+            let request = task
+                .spec
+                .base
+                .as_ref()
+                .map(|m| m.as_bytes().to_vec())
+                .unwrap_or_default();
+            (request, task.spec.target.clone())
+        };
         let mut src = FindingSource::new(
             SourceExchange::History(HistoryId(txn)),
             &request,
-            task.spec.target.clone(),
+            target,
             OriginKind::ScanIssue,
             row.view.origin_ref.clone(),
         );
@@ -1740,6 +2307,13 @@ impl crate::tools::Sources for Scanner {
 }
 
 impl crate::tools::TutorialFacts for Scanner {
+    fn tutorial_running(&mut self, on: bool) {
+        self.settle_selection();
+        let anchor = self.anchor();
+        self.tutorial_quiet = on;
+        self.restore_anchor(anchor);
+    }
+
     fn tutorial_facts(&self) -> crate::tutorial::check::ToolFacts {
         let task_state = self.tasks.last().map(|t| {
             match t.state {
@@ -1763,9 +2337,27 @@ impl crate::tools::TutorialFacts for Scanner {
                 })
             })
             .count();
+        // SC2: the selected issue (its source and check), for the practice
+        // check `issue source is passive`.
+        let selection = self
+            .selected_issue()
+            .filter(|_| matches!(self.panes.focus(), ISSUES | DETAIL))
+            .map(|r| crate::tutorial::check::Selected {
+                id: evidence_txn(&r.view).and_then(|t| u64::try_from(t).ok()),
+                label: format!(
+                    "{} issue {}",
+                    if rows::is_passive(&r.view) {
+                        "passive"
+                    } else {
+                        "active"
+                    },
+                    r.view.check_id
+                ),
+            });
         crate::tutorial::check::ToolFacts {
             // The Jobs lens's `scans` view (`view is jobs › scans`).
             view: "scans".to_owned(),
+            selection,
             task_state,
             tasks: Some(self.tasks.len()),
             recipe_tasks: Some(recipe_tasks),
@@ -1793,13 +2385,26 @@ impl crate::tools::Modal for Scanner {
     }
 
     fn on_dialog(&mut self, id: DialogId, confirmed: bool, cx: &mut ToolCx) {
-        self.on_cancel_answer(id, confirmed, cx);
+        if self.scope_ask.as_ref().is_some_and(|a| a.dialog == id) {
+            self.scope_answer(confirmed, false, cx);
+            return;
+        }
+        self.on_answer(id, confirmed, cx);
+    }
+
+    fn on_dialog_extra(&mut self, id: DialogId, n: u8, cx: &mut ToolCx) {
+        if self.scope_ask.as_ref().is_some_and(|a| a.dialog == id) {
+            let off = n == crate::scope_gate::TURN_OFF_BUTTON;
+            self.scope_answer(off, off, cx);
+            return;
+        }
+        self.on_dialog(id, false, cx);
     }
 }
 
 impl crate::tools::LensData for Scanner {
     fn menu_count(&self) -> Option<u64> {
-        u64::try_from(self.issues.len()).ok()
+        u64::try_from(self.all_rows().len()).ok()
     }
 
     fn context_line<'a>(&'a self, cx: &RenderCx) -> crate::shell::context_line::ContextLine<'a> {
@@ -1823,10 +2428,40 @@ impl crate::tools::LensData for Scanner {
             if self.form.is_none() && n > 0 {
                 line.position = Some(format!("{}/{n}", self.sel_task + 1));
             }
+            // SC2 §3: the source filter is a chip (a click cycles it),
+            // once there is an issue to filter.
+            if !self.issues.is_empty() {
+                line.chips
+                    .push(crate::shell::context_line::QuickChip::filter(
+                        format!("source: {}", self.source.word()),
+                        self.source != rows::SourceFilter::All,
+                        Action::Scanner(ScannerCmd::SourceNext),
+                    ));
+            }
+            // §6: the sweep's status-line chip (the left segment reads the
+            // position).
+            if let Some(sw) = &self.sweep {
+                line.position = Some(format!(
+                    "passive sweep {}/{}",
+                    render::thousands(sw.done),
+                    render::thousands(sw.total)
+                ));
+            }
+            // §9: from 150 cells the passive and active row counts.
+            if cx.level == crate::shell::levels::Level::Three {
+                let (passive, active) = self.source_counts();
+                if passive + active > 0 {
+                    line.badges.push(crate::shell::context_line::Badge {
+                        text: format!("passive {passive} · active {active}"),
+                        kind: crate::shell::context_line::BadgeKind::Quiet,
+                        action: Some(Action::Scanner(ScannerCmd::SourceNext)),
+                    });
+                }
+            }
             return line;
         }
         let mut line = ContextLine::chip(self.id().title());
-        line.count = Some(Count::of(self.issues.len() as u64, "issues"));
+        line.count = Some(Count::of(self.all_rows().len() as u64, "issues"));
         line
     }
 }

@@ -272,6 +272,9 @@ pub struct Proxy {
     /// stacked (`false`) — the split-orientation toggle; `None` is the
     /// width-driven default.
     rr_cols: Option<bool>,
+    /// UX-03-02: a second click on the selected row peeks once the
+    /// double click it may begin has had its time (the row, when).
+    pending_peek: Option<(u64, std::time::Instant)>,
     table: HistoryTable,
     input: Option<Input>,
     /// The filter text when the filter bar opened (Esc restores it).
@@ -324,6 +327,7 @@ impl Default for Proxy {
             view: View::History,
             intercept: InterceptView::default(),
             ws: WsView::default(),
+            pending_peek: None,
             panes: PaneSet::new(PANES, Split::Rows(&[55, 45])),
             detail_split: SplitPct::new(55),
             rr_split: SplitPct::new(50),
@@ -488,10 +492,15 @@ impl Proxy {
     /// Shows the selected row's full response in the Render view (the
     /// loaded record, never the editor's [`VIEW_LIMIT`] cut).
     fn sync_render(&mut self, cx: &mut ToolCx) {
-        let msg = self
-            .selected_record()
-            .and_then(|l| l.record.response.clone());
-        self.render.set_subject(msg.as_ref(), cx);
+        let record = self.selected_record().map(|l| &l.record);
+        let msg = record.and_then(|r| r.response.clone());
+        // The row's URL: the page's relative image URLs resolve against it.
+        let url = record.and_then(|r| {
+            let s = &r.summary;
+            let target = hexe_core::net::Target::new(s.scheme, s.host.clone(), s.port);
+            hexe_core::render::document_url(&target, &s.url)
+        });
+        self.render.set_subject_at(msg.as_ref(), url, cx);
     }
 
     /// Render view actions, and scrolling while the Response pane shows a
@@ -1193,15 +1202,34 @@ impl Proxy {
         match action {
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
                 let double = !matches!(action, Action::Click(_));
+                // UX-03-02: any click (a double click's second half too)
+                // cancels a peek still waiting for its time.
+                self.pending_peek = None;
                 return match at.target {
                     Some(HitTarget::Row {
                         pane: HISTORY, row, ..
                     }) => {
+                        // UX-03-02: a second click on the selected row in
+                        // one column (<100 cells) toggles the peek.
+                        let again = !double
+                            && self.panes.focus() == HISTORY
+                            && self.table.selected() == Some(row);
                         self.close_input(Close::Keep, api, cx.now());
                         self.panes.set_focus(HISTORY);
                         self.table.select(row, api);
                         if double {
                             self.open_exchange();
+                        } else if again
+                            && self.lens.drawn
+                            && !self.traffic.exchange
+                            && !self.traffic.previewing()
+                        {
+                            // As the action itself (a tutorial Press step
+                            // sees it).
+                            // Waits for a double click (which opens the row,
+                            // on the layout it was aimed at); `on_tick` peeks.
+                            self.pending_peek =
+                                Some((row, cx.now() + super::peek::PEEK_CLICK_DELAY));
                         }
                         true
                     }
@@ -1752,6 +1780,9 @@ impl Proxy {
         match notice {
             EngineNotice::HistoryAdded { summary, total } => {
                 self.table.on_added(summary, *total, now, api);
+                if self.lens.drawn {
+                    self.table.select_newest_if_untouched(api);
+                }
             }
             // CQ-5: a pending row got its end. The row changes in place;
             // the exchange shown for it is loaded again (`sync_record`).
@@ -1777,6 +1808,9 @@ impl Proxy {
             } => {
                 if !self.seek.on_page(&mut self.table, *request, result, api) {
                     self.table.on_page(*request, result, tally.as_ref(), api);
+                    if self.lens.drawn {
+                        self.table.select_newest_if_untouched(api);
+                    }
                 }
             }
             EngineNotice::HistoryCount { request, result } => {
@@ -1808,6 +1842,17 @@ impl Proxy {
             .map(|h| highlight_item(h, current))
             .collect();
         let mut entries = menu::send_entries(blocked);
+        // UX-03-02: the peek has a menu row at every width (a mouse user's
+        // route at 80x24, where `v peek` may not fit on the status line).
+        if self.lens.drawn && row.is_some() {
+            let peek = Item::new(Action::View(crate::action::ViewCmd::Peek));
+            let peek = if self.traffic.peek.open {
+                peek.label("Close peek")
+            } else {
+                peek.label("Peek")
+            };
+            entries.splice(0..0, [peek.into(), Entry::Separator]);
+        }
         // H3: from the loaded record (the row's request and response).
         let loaded = self.selected_record();
         let request = blocked.or(loaded.is_none().then_some("loading"));
@@ -1837,6 +1882,11 @@ impl Proxy {
                 .enabled_if(row.is_some(), NO_ROW)
                 .into(),
         ]);
+        // UX-01-02: the header's menu, by keyboard (a row menu only: with
+        // no row the menu stays all-disabled, as the status line reads it).
+        if row.is_some() {
+            entries.extend([Entry::Separator, Item::new(Action::ColumnMenu).into()]);
+        }
         Menu::new(entries)
     }
 
@@ -2259,8 +2309,17 @@ impl ToolView for Proxy {
         let api = api.as_ref().map(|a| a as &dyn HistoryApi);
         match (self.view, &at.target) {
             // A row: select it, as a click would.
-            (View::History, Some(HitTarget::Row { pane: HISTORY, .. })) => {
-                self.dispatch(&Action::Click(at.clone()), api, cx);
+            (
+                View::History,
+                Some(HitTarget::Row {
+                    pane: HISTORY, row, ..
+                }),
+            ) => {
+                // Selects only: a right press never toggles the peek
+                // (UX-03-02's second click is a left click's).
+                self.close_input(Close::Keep, api, cx.now());
+                self.panes.set_focus(HISTORY);
+                self.table.select(*row, api);
             }
             (View::History, Some(HitTarget::Pane { pane, .. })) if *pane != HISTORY => {
                 let ed = self.loaded.as_mut().and_then(|l| match *pane {
@@ -2301,6 +2360,14 @@ impl ToolView for Proxy {
             _ => {}
         }
         self.sync_record(api);
+    }
+
+    fn column_menu(&self) -> Option<(String, Menu)> {
+        if self.view != View::History || self.input.is_some() {
+            return None;
+        }
+        let (c, _) = self.table.sort();
+        Some((c.header().to_owned(), self.header_menu(c)))
     }
 
     fn context_menu(&self, at: &MenuTarget) -> Option<Menu> {
@@ -2353,6 +2420,17 @@ impl ToolView for Proxy {
         })
     }
 
+    fn hint_enabled(&self, action: &Action) -> bool {
+        // UX-03-03 #2/#3: `F9 points` needs a request: the selected row's
+        // (it opens the exchange) or the one shown.
+        match action {
+            Action::Insertion(crate::tools::insertion::InsertionCmd::Toggle) => {
+                self.selected_record().is_some()
+            }
+            _ => true,
+        }
+    }
+
     fn hints(&self) -> &'static [Hint] {
         if self.view == View::Intercept {
             return self.intercept.hints();
@@ -2374,6 +2452,11 @@ impl ToolView for Proxy {
                 None if self.lens.drawn => super::peek::LIST_HINTS,
                 None => PANES[HISTORY].hints,
             },
+            // UX-01-03: a rendering response in an opened exchange keeps
+            // the way back (`Esc back` is never shortened).
+            RESPONSE if self.render.rendering() && self.lens.drawn && self.traffic.exchange => {
+                super::peek::RENDERING_EXCHANGE_HINTS
+            }
             RESPONSE if self.render.rendering() => RENDERING_HINTS,
             // Lens (U5 review): an exchange pane names the way back.
             REQUEST | RESPONSE
@@ -2429,7 +2512,7 @@ impl ToolView for Proxy {
         } else if pane == HISTORY {
             self.table.scroll_by(delta, api);
         } else if pane == RESPONSE && self.render.rendering() {
-            self.render.scroll_by(delta);
+            self.render.wheel(delta, wheel);
         } else {
             self.editor_action(pane, wheel, cx);
         }
@@ -2863,6 +2946,30 @@ impl crate::tools::Modal for Proxy {
     }
 }
 
+impl Proxy {
+    /// UX-03-02: the second click's peek, once no double click came: as the
+    /// action itself (a tutorial Press step sees it), on the row still
+    /// selected, never over an opened exchange.
+    fn peek_when_due(&mut self, now: Instant, cx: &mut ToolCx) {
+        let Some((row, at)) = self.pending_peek else {
+            return;
+        };
+        if now < at {
+            return;
+        }
+        self.pending_peek = None;
+        if self.table.selected() == Some(row)
+            && self.lens.drawn
+            && !self.traffic.exchange
+            && !self.traffic.previewing()
+        {
+            cx.request(AppRequest::Run(Box::new(Action::View(
+                crate::action::ViewCmd::Peek,
+            ))));
+        }
+    }
+}
+
 impl crate::tools::Lifecycle for Proxy {
     fn deadline(&self) -> Option<Instant> {
         [
@@ -2872,6 +2979,7 @@ impl crate::tools::Lifecycle for Proxy {
             (self.view == View::History)
                 .then(|| self.render.deadline())
                 .flatten(),
+            self.pending_peek.map(|(_, at)| at),
         ]
         .into_iter()
         .flatten()
@@ -2879,6 +2987,7 @@ impl crate::tools::Lifecycle for Proxy {
     }
 
     fn on_tick(&mut self, now: Instant, cx: &mut ToolCx) {
+        self.peek_when_due(now, cx);
         let api = api_of(cx);
         let api = api.as_ref().map(|a| a as &dyn HistoryApi);
         self.table.on_tick(now, api);
@@ -2926,8 +3035,56 @@ impl crate::tools::Lifecycle for Proxy {
 }
 
 impl crate::tools::LensData for Proxy {
+    fn open_for_insertion(&mut self) -> bool {
+        // UX-03-03 #2: `F9 points` from the list opens the selected row's
+        // exchange on its request (one action, not a `focus one` refusal).
+        if self.view != View::History || !self.lens.drawn || self.selected_record().is_none() {
+            return false;
+        }
+        if !self.traffic.exchange {
+            self.open_exchange();
+            return true;
+        }
+        if self.panes.focus() != REQUEST {
+            self.panes.set_focus(REQUEST);
+            return true;
+        }
+        false
+    }
+
     fn set_level(&mut self, level: crate::shell::levels::Level) {
         self.traffic.level = level;
+    }
+
+    fn pop_top(&mut self) -> bool {
+        if self.view != View::History {
+            return false;
+        }
+        if self.traffic.exchange {
+            self.close_exchange();
+            return true;
+        }
+        if self.panes.focus() != HISTORY {
+            self.panes.set_focus(HISTORY);
+            return true;
+        }
+        false
+    }
+
+    fn drilled_in(&self) -> bool {
+        self.view == View::History && self.traffic.exchange
+    }
+    fn space_tool_rows(&self) -> Vec<(Action, &'static str)> {
+        // UX-03-02: the peek (and the view switch while one is open);
+        // the peek exists under the lens shell only.
+        if !self.lens.drawn {
+            return crate::tools::SCRY_SPACE_ROWS.to_vec();
+        }
+        super::peek::space_rows(
+            self.traffic.peek.open,
+            self.traffic.peek.open || self.traffic.exchange,
+            &crate::tools::SCRY_SPACE_ROWS,
+        )
     }
 
     fn exchange_line(

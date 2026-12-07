@@ -1,4 +1,4 @@
- Signals  oracle  canary  │ Interactions 4  Payloads 2 · oast.fun ✓ 22:23:32 UTC [ Poll now ]
+ Signals ▾ oracle  canary  │ Interactions 4  Payloads 2 · oast.fun ✓ 22:23:32 UTC [ Poll now ]
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun                                                 [ Copy new ]
 ━ ▸ Interactions · 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 dns http smtp  payload:all
@@ -37,4 +37,4 @@ dns http smtp  payload:all
 
 
 
- Interactions │ Intercept off  M-C copy payload · ^G go to · F8 mode · F5 poll · p by payload · ^P palette · Space menu
+ Interactions │ Intercept off  M-C copy payload · F8 mode · F5 poll · p by payload · ^G go to · ^P palette · Space menu

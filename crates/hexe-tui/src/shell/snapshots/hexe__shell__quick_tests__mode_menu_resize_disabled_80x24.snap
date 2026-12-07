@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
-assertion_line: 918
 expression: screen
 ---
- Traffic  all  proxy  sockets   / filter…    2xx 3xx 4xx 5xx  static scope   20 
+ Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20 
     # Method Host             Path                            Status  Size      
     1 POST   www.example.com  /login?next=/account               302  1037      
 ▸   2 GET    www.example.com  /api/v1/users/42                   404  1074      

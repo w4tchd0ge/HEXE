@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
-assertion_line: 944
 expression: "mask(app.styled_at(crate::theme::Depth::None))"
 ---
- Recast  1 GET /start  to http://127.0.0.1:PORT_                                                         attempts 1 302
-    · 0-1 @surface r | 1-8 border@surface br | 8-9 @surface | 9-23 border@surface bu | 23-114 border@surface | 114-120 border@surface bu
+ Recast ▾ 1 GET /start  to http://127.0.0.1:PORT_                                                        attempts 1 302
+    · 0-1 @surface r | 1-8 border@surface br | 8-10 border@surface | 10-24 border@surface bu | 24-114 border@surface | 114-120 border@surface bu
  [ Cast ]  [ Follow redirect ]                                                 [ Group… ]  [ Cast Settings ]  [ + New ]
     · 1-9 border br | 11-89 border | 91-108 border bu | 110-119 border
 ─ Request · 37 B ───────────────────────── brief  raw  hex ─│─ Response · 112 B · N ms ─────────────────── raw  render ─

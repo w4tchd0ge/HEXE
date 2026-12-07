@@ -17,15 +17,12 @@
 
 use super::actions::ButtonId;
 use super::model::{Row, Val};
-use super::{Origin, Pending, Settings, SettingsApi};
-use crate::action::Action;
-use crate::apprentice::ApprenticeCmd;
+use super::{Origin, Settings, SettingsApi};
 use crate::config::schema;
-use crate::dialog::{Button, Dialog};
 use crate::engine::apprentice::ApprenticeNotice;
 use crate::engine::{EngineNotice, RequestId};
 use crate::toast::ToastLevel;
-use crate::tools::{AppRequest, ToolCx, ToolId};
+use crate::tools::ToolCx;
 
 /// Most `[ Use <id> ]` rows shown.
 pub const MAX_PICKS: usize = 8;
@@ -34,7 +31,8 @@ pub const MAX_PICKS: usize = 8;
 pub const TEST_CONNECTION: &str = "[ Test connection ]";
 /// Label of the Tier 1 start row (runs `apprentice.start`).
 pub const START_TIER1: &str = "[ Start · Tier 1, read-only ]";
-/// Label of the Tier 2 start row (asks, then runs `apprentice.start_tier2`).
+/// Label of the Tier 2 start row (runs `apprentice.start_tier2`, which asks
+/// first wherever it comes from).
 pub const START_TIER2: &str = "[ Start · Tier 2, scope-caged send… ]";
 /// Label of the stop row (runs `apprentice.halt`).
 pub const STOP: &str = "[ Stop ]";
@@ -158,35 +156,6 @@ impl Settings {
         };
         let write = self.write_value(setting, &Val::Str(id.clone()), Origin::Input(id));
         let _ = self.commit(write, api, cx);
-    }
-
-    /// `[ Start · Tier 2… ]`: the deliberate opt-in asks first.
-    pub(super) fn ask_tier2(&mut self, cx: &mut ToolCx) {
-        let mut d = Dialog::confirm(
-            ToolId::Settings,
-            "Start the Apprentice at Tier 2?",
-            vec![
-                "It can send requests to the target: only inside your project scope, and every state-changing request waits for you.".to_owned(),
-                "Tier 1 (read-only) never sends.".to_owned(),
-            ],
-            "Y starts Tier 2 · Enter or Esc cancels".to_owned(),
-            "Start Tier 2",
-            false,
-        )
-        .sized_to_content();
-        d.paragraphs = true;
-        d.selected = Button::Cancel;
-        self.questions.ask(&d, Pending::StartTier2);
-        cx.request(AppRequest::Confirm(Box::new(d)));
-    }
-
-    /// The Tier 2 confirm's answer.
-    pub(super) fn tier2_answered(&mut self, confirmed: bool, cx: &mut ToolCx) {
-        if confirmed {
-            cx.request(AppRequest::Run(Box::new(Action::Apprentice(
-                ApprenticeCmd::StartTier2,
-            ))));
-        }
     }
 
     /// The answer of a Test connection.

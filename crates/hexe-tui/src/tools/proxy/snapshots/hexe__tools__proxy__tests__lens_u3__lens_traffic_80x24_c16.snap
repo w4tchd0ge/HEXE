@@ -1,10 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/lens_tests.rs
-assertion_line: 217
+assertion_line: 246
 expression: c16
 ---
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
-    · 0-1 @surface r | 1-9 accent@surface br | 9-10 @surface | 10-16 text@surface bu | 16-18 border@surface | 18-34 text@surface | 34-36 key@surface b | 36-46 text_disabled@surface | 46-77 text_muted@surface | 77-80 text@surface b
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
+    · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-17 text@surface bu | 17-21 text_muted@surface | 21-23 key@surface b | 23-39 text_disabled@surface | 39-71 text_muted@surface | 71-74 text@surface b | 74-80 text_muted@surface
     # Method Path                                Status  Size      Type  Time
     · 4-77 text_muted b
     6 GET    /search?q=hexe&sort=name&page=1        200  2844 ███  html  0 ms  ▀
@@ -40,5 +40,5 @@ expression: c16
 
 
 
- 11/20 │ Intercept off      Enter open · v close peek · ^P palette · Space menu
-    · 0-1 @surface | 1-7 text@surface | 7-28 text_muted@surface | 28-34 key@surface b | 34-39 text@surface | 39-41 border@surface | 41-43 key@surface b | 43-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface
+ 11/20 │ Intercept off          Enter open · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-7 text@surface | 7-32 text_muted@surface | 32-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

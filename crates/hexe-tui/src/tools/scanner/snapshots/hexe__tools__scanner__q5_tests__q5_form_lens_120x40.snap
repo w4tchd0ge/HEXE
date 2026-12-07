@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
 expression: wide.screen()
 ---
- Jobs  tools  scans · 4 tasks                                                                                 1 running 
+ Jobs ▾ tools  scans · 4 tasks                                                                                1 running 
 ━ ▸ Scan tasks · 1 running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues ──────────────────────────────────────────────────
   #     Check           Point             Requests  Issues  │                                                           
 ▸   1 ✓ Reflected input param.value q     14/40     1 MED   │                                                           

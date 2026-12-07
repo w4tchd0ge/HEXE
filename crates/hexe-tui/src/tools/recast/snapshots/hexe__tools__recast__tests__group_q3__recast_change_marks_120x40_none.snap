@@ -3,8 +3,8 @@ source: crates/hexe-tui/src/tools/recast/group_tests.rs
 assertion_line: 590
 expression: plain
 ---
- Recast  1 POST /api/login •  to https://shop.test:443
-    · 0-1 @surface r | 1-8 accent@surface br | 8-9 @surface | 9-27 text@surface bu | 27-30 warn@surface bu | 30-33 text_muted@surface | 33-120 text@surface
+ Recast ▾ 1 POST /api/login •  to https://shop.test:443
+    · 0-1 @surface r | 1-8 accent@surface br | 8-10 text_muted@surface | 10-28 text@surface bu | 28-31 warn@surface bu | 31-34 text_muted@surface | 34-120 text@surface
  [ Cast ]                                                                      [ Group… ]  [ Cast Settings ]  [ + New ]
     · 1-9 accent br | 79-119 accent
 ━ ▸ Request · 145 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
@@ -81,5 +81,5 @@ expression: plain
     · 60-61 border
                                                             │
     · 60-61 border
- Recast │ Intercept off  2:17  ^Space cast · ^G go to · F8 mode · M-Sh-. history · M-. next tab · ^P palette · M-; menu
-    · 0-1 @surface | 1-8 accent@surface b | 8-25 text_muted@surface | 25-31 text@surface | 31-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-64 text@surface | 64-66 border@surface | 66-73 key@surface b | 73-81 text@surface | 81-83 border@surface | 83-87 key@surface b | 87-96 text@surface | 96-98 border@surface | 98-101 key@surface b | 101-109 text@surface | 109-111 border@surface | 111-115 key@surface b | 115-120 text@surface
+ Recast › Request │ Intercept off  2:17     ^Space cast · F8 mode · M-Sh-. history · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-8 accent@surface b | 8-35 text_muted@surface | 35-44 text@surface | 44-51 key@surface b | 51-56 text@surface | 56-58 border@surface | 58-61 key@surface b | 61-66 text@surface | 66-68 border@surface | 68-75 key@surface b | 75-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-113 key@surface b | 113-120 text@surface

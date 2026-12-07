@@ -167,7 +167,8 @@ impl AppState {
         }
         // Q7: the `Learn` block closes the left column (both shells).
         let first = menu.rows.len();
-        for (action, name) in qm::go_learn_rows(self.in_example()) {
+        let paused = self.tutorial.runner.as_ref().is_some_and(|r| r.paused());
+        for (action, name) in qm::go_learn_rows(self.in_example(), paused) {
             menu.rows.push(Row::new(action, name, 0));
         }
         menu.left_heading = Some(("Learn".into(), first));
@@ -352,6 +353,17 @@ impl AppState {
             }
             menu.rows.push(row);
         }
+        // UX-01-02: the shown lens's views (the view menu), so no view is
+        // reachable by the palette only.
+        if lens {
+            let views = self
+                .active_builtin()
+                .is_some_and(crate::shell::lens::tool_has_views);
+            menu.rows.push(
+                Row::new(Action::ViewMenu, "views…", 0)
+                    .disabled_if((!views).then(|| "one view here".to_owned())),
+            );
+        }
         // Act on <selection>: each verb looked up in the selection's menu.
         let (title, source) = self.act_source();
         let tool = self.active_tool();
@@ -457,7 +469,10 @@ impl AppState {
             menu.rows
                 .push(Row::new(action, name, 2).disabled_if(reason));
         }
-        // App.
+        // App. UX-01-05: the mode menu leads it (its status hint gives way
+        // at 80 columns; this row does not).
+        menu.rows
+            .push(Row::new(Action::Shell(ShellCmd::ModeMenu), "modes…", 3));
         for (action, name) in qm::space_app_rows(lens) {
             let mut row = Row::new(action.clone(), name, 3);
             if action == Action::Shell(ShellCmd::BenchShow) {
@@ -467,6 +482,25 @@ impl AppState {
                 row = row.trail(self.flags_trail());
             }
             menu.rows.push(row);
+        }
+        // UX-01-05: the tool's own rows the palette alone reached before
+        // (Scry, nmap, recipe share…), under the shown lens's name.
+        if let Some(t) = tool {
+            let rows = t
+                .lens_data()
+                .map(|l| l.space_tool_rows())
+                .unwrap_or_default();
+            if !rows.is_empty() {
+                let name = self
+                    .active_builtin()
+                    .filter(|_| lens)
+                    .and_then(|id| Lens::ALL.into_iter().find(|l| l.def().tool == id))
+                    .map_or_else(|| t.title().to_owned(), |l| l.title().to_owned());
+                menu.group_headings.push((3, menu.rows.len(), name));
+                for (action, name) in rows.into_iter().take(SPACE_TOOL_ROWS) {
+                    menu.rows.push(Row::new(action, name, 3));
+                }
+            }
         }
         // TV5: on a plugin tab, the view's own actions close the App
         // column under the plugin's name (`plugin-views.md` section 7).
@@ -763,6 +797,10 @@ impl AppState {
             ShellCmd::SearchBodies => self.search_bodies(),
             ShellCmd::CopyAs => self.open_copy_as(),
             ShellCmd::BenchShow => self.show_bench(),
+            ShellCmd::Back => {
+                self.pop_lens_top();
+            }
+            ShellCmd::Projects => self.open_projects_menu(),
             ShellCmd::RecastNew => {
                 self.select_tool(ToolId::Recast.tab());
                 self.apply(Action::RecastNewTab);
@@ -796,6 +834,36 @@ impl AppState {
             // Only meaningful inside an open quick menu.
             ShellCmd::ColumnNext | ShellCmd::ColumnPrev => {}
         }
+    }
+
+    /// UX-01-03: returns the active tool's shown view to its top (closes an
+    /// opened exchange, focus back on the list); false when it already was.
+    pub(crate) fn pop_lens_top(&mut self) -> bool {
+        let i = self.active;
+        let popped = self
+            .tools
+            .view_mut(i)
+            .and_then(|t| t.lens_data_mut())
+            .is_some_and(|l| l.pop_top());
+        if popped {
+            self.dirty = true;
+        }
+        popped
+    }
+
+    /// UX-01-03: closes an opened exchange in both Traffic tools (a tutorial
+    /// restart starts from the list).
+    pub(crate) fn pop_traffic_tops(&mut self) {
+        for tool in [ToolId::Proxy, ToolId::Logger] {
+            if let Some(l) = self
+                .tools
+                .view_mut(tool.tab())
+                .and_then(|t| t.lens_data_mut())
+            {
+                while l.drilled_in() && l.pop_top() {}
+            }
+        }
+        self.dirty = true;
     }
 
     /// Opens bench item `n` (`bench.open.N`): its tool on that tab.
@@ -987,6 +1055,29 @@ impl AppState {
         } else {
             self.open_quick(QuickKind::Go);
         }
+    }
+
+    /// UX-03-08 #8: Open, New, Save as and Recent projects in one menu;
+    /// Save as is disabled with its reason where it cannot run.
+    fn open_projects_menu(&mut self) {
+        use crate::menu::{Entry, Item};
+        let why = self
+            .disabled_actions()
+            .into_iter()
+            .find(|(id, _)| *id == Action::ProjectSaveAs.id())
+            .map(|(_, why)| why);
+        let entries: Vec<Entry> = vec![
+            Item::new(Action::ProjectOpen).label("Open project…").into(),
+            Item::new(Action::ProjectNew).label("New project…").into(),
+            Item::new(Action::ProjectSaveAs)
+                .label("Save project as…")
+                .enabled_if(why.is_none(), why.unwrap_or_default())
+                .into(),
+            Item::new(Action::ProjectRecent)
+                .label("Recent projects…")
+                .into(),
+        ];
+        self.open_rows_menu(entries);
     }
 
     // ---- modes ---------------------------------------------------------------
@@ -1307,3 +1398,7 @@ impl AppState {
         }
     }
 }
+
+/// Most built-in tool rows the Space menu's App column takes (UX-03-02:
+/// the peek and the view switch, then Scry's two rows).
+const SPACE_TOOL_ROWS: usize = 6;

@@ -539,13 +539,14 @@ pub fn load_builtin_profiles() -> Result<Vec<Profile>, ProfileLoadError> {
 }
 
 /// The TOML sources of the shipped built-in profiles.
-pub fn builtin_profile_sources() -> [&'static str; 5] {
+pub fn builtin_profile_sources() -> [&'static str; 6] {
     [
         include_str!("checks/quick-web.profile.toml"),
         include_str!("checks/reflection.profile.toml"),
         include_str!("checks/injection-signals.profile.toml"),
         include_str!("checks/api-json.profile.toml"),
         include_str!("checks/access-control.profile.toml"),
+        include_str!("checks/passive-baseline.profile.toml"),
     ]
 }
 
@@ -724,7 +725,17 @@ mod tests {
     #[test]
     fn builtin_profile_bundles_builtin_checks() {
         let profiles = load_builtin_profiles().expect("built-in profiles load");
-        assert_eq!(profiles.len(), 5);
+        // Every built-in profile loads and every member resolves: an active
+        // profile's members against the built-in active registry plus its
+        // own compiled members, `passive-baseline`'s against the built-in
+        // passive checks — and it lists only passive checks (no count trivia:
+        // adding a profile must not break this test).
+        let active = CheckRegistry::builtin().expect("built-in checks load");
+        let passive = crate::scanner::PassiveRunner::builtin()
+            .expect("built-in passive checks load")
+            .check_ids();
+        assert!(profiles.iter().any(|p| p.id() == "quick-web"));
+        assert!(profiles.iter().any(|p| p.id() == "passive-baseline"));
         for p in &profiles {
             assert!(
                 p.member_errors().is_empty(),
@@ -732,10 +743,36 @@ mod tests {
                 p.id(),
                 p.member_errors()
             );
-            assert!(p.loaded_count() > 0, "{}", p.id());
+            assert!(!p.member_ids().is_empty(), "{}: no members", p.id());
+            if p.id() == "passive-baseline" {
+                for id in p.member_ids() {
+                    assert!(
+                        passive.iter().any(|x| x == id),
+                        "passive-baseline: `{id}` is not a built-in passive check"
+                    );
+                }
+            } else {
+                let mut registry = CheckRegistry::builtin().expect("built-in checks load");
+                p.register_into(&mut registry);
+                assert!(
+                    p.missing_members(&registry).is_empty(),
+                    "{}: unresolved members {:?}",
+                    p.id(),
+                    p.missing_members(&registry)
+                );
+                for id in p.member_ids() {
+                    assert!(
+                        !passive.iter().any(|x| x == id) || active.get(id).is_some(),
+                        "{}: `{id}` is a passive check in an active profile",
+                        p.id()
+                    );
+                }
+            }
         }
-        let quick = &profiles[0];
-        assert_eq!(quick.id(), "quick-web");
+        let quick = profiles
+            .iter()
+            .find(|p| p.id() == "quick-web")
+            .expect("quick-web is built in");
         assert!(
             quick.member_errors().is_empty(),
             "{:?}",

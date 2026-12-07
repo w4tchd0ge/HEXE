@@ -1,28 +1,29 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/api_key.rs
+assertion_line: 194
 expression: app.screen()
 ---
 ‹  Logger  Findings  Tools  Oracle  Canary  Extensions  Settings  Apprentice    
 ┌ Sections ────────┐┏ ▸ Apprentice · [apprentice] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 │   Proxy          │┃   Model             • qwen                      model id ┃
-│   Browser        │┃   [ Test connection ]                                    ┃
-│   Display        │┃   Allow remote        [ ] off                       asks ┃
-│   Mouse          │┃   Allow plain http    [ ] off                       asks ┃
-│   Clipboard      │┃   CA file             unset · none              path.pem ┃
-│   Render         │┃   Use API key       • [x] on                             ┃
-│   Oracle         │┃   API key           • set                       keychain ┃
-│ ▸ Apprentice  •3 │┃   Answer time         120 s                      10–1800 ┃
-│   Scanner        │┃   Idle timeout        30 s                         5–600 ┃
-│   Jobs           │┃   Rounds per answer   8                             1–32 ┃
-│   Findings       │┃   Answer size         16384 B                4096–262144 ┃
-│   Target         │┃   Tool result size    8192 B                 2048–262144 ┃
-│   Wordlists      │┃   Earlier exchanges   6                             0–64 ┃
-│   Startup        │┃   Context size        32768 B               8192–2097152 ┃
-│     Tutorial     │┃   Project memory      [on]  review  off           1 of 3 ┃
-│   Logging        │┃   Memory per prompt   8192 B                    0–262144 ┃
-│   Keymap         │┃ ▸ Open tasks          2                              0–8 ┃
-│ ── read-only ──  │┃ [apprentice] max_tasks ──────────────────────────────────┃
-│   Editors        │┃ Task threads open at once; 0 turns tasks off             ┃
-│     Tools        │┃ Default 2 · not in config.toml · applies now             ┃
-└ ↓ 3 more ────────┘┗ ↓ 9 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+│   Scope          │┃   [ Test connection ]                                    ┃
+│   Browser        │┃   Allow remote        [ ] off                       asks ┃
+│   Display        │┃   Allow plain http    [ ] off                       asks ┃
+│   Mouse          │┃   CA file             unset · none              path.pem ┃
+│   Clipboard      │┃   Use API key       • [x] on                             ┃
+│   Render         │┃   API key           • set                       keychain ┃
+│   Oracle         │┃   Answer time         120 s                      10–1800 ┃
+│ ▸ Apprentice  •3 │┃   Idle timeout        30 s                         5–600 ┃
+│   Scanner        │┃   Rounds per answer   8                             1–32 ┃
+│   Jobs           │┃   Answer size         16384 B                4096–262144 ┃
+│   Findings       │┃   Tool result size    8192 B                 2048–262144 ┃
+│   Target         │┃   Earlier exchanges   6                             0–64 ┃
+│   Wordlists      │┃   Context size        32768 B               8192–2097152 ┃
+│   Startup        │┃   Project memory      [on]  review  off           1 of 3 ┃
+│     Tutorial     │┃   Memory per prompt   8192 B                    0–262144 ┃
+│   Logging        │┃ ▸ Open tasks          2                              0–8 ┃
+│   Keymap         │┃ [apprentice] max_tasks ──────────────────────────────────┃
+│ ── read-only ──  │┃ Task threads open at once; 0 turns tasks off             ┃
+│   Editors        │┃ Default 2 · not in config.toml · applies now             ┃
+└ ↓ 4 more ────────┘┗ ↓ 9 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Settings │ Intercept off      Right more · Left less · Enter edit · ^P palette

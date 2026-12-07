@@ -1,7 +1,8 @@
- Map  surface  scope  creds                                                                                     3 rules
+ Map ▾ surface  scope  creds                                                                                    3 rules
 ━ ▸ Scope · 2 include · 1 exclude ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  + Include  + Exclude  Edit  Remove  Import…  Export…
 
+ Include (2)
  ▸ [x] 192.0.2.0/24
    [x] *.acme.test
 
@@ -36,5 +37,4 @@
 
 
 
-
- Scope │ Intercept off   a include · ^G go to · F8 mode · e exclude · Space toggle · Del remove · ^P palette · M-; menu
+ Scope │ Intercept off              a include · F8 mode · e exclude · Space toggle · ^G go to · ^P palette · M-; menu

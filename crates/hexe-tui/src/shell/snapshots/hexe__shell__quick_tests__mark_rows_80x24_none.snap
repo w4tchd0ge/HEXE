@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
-assertion_line: 549
 expression: "a.styled_at(Depth::None)"
 ---
- Traffic  all  proxy  sockets   / filter…    2xx 3xx 4xx 5xx  static scope   20
-    · 0-1 @surface r | 1-9 accent@surface br | 9-10 @surface | 10-15 text_muted@surface | 15-22 text@surface bu | 22-32 text_muted@surface | 32-34 key@surface b | 34-45 text_disabled@surface | 45-77 text_muted@surface | 77-80 text@surface b
+ Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20
+    · 0-1 @surface r | 1-9 accent@surface br | 9-16 text_muted@surface | 16-23 text@surface bu | 23-33 text_muted@surface | 33-35 key@surface b | 35-45 text_disabled@surface | 45-77 text_muted@surface | 77-80 text@surface b
     # Method Host             Path                            Status  Size
     · 4-74 text_muted b
     1 POST   www.example.com  /login?next=/account               302  1037

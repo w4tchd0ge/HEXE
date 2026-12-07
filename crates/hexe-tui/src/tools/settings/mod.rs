@@ -121,6 +121,13 @@ const HINTS_SECRET: &[Hint] = &[
     Hint::new(Action::Settings(SettingsCmd::Edit), "edit"),
     Hint::new(Action::Settings(SettingsCmd::Reset), "reset"),
 ];
+/// A shown secret: the reveal key now hides it (F-KA-11, the same word as
+/// the row's `v hide`).
+const HINTS_SECRET_SHOWN: &[Hint] = &[
+    Hint::new(Action::Settings(SettingsCmd::Reveal), "hide"),
+    Hint::new(Action::Settings(SettingsCmd::Edit), "edit"),
+    Hint::new(Action::Settings(SettingsCmd::Reset), "reset"),
+];
 const HINTS_UNKNOWN: &[Hint] = &[Hint::new(Action::Settings(SettingsCmd::Reset), "remove")];
 const HINTS_WORDLIST: &[Hint] = &[
     Hint::new(Action::Settings(SettingsCmd::Edit), "edit"),
@@ -437,9 +444,6 @@ enum Pending {
     /// Remove the built-in model's API key from the keychain (AP6 review:
     /// asks first, Cancel the default).
     RemoveApiKey,
-    /// Start the Apprentice at Tier 2 (playtest #9: Settings' row asks
-    /// first, Cancel the default).
-    StartTier2,
 }
 
 /// How [`Settings::send_checked`] went.
@@ -456,6 +460,9 @@ enum Sent {
 /// The Settings tool. `Debug` shows its position only: the file's text,
 /// the values and an open input may hold a secret.
 pub struct Settings {
+    /// The last single click on a field row acted (UX-02-01): the double
+    /// click that follows it does not act again.
+    click_acted: bool,
     panes: PaneSet,
     config: Option<Arc<Config>>,
     failure: Option<Failure>,
@@ -547,6 +554,7 @@ impl std::fmt::Debug for TestApi {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            click_acted: false,
             panes: PaneSet::new(PANES, Split::Cols(&[24, 76])),
             config: None,
             failure: None,
@@ -1426,6 +1434,9 @@ impl Settings {
     }
 
     fn reopen_input(&mut self, target: &Target, text: &str, conflict: Option<Option<String>>) {
+        // F-KA-11 (ux-loop iter 2): a secret is typed masked, whatever
+        // was shown before; the reveal key shows it on request.
+        self.reveal = None;
         let expect = conflict.clone().unwrap_or_else(|| self.expect_of(target));
         // A new wordlist's path step reopens where it was typed.
         let adding = (target.path == [WORDLISTS]
@@ -1715,6 +1726,9 @@ impl Settings {
     }
 
     fn open_input(&mut self, first: Option<char>, cx: &mut ToolCx) {
+        // F-KA-11 (ux-loop iter 2): a secret is typed masked, whatever
+        // was shown before; the reveal key shows it on request.
+        self.reveal = None;
         let Some(s) = self.selected_setting() else {
             return;
         };
@@ -1733,6 +1747,7 @@ impl Settings {
                 Some(Val::Int(i)) => i.to_string(),
                 Some(Val::Float(f)) => model::float(f),
                 Some(Val::Bool(b)) => b.to_string(),
+                Some(Val::Other(raw)) if s.is_list() => model::list_text(&raw).unwrap_or(raw),
                 Some(Val::Other(raw)) => raw,
                 None => String::new(),
             },
@@ -1774,6 +1789,13 @@ impl Settings {
         let s = i.target.setting?;
         let t = text.trim();
         let val = match s.kind {
+            // SC2: a list row's comma-separated text is a TOML array; an
+            // empty one removes the key (its default is none).
+            Kind::Str { .. } if s.is_list() => Val::Other(if t.is_empty() {
+                String::new()
+            } else {
+                model::list_toml(t)
+            }),
             Kind::Int { .. } => t
                 .parse::<i64>()
                 .map_or_else(|_| Val::Other(t.to_owned()), Val::Int),
@@ -1847,6 +1869,8 @@ impl Settings {
 
     /// `Enter` in the input: commit if valid (asks first when unsafe).
     fn commit_input(&mut self, api: Option<&dyn SettingsApi>, cx: &mut ToolCx) {
+        // F-KA-11: an entered secret is masked as soon as it is entered.
+        self.reveal = None;
         // `+ add wordlist`, step 1: a valid new name moves to the path.
         if let Some(i) = self
             .input
@@ -2335,7 +2359,13 @@ impl Settings {
                     crate::apprentice::ApprenticeCmd::Start,
                 ))
             }
-            ButtonId::ApprenticeStartTier2 => self.ask_tier2(cx),
+            // The app asks before every Tier 2 start (user decision
+            // 2026-12-06), wherever it comes from.
+            ButtonId::ApprenticeStartTier2 => {
+                return Handled::Instead(Action::Apprentice(
+                    crate::apprentice::ApprenticeCmd::StartTier2,
+                ));
+            }
             ButtonId::ApprenticeStop => {
                 return Handled::Instead(Action::Apprentice(crate::apprentice::ApprenticeCmd::Halt))
             }
@@ -2547,6 +2577,22 @@ impl Settings {
                 Key::Right if !fields => {
                     self.panes.set_focus(FIELDS);
                 }
+                // UX-02-08 #6: Left on a row it does not step goes back to
+                // the section list, as Esc does.
+                Key::Left
+                    if fields
+                        && !self.selected_setting().is_some_and(|s| {
+                            matches!(
+                                s.kind,
+                                Kind::Enum(_)
+                                    | Kind::Int { .. }
+                                    | Kind::Float { .. }
+                                    | Kind::AutoOrInt { .. }
+                            )
+                        }) =>
+                {
+                    self.panes.set_focus(SECTIONS);
+                }
                 Key::Char(c) if fields && (c.is_ascii_digit() || *c == '-' || *c == '.') => {
                     if self.selected_setting().is_some_and(|s| {
                         matches!(
@@ -2569,12 +2615,33 @@ impl Settings {
                         }
                     }
                     Some((_, row)) => {
+                        let again = self.panes.focus() == FIELDS && self.row == row;
                         self.panes.set_focus(FIELDS);
                         self.select_row(row);
-                        // A double click does what `Enter` does on the row
+                        let Some(s) = self.selected_setting() else {
+                            return Handled::Yes;
+                        };
+                        // UX-02-01: a box flips on one click anywhere on its
+                        // row (label, box or word); the double click that
+                        // follows does not flip it back.
+                        if s.kind == Kind::Bool && s.guard.is_none() {
+                            if !double {
+                                self.toggle(api, cx);
+                            }
+                            return Handled::Yes;
+                        }
+                        // A click on the row already selected does what
+                        // `Enter` does (UX-02-01), as a double click does
                         // (QA-2052): a text field opens, a choice lists its
-                        // values, a box flips, a button runs.
-                        if double && self.selected_setting().is_some() {
+                        // values, a button runs; once per click pair.
+                        // A choice's values are click targets of their own
+                        // (chips, `‹`/`›`); its menu opens on a double click
+                        // only, so the double click's second half never
+                        // lands on (and closes) the menu its first opened.
+                        let again = again && !matches!(s.kind, Kind::Enum(_));
+                        let act = if double { !self.click_acted } else { again };
+                        self.click_acted = !double && again;
+                        if act {
                             return self.edit(api, cx);
                         }
                     }
@@ -2844,10 +2911,6 @@ impl Settings {
                 if confirmed {
                     self.remove_api_key(true, api, cx);
                 }
-                return;
-            }
-            Some(Pending::StartTier2) => {
-                self.tier2_answered(confirmed, cx);
                 return;
             }
             None => return,
@@ -3274,6 +3337,7 @@ impl ToolView for Settings {
                 Kind::Bool => HINTS_BOOL,
                 Kind::Enum(_) => HINTS_ENUM,
                 Kind::Int { .. } | Kind::Float { .. } | Kind::AutoOrInt { .. } => HINTS_NUMBER,
+                Kind::Secret if self.revealed(&s.dotted()) => HINTS_SECRET_SHOWN,
                 Kind::Secret => HINTS_SECRET,
                 Kind::Str { .. } | Kind::Path { .. } => HINTS_TEXT,
             },

@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tools/recast/group_tests.rs
 assertion_line: 136
 expression: app.screen()
 ---
- Recast ‹  2 GET /account  3 GET /search  › to http://127.0.0.1:9000            
+ Recast ▾‹  2 GET /account  3 GET /search  › to http://127.0.0.1:9000           
  [ Cast ]  [ Cast group ]  group login flow ▾     [ Group… ]  [ Cast Settings ] 
 ━ ▸ Request · 72 B ━━━ brief  raw  hex ━│─ Response ────────────────────────────
   1 GET /search?q=%3Cscript%3E&sort=pric│                                       
@@ -26,4 +26,4 @@ expression: app.screen()
                                         │                                       
                                         │                                       
                                         │                                       
- Recast │ Intercept off  1:1                ^Space cast · ^P palette · M-; menu
+ Recast │ Intercept off  1:1   ^Space cast · ^G go to · ^P palette · M-; menu

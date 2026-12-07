@@ -824,6 +824,12 @@ fn render_points(
             row: 0,
         },
     );
+    let attack = format!("‹ {} ›", t.setup.attack_type.label());
+    let ax = inner.x.saturating_add(1).saturating_add(width("Attack "));
+    for (rect, fwd) in step_marks(&attack, ax, y, inner.right()) {
+        let cmd = RitualCmd::AttackStep(fwd);
+        hits.push(rect, HitTarget::Button(Box::new(Action::Ritual(cmd))));
+    }
     y += 1;
     if y >= inner.bottom() {
         return;
@@ -1061,7 +1067,32 @@ fn render_form(
             inner.width,
         );
         frame.render_widget(Paragraph::new(line), rr);
+        // UX-02-01: a value row's `‹` / `›` step back and forward (wrap).
+        let vx = inner.x.saturating_add(1).saturating_add(label_w);
+        for (rect, fwd) in step_marks(&row.value, vx, y, inner.right()) {
+            let cmd = RitualCmd::FormStep(k, fwd);
+            hits.push(rect, HitTarget::Button(Box::new(Action::Ritual(cmd))));
+        }
     }
+}
+
+/// The cells of a `‹ value ›` choice's two arrows, drawn from `x` on row
+/// `y` (clipped at `right`): `(rect, forward)` for each (UX-02-01).
+fn step_marks(value: &str, x: u16, y: u16, right: u16) -> Vec<(Rect, bool)> {
+    let mut out = Vec::new();
+    let (Some(open), Some(close)) = (value.find('‹'), value.rfind('›')) else {
+        return out;
+    };
+    if close <= open {
+        return out;
+    }
+    for (at, fwd) in [(open, false), (close, true)] {
+        let cx = x.saturating_add(width(value.get(..at).unwrap_or_default()));
+        if cx < right {
+            out.push((Rect::new(cx, y, 1, 1), fwd));
+        }
+    }
+    out
 }
 
 /// A results column: what it shows and its width.
@@ -1694,7 +1725,19 @@ fn render_progress(t: &Tab, bar: Rect, frame: &mut Frame, hits: &mut HitMap, cx:
             .unwrap_or(BAR_CELLS)
             .min(BAR_CELLS)
     };
-    let mut text = format!(" {} · {state}", counts(done, total));
+    // F-KC-15 (ux-loop iter 2): an idle tab that still shows old rows (a
+    // declined start keeps them) says so instead of `0/0 · idle`.
+    let kept = res.requests();
+    let mut text = if matches!(t.attack, AttackState::Idle) && kept > 0 {
+        let n = kept as u64;
+        format!(
+            " not started · {} result{} kept",
+            thousands(n),
+            if n == 1 { "" } else { "s" }
+        )
+    } else {
+        format!(" {} · {state}", counts(done, total))
+    };
     if errors > 0 {
         text.push_str(&format!(" · {} err", thousands(errors)));
     }

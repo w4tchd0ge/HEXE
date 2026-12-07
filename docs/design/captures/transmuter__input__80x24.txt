@@ -1,4 +1,4 @@
- Transmuter  │ panels  recipe
+ Transmuter ▾ │ panels  recipe
 ━ ▸ Input · 36 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
  WELCOME10%3D%3D%20%26%20admin%3Dtrue
@@ -21,4 +21,4 @@
 
 
 
- Transmuter › Input │ Intercept off  1:1      M-S smart · ^P palette · M-; menu
+ Transmuter │ Intercept off      M-S smart · ^G go to · ^P palette · M-; menu

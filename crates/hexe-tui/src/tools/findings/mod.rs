@@ -363,6 +363,18 @@ enum Ask {
     RemoveEvidence(hexe_core::findings::EvidenceId),
     /// Replace an existing export file.
     Overwrite(Box<ExportCall>),
+    /// Merge this finding's evidence into another (UX-01-04: asked first,
+    /// naming the target; the delete question is a separate one after).
+    Merge {
+        /// The finding merged from.
+        from: FindingId,
+        /// Its number.
+        from_seq: u32,
+        /// The finding merged into.
+        into: FindingId,
+        /// Its number.
+        into_seq: u32,
+    },
 }
 
 /// The Findings tool.
@@ -411,6 +423,9 @@ pub struct Findings {
     detail_view: usize,
     cvss_open: bool,
     cvss_more: bool,
+    /// UX-01-04: the vector the CVSS pickers show on a finding that has
+    /// none yet; nothing is written until a metric is picked.
+    cvss_preview: Option<Cvss4>,
     viewer: Viewer,
     pending: Vec<(RequestId, Pending)>,
     blobs: HashMap<BlobRef, Bytes>,
@@ -464,6 +479,7 @@ impl Default for Findings {
             detail_top: 0,
             detail_view: 8,
             cvss_open: false,
+            cvss_preview: None,
             cvss_more: false,
             viewer: Viewer::default(),
             pending: Vec::new(),
@@ -876,6 +892,7 @@ impl Findings {
     /// it) when it stops being the open one, so they are neither lost nor
     /// their failure unreported ([`Self::on_parked_reply`]).
     fn park_open(&mut self) {
+        self.cvss_preview = None;
         if let Some(o) = self.open.take() {
             if o.saving.is_some() {
                 self.parked.push(o);
@@ -921,6 +938,7 @@ impl Findings {
 
     fn close_open(&mut self) {
         self.open = None;
+        self.cvss_preview = None;
         self.send_after = None;
         self.viewer = Viewer::default();
         self.detail_row = 0;
@@ -997,6 +1015,7 @@ impl Findings {
                 },
             };
             self.open = Some(open);
+            self.cvss_preview = None;
             // A send asked on the finding left behind is not this one's.
             self.send_after = None;
             self.detail_row = 0;
@@ -1058,6 +1077,25 @@ impl Findings {
         }
     }
 
+    /// The vector the CVSS pickers show: the finding's, else the preview
+    /// of one not set yet (UX-01-04).
+    pub(crate) fn shown_cvss(&self) -> Option<&Cvss4> {
+        self.open
+            .as_ref()
+            .and_then(|o| o.draft.cvss.as_ref())
+            .or(self.cvss_preview.as_ref())
+    }
+
+    /// Closes a previewed (not set) CVSS editor; nothing was written.
+    fn close_cvss_preview(&mut self) {
+        self.cvss_preview = None;
+        self.cvss_open = false;
+        let rows = self.detail_rows();
+        if let Some(i) = rows.iter().position(|r| *r == Row::Cvss) {
+            self.detail_row = i;
+        }
+    }
+
     /// The detail rows of the open finding.
     fn detail_rows(&self) -> Vec<Row> {
         let Some(o) = &self.open else {
@@ -1069,6 +1107,7 @@ impl Findings {
             notice: o.notice.is_some(),
             cvss_open: self.cvss_open,
             cvss_more: self.cvss_more,
+            cvss_preview: self.cvss_preview.is_some() && o.draft.cvss.is_none(),
         };
         detail::rows(&o.draft, shape)
     }
@@ -1392,10 +1431,14 @@ impl Findings {
         match row {
             Row::Status => self.status_menu(cx),
             Row::Cvss if has_cvss => self.cvss_open = !self.cvss_open,
+            // UX-01-04: opening the editor is never a write. The pickers
+            // show the zero vector as a preview; the vector, severity and
+            // version change only when a metric is picked.
+            Row::Cvss if self.cvss_preview.is_some() => self.close_cvss_preview(),
             Row::Cvss => match Cvss4::parse(detail::ZERO_VECTOR) {
                 Ok(c) => {
                     self.cvss_open = true;
-                    self.edit(api, cx, |d| d.cvss = Some(c));
+                    self.cvss_preview = Some(c);
                 }
                 Err(e) => cx.toast(
                     error_toast("Bad CVSS vector", &e.to_string()),
@@ -1588,13 +1631,10 @@ impl Findings {
                 }
             }
             Row::Metric(i) => {
-                let next = self
-                    .open
-                    .as_ref()
-                    .and_then(|o| o.draft.cvss.as_ref())
-                    .map(|c| detail::step_metric(c, i, delta));
+                let next = self.shown_cvss().map(|c| detail::step_metric(c, i, delta));
                 match next {
                     Some(Ok(c)) => {
+                        self.cvss_preview = None;
                         self.edit(api, cx, |d| d.cvss = Some(c));
                     }
                     Some(Err(e)) => cx.toast(
@@ -1644,6 +1684,9 @@ impl Findings {
             }
             Row::Tags => {
                 self.edit(api, cx, |d| d.tags.clear());
+            }
+            Row::Cvss | Row::Metric(_) | Row::MoreMetrics if self.cvss_preview.is_some() => {
+                self.close_cvss_preview();
             }
             Row::Cvss | Row::Metric(_) | Row::MoreMetrics => {
                 self.cvss_open = false;
@@ -1784,35 +1827,47 @@ impl Findings {
             .cloned()
     }
 
-    /// Merge evidence (V4): copies the open finding's evidence into
-    /// `into`; the reply offers to delete the open one.
-    fn merge_into(
-        &mut self,
-        into: Option<DuplicateHint>,
-        api: Option<&dyn FindingsCalls>,
-        cx: &mut ToolCx,
-    ) {
+    /// Merge evidence (V4), first asked (UX-01-04, F-KB-16): `Merge
+    /// evidence into F-N?` names the target, Cancel the default; a yes
+    /// copies the evidence ([`Ask::Merge`]) and only then is deleting this
+    /// finding asked, separately. With no duplicate row selected the
+    /// candidates are offered first.
+    fn ask_merge(&mut self, into: Option<DuplicateHint>, cx: &mut ToolCx) {
         let Some(o) = &self.open else {
             cx.toast("No finding open · select one", ToastLevel::Info);
             return;
         };
         let Some(h) = into else {
-            cx.toast("Select a possible duplicate row first", ToastLevel::Info);
-            return;
-        };
-        let Some(api) = api else {
-            cx.toast("Findings are not available yet", ToastLevel::Info);
+            if self.hints.get(&o.finding.id).is_some_and(|h| !h.is_empty()) {
+                self.duplicates_menu(cx);
+            } else {
+                cx.toast("Select a possible duplicate row first", ToastLevel::Info);
+            }
             return;
         };
         let (from, from_seq) = (o.finding.id, o.finding.seq);
-        self.pending.push((
-            api.merge_evidence(from, h.id),
-            Pending::Merged {
+        let mut dialog = Dialog::confirm(
+            ToolId::Findings,
+            format!("Merge evidence into F-{}?", h.seq),
+            vec![
+                crate::tools::proxy::columns::clean(&clip(&h.title, 60)),
+                format!("Copies F-{from_seq}'s evidence there · F-{from_seq} stays"),
+            ],
+            "Tab, Enter merges · Esc cancels".to_owned(),
+            "Merge",
+            false,
+        );
+        dialog.selected = crate::dialog::Button::Cancel;
+        self.asked.ask(
+            &dialog,
+            Ask::Merge {
                 from,
                 from_seq,
+                into: h.id,
                 into_seq: h.seq,
             },
-        ));
+        );
+        cx.request(AppRequest::Confirm(Box::new(dialog)));
     }
 
     fn on_merged(
@@ -2339,13 +2394,12 @@ impl Findings {
             FindingsCmd::AddEvidenceTo(i) => self.add_to(i, api, cx),
             FindingsCmd::CvssSet { metric, value } => {
                 let next = self
-                    .open
-                    .as_ref()
-                    .and_then(|o| o.draft.cvss.as_ref())
+                    .shown_cvss()
                     .map(|c| detail::set_metric(c, usize::from(metric), usize::from(value)));
                 if let Some(Ok(c)) = next {
                     self.panes.set_focus(DETAIL);
                     self.select_detail(Row::Metric(usize::from(metric)));
+                    self.cvss_preview = None;
                     self.edit(api, cx, |d| d.cvss = Some(c));
                 }
             }
@@ -2370,11 +2424,11 @@ impl Findings {
             FindingsCmd::Import => self.open_import(),
             FindingsCmd::MergeDuplicate => {
                 let hint = self.hint_at_row(self.current_row());
-                self.merge_into(hint, api, cx);
+                self.ask_merge(hint, cx);
             }
             FindingsCmd::MergeInto(seq) => {
                 let hint = self.hint_for(seq);
-                self.merge_into(hint, api, cx);
+                self.ask_merge(hint, cx);
             }
             FindingsCmd::DismissDuplicate(seq) => {
                 if let (Some(id), Some(h)) =
@@ -2519,6 +2573,12 @@ impl Findings {
                 }
                 _ => false,
             },
+            // UX-01-04: Esc closes a previewed CVSS editor, the finding as
+            // it was.
+            DETAIL if *action == Action::Cancel && self.cvss_preview.is_some() => {
+                self.close_cvss_preview();
+                true
+            }
             DETAIL => self.detail_action(action, api, cx),
             _ => {
                 if self.viewer_action(action, cx) {
@@ -2963,6 +3023,19 @@ impl Findings {
                 self.send_export(call, api);
             }
             Ask::Delete(fid, seq) => self.pending.push((api.delete(fid), Pending::Deleted(seq))),
+            Ask::Merge {
+                from,
+                from_seq,
+                into,
+                into_seq,
+            } => self.pending.push((
+                api.merge_evidence(from, into),
+                Pending::Merged {
+                    from,
+                    from_seq,
+                    into_seq,
+                },
+            )),
             Ask::RemoveEvidence(eid) => {
                 self.viewer = Viewer::default();
                 self.pending
@@ -3153,6 +3226,8 @@ impl Findings {
                 .enabled_if(self.filter.is_active(), "no filters")
                 .into(),
         );
+        // UX-01-02: the header's menu, by keyboard.
+        entries.push(Item::new(Action::ColumnMenu).into());
         entries.push(Entry::Separator);
         entries.push(Item::new(Action::Findings(FindingsCmd::Export)).into());
         entries.push(Item::new(Action::Findings(FindingsCmd::Import)).into());
@@ -3609,6 +3684,13 @@ impl ToolView for Findings {
             }
             _ => {}
         }
+    }
+
+    fn column_menu(&self) -> Option<(String, Menu)> {
+        if self.input.is_some() || self.transfer.is_some() || self.panes.focus() != LIST {
+            return None;
+        }
+        Some((self.sort.header().to_owned(), self.header_menu()))
     }
 
     fn context_menu(&self, at: &MenuTarget) -> Option<Menu> {

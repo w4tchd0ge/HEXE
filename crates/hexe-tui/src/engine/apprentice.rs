@@ -95,12 +95,13 @@ mod memory_glue;
 mod tier3_glue;
 #[allow(unused_imports)]
 pub use driver_glue::{
-    take_env_api_key, ApiKeySaved, AskError, Budget, Budgets, DriverConfig, DriverState,
-    DriverView, ExchangeEnding, ExchangeView, KeyView, ModelsProbed, NameOutcome, NamerView,
-    ObserveOutcome, ObserverOff, ObserverPhase, ObserverView, TabName, TaskError, ThreadState,
-    ThreadSummary, Tier3StartError, ToolLineView, ToolState, ANSWER_BYTES, ANSWER_TIMEOUT_SECS,
-    API_KEY_ENV, BUDGETS, CONTEXT_BYTES, CONTEXT_EXCHANGES, IDLE_TIMEOUT_SECS, MAX_ROUNDS,
-    MAX_TASKS, MEMORY_CONTEXT_BYTES, OBSERVE_INTERVAL_SECS, OBSERVE_TICK, TOOL_RESULT_BYTES,
+    account_for, take_env_api_key, ApiKeySaved, AskError, Budget, Budgets, DriverConfig,
+    DriverState, DriverView, ExchangeEnding, ExchangeView, KeyView, ModelsProbed, NameOutcome,
+    NamerView, ObserveOutcome, ObserverOff, ObserverPhase, ObserverView, TabName, TaskError,
+    ThreadState, ThreadSummary, Tier3StartError, ToolLineView, ToolState, ANSWER_BYTES,
+    ANSWER_TIMEOUT_SECS, API_KEY_ENV, BUDGETS, CONTEXT_BYTES, CONTEXT_EXCHANGES, IDLE_TIMEOUT_SECS,
+    MAX_ROUNDS, MAX_TASKS, MEMORY_CONTEXT_BYTES, OBSERVE_INTERVAL_SECS, OBSERVE_TICK,
+    TOOL_RESULT_BYTES,
 };
 use memory_glue::MemoryShared;
 pub use memory_glue::{MemoryFileView, MemoryView, ProposalView};
@@ -5468,6 +5469,31 @@ mod tests {
             0,
             "the cage dropped it before any connection"
         );
+        rig.shutdown(std::time::Duration::from_secs(2)).await;
+    }
+
+    /// SCOPE-MAN (unchanged path): manual scope enforcement off changes
+    /// nothing for the Apprentice; its cage is always strict and an
+    /// out-of-scope send still drops before any connection.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn the_cage_ignores_manual_scope_enforcement() {
+        let (sink_addr, hits) = sink().await;
+        let rig = RealEngine::start().await;
+        let handle = rig.engine.handle();
+        handle.set_manual_enforcement(false);
+        handle.scope().set(only_host("in-scope.test"));
+        let tools = tier2_tools(&handle).await;
+        let out = tools
+            .send_request(send_args(
+                &format!("http://127.0.0.1:{}/x", sink_addr.port()),
+                Some("GET"),
+            ))
+            .await
+            .unwrap();
+        assert!(!out.sent, "enforcement off does not open the cage");
+        assert!(out.dropped.is_some());
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        assert_eq!(hits.load(Ordering::SeqCst), 0);
         rig.shutdown(std::time::Duration::from_secs(2)).await;
     }
 

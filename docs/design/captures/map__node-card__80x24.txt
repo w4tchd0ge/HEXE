@@ -1,4 +1,4 @@
- Map  surface  scope 3  creds   / filter…     in scope hide:404 hide:static   3
+ Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3
 ─ shop.acme.test ───────────────────────────────────────────── host · in scope ─
 ─ Facts ────────────────────────────────────────────────────────────────────────
  Address     192.0.2.10
@@ -21,4 +21,4 @@
 
 
 
- Map │ Intercept off            Enter open · Esc back · ^P palette · Space menu
+ Map │ Intercept off            Enter open · ^G go to · ^P palette · Space menu

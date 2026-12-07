@@ -22,7 +22,7 @@ expression: app.screen()
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                                  ┏ Apprentice · main ━━━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓│
+│                                                  ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓│
 │                                                  ┃ about  #23                                                       ┃│
 └──────────────────────────────────────────────────┃                                                                  ┃┘
 ┌ Request ─────────────────────────────────────────┃ > cook a recipe for url encoding the payload twice and then      ┃┐

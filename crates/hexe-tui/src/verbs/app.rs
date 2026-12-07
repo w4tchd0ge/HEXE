@@ -446,6 +446,7 @@ pub(crate) fn withheld_toast(name: &str, why: Option<hexe_core::vars::WithheldWh
         Some(W::NoScopeRule) => "no scope rule",
         Some(W::RequestOutOfScope) => "request not in scope",
         Some(W::OtherOrigin) => "not this origin",
+        Some(W::Undefined) => "not defined",
         Some(W::HostOutOfScope) | None => "host not in scope",
     };
     let fixed = crate::ui::width(&format!("{{{{}}}} not filled: {reason}"));

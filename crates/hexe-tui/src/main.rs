@@ -23,6 +23,7 @@ mod palette;
 mod project;
 mod project_picker;
 mod render_view;
+mod scope_gate;
 mod scry;
 mod shell;
 mod startup;

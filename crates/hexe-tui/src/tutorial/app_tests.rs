@@ -175,6 +175,8 @@ fn a_press_completes_by_key_and_by_mouse() {
     // The lit hint in the tutorial's status line is the step's key.
     let (x, y) = app.find(|t| *t == HitTarget::Button(Box::new(Action::Help)));
     assert_eq!(y, 23, "on the status line");
+    // UX-03-01: the step's line just replaced the hints; it settles.
+    app.tick(700);
     app.click(x, y);
     assert_eq!(on(&app), Some((0, 5)), "the click completed it");
 }
@@ -515,6 +517,35 @@ proptest! {
 
 /// Round trips to the shop take real time: every `<digits> ms` reads
 /// `0 ms` (padded to its width), so snapshots do not move with the clock.
+/// Masks a wall-clock stamp `MM-DD HH:MM UTC` (the exchange header of the
+/// row the Traffic list selects for the user, UX-01-07) to `MM-DD HH:MM`
+/// letters, so a snapshot does not depend on when it ran.
+fn mask_clock(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let shape: Vec<Option<char>> = "dd-dd dd:dd UTC"
+        .chars()
+        .map(|c| (c != 'd').then_some(c))
+        .collect();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let hit = chars.get(i..i + shape.len()).is_some_and(|w| {
+            w.iter().zip(&shape).all(|(c, want)| match want {
+                Some(want) => c == want,
+                None => c.is_ascii_digit(),
+            })
+        });
+        if hit {
+            out.push_str("MM-DD HH:MM UTC");
+            i += shape.len();
+        } else {
+            out.push(chars[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
 fn mask_ms(s: &str) -> String {
     let chars: Vec<char> = s.chars().collect();
     let mut out = String::with_capacity(s.len());
@@ -569,7 +600,7 @@ fn shots(app: &mut App, name: &str) {
             Some(p) if p.len() == 5 => s.replace(p.as_str(), ":9000"),
             _ => s,
         };
-        mask_ms(&s)
+        mask_clock(&mask_ms(&s))
     };
     insta::assert_snapshot!(format!("{name}_{w}x{h}"), steady(app.screen()));
     for (depth, tag) in [
@@ -1172,4 +1203,20 @@ fn a_toast_shows_in_the_tutorial_status_line() {
     app.tick(10_000);
     app.settle();
     assert!(status(&app).contains("tutorial test"), "{}", status(&app));
+}
+
+/// UX-03-06 #1: skipping a chapter (or leaving the tutorial) ends any mode;
+/// the status line never shows a mode outside it.
+#[test]
+fn a_skipped_chapter_leaves_no_mode_on() {
+    use crate::shell::quick_menu::ShellMode;
+    let mut app = own_project(120, 40);
+    app.act(Action::Tutorial(TutorialCmd::Chapter(5)));
+    app.state.mode = Some(ShellMode::MarkRows);
+    app.act(Action::Tutorial(TutorialCmd::Skip));
+    assert_eq!(app.state.mode, None);
+    assert!(app.state.insertion.is_none());
+    app.state.mode = Some(ShellMode::MarkRows);
+    app.state.tutorial_leave();
+    assert_eq!(app.state.mode, None);
 }

@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
 expression: app.screen()
 ---
- ◆               │ Recast  1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                            
+ ◆               │ Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                           
                  │ [ Cast ]                                                                                            [ Group… ]  [ Cast Settings ]  [ + New ] 
   Traffic      – │━ ▸ Request · 51 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────────────────────────
   Held         0 │  1 GET /api/v1/cart HTTP/1.1                                          │                                                                      

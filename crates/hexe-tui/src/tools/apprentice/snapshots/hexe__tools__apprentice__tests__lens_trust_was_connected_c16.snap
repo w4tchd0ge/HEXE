@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
+assertion_line: 1899
 expression: app.styled_at(depth)
 ---
- Apprentice  inbox  thread  activity  cage  memory
-    · 0-1 @surface r | 1-12 accent@surface br | 12-13 @surface | 13-20 text@surface bu | 20-80 text_muted@surface
+ Apprentice ▾ inbox  thread  activity  cage  memory
+    · 0-1 @surface r | 1-12 accent@surface br | 12-14 text_muted@surface | 14-21 text@surface bu | 21-80 text_muted@surface
  tool results went to your MCP client
     · 1-37 info
  temporary project · handoffs are not kept
@@ -24,5 +25,5 @@ expression: app.styled_at(depth)
 
 
 
- T1 · local │ Intercept off             M-Sh-A window · Sh-F9 halt · Space menu
-    · 0-1 @surface | 1-12 text@surface | 12-40 text_muted@surface | 40-47 key@surface b | 47-54 text@surface | 54-56 border@surface | 56-62 key@surface b | 62-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface
+ T1 · local │ Intercept off  M-Sh-A window · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-12 text@surface | 12-29 text_muted@surface | 29-36 key@surface b | 36-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

@@ -130,7 +130,7 @@ impl Run {
             EngineEvent::ProxyExchange(ref x) => {
                 if let Some(d) = &self.plugins {
                     if !x.request_truncated && !x.response_truncated {
-                        d.offer(&x.request, x.response.as_ref());
+                        d.offer_to(&x.target, &x.request, x.response.as_ref());
                     }
                 }
                 self.record(event);

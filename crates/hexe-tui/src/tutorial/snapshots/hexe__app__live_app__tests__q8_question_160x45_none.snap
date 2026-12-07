@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.styled_at(depth)
 ---
- ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │
-    · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @surface | 19-27 border@surface bu | 27-29 border@surface b | 29-80 border@surface | 80-81 border
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
+    · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @surface | 19-25 border@surface bu | 25-29 border@surface | 29-31 border@surface b | 31-80 border@surface | 80-81 border
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
     · 17-160 border
 ▸ Traffic      – │                                                              │

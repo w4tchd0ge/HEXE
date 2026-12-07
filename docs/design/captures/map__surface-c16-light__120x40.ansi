@@ -1,4 +1,4 @@
-[1;7;35m Map [0m[1;4m surface [0m[90m scope 3  creds [0m  [0m[1m/[0m[90m filter…[0m    [0m[90min scope[0m  [0m[1m3[0m [0m[90m│[0m [0m[1mshop.acme.test[0m                              [0m[90m host · in scope [0m
+[1;7;35m Map [0m[90m▾[0m[1;4m surface [0m[90m scope 3  creds [0m     [0m[90min scope[0m [0m[90mhide:404[0m  [0m[1m3[0m [0m[90m│[0m [0m[1mshop.acme.test[0m                              [0m[90m host · in scope [0m
 [90m   Host, service, path                   Req Status Sev. │[0m                                                              [0m
 [1;7m▸[0m[7m● ▼ [0m[1;7mshop.acme.test[0m[7m  192.0.2.10           23 ▄▄▄▄▄▄      [0m[90m│[0m                                                              [0m
 [1;35m [0m[90m [0m   [0m[90m [0m 22 ssh  [0m[90mOpenSSH 9.7p1[0m                             [0m[90m│[0m                                                              [0m
@@ -37,4 +37,4 @@
                                                          [0m[90m│[0m                                                              [0m
                                                          [0m[90m│[0m                                                              [0m
                                                          [0m[90m│[0m                                                              [0m
- shop.acme.test [0m[90m│ Intercept off[0m           [0m[1mEnter[0m open[0m[90m · [0m[1m^G[0m go to[0m[90m · [0m[1mF8[0m mode[0m[90m · [0m[1ma[0m include[0m[90m · [0m[1mr[0m run[0m[90m · [0m[1m^P[0m palette[0m[90m · [0m[1mSpace[0m menu [0m
+ shop.acme.test [0m[90m│ Intercept off[0m           [0m[1mEnter[0m open[0m[90m · [0m[1mF8[0m mode[0m[90m · [0m[1ma[0m include[0m[90m · [0m[1mr[0m run [0m[90m· [0m[1m^G[0m go to[0m[90m · [0m[1m^P[0m palette[0m[90m · [0m[1mSpace[0m menu [0m

@@ -1,9 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/lens_tests.rs
-assertion_line: 231
+assertion_line: 260
 expression: screen
 ---
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20 
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows 
     # Method Path                                  Status  Size      Type  Time 
     6 GET    /search?q=hexe&sort=name&page=1          200  2844 ###  html  0 ms 
     7 GET    /api/v1/users/42                         200   266 #    json  0 ms 
@@ -26,4 +26,4 @@ expression: screen
                                                                                 
                                                                                 
                                                                                 
- 11/20 │ Intercept off      Enter open · v close peek · ^P palette · Space menu
+ 11/20 │ Intercept off          Enter open · ^G go to · ^P palette · Space menu

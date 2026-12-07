@@ -1,4 +1,4 @@
-[1;7;96m Findings [0m                                                                                                   [0m[1m5[0m[90m findings[0m [0m
+[1;7;96m Findings [0m[90m▾[0m                                                                                                  [0m[1m5[0m[90m findings[0m [0m
 [96m━[0m[1;96m ▸ Findings[0m[90m · 5[0m[1;96m [0m[96m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m[90m│─[0m Detail[0m[90m · F-5 · v1[0m [0m[90m───────────────────────────────────────[0m
  [0m[90m/ filter[0m                                                   [0m[90m│[0m [0m[7mTitle       [0m[1;7mMissing HSTS header[0m[7m                           [0m
  [0m[90mcrit[0m [0m[90mhigh[0m [0m[90mmed[0m [0m[90mlow[0m [0m[90minfo[0m [0m[90mnone[0m                                [0m[90m│[0m [0m[90mStatus       Draft  Confirmed [0m[1m[False positive][0m[90m Fixed [0m     [0m
@@ -37,4 +37,4 @@
                                                             [0m[90m│[0m                                                           [0m
                                                             [0m[90m│[0m                                                           [0m
                                                             [0m[90m│[0m                                                           [0m
- 1/5 [0m[90m│ Intercept off[0m     [0m[1m/[0m filter[0m[90m · [0m[1m^G[0m go to[0m[90m · [0m[1mF8[0m mode[0m[90m · [0m[1m.[0m pivot[0m[90m · [0m[1mn[0m new[0m[90m · [0m[1ms[0m status[0m[90m · [0m[1m^Q[0m quit[0m[90m · [0m[1m^P[0m palette[0m[90m · [0m[1mSpace[0m menu [0m
+ 1/5 [0m[90m│ Intercept off[0m     [0m[1m/[0m filter[0m[90m · [0m[1mF8[0m mode[0m[90m · [0m[1m.[0m pivot[0m[90m · [0m[1mn[0m new[0m[90m · [0m[1ms[0m status[0m[90m · [0m[1m^Q[0m quit [0m[90m· [0m[1m^G[0m go to[0m[90m · [0m[1m^P[0m palette[0m[90m · [0m[1mSpace[0m menu [0m

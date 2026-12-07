@@ -862,7 +862,7 @@ async fn off_a_3xx_offers_follow_redirect_one_hop_per_click() {
         super::settings::follow_offered(active(&r)),
         "off: the click is offered"
     );
-    let buttons = super::bar::buttons(&r);
+    let buttons = super::bar::buttons(&r, true);
     assert!(buttons
         .iter()
         .any(|b| b.action == Action::RecastFollowRedirect));
@@ -882,6 +882,8 @@ async fn off_a_3xx_offers_follow_redirect_one_hop_per_click() {
     );
     assert!(hop.redirects.is_empty(), "one hop only");
     assert_eq!(tab.view(), HistoryView::Entry(1));
+    // F-KC-12 (ux-loop iter 2): the item names the request shown now.
+    assert_eq!(super::shown_title(tab), "GET /next");
     assert_eq!(conns.load(Ordering::SeqCst), 2);
     // The 200 is not a redirect: nothing more to follow, nothing sent.
     let mut c = cx();
@@ -1047,4 +1049,51 @@ fn classic_shell_opens_the_pane_by_key() {
     assert!(screen.contains("<script>"), "{screen}");
     app.keys("shift+f7");
     assert!(!app.screen().contains("Cast Settings"));
+}
+
+/// F-KC-09 (ux-loop iter 2): a refused `e` (nothing to decode) changes
+/// nothing: the pane keeps focus, and the next letter is a Cast Settings
+/// key, never text typed over the request's selection.
+#[test]
+fn a_refused_edit_decoded_keeps_focus_and_bytes() {
+    for (w, h) in [(80, 24), (120, 40), (160, 45)] {
+        let mut app = lens_at(tab_of(SEARCH), w, h);
+        app.keys("shift+f7");
+        let before = request_bytes(rc(&app));
+        select(&mut app, b"GET");
+        for _ in 0..6 {
+            if rc(&app).settings.focused {
+                break;
+            }
+            app.keys("tab");
+        }
+        assert!(rc(&app).settings.focused, "{w}x{h}");
+        let open = rc(&app).settings.open;
+        app.keys("e");
+        assert!(rc(&app).settings.dialog.is_none(), "{w}x{h}: refused");
+        assert!(
+            rc(&app).settings.focused,
+            "{w}x{h}: focus stays\n{}",
+            app.screen()
+        );
+        assert_eq!(rc(&app).settings.open, open, "{w}x{h}");
+        app.keys("t");
+        app.keys("escape");
+        app.keys("escape");
+        assert_eq!(request_bytes(rc(&app)), before, "{w}x{h}: bytes unchanged");
+    }
+}
+
+/// F-KC-09 by palette with the pane closed: the refusal does not open
+/// the pane or move focus.
+#[test]
+fn a_refused_edit_decoded_from_the_palette_opens_nothing() {
+    let mut app = lens_at(tab_of(SEARCH), 120, 40);
+    let before = request_bytes(rc(&app));
+    select(&mut app, b"GET");
+    assert!(!rc(&app).settings.open);
+    app.act(Action::CastSettings(CastSettingsCmd::EditDecoded));
+    assert!(!rc(&app).settings.open, "a refusal opens nothing");
+    assert!(rc(&app).settings.dialog.is_none());
+    assert_eq!(request_bytes(rc(&app)), before);
 }

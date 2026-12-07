@@ -1,4 +1,4 @@
- ◆               │ surface  scope  creds   / filter…       in scope hide:404  0 │
+ ◆               │ surface  scope  creds   / filter…   hide:404 hide:static   0 │
                  │                                                              │
   Traffic      – │                                                              │
   Held         0 │                                                              │
@@ -57,4 +57,4 @@
   ○ 127.0.0.1    │                                                              │
     :8080        │                                                              │
   Intercept off  │                                                              │
- Map │ Intercept off                                                       Enter open · ^G go to · F8 mode · a include · e exclude · t traffic · . pivot · / filter · ^Q quit · ^P palette · Space menu
+ Map │ Intercept off                                           Enter open · F8 mode · a include · e exclude · t traffic · . pivot · / filter · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

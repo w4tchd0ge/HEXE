@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.screen()
 ---
- Transmuter  │ panels  recipe                               
-─ ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 9 done ━┓──
+ Transmuter ▾ │ panels  recipe                              
+─ ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 10 done ━┓──
  T┃ Tasks for you in the demo shop. Each ticks itself    ┃  
   ┃ off.                                                 ┃  
   ┃                                                      ┃  

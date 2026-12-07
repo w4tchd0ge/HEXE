@@ -1,0 +1,40 @@
+# version-banner — a response header names the server software *with its
+# version* (Server, X-Powered-By, X-AspNet-Version, X-AspNetMvc-Version, Via).
+# A product name alone is not reported. One issue per host and header.
+[check]
+id = "version-banner"
+name = "Software version disclosed"
+kind = "passive"
+severity = "info"
+tags = ["passive", "disclosure"]
+description = "A response header names the server software and its exact version, which helps an attacker pick known vulnerabilities."
+remediation = "Drop the version from Server / X-Powered-By / Via (or drop the headers)."
+references = ["CWE-200"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  header = "Server"
+  patterns = ['/v?[0-9]+(\.[0-9]+)+']
+
+  [[check.detect.of]]
+  type = "signature"
+  header = "X-Powered-By"
+  patterns = ['[0-9]+\.[0-9]+']
+
+  [[check.detect.of]]
+  type = "signature"
+  header = "X-AspNet-Version"
+  patterns = ['^[0-9]+(\.[0-9]+)+']
+
+  [[check.detect.of]]
+  type = "signature"
+  header = "X-AspNetMvc-Version"
+  patterns = ['^[0-9]+(\.[0-9]+)+']
+
+  # `Via: 1.1 squid/5.7`: the leading protocol version is not a banner.
+  [[check.detect.of]]
+  type = "signature"
+  header = "Via"
+  patterns = ['/v?[0-9]+(\.[0-9]+)+']

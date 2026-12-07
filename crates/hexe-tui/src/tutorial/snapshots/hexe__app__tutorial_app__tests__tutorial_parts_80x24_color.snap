@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: app.styled_at(depth)
 ---
- Recast
-    · 0-1 @accent | 1-8 border@accent | 8-80 @surface
+ Recast ▾
+    · 0-1 @accent | 1-8 border@accent | 8-80 border@surface
  [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]
     · 1-79 border
 ━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Response ────────────────────────────

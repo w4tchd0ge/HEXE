@@ -1,4 +1,4 @@
- Traffic  proxy · 127.0.0.1:9000  / filter…  50000 flows │ #50000 · proxy · 13:42:20 UTC
+ Traffic ▾ proxy ▾   /      2xx 3xx 4xx 5xx scope  50000 │ #50000 · proxy · 13:42:20 UTC
       # Method Path                       Status  Size   │─ Request · 167 B ────────────────────────── brief  raw  hex ─
   49964 POST   /login                        302   217  ▀│  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1
   49965 GET    /account                      200   441  ▀│  2 Host: 127.0.0.1:9000
@@ -37,4 +37,4 @@
   49998 GET    /api/v1/orders                200  2299  ▀│
   49999 GET    /account                      200   441  ▀│
 ▸ 50000 GET    /search?q=shoes&sort=name&pa… 200  2844  ▀│
- 50000/50000 │ Intercept off         Enter open · ^G go to · F8 mode · ^R recast · M-I ritual · ^P palette · Space menu
+ 50000/50000 │ Intercept off         Enter open · F8 mode · ^R recast · M-I ritual · ^G go to · ^P palette · Space menu

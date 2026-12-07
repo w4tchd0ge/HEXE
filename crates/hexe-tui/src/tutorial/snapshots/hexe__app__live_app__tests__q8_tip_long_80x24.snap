@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 675
 expression: app.screen()
 ---
- Traffic  all  proxy  sockets   / filter…         2xx 3xx 4xx 5xx  static scope 
+ Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
                                                                                 
                                                                                 
                                                                                 
@@ -25,4 +26,4 @@ expression: app.screen()
 ─ Tip ──────────────────────────────────────────────────────────────────────────
  Variables fill only in-scope hosts. Add a scope rule or use a [target] table.  
  [ OK ]  [ Don't show again ]                     ^P palette › Don't show again 
- HTTP history │ Intercept off      / filter · . pivot · ^P palette · Space menu
+ HTTP history │ Intercept off     / filter · ^G go to · ^P palette · Space menu

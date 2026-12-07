@@ -249,6 +249,10 @@ pub enum CheckKind {
     Single,
     /// Ordered steps; exactly one `insertion`.
     Sequence,
+    /// Zero requests (SC2): judges observed traffic through the
+    /// [`PassiveRunner`](super::PassiveRunner); never run by the
+    /// [`ScanRunner`](super::ScanRunner).
+    Passive,
 }
 
 /// How calibration controls are produced (`[check.run] control`).
@@ -284,6 +288,7 @@ pub struct CheckInfo {
 /// otherwise the run ends `not applicable`.
 #[derive(Debug, Clone, Default)]
 pub(super) struct When {
+    schemes: Vec<crate::net::Scheme>,
     methods: Vec<String>,
     value: Option<Regex>,
     status: Vec<u16>,
@@ -292,6 +297,15 @@ pub(super) struct When {
 }
 
 impl When {
+    /// Why the exchange's scheme rules the check out, if it does.
+    pub(super) fn scheme_mismatch(&self, scheme: crate::net::Scheme) -> Option<String> {
+        if self.schemes.is_empty() || self.schemes.contains(&scheme) {
+            return None;
+        }
+        let list: Vec<&str> = self.schemes.iter().map(|s| s.as_str()).collect();
+        Some(format!("the exchange is not over {}", list.join(" / ")))
+    }
+
     /// Why the request (and the point's current value) rules the check out,
     /// if it does. Evaluated before anything is sent.
     pub(super) fn request_mismatch(
@@ -488,6 +502,8 @@ pub struct Check {
     uses_oast: bool,
     /// The detect expression has a `callback` member.
     has_callback: bool,
+    /// The detect rules of a `passive` check (SC2).
+    passive: Option<Arc<super::passive::rules::PassiveRules>>,
 }
 
 impl std::fmt::Debug for Check {
@@ -555,7 +571,26 @@ impl Check {
         let kind = match spec.kind {
             KindSpec::Single => CheckKind::Single,
             KindSpec::Sequence => CheckKind::Sequence,
+            KindSpec::Passive => return Self::compile_passive(spec, text),
         };
+        if spec.dedup.is_some() {
+            return Err(invalid(
+                "`dedup` applies to a `passive` check (an active issue is keyed by its point)"
+                    .into(),
+            ));
+        }
+        if let Some(m) = spec
+            .detect
+            .of
+            .iter()
+            .chain(spec.raise.iter().map(|r| &r.if_))
+            .find(|m| super::passive::rules::uses_passive_keys(m))
+        {
+            let _ = m.kind.as_str();
+            return Err(invalid(
+                "`in`, `header` and `missing` apply to a `passive` check".into(),
+            ));
+        }
 
         // Payloads.
         let payloads_from_file = matches!(spec.payloads, Some(PayloadsSpec::Ref(_)));
@@ -587,6 +622,10 @@ impl Check {
                     ));
                 }
                 compile_steps(&id, &spec.step, spec.run.shared_cookies.unwrap_or(true))?
+            }
+            // Compiled by `compile_passive` before this point.
+            CheckKind::Passive => {
+                return Err(invalid("a passive check has no steps".into()));
             }
         };
 
@@ -739,7 +778,128 @@ impl Check {
             baseline_for_detect,
             uses_oast,
             has_callback,
+            passive: None,
         })
+    }
+
+    /// Compiles a `kind = "passive"` check (SC2.a): no payloads, steps,
+    /// recipe or run knobs; `detect` holds `signature` members over one side
+    /// of an observed exchange.
+    fn compile_passive(spec: CheckSpec, text: &str) -> Result<Self, CheckLoadError> {
+        let id = spec.id.clone();
+        let invalid = |reason: &str| CheckLoadError::Invalid {
+            id: id.clone(),
+            reason: reason.to_owned(),
+        };
+        if spec.payloads.is_some() {
+            return Err(invalid(
+                "a passive check sends nothing: it takes no `payloads`",
+            ));
+        }
+        if spec.recipe.is_some() {
+            return Err(invalid("a passive check takes no `recipe`"));
+        }
+        if !spec.step.is_empty() {
+            return Err(invalid("a passive check takes no [[check.step]]"));
+        }
+        if !spec.contexts.is_empty() {
+            return Err(invalid(
+                "a passive check has no insertion point: it takes no `contexts`",
+            ));
+        }
+        if spec.detect.on.is_some() {
+            return Err(invalid("a passive check has no steps for `detect.on`"));
+        }
+        let r = &spec.run;
+        if r.calibrate.is_some()
+            || r.control_samples.is_some()
+            || r.control.is_some()
+            || r.stop_on_first.is_some()
+            || r.corroborate.is_some()
+            || r.recheck.is_some()
+            || r.max_requests.is_some()
+            || r.shared_cookies.is_some()
+            || r.oast_wait_secs.is_some()
+        {
+            return Err(invalid(
+                "a passive check sends nothing: it takes no [check.run]",
+            ));
+        }
+        match spec.class.as_deref() {
+            None | Some("active") => {}
+            Some(_) => return Err(invalid("a passive check has no `class`")),
+        }
+        if spec.when.as_ref().is_some_and(|w| w.value.is_some()) {
+            return Err(invalid(
+                "a passive check has no point: `when.value` does not apply",
+            ));
+        }
+        let rules = super::passive::rules::compile(
+            &id,
+            spec.detect.mode,
+            &spec.detect.of,
+            &spec.raise,
+            spec.dedup.as_deref(),
+        )?;
+        let when = spec
+            .when
+            .map(|w| compile_when(&id, w))
+            .transpose()?
+            .map(Arc::new);
+        let info = CheckInfo {
+            description: spec.description.filter(|t| !t.trim().is_empty()),
+            remediation: spec.remediation.filter(|t| !t.trim().is_empty()),
+            verify: spec.verify.filter(|t| !t.trim().is_empty()),
+            references: spec.references,
+        };
+        Ok(Self {
+            name: spec.name.unwrap_or_else(|| id.clone()),
+            id,
+            kind: CheckKind::Passive,
+            severity: spec.severity.unwrap_or(Severity::Info),
+            tags: spec.tags,
+            contexts: Vec::new(),
+            payloads: Vec::new(),
+            recipe: None,
+            recipe_src: None,
+            source: Arc::from(text),
+            digest: sha256(text.as_bytes()),
+            payloads_from_file: false,
+            uses_calibration: false,
+            detect: MatcherExpr::new(Mode::Any, Vec::new()),
+            raises: Vec::new(),
+            detect_on: 0,
+            insertion_index: 0,
+            steps: Vec::new(),
+            run: RunConfig {
+                calibrate: false,
+                control_samples: 0,
+                max_requests: 1,
+                shared_cookies: false,
+                control: ControlKind::Canary,
+                stop_on_first: true,
+                corroborate: false,
+                recheck: false,
+                oast_wait: Duration::from_secs(DEFAULT_OAST_WAIT_SECS),
+            },
+            info: Arc::new(info),
+            class: ScanClass::Active,
+            when,
+            baseline_for_detect: false,
+            uses_oast: false,
+            has_callback: false,
+            passive: Some(Arc::new(rules)),
+        })
+    }
+
+    /// The detect rules of a `passive` check.
+    pub(super) fn passive_rules(&self) -> Option<&super::passive::rules::PassiveRules> {
+        self.passive.as_deref()
+    }
+
+    /// True for a `kind = "passive"` check.
+    pub fn is_passive(&self) -> bool {
+        self.kind == CheckKind::Passive
     }
 
     /// The check's descriptive text.
@@ -1089,6 +1249,19 @@ fn compile_when(id: &str, spec: WhenSpec) -> Result<When, CheckLoadError> {
     if methods.iter().any(String::is_empty) {
         return Err(invalid("`when.method` holds an empty method".into()));
     }
+    let mut schemes = Vec::new();
+    for name in spec.scheme.unwrap_or_default() {
+        let scheme = match name.trim().to_ascii_lowercase().as_str() {
+            "http" => crate::net::Scheme::Http,
+            "https" => crate::net::Scheme::Https,
+            _ => {
+                return Err(invalid(format!(
+                    "unknown `when.scheme` `{name}` (use http or https)"
+                )))
+            }
+        };
+        schemes.push(scheme);
+    }
     let status = spec.status.unwrap_or_default();
     if status.iter().any(|s| !(100..=599).contains(s)) {
         return Err(invalid(
@@ -1096,6 +1269,7 @@ fn compile_when(id: &str, spec: WhenSpec) -> Result<When, CheckLoadError> {
         ));
     }
     Ok(When {
+        schemes,
         methods,
         value,
         status,

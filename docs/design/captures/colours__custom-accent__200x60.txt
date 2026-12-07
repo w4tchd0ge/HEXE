@@ -1,4 +1,4 @@
- ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │
   Held         0 │                                                              │

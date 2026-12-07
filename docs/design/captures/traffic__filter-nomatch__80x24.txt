@@ -1,4 +1,4 @@
- Traffic  proxy   / nothing-matches          static scope clear   0 of 20 flows
+ Traffic ▾ proxy ▾   / nothing-matches     2xx 3xx 4xx 5xx scope clear  0 of 20
     # Method Host             Path                            Status  Size
 
 
@@ -21,4 +21,4 @@
 
 
 
- 0/0 │ Intercept off   Enter open · ^G go to · v peek · ^P palette · Space menu
+ 0/0 │ Intercept off   Enter open · v peek · ^G go to · ^P palette · Space menu

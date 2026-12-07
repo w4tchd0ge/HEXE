@@ -584,6 +584,19 @@ fn sent_edited_text(n: usize) -> String {
     fit_toast(&format!("Sent {n} edited message{s} · intercept is off"))
 }
 
+/// UX-03-03 #4: `Intercept off · 1 held request forwarded · {lens.traffic}
+/// shows it` (`… 3 held forwarded, 1 edited` with edits): turning
+/// intercept off sends what was held, and says so with a link to Traffic.
+pub(crate) fn off_forwarded_text(held: usize, edited: usize) -> String {
+    let s = if held == 1 { "" } else { "s" };
+    let what = if edited > 0 {
+        format!("{held} held forwarded, {edited} edited")
+    } else {
+        format!("{held} held request{s} forwarded")
+    };
+    format!("Intercept off · {what} · {{lens.traffic}} shows it")
+}
+
 /// `Forwarded 7 messages` (Forward all).
 fn forwarded_all_text(n: usize) -> String {
     format!("Forwarded {}", messages(n))
@@ -1160,10 +1173,12 @@ impl InterceptView {
     /// there is no engine yet (the app remembers the wish).
     pub fn toggle(&mut self, api: Option<&dyn InterceptApi>, cx: &mut ToolCx) -> bool {
         let Some(api) = api else { return false };
-        let (sent, emptied) = if api.is_enabled() {
-            self.forward_edited(api, cx.now())
+        // UX-03-03 #4: what turning it off forwards is named, counted.
+        let (held, (sent, emptied)) = if api.is_enabled() {
+            let held = api.pending().len();
+            (held, self.forward_edited(api, cx.now()))
         } else {
-            (0, 0)
+            (0, (0, 0))
         };
         self.enabled = api.toggle();
         if !self.enabled {
@@ -1171,6 +1186,11 @@ impl InterceptView {
         }
         if emptied > 0 {
             cx.toast(emptied_text(emptied), ToastLevel::Warn);
+        } else if held > 0 && !self.enabled {
+            cx.request(crate::tools::AppRequest::ToastWithKeys(
+                off_forwarded_text(held, sent),
+                ToastLevel::Info,
+            ));
         } else if sent > 0 {
             cx.toast(sent_edited_text(sent), ToastLevel::Info);
         }

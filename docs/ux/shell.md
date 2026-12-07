@@ -228,6 +228,14 @@ unfocused (§3 R3, unchanged); a context menu does not dim (theme §5).
   `accent` only while the rail itself is focused, otherwise `text_muted`
   (the active lens still keeps its band and bold, so location stays
   readable).
+- **[UX-01-07, 2026-12-02] The Traffic list selects its newest row** the
+  first time rows show and nobody has moved (id sort only), so a cursor and
+  the send keys have a row from the first frame with traffic; a row that
+  arrives while nobody has moved keeps it on the newest (the first pages
+  land one by one), and the first move by the user ends that. The preview / peek therefore
+  shows the newest exchange at start. Reason: with no row selected there
+  was no focus cue at all and the send key said `Nothing to send`
+  (`ux-loop/iter-01/roadmap.md` UX-01-07, F-KA-01, F-KB-28).
 - A list with no rows has no row to carry the cue; the empty-state headline
   is drawn bold and the status line names the pane (`Traffic › 0/0`), so the
   rule "one cue" holds vacuously, and no second cue is invented.
@@ -247,7 +255,16 @@ unfocused (§3 R3, unchanged); a context menu does not dim (theme §5).
 One row on `surface` at row 0 **per column**. Left to right:
 
 1. **Lens chip** ` Traffic ` drawn with `active_tab()`, **only when there is
-   no rail** (the rail names the lens otherwise). For a tool with no lens
+   no rail** (the rail names the lens otherwise). **[UX-01-01, 2026-12-02]**
+   It ends in `▾` (`text_muted`, outside the accent block so the hover cue
+   shows on it): *anything on the context line that opens a menu ends in
+   `▾`; anything that switches directly has none.* A collapsed view word
+   (only the active view drawn; a click opens the view menu) carries the
+   same `▾`; inline view words do not. An opened exchange's line starts
+   with a clickable `‹ back` (`shell.back`, the status line's `Esc back`);
+   re-selecting the lens shown (rail, Go menu, lens menu, palette) returns
+   it to its top instead of doing nothing (UX-01-03,
+   `ux-loop/iter-01/roadmap.md`). For a tool with no lens
    (Dashboard, Transmuter, Comparer, Extensions, Settings) the chip carries
    the tool's name and is shown even with a rail.
 2. **View switcher.** Today's sub-tabs become the lens's views, listed
@@ -363,6 +380,19 @@ Choices where the spec is silent:
   apart, two between groups (`5xx  static`). An element right after the
   chip (no switcher, Held's crumb) counts the chip's own padding as one of
   two (` Held  proxy 127.0.0.1:8080`).
+- **[UX-02-04, 2026-12-02] Give-way order changed:** decoration and idle
+  things give way before controls, and active state never before idle
+  state. After the switcher collapses and the gaps narrow: the folded
+  crumbs (rightmost first; they stay reachable from the row and view
+  menus), the idle prompt down to its key (`/`), the idle lasting chips
+  (`scope`, `static`), the idle prompt, then the idle status chips (as one
+  unit beside lasting chips), then every chip that is **on**, then `clear`.
+  An active chip carries a glyph in every colour mode (`● 4xx`). The quick
+  filters are never dropped while the idle prompt or a crumb is still
+  drawn. Reason: at the default size (120 columns, a 62-cell list) the
+  context line lost the chips a tutorial step names (`ux-loop/iter-02/roadmap.md`
+  UX-02-04). The paragraph below is the order before this change, kept
+  for its other steps.
 - **Final give-way order** (as built, first to go first): the ` flows`
   suffix; a view switcher collapses to the active view (a menu on click;
   U3 review: before any quick filter, as in mock 3); the gaps narrow; chips
@@ -844,6 +874,28 @@ border**; frameless panes have none. Decision:
 - This answers the audit's structural finding (every `Ctrl+Shift+letter` is
   spent): a rare action gets a leader letter, not a new chord.
 
+- **[UX-01-02 / UX-01-05, 2026-12-02] Added rows.** Go ends with
+  `views…` (the shown lens's view menu, `shell.view_menu`; disabled `one
+  view here` when the lens has one view); App starts with `modes…` (the
+  mode menu, `shell.mode_menu`), so the Mode menu is two actions away at
+  80 columns where its status hint drops; App ends, under the shown tool's
+  name, with that tool's palette-only rows (no letters): Scry `mark
+  response as A` / `compare with A` in Traffic and Recast, `scan with
+  nmap…` / `import scan…` in the Map, `recipe details…` / `share
+  string…` / `import recipe…` / `export recipe…` in Transmuter's recipe
+  view. Every letter is taken, so `views…` and `modes…` wait for a free
+  letter like `variables…` (`keybindings.md` §3.11). Reason: no
+  action reachable from the palette only (`ux-loop/iter-01/roadmap.md`
+  UX-01-05).
+  **[UX-03-02/08, 2026-12-06]** Under the lens App gains `projects…` (Open, New, Save
+  as, Recent in one menu; Save as disabled with its reason in the
+  example project) before `keys`; the tool rows are Traffic/Logger
+  `peek` (`close peek`) and, while a message view is open, `view: brief
+  · raw · hex`, and Recast `tab…` (the tab menu, `recast.tab_menu`),
+  all letter-less; at most six tool rows. Reason: the peek and the
+  project actions had no mouse route at 80x24
+  (`ux-loop/iter-03/roadmap.md` UX-03-02, UX-03-08).
+
 ## L12. Status line
 
 - **Left: where you are.** With a rail: `Traffic › 11/20` (lens in bold
@@ -933,7 +985,54 @@ border**; frameless panes have none. Decision:
   `M-; menu` (unpinned, ranked last: it gives way before any of the
   window's keys, AP3 merge); `Alt+;` opens the Space menu over it.
 - A toast replaces the hints, as in §5 (budget 44 cells measured against the
-  new left segment; re-measure in U1).
+  new left segment; re-measure in U1). **[UX-01-06, 2026-12-02]** Under the
+  lens shell a toast no longer replaces the three **anchor hints** (`^G go
+  to · ^P palette · Space menu`): they stay, right-aligned and clickable,
+  and the toast keeps its whole text (up to 48 cells, the width every
+  built-in toast fits in) to their left; the other hints still
+  give way to it, and below the room for both `Space menu` drops first.
+  Reason: mouse reach, the anchors vanished exactly when a pointer user
+  needed them (`ux-loop/iter-01/roadmap.md` UX-01-06).
+  **[UX-02-03, 2026-12-02]** The anchors are a **fixed cluster in every
+  non-modal state**, not only beside a toast: `^G go to · ^P palette ·
+  Space menu`, right-aligned to the same cells whatever the left text,
+  the tool hints, a toast, `A set`, `‹ back`, the progress indicator or
+  the Apprentice window (where Space is text the slot reads `M-; menu`,
+  padded to the same width). Everything else (tool hints, a window's own
+  keys, a toast) is drawn to its left and gives way first; `F8 mode` ranks
+  with the pane's highest hints from 80 columns (a kept hint such as `Esc
+  back` still outlasts it). Below 64 columns the cluster is `^G go to`
+  alone. A tool's own modal (Import scope rules, Rerun scan), a quick menu
+  (Go to, Mode, Space) and the Go to id prompt keep their own keys and no
+  cluster; under 64 columns the Apprentice window's keys have the row, and
+  under 160 so do a waiting send's (`y approve · n deny · Esc hide = deny`:
+  the fail-closed decision outranks the anchors). A toast
+  keeps its whole text (UX-01-06): where it would be cut beside the full
+  cluster, `Space menu` gives way, then `^P palette` (`^G go to` stays),
+  only while that toast shows. At 80–99 columns the kept `Esc back` / `v close peek`
+  give way to the cluster (the exchange line's `‹ back` stays clickable). `halt` in the status line is text only; the
+  Apprentice window's `[ Halt ]` button on its edge is the click. Progress
+  (`Recording the example session…`) is a muted indicator after the left
+  segment, not a toast; `Scanning…` goes when the scan ends; a lens change
+  drops a stale (non-error) toast; a toast that names where to go
+  (`{findings.show} goes there`, `{recast.switch_to} shows it`) is a link
+  that runs that action. Reason: a habitual click on the old palette cell
+  halted the Apprentice, and hints vanished for seconds
+  (`ux-loop/iter-02/roadmap.md` UX-02-03).
+  **[UX-03-01, 2026-12-06]** A toast never moves an anchor: at 64
+  columns and up the whole cluster keeps its cells under any toast, and the
+  toast is **ellipsized** to the room the cluster leaves (at least 20
+  cells; the middle segment gives way first), a link toast keeping its
+  last clause (`· Alt+Shift+F goes there`) and ending in `↗`; a link whose
+  key is unbound names the place in words (`goes to Ritual`). This replaces
+  the UX-02-03 give-way and UX-01-06's whole-text rule above. A status-line
+  button that took the cells of another key shown for at least 100 ms is
+  dead for 600 ms (a press there runs nothing, no toast); the first frame,
+  and keys on cells nothing clickable had, are live at once. Start-up notes
+  (`Temporary · …`, `Example project · changes are not kept`) are a muted
+  note on the left for 5 s, like progress, never a toast. Reason: a wrong
+  action costs more than a cut toast (it sent rows to Recast and Ritual)
+  (`ux-loop/iter-03/roadmap.md` UX-03-01).
 
 ## L13. Phase U: lens → today's tool
 

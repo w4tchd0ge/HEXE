@@ -1,4 +1,4 @@
- ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │
   Held         0 │                                                              │
@@ -20,15 +20,15 @@
                  │                                                              │
                  │                                                              │
                  │                                                              │
-                 │                                                              │
                  │                                               ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓
                  │                                               ┃ No leads found yet: they are still there to find.                  ┃
                  │                                               ┃                                                                    ┃
-                 │                                               ┃  Ctrl+G go anywhere                 v      peek a request or a card┃
-                 │                        No traffic yet         ┃  Space  every verb                  Enter  open, and Esc goes back ┃
-                 │             Point your browser at 127.0.0.1:80┃  Ctrl+P any action by name          Ctrl+R recast a request        ┃
-                 │     Get the CA certificate at http://127.0.0.1┃  ?      keys for this place         Ctrl+Space cast                ┃
-                 │                   Ctrl+T toggles intercept    ┃  /      filter the list             F9     insertion points        ┃─────────────────────────────────────────────────────────────────
+                 │                                               ┃  Ctrl+G go anywhere                 Enter  open, and Esc goes back ┃
+                 │                                               ┃  Space  every verb                  Ctrl+R recast a request        ┃
+                 │                        No traffic yet         ┃  Ctrl+P any action by name          Ctrl+Space cast                ┃
+                 │             Point your browser at 127.0.0.1:80┃  ?      keys for this place         F9     insertion points        ┃
+                 │     Get the CA certificate at http://127.0.0.1┃  /      filter the list             palette issue source           ┃
+                 │                   Ctrl+T toggles intercept    ┃  v      peek a request or a card                                   ┃─────────────────────────────────────────────────────────────────
                  │         Select a row · . pivots to every next ┃                                                                    ┃
                  │                                               ┃ Left for you: an account you should not be able to read.           ┃
                  │                                               ┃                                                                    ┃

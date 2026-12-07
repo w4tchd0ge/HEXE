@@ -262,6 +262,12 @@ pub enum RitualCmd {
     SelectTab(usize),
     /// Close tab `i` (middle click; mouse only).
     CloseTabAt(usize),
+    /// Step the value of form row `row` back (`false`) or forward (`true`),
+    /// wrapping: a click on its `‹` / `›` (UX-02-01; mouse only).
+    FormStep(usize, bool),
+    /// Step the attack type back (`false`) or forward (`true`): a click on
+    /// the Attack row's `‹` / `›` (UX-02-01; mouse only).
+    AttackStep(bool),
     /// Select the result shown at view position `i` and show its
     /// Oracle interactions (a click on its Interactions cell; mouse
     /// only).
@@ -411,6 +417,8 @@ impl RitualCmd {
             ),
             Self::SelectTab(_) => ("mouse.ritual_tab", "Select Ritual tab"),
             Self::CloseTabAt(_) => ("mouse.ritual_tab_close", "Close Ritual tab"),
+            Self::FormStep(..) => ("mouse.ritual_form_step", "Step a Ritual setting's value"),
+            Self::AttackStep(_) => ("mouse.ritual_attack_step", "Step the attack type"),
             Self::ShowInteractionsAt(_) => (
                 "mouse.ritual_interactions",
                 "Show the result's Oracle interactions",

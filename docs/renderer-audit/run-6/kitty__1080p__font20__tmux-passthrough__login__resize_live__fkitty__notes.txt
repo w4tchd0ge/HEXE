@@ -1,0 +1,140 @@
+case: kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty
+terminal: kitty (kitty 0.41.1 created by Kovid Goyal)
+tmux: passthrough  font: 20 pt  screen: [1920, 1080]  window: [1920, 1080]
+content: login  layout: resize_live
+settings: {"protocol": "kitty"}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/bin/hexe-debug
+tty size (cols, rows): (120, 33)  real cell px (window/cells): (16, 32)
+curl: photo=- page=200
+render wait: 4.0 s, first picture at 2.7 s after render.toggle
+truth viewport (CSS px, from the marker): [336, 352]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:52503"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "kitty"
+image_backend = "builtin"
+[render.chromium]
+viewport = "auto"
+timeout_secs = 10
+
+--- terminal argv ---
+kitty --config NONE -o font_size=20 -o font_family=DejaVu Sans Mono -o remember_window_size=no -o initial_window_width=1920 -o initial_window_height=1080 -o window_padding_width=0 -o placement_strategy=top-left -o confirm_os_window_close=0 -o enable_audio_bell=no -o linux_display_server=x11 sh -c tmux -L ra1575926_1_kitty__1080p__font20__tmux-passthrough__ -f /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/tmux.conf new-session -s ra 'sh -c '"'"'sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/bin/hexe-debug --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/log'"'"''
+
+--- keys/events ---
+12:02:16 window resize 1920x1080
+12:02:19 key down x1
+12:02:20 key enter x1
+12:02:20 key alt+r x1
+12:02:25 window resize 1382x864
+12:02:31 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [1664, 112, 1903, 351], "marker_wh": [240, 240], "sx": 2.0, "sy": 2.0, "aspect": 1.0, "pane": [976, 96, 1919, 991], "W_css_est": 472.0, "hexe_bg": [22, 24, 29]}
+final: {"marker": [1120, 112, 1359, 351], "marker_wh": [240, 240], "sx": 2.0, "sy": 2.0, "aspect": 1.0, "pane": [704, 96, 1375, 799], "W_css_est": 336.0, "hexe_bg": [22, 24, 29]}
+
+--- result / metrics ---
+{
+ "id": "kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   1120,
+   112,
+   1359,
+   351
+  ],
+  "marker_wh": [
+   240,
+   240
+  ],
+  "sx": 2.0,
+  "sy": 2.0,
+  "aspect": 1.0,
+  "pane": [
+   704,
+   96,
+   1375,
+   799
+  ],
+  "W_css_est": 336.0,
+  "hexe_bg": [
+   22,
+   24,
+   29
+  ]
+ },
+ "extra": {},
+ "metrics": {
+  "ssim_vs_dpr1": 0.96315,
+  "psnr_vs_dpr1": 24.7707,
+  "ssim_vs_ideal": 0.984534,
+  "psnr_vs_ideal": 26.7688,
+  "edge_pane": 8.096,
+  "edge_ideal": 8.117,
+  "sharpness_ratio": 0.997,
+  "colors_pane": 681,
+  "colors_ideal": 679
+ }
+}
+layout extra: {}
+elapsed: 19.7 s
+
+--- tmux capture-pane (text) ---
+ Traffic  #1 · proxy · 11:02:18 UTC
+━ ▸ Request · 119 B ━━━━━ brief  raw  hex ━│─ Response · 200 OK ─── raw  hex  render ─
+  1 GET /login.html HTTP/1.1               │HTML · Chromium ▸ · Alt+N / F6 text
+  2 Host: 127.0.0.1:34997                  │􎻮̅̅߯􎻮̅̍߯􎻮̅̎߯􎻮̅̐߯􎻮̅̒߯􎻮̅̽߯􎻮̅̾߯􎻮̅̿߯􎻮̅͆߯􎻮̅͊߯􎻮̅͋߯􎻮̅͌߯􎻮̅͐߯􎻮̅͑߯􎻮̅͒߯􎻮̅͗߯􎻮̅͛߯􎻮̅ͣ߯􎻮̅ͤ߯􎻮̅ͥ߯􎻮̅ͦ߯􎻮̅ͧ߯􎻮̅ͨ߯􎻮̅ͩ߯􎻮̅ͪ߯􎻮̅ͫ߯􎻮̅ͬ߯􎻮̅ͭ߯􎻮̅ͮ߯􎻮̅ͯ߯􎻮̅҃߯􎻮̅҄߯􎻮̅҅߯􎻮̅҆߯􎻮̅҇߯􎻮̅֒߯􎻮̅֓߯􎻮̅֔߯􎻮̅֕߯􎻮̅֗߯􎻮̅֘߯􎻮̅֙߯
+  3 User-Agent: curl/8.14.1                │􎻮̍̅߯􎻮̍̍߯􎻮̍̎߯􎻮̍̐߯􎻮̍̒߯􎻮̍̽߯􎻮̍̾߯􎻮̍̿߯􎻮̍͆߯􎻮̍͊߯􎻮̍͋߯􎻮̍͌߯􎻮̍͐߯􎻮̍͑߯􎻮̍͒߯􎻮̍͗߯􎻮̍͛߯􎻮̍ͣ߯􎻮̍ͤ߯􎻮̍ͥ߯􎻮̍ͦ߯􎻮̍ͧ߯􎻮̍ͨ߯􎻮̍ͩ߯􎻮̍ͪ߯􎻮̍ͫ߯􎻮̍ͬ߯􎻮̍ͭ߯􎻮̍ͮ߯􎻮̍ͯ߯􎻮̍҃߯􎻮̍҄߯􎻮̍҅߯􎻮̍҆߯􎻮̍҇߯􎻮̍֒߯􎻮̍֓߯􎻮̍֔߯􎻮̍֕߯􎻮̍֗߯􎻮̍֘߯􎻮̍֙߯
+  4 Accept: */*                            │􎻮̎̅߯􎻮̎̍߯􎻮̎̎߯􎻮̎̐߯􎻮̎̒߯􎻮̎̽߯􎻮̎̾߯􎻮̎̿߯􎻮̎͆߯􎻮̎͊߯􎻮̎͋߯􎻮̎͌߯􎻮̎͐߯􎻮̎͑߯􎻮̎͒߯􎻮̎͗߯􎻮̎͛߯􎻮̎ͣ߯􎻮̎ͤ߯􎻮̎ͥ߯􎻮̎ͦ߯􎻮̎ͧ߯􎻮̎ͨ߯􎻮̎ͩ߯􎻮̎ͪ߯􎻮̎ͫ߯􎻮̎ͬ߯􎻮̎ͭ߯􎻮̎ͮ߯􎻮̎ͯ߯􎻮̎҃߯􎻮̎҄߯􎻮̎҅߯􎻮̎҆߯􎻮̎҇߯􎻮̎֒߯􎻮̎֓߯􎻮̎֔߯􎻮̎֕߯􎻮̎֗߯􎻮̎֘߯􎻮̎֙߯
+  5 Proxy-Connection: Keep-Alive           │􎻮̐̅߯􎻮̐̍߯􎻮̐̎߯􎻮̐̐߯􎻮̐̒߯􎻮̐̽߯􎻮̐̾߯􎻮̐̿߯􎻮̐͆߯􎻮̐͊߯􎻮̐͋߯􎻮̐͌߯􎻮̐͐߯􎻮̐͑߯􎻮̐͒߯􎻮̐͗߯􎻮̐͛߯􎻮̐ͣ߯􎻮̐ͤ߯􎻮̐ͥ߯􎻮̐ͦ߯􎻮̐ͧ߯􎻮̐ͨ߯􎻮̐ͩ߯􎻮̐ͪ߯􎻮̐ͫ߯􎻮̐ͬ߯􎻮̐ͭ߯􎻮̐ͮ߯􎻮̐ͯ߯􎻮̐҃߯􎻮̐҄߯􎻮̐҅߯􎻮̐҆߯􎻮̐҇߯􎻮̐֒߯􎻮̐֓߯􎻮̐֔߯􎻮̐֕߯􎻮̐֗߯􎻮̐֘߯􎻮̐֙߯
+  6                                        │􎻮̒̅߯􎻮̒̍߯􎻮̒̎߯􎻮̒̐߯􎻮̒̒߯􎻮̒̽߯􎻮̒̾߯􎻮̒̿߯􎻮̒͆߯􎻮̒͊߯􎻮̒͋߯􎻮̒͌߯􎻮̒͐߯􎻮̒͑߯􎻮̒͒߯􎻮̒͗߯􎻮̒͛߯􎻮̒ͣ߯􎻮̒ͤ߯􎻮̒ͥ߯􎻮̒ͦ߯􎻮̒ͧ߯􎻮̒ͨ߯􎻮̒ͩ߯􎻮̒ͪ߯􎻮̒ͫ߯􎻮̒ͬ߯􎻮̒ͭ߯􎻮̒ͮ߯􎻮̒ͯ߯􎻮̒҃߯􎻮̒҄߯􎻮̒҅߯􎻮̒҆߯􎻮̒҇߯􎻮̒֒߯􎻮̒֓߯􎻮̒֔߯􎻮̒֕߯􎻮̒֗߯􎻮̒֘߯􎻮̒֙߯
+  7                                        │􎻮̽̅߯􎻮̽̍߯􎻮̽̎߯􎻮̽̐߯􎻮̽̒߯􎻮̽̽߯􎻮̽̾߯􎻮̽̿߯􎻮̽͆߯􎻮̽͊߯􎻮̽͋߯􎻮̽͌߯􎻮̽͐߯􎻮̽͑߯􎻮̽͒߯􎻮̽͗߯􎻮̽͛߯􎻮̽ͣ߯􎻮̽ͤ߯􎻮̽ͥ߯􎻮̽ͦ߯􎻮̽ͧ߯􎻮̽ͨ߯􎻮̽ͩ߯􎻮̽ͪ߯􎻮̽ͫ߯􎻮̽ͬ߯􎻮̽ͭ߯􎻮̽ͮ߯􎻮̽ͯ߯􎻮̽҃߯􎻮̽҄߯􎻮̽҅߯􎻮̽҆߯􎻮̽҇߯􎻮̽֒߯􎻮̽֓߯􎻮̽֔߯􎻮̽֕߯􎻮̽֗߯􎻮̽֘߯􎻮̽֙߯
+                                           │􎻮̾̅߯􎻮̾̍߯􎻮̾̎߯􎻮̾̐߯􎻮̾̒߯􎻮̾̽߯􎻮̾̾߯􎻮̾̿߯􎻮̾͆߯􎻮̾͊߯􎻮̾͋߯􎻮̾͌߯􎻮̾͐߯􎻮̾͑߯􎻮̾͒߯􎻮̾͗߯􎻮̾͛߯􎻮̾ͣ߯􎻮̾ͤ߯􎻮̾ͥ߯􎻮̾ͦ߯􎻮̾ͧ߯􎻮̾ͨ߯􎻮̾ͩ߯􎻮̾ͪ߯􎻮̾ͫ߯􎻮̾ͬ߯􎻮̾ͭ߯􎻮̾ͮ߯􎻮̾ͯ߯􎻮̾҃߯􎻮̾҄߯􎻮̾҅߯􎻮̾҆߯􎻮̾҇߯􎻮̾֒߯􎻮̾֓߯􎻮̾֔߯􎻮̾֕߯􎻮̾֗߯􎻮̾֘߯􎻮̾֙߯
+                                           │􎻮̿̅߯􎻮̿̍߯􎻮̿̎߯􎻮̿̐߯􎻮̿̒߯􎻮̿̽߯􎻮̿̾߯􎻮̿̿߯􎻮̿͆߯􎻮̿͊߯􎻮̿͋߯􎻮̿͌߯􎻮̿͐߯􎻮̿͑߯􎻮̿͒߯􎻮̿͗߯􎻮̿͛߯􎻮̿ͣ߯􎻮̿ͤ߯􎻮̿ͥ߯􎻮̿ͦ߯􎻮̿ͧ߯􎻮̿ͨ߯􎻮̿ͩ߯􎻮̿ͪ߯􎻮̿ͫ߯􎻮̿ͬ߯􎻮̿ͭ߯􎻮̿ͮ߯􎻮̿ͯ߯􎻮̿҃߯􎻮̿҄߯􎻮̿҅߯􎻮̿҆߯􎻮̿҇߯􎻮̿֒߯􎻮̿֓߯􎻮̿֔߯􎻮̿֕߯􎻮̿֗߯􎻮̿֘߯􎻮̿֙߯
+                                           │􎻮͆̅߯􎻮͆̍߯􎻮͆̎߯􎻮͆̐߯􎻮͆̒߯􎻮͆̽߯􎻮͆̾߯􎻮͆̿߯􎻮͆͆߯􎻮͆͊߯􎻮͆͋߯􎻮͆͌߯􎻮͆͐߯􎻮͆͑߯􎻮͆͒߯􎻮͆͗߯􎻮͆͛߯􎻮͆ͣ߯􎻮͆ͤ߯􎻮͆ͥ߯􎻮͆ͦ߯􎻮͆ͧ߯􎻮͆ͨ߯􎻮͆ͩ߯􎻮͆ͪ߯􎻮͆ͫ߯􎻮͆ͬ߯􎻮͆ͭ߯􎻮͆ͮ߯􎻮͆ͯ߯􎻮͆҃߯􎻮͆҄߯􎻮͆҅߯􎻮͆҆߯􎻮͆҇߯􎻮͆֒߯􎻮͆֓߯􎻮͆֔߯􎻮͆֕߯􎻮͆֗߯􎻮͆֘߯􎻮͆֙߯
+                                           │􎻮͊̅߯􎻮͊̍߯􎻮͊̎߯􎻮͊̐߯􎻮͊̒߯􎻮͊̽߯􎻮͊̾߯􎻮͊̿߯􎻮͊͆߯􎻮͊͊߯􎻮͊͋߯􎻮͊͌߯􎻮͊͐߯􎻮͊͑߯􎻮͊͒߯􎻮͊͗߯􎻮͊͛߯􎻮͊ͣ߯􎻮͊ͤ߯􎻮͊ͥ߯􎻮͊ͦ߯􎻮͊ͧ߯􎻮͊ͨ߯􎻮͊ͩ߯􎻮͊ͪ߯􎻮͊ͫ߯􎻮͊ͬ߯􎻮͊ͭ߯􎻮͊ͮ߯􎻮͊ͯ߯􎻮͊҃߯􎻮͊҄߯􎻮͊҅߯􎻮͊҆߯􎻮͊҇߯􎻮͊֒߯􎻮͊֓߯􎻮͊֔߯􎻮͊֕߯􎻮͊֗߯􎻮͊֘߯􎻮͊֙߯
+                                           │􎻮͋̅߯􎻮͋̍߯􎻮͋̎߯􎻮͋̐߯􎻮͋̒߯􎻮͋̽߯􎻮͋̾߯􎻮͋̿߯􎻮͋͆߯􎻮͋͊߯􎻮͋͋߯􎻮͋͌߯􎻮͋͐߯􎻮͋͑߯􎻮͋͒߯􎻮͋͗߯􎻮͋͛߯􎻮͋ͣ߯􎻮͋ͤ߯􎻮͋ͥ߯􎻮͋ͦ߯􎻮͋ͧ߯􎻮͋ͨ߯􎻮͋ͩ߯􎻮͋ͪ߯􎻮͋ͫ߯􎻮͋ͬ߯􎻮͋ͭ߯􎻮͋ͮ߯􎻮͋ͯ߯􎻮͋҃߯􎻮͋҄߯􎻮͋҅߯􎻮͋҆߯􎻮͋҇߯􎻮͋֒߯􎻮͋֓߯􎻮͋֔߯􎻮͋֕߯􎻮͋֗߯􎻮͋֘߯􎻮͋֙߯
+                                           │􎻮͌̅߯􎻮͌̍߯􎻮͌̎߯􎻮͌̐߯􎻮͌̒߯􎻮͌̽߯􎻮͌̾߯􎻮͌̿߯􎻮͌͆߯􎻮͌͊߯􎻮͌͋߯􎻮͌͌߯􎻮͌͐߯􎻮͌͑߯􎻮͌͒߯􎻮͌͗߯􎻮͌͛߯􎻮͌ͣ߯􎻮͌ͤ߯􎻮͌ͥ߯􎻮͌ͦ߯􎻮͌ͧ߯􎻮͌ͨ߯􎻮͌ͩ߯􎻮͌ͪ߯􎻮͌ͫ߯􎻮͌ͬ߯􎻮͌ͭ߯􎻮͌ͮ߯􎻮͌ͯ߯􎻮͌҃߯􎻮͌҄߯􎻮͌҅߯􎻮͌҆߯􎻮͌҇߯􎻮͌֒߯􎻮͌֓߯􎻮͌֔߯􎻮͌֕߯􎻮͌֗߯􎻮͌֘߯􎻮͌֙߯
+                                           │􎻮͐̅߯􎻮͐̍߯􎻮͐̎߯􎻮͐̐߯􎻮͐̒߯􎻮͐̽߯􎻮͐̾߯􎻮͐̿߯􎻮͐͆߯􎻮͐͊߯􎻮͐͋߯􎻮͐͌߯􎻮͐͐߯􎻮͐͑߯􎻮͐͒߯􎻮͐͗߯􎻮͐͛߯􎻮͐ͣ߯􎻮͐ͤ߯􎻮͐ͥ߯􎻮͐ͦ߯􎻮͐ͧ߯􎻮͐ͨ߯􎻮͐ͩ߯􎻮͐ͪ߯􎻮͐ͫ߯􎻮͐ͬ߯􎻮͐ͭ߯􎻮͐ͮ߯􎻮͐ͯ߯􎻮͐҃߯􎻮͐҄߯􎻮͐҅߯􎻮͐҆߯􎻮͐҇߯􎻮͐֒߯􎻮͐֓߯􎻮͐֔߯􎻮͐֕߯􎻮͐֗߯􎻮͐֘߯􎻮͐֙߯
+                                           │􎻮͑̅߯􎻮͑̍߯􎻮͑̎߯􎻮͑̐߯􎻮͑̒߯􎻮͑̽߯􎻮͑̾߯􎻮͑̿߯􎻮͑͆߯􎻮͑͊߯􎻮͑͋߯􎻮͑͌߯􎻮͑͐߯􎻮͑͑߯􎻮͑͒߯􎻮͑͗߯􎻮͑͛߯􎻮͑ͣ߯􎻮͑ͤ߯􎻮͑ͥ߯􎻮͑ͦ߯􎻮͑ͧ߯􎻮͑ͨ߯􎻮͑ͩ߯􎻮͑ͪ߯􎻮͑ͫ߯􎻮͑ͬ߯􎻮͑ͭ߯􎻮͑ͮ߯􎻮͑ͯ߯􎻮͑҃߯􎻮͑҄߯􎻮͑҅߯􎻮͑҆߯􎻮͑҇߯􎻮͑֒߯􎻮͑֓߯􎻮͑֔߯􎻮͑֕߯􎻮͑֗߯􎻮͑֘߯􎻮͑֙߯
+                                           │􎻮͒̅߯􎻮͒̍߯􎻮͒̎߯􎻮͒̐߯􎻮͒̒߯􎻮͒̽߯􎻮͒̾߯􎻮͒̿߯􎻮͒͆߯􎻮͒͊߯􎻮͒͋߯􎻮͒͌߯􎻮͒͐߯􎻮͒͑߯􎻮͒͒߯􎻮͒͗߯􎻮͒͛߯􎻮͒ͣ߯􎻮͒ͤ߯􎻮͒ͥ߯􎻮͒ͦ߯􎻮͒ͧ߯􎻮͒ͨ߯􎻮͒ͩ߯􎻮͒ͪ߯􎻮͒ͫ߯􎻮͒ͬ߯􎻮͒ͭ߯􎻮͒ͮ߯􎻮͒ͯ߯􎻮͒҃߯􎻮͒҄߯􎻮͒҅߯􎻮͒҆߯􎻮͒҇߯􎻮͒֒߯􎻮͒֓߯􎻮͒֔߯􎻮͒֕߯􎻮͒֗߯􎻮͒֘߯􎻮͒֙߯
+                                           │􎻮͗̅߯􎻮͗̍߯􎻮͗̎߯􎻮͗̐߯􎻮͗̒߯􎻮͗̽߯􎻮͗̾߯􎻮͗̿߯􎻮͗͆߯􎻮͗͊߯􎻮͗͋߯􎻮͗͌߯􎻮͗͐߯􎻮͗͑߯􎻮͗͒߯􎻮͗͗߯􎻮͗͛߯􎻮͗ͣ߯􎻮͗ͤ߯􎻮͗ͥ߯􎻮͗ͦ߯􎻮͗ͧ߯􎻮͗ͨ߯􎻮͗ͩ߯􎻮͗ͪ߯􎻮͗ͫ߯􎻮͗ͬ߯􎻮͗ͭ߯􎻮͗ͮ߯􎻮͗ͯ߯􎻮͗҃߯􎻮͗҄߯􎻮͗҅߯􎻮͗҆߯􎻮͗҇߯􎻮͗֒߯􎻮͗֓߯􎻮͗֔߯􎻮͗֕߯􎻮͗֗߯􎻮͗֘߯􎻮͗֙߯
+                                           │􎻮͛̅߯􎻮͛̍߯􎻮͛̎߯􎻮͛̐߯􎻮͛̒߯􎻮͛̽߯􎻮͛̾߯􎻮͛̿߯􎻮͛͆߯􎻮͛͊߯􎻮͛͋߯􎻮͛͌߯􎻮͛͐߯􎻮͛͑߯􎻮͛͒߯􎻮͛͗߯􎻮͛͛߯􎻮͛ͣ߯􎻮͛ͤ߯􎻮͛ͥ߯􎻮͛ͦ߯􎻮͛ͧ߯􎻮͛ͨ߯􎻮͛ͩ߯􎻮͛ͪ߯􎻮͛ͫ߯􎻮͛ͬ߯􎻮͛ͭ߯􎻮͛ͮ߯􎻮͛ͯ߯􎻮͛҃߯􎻮͛҄߯􎻮͛҅߯􎻮͛҆߯􎻮͛҇߯􎻮͛֒߯􎻮͛֓߯􎻮͛֔߯􎻮͛֕߯􎻮͛֗߯􎻮͛֘߯􎻮͛֙߯
+                                           │􎻮ͣ̅߯􎻮ͣ̍߯􎻮ͣ̎߯􎻮ͣ̐߯􎻮ͣ̒߯􎻮ͣ̽߯􎻮ͣ̾߯􎻮ͣ̿߯􎻮ͣ͆߯􎻮ͣ͊߯􎻮ͣ͋߯􎻮ͣ͌߯􎻮ͣ͐߯􎻮ͣ͑߯􎻮ͣ͒߯􎻮ͣ͗߯􎻮ͣ͛߯􎻮ͣͣ߯􎻮ͣͤ߯􎻮ͣͥ߯􎻮ͣͦ߯􎻮ͣͧ߯􎻮ͣͨ߯􎻮ͣͩ߯􎻮ͣͪ߯􎻮ͣͫ߯􎻮ͣͬ߯􎻮ͣͭ߯􎻮ͣͮ߯􎻮ͣͯ߯􎻮ͣ҃߯􎻮ͣ҄߯􎻮ͣ҅߯􎻮ͣ҆߯􎻮ͣ҇߯􎻮ͣ֒߯􎻮ͣ֓߯􎻮ͣ֔߯􎻮ͣ֕߯􎻮ͣ֗߯􎻮ͣ֘߯􎻮ͣ֙߯
+                                           │􎻮ͤ̅߯􎻮ͤ̍߯􎻮ͤ̎߯􎻮ͤ̐߯􎻮ͤ̒߯􎻮ͤ̽߯􎻮ͤ̾߯􎻮ͤ̿߯􎻮ͤ͆߯􎻮ͤ͊߯􎻮ͤ͋߯􎻮ͤ͌߯􎻮ͤ͐߯􎻮ͤ͑߯􎻮ͤ͒߯􎻮ͤ͗߯􎻮ͤ͛߯􎻮ͤͣ߯􎻮ͤͤ߯􎻮ͤͥ߯􎻮ͤͦ߯􎻮ͤͧ߯􎻮ͤͨ߯􎻮ͤͩ߯􎻮ͤͪ߯􎻮ͤͫ߯􎻮ͤͬ߯􎻮ͤͭ߯􎻮ͤͮ߯􎻮ͤͯ߯􎻮ͤ҃߯􎻮ͤ҄߯􎻮ͤ҅߯􎻮ͤ҆߯􎻮ͤ҇߯􎻮ͤ֒߯􎻮ͤ֓߯􎻮ͤ֔߯􎻮ͤ֕߯􎻮ͤ֗߯􎻮ͤ֘߯􎻮ͤ֙߯
+                                           │􎻮ͥ̅߯􎻮ͥ̍߯􎻮ͥ̎߯􎻮ͥ̐߯􎻮ͥ̒߯􎻮ͥ̽߯􎻮ͥ̾߯􎻮ͥ̿߯􎻮ͥ͆߯􎻮ͥ͊߯􎻮ͥ͋߯􎻮ͥ͌߯􎻮ͥ͐߯􎻮ͥ͑߯􎻮ͥ͒߯􎻮ͥ͗߯􎻮ͥ͛߯􎻮ͥͣ߯􎻮ͥͤ߯􎻮ͥͥ߯􎻮ͥͦ߯􎻮ͥͧ߯􎻮ͥͨ߯􎻮ͥͩ߯􎻮ͥͪ߯􎻮ͥͫ߯􎻮ͥͬ߯􎻮ͥͭ߯􎻮ͥͮ߯􎻮ͥͯ߯􎻮ͥ҃߯􎻮ͥ҄߯􎻮ͥ҅߯􎻮ͥ҆߯􎻮ͥ҇߯􎻮ͥ֒߯􎻮ͥ֓߯􎻮ͥ֔߯􎻮ͥ֕߯􎻮ͥ֗߯􎻮ͥ֘߯􎻮ͥ֙߯
+                                           │􎻮ͦ̅߯􎻮ͦ̍߯􎻮ͦ̎߯􎻮ͦ̐߯􎻮ͦ̒߯􎻮ͦ̽߯􎻮ͦ̾߯􎻮ͦ̿߯􎻮ͦ͆߯􎻮ͦ͊߯􎻮ͦ͋߯􎻮ͦ͌߯􎻮ͦ͐߯􎻮ͦ͑߯􎻮ͦ͒߯􎻮ͦ͗߯􎻮ͦ͛߯􎻮ͦͣ߯􎻮ͦͤ߯􎻮ͦͥ߯􎻮ͦͦ߯􎻮ͦͧ߯􎻮ͦͨ߯􎻮ͦͩ߯􎻮ͦͪ߯􎻮ͦͫ߯􎻮ͦͬ߯􎻮ͦͭ߯􎻮ͦͮ߯􎻮ͦͯ߯􎻮ͦ҃߯􎻮ͦ҄߯􎻮ͦ҅߯􎻮ͦ҆߯􎻮ͦ҇߯􎻮ͦ֒߯􎻮ͦ֓߯􎻮ͦ֔߯􎻮ͦ֕߯􎻮ͦ֗߯􎻮ͦ֘߯􎻮ͦ֙߯
+                                           │􎻮ͧ̅߯􎻮ͧ̍߯􎻮ͧ̎߯􎻮ͧ̐߯􎻮ͧ̒߯􎻮ͧ̽߯􎻮ͧ̾߯􎻮ͧ̿߯􎻮ͧ͆߯􎻮ͧ͊߯􎻮ͧ͋߯􎻮ͧ͌߯􎻮ͧ͐߯􎻮ͧ͑߯􎻮ͧ͒߯􎻮ͧ͗߯􎻮ͧ͛߯􎻮ͧͣ߯􎻮ͧͤ߯􎻮ͧͥ߯􎻮ͧͦ߯􎻮ͧͧ߯􎻮ͧͨ߯􎻮ͧͩ߯􎻮ͧͪ߯􎻮ͧͫ߯􎻮ͧͬ߯􎻮ͧͭ߯􎻮ͧͮ߯􎻮ͧͯ߯􎻮ͧ҃߯􎻮ͧ҄߯􎻮ͧ҅߯􎻮ͧ҆߯􎻮ͧ҇߯􎻮ͧ֒߯􎻮ͧ֓߯􎻮ͧ֔߯􎻮ͧ֕߯􎻮ͧ֗߯􎻮ͧ֘߯􎻮ͧ֙߯
+                                           │↔ 0–336 of 396 px · 2 requests blocked
+ 1/1 │ Intercept off  1:1   ^R recast · M-I ritual · Esc back · ^P palette · M-; menu
+
+
+--- hexe log (render-related lines) ---
+2026-11-30T11:02:17.504202Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/log/crash
+2026-11-30T11:02:17.504218Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/cfg files=["config.toml"]
+2026-11-30T11:02:17.505257Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/data
+2026-11-30T11:02:17.517584Z  INFO main hexe: project opened project=temporary id=2ec39bb6-0f05-4ecf-a4c4-04b82418d984 dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/data/temporary/20261130-110217-93be994d temporary=true
+2026-11-30T11:02:17.517881Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run6/cases/kitty__1080p__font20__tmux-passthrough__login__resize_live__fkitty/data/temporary/20261130-110217-93be994d why="named on the command line"
+2026-11-30T11:02:17.586464Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T11:02:17.612923Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: false, sixel: false, tmux_sixel: true, cell: Some((16, 32)), window: Some((1920, 1056)), kitty_passthrough: true, tmux_passthrough: Some(true), tmux_client: Some(Client { terminal: Kitty, sixel: false }), tmux_pane: Some(true) }
+2026-11-30T11:02:17.615352Z  INFO            main hexe::app: render graphics measured again protocol="kitty" cell=(16, 32) cell_source="tty" measured=Some((16, 32))
+2026-11-30T11:02:17.615419Z  INFO            main hexe::app: render graphics protocol="kitty" cell=(16, 32) cell_source="reported" measured=Some((16, 32)) source="[render] protocol" tmux=true passthrough_off=false
+2026-11-30T11:02:17.615475Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-30T11:02:20.893646Z DEBUG tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-1576310-MJjkPD", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]
+2026-11-30T11:02:21.586775Z DEBUG tokio-rt-worker hexe::render: Chromium screenshot width=1024 shot_ms=686 png_bytes=21062 decode_ms=9
+2026-11-30T11:02:21.745232Z DEBUG tokio-rt-worker hexe::render: picture encoded cols=59 rows=25 protocol="kitty" bytes=48904 ms=151
+2026-11-30T11:02:22.006659Z DEBUG tokio-rt-worker hexe::render: Chromium screenshot width=944 shot_ms=402 png_bytes=43848 decode_ms=9
+2026-11-30T11:02:22.118514Z DEBUG tokio-rt-worker hexe::render: picture encoded cols=59 rows=28 protocol="kitty" bytes=84996 ms=107
+2026-11-30T11:02:25.499313Z DEBUG tokio-rt-worker hexe::render: picture encoded cols=42 rows=22 protocol="kitty" bytes=54592 ms=120
+2026-11-30T11:02:26.027426Z DEBUG tokio-rt-worker hexe::render: Chromium screenshot width=672 shot_ms=335 png_bytes=40120 decode_ms=7
+2026-11-30T11:02:26.116264Z DEBUG tokio-rt-worker hexe::render: picture encoded cols=42 rows=22 protocol="kitty" bytes=45536 ms=85

@@ -1,4 +1,4 @@
- Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20
+ Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
     # Method Path                                  Status  Size      Type  Time
     1 GET    /                                        200   481 ▌    html 16 ms
     2 GET    /static/app.js                           200  3784 ████ js   29 ms
@@ -21,4 +21,4 @@
 
 
  > Apprentice is off · ^P › Start the Apprentice
- Apprentice │ Intercept off          Enter start · z open · M-; menu · Esc hide
+ Apprentice │ Intercept off       Esc hide · ^G go to · ^P palette · M-; menu

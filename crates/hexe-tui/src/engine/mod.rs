@@ -132,6 +132,7 @@ mod graph_plugins;
 mod graph_select;
 pub mod jobs;
 pub mod notice;
+pub(crate) mod passive;
 pub mod pipe;
 pub mod plugin_views;
 pub mod plugins;
@@ -167,6 +168,10 @@ mod jobs_tests;
 #[cfg(test)]
 mod oast_tests;
 #[cfg(test)]
+mod passive_review_tests;
+#[cfg(test)]
+mod passive_tests;
+#[cfg(test)]
 mod project_tests;
 #[cfg(test)]
 mod scan_tasks_tests;
@@ -176,7 +181,7 @@ mod tests;
 use std::fmt;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex, PoisonError, RwLock};
 use std::time::Duration;
 
@@ -211,10 +216,12 @@ use tokio::time::Instant;
 
 pub use fanout::{FanoutStats, UI_RESPONSE_CAP};
 pub use notice::{
-    EngineNotice, ListenerState, NoticeStats, NoticeTx, OastHealth, PathKind, ProjectRefusal,
-    RequestId, RitualUpdate, ScanFormOptions, ScanIssueView, ScanUpdate, ScanVerdictView,
+    EngineNotice, ListenerState, NoticeStats, NoticeTx, OastHealth, PassiveSweepUpdate, PathKind,
+    ProjectRefusal, RequestId, RitualUpdate, ScanFormOptions, ScanIssueView, ScanUpdate,
+    ScanVerdictView,
 };
 pub use ritual::{oracle_warn, OracleBlock};
+pub(crate) use scanner::same_service;
 pub use scanner::ScanRequest;
 
 /// Default bound on the whole shutdown (proxy, fan-out, recorder flush).
@@ -292,6 +299,26 @@ pub struct ProjectCheck {
     pub mode: hexe_core::project::OpenMode,
     /// The parent is the projects root, which opening creates.
     pub parent_made_on_open: bool,
+}
+
+/// `[scanner] passive` and `[scanner] trusted_origins`, applied when the
+/// engine starts ([`Engine::start_with`]) and later by
+/// [`EngineHandle::configure_passive`].
+#[derive(Debug, Clone)]
+pub struct PassiveConfig {
+    /// Passive checks judge new rows.
+    pub enabled: bool,
+    /// Origins the project trusts (CORS).
+    pub trusted_origins: Vec<String>,
+}
+
+impl Default for PassiveConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            trusted_origins: Vec::new(),
+        }
+    }
 }
 
 /// What the engine is started with.
@@ -420,6 +447,9 @@ struct Inner {
     options: EngineOptions,
     intercept: InterceptHandle,
     scope: SharedScope,
+    /// `[scope] manual_enforcement` as the app last set it (SCOPE-MAN):
+    /// read by the tools that fire operator sends; never by the Apprentice.
+    manual_enforcement: AtomicBool,
     history: Option<HistoryStore>,
     client: Option<Client>,
     recast: Option<RecastEngine>,
@@ -497,6 +527,9 @@ struct Inner {
     hook_io: Arc<tokio::sync::Mutex<()>>,
     /// The project's scan tasks (Q5): what each scan ran, persisted.
     scan_tasks: scanner::TaskSlot,
+    /// The passive checks (SC2): the runner on the history observer chain,
+    /// booking into `scan_tasks`' issue book, and the running sweep.
+    passive: passive::PassiveSlot,
     /// Apprentice Tier 1 (M10): the local MCP server toggle and the
     /// quarantined agent-notes layer.
     apprentice: apprentice::ApprenticeSlot,
@@ -674,6 +707,19 @@ impl EngineHandle {
     #[allow(dead_code)] // tests; tools check targets against it (G4)
     pub fn scope(&self) -> &SharedScope {
         &self.inner.scope
+    }
+
+    /// `[scope] manual_enforcement` (SCOPE-MAN): whether a single Recast
+    /// cast or a quick scan out of scope asks first. The app keeps it equal
+    /// to the config (and to the dialog's `Turn enforcement off`).
+    pub fn manual_enforcement(&self) -> bool {
+        self.inner.manual_enforcement.load(Ordering::Relaxed)
+    }
+
+    /// Sets [`Self::manual_enforcement`] (the app, on a config load or the
+    /// dialog's answer).
+    pub fn set_manual_enforcement(&self, on: bool) {
+        self.inner.manual_enforcement.store(on, Ordering::Relaxed);
     }
 
     /// The scope as the app reads it (empty means everything).
@@ -1144,14 +1190,46 @@ impl EngineHandle {
         let ui = self.inner.ui.clone();
         tokio::spawn(async move {
             let result = tokio::task::spawn_blocking(move || {
-                source
+                // Run 5, R5-6: where a refit's time goes (debug log).
+                let started = std::time::Instant::now();
+                let enc = source
                     .page()
-                    .map(|page| Arc::new(crate::render_view::image::encode(page, &key)))
+                    .map(|page| Arc::new(crate::render_view::image::encode(page, &key)));
+                tracing::debug!(
+                    target: "hexe::render",
+                    cols = key.cols,
+                    rows = key.rows,
+                    protocol = key.mode.protocol.key(),
+                    bytes = enc.as_ref().and_then(|e| e.escape.as_ref()).map_or(0, Vec::len),
+                    ms = started.elapsed().as_millis(),
+                    "picture encoded"
+                );
+                enc
             })
             .await
             .ok()
             .flatten();
             ui.deliver(EngineNotice::ImageEncoded { key, result }).await;
+        });
+    }
+
+    /// Cuts `part` off the encoding `enc` on tokio's blocking pool
+    /// (renderer audit run 4, R4-1: a large Sixel / iTerm2 stand-in);
+    /// answers with [`EngineNotice::ImageCut`].
+    pub fn cut_image(
+        &self,
+        part: crate::render_view::image::PartKey,
+        enc: Arc<crate::render_view::image::Encoded>,
+    ) {
+        let ui = self.inner.ui.clone();
+        tokio::spawn(async move {
+            let result =
+                tokio::task::spawn_blocking(move || crate::render_view::image::cut(&enc, &part))
+                    .await
+                    .ok()
+                    .flatten()
+                    .map(Arc::new);
+            ui.deliver(EngineNotice::ImageCut { part, result }).await;
         });
     }
 
@@ -1703,10 +1781,24 @@ impl Engine {
     /// Starts everything. Problems are reported on `ui` (a stopped
     /// listener, warnings) and logged, and the engine runs with what it
     /// has; the only error is intercept rules that do not compile even when
-    /// empty, which would be a core bug.
+    /// empty, which would be a core bug. The app starts with
+    /// [`Engine::start_with`] (its passive config); tests use this.
+    #[cfg(test)]
     pub async fn start(
+        options: EngineOptions,
+        ui: NoticeTx,
+    ) -> Result<Engine, hexe_core::intercept::RuleError> {
+        Self::start_with(options, ui, PassiveConfig::default()).await
+    }
+
+    /// [`start`](Self::start) with `[scanner] passive` / `trusted_origins`
+    /// applied before the passive runner joins the history observer chain
+    /// (SC2), so a row recorded at start is never judged under the
+    /// defaults.
+    pub async fn start_with(
         mut options: EngineOptions,
         ui: NoticeTx,
+        passive_config: PassiveConfig,
     ) -> Result<Engine, hexe_core::intercept::RuleError> {
         let (events, input) = mpsc::unbounded_channel();
 
@@ -1800,6 +1892,7 @@ impl Engine {
         #[cfg(not(test))]
         hexe_core::ops::OpRegistry::install(plugins.registry().operations());
         let plugin_dispatch = plugins::spawn_dispatch(&plugins, ui.clone());
+        let passive_gate = plugin_dispatch.passive_gate();
         // TX-T10: a plugin operation's contained panic happens on a bake's
         // or a scan's thread (or the UI's, in a build): the fault is
         // settled and the rows refreshed on a thread of its own, so nothing
@@ -1901,6 +1994,9 @@ impl Engine {
             tokio::spawn(fanout::forward_recast(rx, ui.clone()));
             let engine = RecastEngine::new(c.clone())
                 .with_events(tx)
+                // SCOPE-MAN: a single cast out of scope goes out only with
+                // the operator's acceptance of its target.
+                .with_scope(scope.clone())
                 // QA-2431: untargeted variables only for in-scope targets.
                 .with_vars(hexe_core::vars::UserVars::new(
                     shared_vars.clone(),
@@ -1970,6 +2066,28 @@ impl Engine {
             render.set_image_source(Some(store.clone()), scope.clone(), None);
         }
 
+        let scan_tasks = scanner::TaskSlot::new(
+            options
+                .paths
+                .as_ref()
+                .map(|p| p.project_dir.join(scanner::TASKS_FILE)),
+        );
+        tokio::spawn(scan_tasks.clone().load(ui.clone()));
+        // SC2: the passive checks judge every recorded in-scope row on a
+        // worker of their own (zero requests) and book into the scan
+        // tasks' issue book.
+        let passive = passive::PassiveSlot::new(
+            scope.clone(),
+            plugins.registry(),
+            scan_tasks.clone(),
+            ui.clone(),
+        );
+        passive.configure(passive_config.enabled, passive_config.trusted_origins);
+        {
+            let slot = passive.clone();
+            let _ = passive_gate.set(std::sync::Arc::new(move |t, r| slot.takes(t, r)));
+        }
+
         // Canary (M7): load the project's token definitions, build the matcher,
         // register it as the history store's insert observer (so every surface's
         // traffic is scanned as it is recorded), and sweep any pre-existing
@@ -1988,6 +2106,7 @@ impl Engine {
                 hexe_core::history::InsertObservers::new()
                     .with(canary.clone())
                     .with(graph_observer)
+                    .with(Arc::new(passive.clone()))
                     // P0.5: script hooks see in-scope traffic (or the host
                     // they name) and a host-filtered one the variables.
                     .with(Arc::new(
@@ -2007,21 +2126,16 @@ impl Engine {
         // registry is empty (the dropdown says no checks match).
         // Scan tasks (Q5): the project's stored tasks load on their own task;
         // a scan started before they land waits for them (numbers follow).
-        let scan_tasks = scanner::TaskSlot::new(
-            options
-                .paths
-                .as_ref()
-                .map(|p| p.project_dir.join(scanner::TASKS_FILE)),
-        );
-        tokio::spawn(scan_tasks.clone().load(ui.clone()));
         let checks = scanner::CheckSlot::default();
-        tokio::spawn(scanner::fill_registry(
+        // (Spawned once `inner` exists: the user's passive checks then go
+        // to the passive runner, and the history is swept with them.)
+        let fill_checks = scanner::fill_registry(
             checks.clone(),
             options.checks_dir.clone(),
             options.paths.as_ref().map(|p| p.project_dir.join("checks")),
             options.recipes_dir.clone(),
             ui.clone(),
-        ));
+        );
 
         // Quick Cast (QC1): the casts the `cast.quick` menu lists, layered as
         // the checks are (built-ins → `<config>/casts/` → the project's
@@ -2037,6 +2151,7 @@ impl Engine {
             options,
             intercept,
             scope,
+            manual_enforcement: AtomicBool::new(true),
             history,
             client,
             recast,
@@ -2079,6 +2194,7 @@ impl Engine {
             hook_paths,
             hook_io,
             scan_tasks,
+            passive,
             apprentice: apprentice_slot,
             facet_passes: facets::FacetPasses::default(),
             surface_build: surface::BuildSlot::default(),
@@ -2090,6 +2206,15 @@ impl Engine {
             example,
             example_stop,
         });
+        {
+            let inner = inner.clone();
+            tokio::spawn(async move {
+                fill_checks.await;
+                let user = scanner::user_passive_checks(&inner.checks);
+                let id = inner.next_request.fetch_add(1, Ordering::Relaxed);
+                passive::user_checks_loaded(&inner, id, user).await;
+            });
+        }
         // EG2: the world builds in the background; start does not wait.
         world::WorldSlot::spawn(&inner);
         if let Some(slot) = &inner.example {

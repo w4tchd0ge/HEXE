@@ -351,6 +351,33 @@ pub fn op_for(setting: &Setting, val: &Val) -> EditOp {
     }
 }
 
+/// A list row's value (`["a", "b"]`) as the comma-separated text it is
+/// shown and edited as (`a, b`); `None` when it is not a list of strings.
+pub fn list_text(raw: &str) -> Option<String> {
+    match raw.trim().parse::<toml_edit::Value>() {
+        Ok(toml_edit::Value::Array(a)) => {
+            let mut items = Vec::new();
+            for v in a.iter() {
+                items.push(v.as_str()?.to_owned());
+            }
+            Some(items.join(", "))
+        }
+        _ => None,
+    }
+}
+
+/// Comma-separated `text` as the TOML array a list row writes (items
+/// trimmed, empty ones dropped).
+pub fn list_toml(text: &str) -> String {
+    let items: Vec<String> = text
+        .split(',')
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .map(|t| toml_edit::Value::from(t).to_string().trim().to_owned())
+        .collect();
+    format!("[{}]", items.join(", "))
+}
+
 /// The raw text `op` leaves in the file (`None`: absent).
 pub fn raw_after(op: &EditOp) -> Option<String> {
     match op {
@@ -491,5 +518,26 @@ mod tests {
         assert_eq!(op_for(s, &Val::Int(4)), EditOp::Set(EditValue::Int(4)));
         let t = schema::find(&["oracle"], "token").unwrap();
         assert_eq!(op_for(t, &Val::Str(String::new())), EditOp::Remove);
+    }
+}
+
+#[cfg(test)]
+mod list_tests {
+    use super::{list_text, list_toml};
+
+    /// SC2: a list row round-trips through its comma-separated text.
+    #[test]
+    fn a_list_row_reads_and_writes_comma_separated_text() {
+        assert_eq!(
+            list_text(r#"["https://a.test", "https://b.test"]"#).as_deref(),
+            Some("https://a.test, https://b.test")
+        );
+        assert_eq!(list_text("[]").as_deref(), Some(""));
+        assert_eq!(list_text("3"), None);
+        assert_eq!(list_text("[1, 2]"), None);
+        let raw = list_toml(" https://a.test ,, \"q\" ");
+        // toml_edit writes a quote-holding item as a literal string.
+        assert_eq!(raw, r#"["https://a.test", '"q"']"#);
+        assert_eq!(list_text(&raw).as_deref(), Some("https://a.test, \"q\""));
     }
 }

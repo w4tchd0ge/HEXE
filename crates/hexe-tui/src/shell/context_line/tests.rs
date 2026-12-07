@@ -74,6 +74,7 @@ fn give_way_runs_in_order_with_whole_units() {
     let all = ["2xx", "3xx", "4xx", "5xx", "static", "scope"];
     let known = [
         "Traffic",
+        "▾",
         "all",
         "proxy",
         "sockets",
@@ -117,21 +118,24 @@ fn give_way_runs_in_order_with_whole_units() {
         }
     }
     let g = |n: &str| gone.get(n).copied().unwrap_or(0);
-    // 1. the suffix, 2. the switcher collapses (the other views go, mock 3),
-    // 3. chips rightmost first, 4. the prompt, 5. crumbs rightmost first.
+    // UX-02-04 (ux-loop iter 2): 1. the suffix, 2. the switcher collapses
+    // (the other views go, mock 3), 3. crumbs rightmost first, 4. the idle
+    // prompt down to its key, 5. the chips rightmost first (controls
+    // outlast decoration).
     assert!(g("flows") > g("all"), "{gone:?}");
     assert_eq!(g("all"), g("sockets"), "the switcher collapses as one");
-    assert!(g("all") > g("scope"), "{gone:?}");
+    assert!(g("all") > g("GET"), "{gone:?}");
+    assert!(
+        g("GET") > g("127.0.0.1:9000") && g("127.0.0.1:9000") > g("filter…"),
+        "{gone:?}"
+    );
+    // (The fixture's `static` `scope` are plain chips: rightmost first.)
+    assert!(g("filter…") > g("scope"), "{gone:?}");
     assert!(
         g("scope") > g("static") && g("static") > g("5xx"),
         "{gone:?}"
     );
     assert!(g("5xx") > g("4xx") && g("4xx") > g("3xx") && g("3xx") > g("2xx"));
-    assert!(g("2xx") > g("filter…"), "{gone:?}");
-    assert!(
-        g("filter…") > g("GET") && g("GET") > g("127.0.0.1:9000"),
-        "{gone:?}"
-    );
     // Collapsed, the active view stays (and opens the view menu).
     let narrow = at(&line, 24);
     assert!(narrow.contains("proxy"), "{narrow}");
@@ -152,13 +156,15 @@ fn each_step_is_one_plan_change() {
     let p = fit(&line, full_w - 12, &th);
     assert_eq!(p.switch, Mode::Active, "{p:?}");
     assert!(p.roomy && p.chips_dropped == 0, "{p:?}");
-    // Then the gaps narrow, then the chips go, one by one, before the
-    // prompt.
+    // Then the gaps narrow, then the crumbs go before any chip (UX-02-04).
     let collapsed = build(&line, &Plan { noun: false, ..p }, 200, &th).width();
     let p = fit(&line, collapsed - 1, &th);
     assert!(!p.roomy && p.chips_dropped == 0, "{p:?}");
     let p = fit(&line, collapsed - 3, &th);
-    assert!(p.chips_dropped > 0 && p.prompt, "{p:?}");
+    assert!(
+        p.crumbs < line.crumbs.len() && p.chips_dropped == 0 && p.prompt,
+        "{p:?}"
+    );
 }
 
 /// Mock 3 (brief, 80×24), cell for cell: the active view only, the crumb
@@ -187,14 +193,14 @@ fn eighty_columns_match_mock_3() {
     line.count = Some(Count::of(20, "flows"));
     assert_eq!(
         at(&line, 80),
-        " Traffic  all · 127.0.0.1:9000   / filter…   2xx 3xx 4xx 5xx  static scope   20"
+        " Traffic ▾ all ▾ · 127.0.0.1:9000  / filter…  2xx 3xx 4xx 5xx  static scope  20"
     );
-    // The `proxy` view is two cells longer: the gaps narrow before a chip
-    // goes, so `static scope` stays.
+    // The `proxy` view is two cells longer: the folded crumb goes before
+    // any chip (UX-02-04), and the suffix takes the room back.
     line.switcher = ContextLine::lens(Lens::Traffic, Some(LensView::Proxy)).switcher;
     assert_eq!(
         at(&line, 80),
-        " Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20"
+        " Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows"
     );
 }
 
@@ -212,16 +218,17 @@ fn a_separator_parts_the_views_from_the_first_crumb() {
             s.contains("sockets · 127.0.0.1:9000 · GET"),
             "{depth:?}: {s}"
         );
-        // Collapsed to the active view, the separator stays.
-        let s = text(&line, 80, &th);
-        assert!(s.contains("proxy · 127.0.0.1:9000"), "{depth:?}: {s}");
+        // Collapsed to the active view, the separator stays (the crumbs
+        // give way before the chips at 80 now, UX-02-04).
+        let s = text(&line, 100, &th);
+        assert!(s.contains("proxy ▾ · 127.0.0.1:9000"), "{depth:?}: {s}");
     }
     let mut held = ContextLine::chip("Held");
     held.crumbs = vec![Crumb {
         text: "proxy 127.0.0.1:8080".into(),
         action: None,
     }];
-    assert_eq!(at(&held, 60), " Held  proxy 127.0.0.1:8080");
+    assert_eq!(at(&held, 60), " Held ▾ proxy 127.0.0.1:8080");
     // The separator is not part of the crumb's hit region or anchor.
     let mut buf = Buffer::empty(Rect::new(0, 0, 200, 1));
     let mut hits = HitMap::new();
@@ -310,7 +317,7 @@ fn an_active_filter_truncates_to_ten_text_cells_and_outlasts_the_switcher() {
                 // takes leftover room back).
                 let left = words(&s);
                 assert!(
-                    left == ["Traffic", "20"] || left == ["Traffic", "20", "flows"],
+                    left == ["Traffic", "▾", "20"] || left == ["Traffic", "▾", "20", "flows"],
                     "{w}: {s}"
                 );
             }
@@ -340,12 +347,12 @@ fn a_crumb_right_after_the_chip_keeps_a_two_cell_gap() {
     }];
     line.count = Some(Count::of(0, "pending"));
     assert!(
-        at(&line, 80).starts_with(" Held  proxy 127.0.0.1:8080"),
+        at(&line, 80).starts_with(" Held ▾ proxy 127.0.0.1:8080"),
         "{}",
         at(&line, 80)
     );
     // A switcher still keeps its own gap.
-    assert!(at(&traffic(), 120).starts_with(" Traffic  all  proxy"));
+    assert!(at(&traffic(), 120).starts_with(" Traffic ▾ all  proxy"));
 }
 
 /// QA-1624: the `from` label before the source chips is muted, inert and
@@ -369,7 +376,10 @@ fn the_chip_label_is_muted_inert_and_drops_with_its_chips() {
     let mut buf = Buffer::empty(Rect::new(0, 0, 120, 1));
     let mut hits = HitMap::new();
     let _ = render(&line, Rect::new(0, 0, 120, 1), &mut buf, &mut hits, &th);
-    let x = u16::try_from(wide.find("from").unwrap_or(0)).unwrap_or(0);
+    // A cell column, not a byte offset (the chip's `▾` is three bytes).
+    let x = wide
+        .find("from")
+        .map_or(0, |i| crate::ui::width(&wide[..i]));
     assert_eq!(buf[(x, 0)].fg, th.text_disabled);
     for dx in 0..4 {
         assert!(hits.hit(x + dx, 0).is_none(), "`from` is a target");
@@ -636,5 +646,57 @@ fn a_long_target_field_keeps_its_caret() {
             "{w}: caret {caret:?}: {row}"
         );
         assert!(row.contains("8443"), "{w}: the caret end is shown: {row}");
+    }
+}
+
+/// UX-02-04 (ux-loop iter 2): the Traffic line of the example project at
+/// the list column's widths (100–149 columns give it 56–72 cells) keeps the
+/// status chips: the folded crumb and the idle prompt give way first; an
+/// active chip is named by a glyph and `clear` stays.
+#[test]
+fn the_status_chips_outlast_crumbs_and_the_idle_prompt() {
+    let chips = |on: Option<usize>| -> Vec<QuickChip> {
+        let mut v: Vec<QuickChip> = ["2xx", "3xx", "4xx", "5xx", "static", "scope"]
+            .iter()
+            .enumerate()
+            .map(|(i, l)| {
+                let c = QuickChip::filter(*l, on == Some(i), Action::Search);
+                match i {
+                    4 => c.grouped().lasting(),
+                    5 => c.lasting(),
+                    _ => c,
+                }
+            })
+            .collect();
+        if on.is_some() {
+            v.push(QuickChip::command("clear", Action::Search));
+        }
+        v
+    };
+    let mut line = ContextLine::lens(Lens::Traffic, Some(LensView::Proxy));
+    line.crumbs = vec![Crumb {
+        text: "127.0.0.1:9002".into(),
+        action: None,
+    }];
+    line.filter = Some(FilterSlot::Idle { key: "/".into() });
+    line.chips = chips(None);
+    line.count = Some(Count::of(20, "flows"));
+    for w in [56u16, 62, 72] {
+        let s = at(&line, w);
+        for c in ["2xx", "3xx", "4xx", "5xx"] {
+            assert!(words(&s).iter().any(|x| x == c), "{w}: {c} missing: {s}");
+        }
+        assert!(s.contains("20"), "{w}: {s}");
+    }
+    line.chips = chips(Some(2));
+    line.count = Some(Count {
+        shown: 4,
+        total: Some(20),
+        noun: "flows",
+    });
+    for w in [48u16, 56, 62, 72] {
+        let s = at(&line, w);
+        assert!(s.contains("● 4xx"), "{w}: {s}");
+        assert!(s.contains("clear"), "{w}: {s}");
     }
 }

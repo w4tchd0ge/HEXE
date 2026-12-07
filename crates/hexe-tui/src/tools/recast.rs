@@ -442,6 +442,9 @@ enum Asked {
     /// QA-1849: follow this tab's shown redirect to another host or an
     /// internal address (`Follow`).
     FollowRedirect(TabId, hexe_core::recast::HopConsent),
+    /// SCOPE-MAN: cast this tab once to this out-of-scope target (`Send
+    /// once`; the extra button turns manual enforcement off first).
+    CastOutOfScope(TabId, hexe_core::net::Target),
 }
 
 /// The Recast tool.
@@ -514,6 +517,9 @@ pub struct Recast {
     /// no engine (tests).
     #[cfg(test)]
     pub(crate) test_scope: Option<hexe_core::scope::Scope>,
+    /// `[scope] manual_enforcement` when there is no engine (tests).
+    #[cfg(test)]
+    pub(crate) test_enforced: Option<bool>,
     /// AP6 §17: tabs whose request was cast, waiting out the namer's
     /// debounce ([`NAME_DEBOUNCE`]) before the Apprentice is asked for a
     /// title, with the retries left after a busy model.
@@ -573,6 +579,8 @@ impl Default for Recast {
             name_due: BTreeMap::new(),
             #[cfg(test)]
             test_scope: None,
+            #[cfg(test)]
+            test_enforced: None,
             #[cfg(test)]
             engine: None,
         }
@@ -678,7 +686,13 @@ impl Recast {
 
     // ---- sending ----------------------------------------------------------
 
-    fn send(&mut self, cx: &mut ToolCx) {
+    /// `[ Cast ]`: casts the active tab. SCOPE-MAN: a target out of scope
+    /// (the app's reading, on what the engine checks) asks `<host> is out
+    /// of scope` while manual enforcement is on, unless `accepted` is that
+    /// target (the dialog's answer); with enforcement off it goes without
+    /// asking. Either way the engine gets the accepted target and checks
+    /// the bytes that go out again.
+    fn send(&mut self, accepted: Option<hexe_core::net::Target>, cx: &mut ToolCx) {
         let Some(id) = self.set.active_id() else {
             cx.toast_keys(NO_REQUEST, ToastLevel::Info);
             return;
@@ -707,7 +721,45 @@ impl Recast {
             return;
         };
         self.fix_length_before_send(id);
-        match engine.send(&mut self.set, id) {
+        let enforced = self.enforced(cx);
+        let Some(target) = self.set.tab(id).and_then(|t| t.target().cloned()) else {
+            return;
+        };
+        let accepted = accepted.filter(|a| *a == target);
+        if enforced {
+            let scope = self.redirect_scope(cx);
+            let template = self.set.tab(id).map(|t| t.cast_template());
+            // Excluded: refused like a scan, no question (orchestrator
+            // decision 2026-12-07), naming the rule.
+            let rule = scope
+                .as_ref()
+                .zip(template)
+                .and_then(|(s, req)| s.excluding_rule(&target, req))
+                .map(crate::tools::target::scope::rule_text);
+            if let Some(rule) = rule {
+                // The host is on the target bar; the rule is the news.
+                cx.toast(
+                    display_text(&format!("Not sent · excluded by {rule}"), TOAST_CELLS),
+                    ToastLevel::Warn,
+                );
+                return;
+            }
+            let in_scope = template.is_some_and(|req| {
+                scope
+                    .as_ref()
+                    .is_none_or(|s| s.request_in_scope_or_everything(&target, req))
+            });
+            if accepted.is_none() && !in_scope {
+                self.ask_out_of_scope(id, target, cx);
+                return;
+            }
+        }
+        let gate = if enforced {
+            hexe_core::recast::CastGate::Enforced(accepted.as_ref())
+        } else {
+            hexe_core::recast::CastGate::Unchecked
+        };
+        match engine.send_accepting(&mut self.set, id, gate) {
             Ok(_handle) => {
                 // The handle is not needed: the tab cancels via its token
                 // and the result arrives as a notice.
@@ -716,11 +768,60 @@ impl Recast {
                     ui.forked_from = None;
                 }
             }
+            // What went out (variables, hooks) left the scope: ask.
+            Err(hexe_core::recast::RecastError::CastOutOfScope(_)) if enforced => {
+                if let Some(t) = self.set.tab(id).and_then(|t| t.target().cloned()) {
+                    self.ask_out_of_scope(id, t, cx);
+                }
+            }
+            // What went out (variables, hooks) is excluded: refused.
+            Err(e @ hexe_core::recast::RecastError::CastExcluded(_)) => cx.toast(
+                display_text(&format!("Not sent · {e}"), TOAST_CELLS),
+                ToastLevel::Warn,
+            ),
             Err(e) => cx.toast(
                 display_text(&format!("Not sent · {e}"), TOAST_CELLS),
                 ToastLevel::Error,
             ),
         }
+    }
+
+    /// Whether `[scope] manual_enforcement` is on (SCOPE-MAN).
+    pub(crate) fn enforced(&self, cx: &ToolCx) -> bool {
+        #[cfg(test)]
+        if let Some(on) = self.test_enforced {
+            return on;
+        }
+        cx.engine().is_none_or(|e| e.manual_enforcement())
+    }
+
+    /// `<host> is out of scope` for tab `id`'s cast to `target`.
+    fn ask_out_of_scope(&mut self, id: TabId, target: hexe_core::net::Target, cx: &mut ToolCx) {
+        let dialog = crate::scope_gate::ask(
+            crate::dialog::Purpose::Tool(ToolId::Recast),
+            &target.host,
+            crate::scope_gate::Send::Cast,
+        );
+        self.asked.ask(&dialog, Asked::CastOutOfScope(id, target));
+        cx.request(AppRequest::Confirm(Box::new(dialog)));
+    }
+
+    /// The answer to `<host> is out of scope`: send once, or turn
+    /// enforcement off and send. Only for the tab still shown.
+    fn cast_out_of_scope(
+        &mut self,
+        id: TabId,
+        target: hexe_core::net::Target,
+        turn_off: bool,
+        cx: &mut ToolCx,
+    ) {
+        if turn_off {
+            cx.request(AppRequest::ScopeEnforcementOff);
+        }
+        if self.set.active_id() != Some(id) {
+            return;
+        }
+        self.send(Some(target), cx);
     }
 
     /// With the tab's opt-in fix on (C5), rewrites `Content-Length` in the
@@ -1642,7 +1743,7 @@ impl ToolView for Recast {
             return;
         };
         if pane == RESPONSE && self.render.rendering() {
-            self.render.scroll_by(delta);
+            self.render.wheel(delta, wheel);
             return;
         }
         if pane == REQUEST && self.brief_shown() {
@@ -2197,6 +2298,19 @@ impl crate::tools::Modal for Recast {
             Some(Asked::FollowRedirect(tab, consent)) if confirmed => {
                 self.follow_confirmed(tab, consent, cx);
             }
+            Some(Asked::CastOutOfScope(tab, target)) if confirmed => {
+                self.cast_out_of_scope(tab, target, false, cx);
+            }
+            _ => {}
+        }
+        self.note_change(cx);
+    }
+
+    fn on_dialog_extra(&mut self, id: DialogId, n: u8, cx: &mut ToolCx) {
+        match self.asked.answer(id) {
+            Some(Asked::CastOutOfScope(tab, target)) if n == crate::scope_gate::TURN_OFF_BUTTON => {
+                self.cast_out_of_scope(tab, target, true, cx);
+            }
             _ => {}
         }
         self.note_change(cx);
@@ -2291,6 +2405,13 @@ impl crate::tools::Lifecycle for Recast {
 }
 
 impl crate::tools::LensData for Recast {
+    fn space_tool_rows(&self) -> Vec<(Action, &'static str)> {
+        // UX-03-08 #5: the tab menu (rename, duplicate, close…) first.
+        let mut rows = vec![(Action::RecastTabMenu, "tab…")];
+        rows.extend_from_slice(&crate::tools::SCRY_SPACE_ROWS);
+        rows
+    }
+
     fn context_line<'a>(
         &'a self,
         cx: &super::RenderCx,
@@ -2622,8 +2743,14 @@ impl Recast {
     /// Shows the active tab's response (full) in the Render view.
     fn sync_render(&mut self, cx: &mut ToolCx) {
         self.read_back(cx);
-        let msg = self.set.active().and_then(RecastTab::response).cloned();
-        self.render.set_subject(msg.as_ref(), cx);
+        let tab = self.set.active();
+        let msg = tab.and_then(RecastTab::response).cloned();
+        // The exchange the response came from gives the page its URL.
+        let url = tab.and_then(RecastTab::response_item).and_then(|item| {
+            let (target, request, _) = item.final_exchange();
+            hexe_core::render::document_url_of(target, request)
+        });
+        self.render.set_subject_at(msg.as_ref(), url, cx);
     }
 
     /// QA-2324: the shown response kept only its head in `recast.json`;
@@ -2864,6 +2991,15 @@ impl Recast {
                 self.reopen(cx);
                 Handled::Yes
             }
+            // UX-03-08 #5: the tab strip's menu, by keyboard.
+            Action::RecastTabMenu => {
+                if self.set.active().is_some() {
+                    cx.request(AppRequest::OpenMenu(self.tab_menu().entries().to_vec()));
+                } else {
+                    cx.toast("No Recast tab", ToastLevel::Info);
+                }
+                Handled::Yes
+            }
             Action::RecastRenameTab => {
                 self.start_rename(cx);
                 Handled::Yes
@@ -2898,7 +3034,7 @@ impl Recast {
                 Handled::Yes
             }
             Action::CastRequest => {
-                self.send(cx);
+                self.send(None, cx);
                 Handled::Yes
             }
             Action::RecastCancelSend => {
@@ -3103,9 +3239,9 @@ fn strip_titles(tabs: &[RecastTab], max: u16, hint_cells: u16) -> Vec<String> {
 /// colour (QA-2162). The rename field edits the bare title.
 pub(crate) fn shown_title(t: &RecastTab) -> String {
     if t.title_by() == hexe_core::recast::TitleBy::Apprentice {
-        format!("{APPRENTICE_TITLE_MARK}{}", t.title())
+        format!("{APPRENTICE_TITLE_MARK}{}", t.shown_title())
     } else {
-        t.title()
+        t.shown_title()
     }
 }
 

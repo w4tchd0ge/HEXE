@@ -1,0 +1,108 @@
+case: wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel
+terminal: wezterm (wezterm 20240203-110809-5046fc22)
+tmux: none  font: 20 pt  screen: [1920, 1080]  window: [1920, 1080]
+content: login  layout: tabswitch
+settings: {"protocol": "iterm2", "viewport": 2560}
+hexe binary: /home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe
+tty size (cols, rows): (120, 33)  real cell px (window/cells): (16, 32)
+curl: photo=- page=200
+render wait: 3.1 s, first picture at 2.0 s after render.toggle
+truth viewport (CSS px, from the marker): [2574, 800]
+
+--- config.toml ---
+[proxy]
+listen = "127.0.0.1:52351"
+[startup]
+mode = "temporary"
+walkthrough_seen = true
+terminal_seen = true
+[tutorial]
+mode = "off"
+[ui]
+shell = "lens"
+[render]
+protocol = "iterm2"
+image_backend = "builtin"
+[render.chromium]
+viewport = 2560
+timeout_secs = 10
+
+--- terminal argv ---
+wezterm --config-file /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/wezterm.lua start --always-new-process -- sh -c sleep 1.5; stty size > /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/ttysize.txt; exec env HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/home XDG_CONFIG_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/xdg/config XDG_DATA_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/xdg/data XDG_STATE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/xdg/state XDG_CACHE_HOME=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/xdg/cache HEXE_KEYCHAIN=memory HEXE_LOG=hexe=debug,info /home/user/HEXE/.claude/worktrees/renderer-audit/target/release/hexe --temp --config-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/cfg --data-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/data --log-dir /home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/log
+
+--- keys/events ---
+10:18:25 window resize 1920x1080
+10:18:28 key down x1
+10:18:29 key enter x1
+10:18:29 key alt+r x1
+10:18:33 key alt+period x1
+10:18:35 key alt+comma x1
+10:18:41 key ctrl+q x1
+
+--- geometry (screen px) ---
+base: {"marker": [1873, 99, 1916, 146], "marker_wh": [44, 48], "sx": 0.3667, "sy": 0.4, "aspect": 0.9167, "pane": [976, 96, 1919, 415], "W_css_est": 2574.5, "hexe_bg": [22, 24, 29]}
+final: {"marker": [1873, 99, 1916, 146], "marker_wh": [44, 48], "sx": 0.3667, "sy": 0.4, "aspect": 0.9167, "pane": [976, 96, 1919, 415], "W_css_est": 2574.5, "hexe_bg": [22, 24, 29]}
+
+--- result / metrics ---
+{
+ "id": "wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel",
+ "ok": true,
+ "geometry": {
+  "marker": [
+   1873,
+   99,
+   1916,
+   146
+  ],
+  "marker_wh": [
+   44,
+   48
+  ],
+  "sx": 0.3667,
+  "sy": 0.4,
+  "aspect": 0.9167,
+  "pane": [
+   976,
+   96,
+   1919,
+   415
+  ],
+  "W_css_est": 2574.5,
+  "hexe_bg": [
+   22,
+   24,
+   29
+  ]
+ },
+ "extra": {
+  "identical_after_return": true
+ },
+ "metrics": {
+  "ssim_vs_dpr1": 0.989353,
+  "psnr_vs_dpr1": 33.7348,
+  "ssim_vs_ideal": 0.998332,
+  "psnr_vs_ideal": 41.553,
+  "edge_pane": 1.619,
+  "edge_ideal": 1.785,
+  "sharpness_ratio": 0.907,
+  "colors_pane": 543,
+  "colors_ideal": 585
+ }
+}
+layout extra: {"identical_after_return": true}
+elapsed: 18.5 s
+
+--- hexe log (render-related lines) ---
+2026-11-30T09:18:26.137149Z  INFO main hexe::logging: diagnostics locations log_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/log crash_dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/log/crash
+2026-11-30T09:18:26.137152Z  INFO main hexe: config loaded dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/cfg files=["config.toml"]
+2026-11-30T09:18:26.137945Z  INFO main hexe: data directory dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/data
+2026-11-30T09:18:26.150773Z  INFO main hexe: project opened project=temporary id=989720a1-706e-4dd1-bc62-ae0af714970e dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/data/temporary/20261130-091826-9e37b062 temporary=true
+2026-11-30T09:18:26.150873Z DEBUG tokio-rt-worker hexe::project: temporary project kept dir=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/data/temporary/20261130-091826-9e37b062 why="named on the command line"
+2026-11-30T09:18:26.157742Z DEBUG            main hexe::app: first frame drawn; entering the event loop kitty=false
+2026-11-30T09:18:26.161577Z  INFO      hexe-probe hexe::terminal::probe: terminal probe kitty=false background=Some("#000000") answered=true graphics=GraphicsReplies { kitty: true, sixel: true, tmux_sixel: false, cell: Some((16, 32)), window: Some((1920, 1056)), kitty_passthrough: false, tmux_passthrough: None, tmux_client: None, tmux_pane: None }
+2026-11-30T09:18:26.161604Z  INFO            main hexe::app: render graphics measured again protocol="iterm2" cell=(16, 32) cell_source="tty" measured=Some((16, 32))
+2026-11-30T09:18:26.161614Z  INFO            main hexe::app: render graphics protocol="iterm2" cell=(16, 32) cell_source="reported" measured=Some((16, 32)) source="[render] protocol" tmux=false passthrough_off=false
+2026-11-30T09:18:26.161621Z  INFO            main hexe::terminal: kitty keyboard enhancement enabled=false flags=31
+2026-11-30T09:18:26.214728Z DEBUG hexe-chromium-sweep hexe_core::render::chromium: removed stale Chromium profiles n=1
+2026-11-30T09:18:29.860553Z DEBUG     tokio-rt-worker hexe_core::render::chromium::host: launching Chromium program="/usr/bin/bwrap" args=["--dev-bind", "/", "/", "--unshare-user-try", "--unshare-net", "--die-with-parent", "--", "/bin/sh", "-c", "exec \"$@\" 3<&0 4>&1 0</dev/null 1>&2", "hexe-chromium", "/usr/bin/chromium", "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--dns-prefetch-disable", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only", "--disable-breakpad", "--disable-crash-reporter", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>", "--no-pings", "--block-new-web-contents", "--deny-permission-prompts", "--disable-notifications", "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--hide-scrollbars", "--disable-gpu", "--disable-print-preview", "--no-service-autorun", "--force-color-profile=srgb", "--blink-settings=scriptEnabled=false", "--disable-dev-shm-usage", "--user-data-dir=/tmp/hexe-chromium-1159115-BoY66R", "--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,CertificateTransparencyComponentUpdater,DialMediaRouteProvider", "--proxy-server=127.0.0.1:9", "about:blank"]
+2026-11-30T09:18:36.028277Z DEBUG     tokio-rt-worker hexe::engine::recast_store: recast tabs saved path=/home/user/HEXE/.claude/worktrees/renderer-audit/.ra-scratch/run5/cases/wezterm__1080p__font20__notmux__login__tabswitch__fiterm2-vp2560__rel/data/temporary/20261130-091826-9e37b062/recast.json

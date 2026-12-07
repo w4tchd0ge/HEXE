@@ -164,10 +164,37 @@ struct Field {
 }
 
 impl Field {
+    /// The dialog's title (UX-03-08 #3).
+    fn title(&self) -> &'static str {
+        match self.kind {
+            FieldKind::New => "New canary",
+            FieldKind::Rename(_) => "Rename canary",
+            FieldKind::AddChain(_) => "Add form",
+        }
+    }
+
+    /// The confirm button's word.
+    fn verb(&self) -> &'static str {
+        match self.kind {
+            FieldKind::New => "Create",
+            FieldKind::Rename(_) => "Rename",
+            FieldKind::AddChain(_) => "Add",
+        }
+    }
+
+    /// The toast when the dialog is left without confirming.
+    fn dropped(&self) -> &'static str {
+        match self.kind {
+            FieldKind::New => "Not created",
+            FieldKind::Rename(_) => "Not renamed",
+            FieldKind::AddChain(_) => "No form added",
+        }
+    }
+
     fn prompt(&self) -> &'static str {
         match self.kind {
-            FieldKind::New => "New canary label",
-            FieldKind::Rename(_) => "Rename canary",
+            FieldKind::New => "Label",
+            FieldKind::Rename(_) => "New label",
             FieldKind::AddChain(_) => "Form chain (e.g. base64 -> hex)",
         }
     }
@@ -715,8 +742,14 @@ impl Canary {
                     field.text.push(c);
                 }
             }
+            // A click inside the dialog (not on its buttons) keeps it.
+            Action::Click(at) | Action::DoubleClick(at)
+                if matches!(at.target, Some(crate::hit::HitTarget::Overlay)) => {}
+            // UX-03-08 #3: leaving by Tab or a click outside cancels visibly.
             Action::FocusNext | Action::FocusPrev | Action::Click(_) => {
+                let why = field.dropped();
                 self.field = None;
+                cx.toast(why, ToastLevel::Info);
                 return None;
             }
             _ => return None,

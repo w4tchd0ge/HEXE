@@ -56,7 +56,7 @@ pub const FETCH_ONLY_SCHEMES: [&str; 3] = ["ws", "wss", "ftp"];
 use chromiumoxide::cdp::browser_protocol::page::{
     CaptureScreenshotFormat, CaptureScreenshotParams, EventFrameNavigated,
     EventFrameRequestedNavigation, EventLoadEventFired, EventWindowOpen, FrameId,
-    GetFrameTreeParams, GetLayoutMetricsParams, SetDocumentContentParams, Viewport,
+    GetFrameTreeParams, GetLayoutMetricsParams, NavigateParams, SetDocumentContentParams, Viewport,
 };
 use chromiumoxide::cdp::browser_protocol::target::{CloseTargetParams, CreateTargetParams};
 use chromiumoxide::handler::HandlerConfig;
@@ -71,7 +71,7 @@ use tokio_util::sync::CancellationToken;
 use super::args::{check_argv, command_line, Isolation, ENV_REMOVED};
 use super::bridge::{self, Bridge};
 use super::lockdown::{
-    decide, render_page, Decision, PageDriver, PageError, Resource, Shot, VIEWPORT_HEIGHT,
+    decide, render_page, Capture, Decision, PageDriver, PageError, Resource, Shot, VIEWPORT_HEIGHT,
 };
 use super::profile::Profile;
 use crate::render::{ImageOrigin, ImagePolicy, ImageSource, Why};
@@ -147,8 +147,11 @@ pub struct Job {
     pub spec: LaunchSpec,
     /// The page, as text.
     pub html: String,
-    /// Viewport width, CSS pixels.
-    pub width: u32,
+    /// The URL the page answered ([`RenderInput::url`](crate::render::RenderInput::url)),
+    /// when known: the page is loaded as that URL's document.
+    pub url: Option<String>,
+    /// Viewport width and device scale factor.
+    pub width: Capture,
     /// Hard limit for the page render.
     pub timeout: Duration,
     /// Image policy.
@@ -475,6 +478,7 @@ pub async fn run(mut rx: mpsc::Receiver<Job>, shared: Arc<Shared>) {
             host.render(
                 &job.spec,
                 &job.html,
+                job.url.as_deref(),
                 job.width,
                 job.timeout,
                 job.policy,
@@ -541,7 +545,8 @@ impl Host {
         &mut self,
         spec: &LaunchSpec,
         html: &str,
-        width: u32,
+        url: Option<&str>,
+        width: Capture,
         timeout: Duration,
         policy: ImagePolicy,
         source: Option<Arc<dyn ImageSource>>,
@@ -574,7 +579,7 @@ impl Host {
         let mut driver = CdpPage::new(page, policy, source);
         let remaining = timeout.saturating_sub(started.elapsed());
         let result = tokio::select! {
-            r = tokio::time::timeout(remaining, render_page(&mut driver, html, width)) => match r {
+            r = tokio::time::timeout(remaining, render_page(&mut driver, html, url, width)) => match r {
                 Ok(r) => r.map_err(|e| JobError::Failed(e.to_string())),
                 Err(_) => Err(JobError::TimedOut(timeout)),
             },
@@ -625,7 +630,45 @@ struct CdpPage {
     images_history: Arc<AtomicU32>,
     images_live: Arc<AtomicU32>,
     load: Option<EventStream<EventLoadEventFired>>,
+    /// The page's content while our own navigation waits for its document
+    /// request ([`PageDriver::navigate`]): the `Fetch` responder takes it
+    /// for the first `Document` request, so it answers exactly one.
+    document: Arc<Mutex<Option<String>>>,
+    /// True from our own `Page.navigate` until its main-frame commit: the
+    /// one navigation the watch does not treat as the page escaping.
+    own_navigation: Arc<AtomicBool>,
     tasks: Vec<JoinHandle<()>>,
+}
+
+/// Largest page loaded as its URL's document (the content travels as
+/// base64 in one CDP message, under [`bridge::MAX_TO_BROWSER`]); a larger
+/// one is set on `about:blank`.
+pub const MAX_NAVIGATED_DOCUMENT: usize = 8 * 1024 * 1024;
+
+/// Answers the paused main-document request `id` with `html` (UTF-8; the
+/// header's charset outranks any `<meta>` in the page, whose text was
+/// already decoded). No header of the stored response is replayed.
+async fn fulfil_document(page: &Page, id: fetch::RequestId, html: &str) -> bool {
+    let params = match FulfillRequestParams::builder()
+        .request_id(id)
+        .response_code(200)
+        .response_header(HeaderEntry::new("content-type", "text/html; charset=utf-8"))
+        .body(BASE64_STANDARD.encode(html))
+        .build()
+    {
+        Ok(p) => p,
+        Err(e) => {
+            tracing::debug!(%e, "Fetch.fulfillRequest build failed");
+            return false;
+        }
+    };
+    match page.execute(params).await {
+        Ok(_) => true,
+        Err(e) => {
+            tracing::debug!(%e, "Fetch.fulfillRequest (document) failed");
+            false
+        }
+    }
 }
 
 impl Drop for CdpPage {
@@ -709,6 +752,8 @@ impl CdpPage {
             images_history: Arc::default(),
             images_live: Arc::default(),
             load: None,
+            document: Arc::default(),
+            own_navigation: Arc::default(),
             tasks: Vec::new(),
         }
     }
@@ -784,12 +829,12 @@ impl PageDriver for CdpPage {
         Ok(())
     }
 
-    async fn set_viewport(&mut self, width: u32) -> Result<(), PageError> {
+    async fn set_viewport(&mut self, capture: Capture) -> Result<(), PageError> {
         self.page
             .execute(SetDeviceMetricsOverrideParams::new(
-                i64::from(width),
+                i64::from(capture.css_width),
                 i64::from(VIEWPORT_HEIGHT),
-                1.0,
+                f64::from(capture.scale.max(1)),
                 false,
             ))
             .await
@@ -818,16 +863,21 @@ impl PageDriver for CdpPage {
             .await
             .map_err(cdp)?;
         let escaped = Arc::clone(&self.escaped);
+        let own = Arc::clone(&self.own_navigation);
         self.tasks.push(tokio::spawn(async move {
             loop {
                 tokio::select! {
                     Some(ev) = requested.next() => {
-                        if main.as_ref() == Some(&ev.frame_id) {
+                        // Not ours while it is pending: the page holds
+                        // nothing yet that could ask for one.
+                        if main.as_ref() == Some(&ev.frame_id) && !own.load(Ordering::Relaxed) {
                             CdpPage::flag(&escaped, &ev.url);
                         }
                     }
                     Some(ev) = navigated.next() => {
-                        if ev.frame.parent_id.is_none() {
+                        // Our own navigation commits once; any other
+                        // main-frame navigation is the page escaping.
+                        if ev.frame.parent_id.is_none() && !own.swap(false, Ordering::Relaxed) {
                             CdpPage::flag(&escaped, &ev.frame.url);
                         }
                     }
@@ -866,10 +916,27 @@ impl PageDriver for CdpPage {
         let images_live = Arc::clone(&self.images_live);
         let policy = self.policy;
         let source = self.source.clone();
+        let document = Arc::clone(&self.document);
         self.tasks.push(tokio::spawn(async move {
             while let Some(ev) = paused.next().await {
                 let id = ev.request_id.clone();
-                match decide(resource_of(&ev.resource_type), &ev.request.url, policy) {
+                let resource = resource_of(&ev.resource_type);
+                // D1: the document request of our own navigation is
+                // answered with the stored page (once; nothing is armed
+                // otherwise, and any later document is blocked below).
+                if resource == Resource::Document {
+                    let html = document
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .take();
+                    if let Some(html) = html {
+                        if !fulfil_document(&page, id.clone(), &html).await {
+                            fail_request(&page, id).await;
+                        }
+                        continue;
+                    }
+                }
+                match decide(resource, &ev.request.url, policy) {
                     // Non-images are always failed (`BlockedByClient`).
                     Decision::Block => {
                         blocked.fetch_add(1, Ordering::Relaxed);
@@ -958,6 +1025,40 @@ impl PageDriver for CdpPage {
         Ok(())
     }
 
+    async fn navigate(&mut self, url: &str, html: &str) -> Result<(), PageError> {
+        // Without image serving `http(s)` is hard-blocked before `Fetch`
+        // (QA-511), so our own document request could not be answered; no
+        // image would load there anyway. The same for a page too large for
+        // one CDP message.
+        if !self.serves_images() || html.len() > MAX_NAVIGATED_DOCUMENT {
+            return self.set_content(html).await;
+        }
+        self.load = Some(
+            self.page
+                .event_listener::<EventLoadEventFired>()
+                .await
+                .map_err(cdp)?,
+        );
+        *self.document.lock().unwrap_or_else(PoisonError::into_inner) = Some(html.to_owned());
+        self.own_navigation.store(true, Ordering::Relaxed);
+        let done = self.page.execute(NavigateParams::new(url)).await;
+        // Whatever happened, nothing else may be answered with the page.
+        let unanswered = self
+            .document
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+            .is_some();
+        let done = done.map_err(cdp)?;
+        if let Some(e) = done.result.error_text.as_deref().filter(|e| !e.is_empty()) {
+            return Err(PageError::Cdp(format!("page load: {}", clean(e))));
+        }
+        if unanswered {
+            return Err(PageError::Cdp("the page's request was not seen".into()));
+        }
+        Ok(())
+    }
+
     async fn wait_load(&mut self) {
         if let Some(load) = self.load.as_mut() {
             let _ = tokio::time::timeout(LOAD_WAIT, load.next()).await;
@@ -974,22 +1075,25 @@ impl PageDriver for CdpPage {
             .clone()
     }
 
-    async fn content_height(&mut self) -> Result<f64, PageError> {
+    async fn content_size(&mut self) -> Result<(f64, f64), PageError> {
         let m = self
             .page
             .execute(GetLayoutMetricsParams::default())
             .await
             .map_err(cdp)?;
-        Ok(m.result.css_content_size.height)
+        // The document's scroll size (scrollWidth × scrollHeight): R5-1
+        // needs the width too, a page wider than the viewport.
+        let size = &m.result.css_content_size;
+        Ok((size.width, size.height))
     }
 
-    async fn screenshot(&mut self, width: u32, height: u32) -> Result<Vec<u8>, PageError> {
+    async fn screenshot(&mut self, capture: Capture, height: u32) -> Result<Vec<u8>, PageError> {
         let params = CaptureScreenshotParams {
             format: Some(CaptureScreenshotFormat::Png),
             clip: Some(Viewport {
                 x: 0.0,
                 y: 0.0,
-                width: f64::from(width),
+                width: capture.clip_width(),
                 height: f64::from(height),
                 scale: 1.0,
             }),

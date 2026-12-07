@@ -1,4 +1,4 @@
- ◆               │ proxy · 127.0.0.1:9000   / filter…   static scope   20 flows │ #11 · proxy · 13:41:17 UTC                                                                      coupon applied twice?
+ ◆               │ proxy ▾   / filter…  2xx 3xx 4xx 5xx  static scope  20 flows │ #11 · proxy · 13:41:17 UTC                                                                      coupon applied twice?
                  │    # Method Path               ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓──────────────────────────────── brief  raw  hex ─
 ▸ Traffic     20 │    1 GET    /                  ┃› Type to filter keys and actions                                                                 ┃
   Held         0 │    2 GET    /static/app.js     ┃ Here: global > proxy > history > list                                                            ┃
@@ -46,15 +46,15 @@
                  │                                ┃   Toggle split orientation ······················································ Ctrl+Shift+F11 ┃
                  │                                ┃   Next tool ··················································· Alt+.  Ctrl+PgDn  Ctrl+. (kitty) ┃
                  │                                ┃   Previous tool ··············································· Alt+,  Ctrl+PgUp  Ctrl+, (kitty) ┃
+                 │                                ┃   Open view menu ········································································· Alt+V ┃
+                 │                                ┃   Columns and sort… ··································································· Shift+F6 ┃
                  │                                ┃   Open navigation menu ············································ Ctrl+G  Ctrl+Shift+G (kitty) ┃
-                 │                                ┃   Open mode menu ············································································ F8 ┃
-                 │                                ┃   Open Space menu ········································································ Alt+; ┃
-  Apprentice   0 │                                ┃   Confirm ················································································ Enter ┃
-  ○ off          │                                ┃   Cancel or close ·········································································· Esc ┃
-                 │                                ┃   Open context menu ············································· Shift+F10  Alt+M  Menu (kitty) ┃
-                 │                                ┃   Go to Recast ··············································· Alt+Shift+R  Ctrl+Shift+R (kitty) ┃
-  Proxy          │                                ┃   Go to Proxy intercept ······································ Alt+Shift+I  Ctrl+Shift+I (kitty) ┃
-  ● 127.0.0.1    │                                ┃   Go to Proxy HTTP history ··································· Alt+Shift+H  Ctrl+Shift+H (kitty) ┃
-    :8080        │                                ┃   Go to Proxy WebSockets history ····························· Alt+Shift+W  Ctrl+Shift+W (kitty) ┃
-  Intercept off  │                                ┗ ↓ 634 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+  Apprentice   0 │                                ┃   Open mode menu ············································································ F8 ┃
+  ○ off          │                                ┃   Open Space menu ········································································ Alt+; ┃
+                 │                                ┃   Confirm ················································································ Enter ┃
+                 │                                ┃   Cancel or close ·········································································· Esc ┃
+  Proxy          │                                ┃   Open context menu ············································· Shift+F10  Alt+M  Menu (kitty) ┃
+  ● 127.0.0.1    │                                ┃   Go to Recast ··············································· Alt+Shift+R  Ctrl+Shift+R (kitty) ┃
+    :8080        │                                ┃   Go to Proxy intercept ······································ Alt+Shift+I  Ctrl+Shift+I (kitty) ┃
+  Intercept off  │                                ┗ ↓ 637 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Traffic › Keyboard shortcuts │ Intercept off                                                                                                                                    Esc close · ^P palette

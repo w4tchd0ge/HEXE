@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/shell/default_tests.rs
+assertion_line: 79
 expression: app.screen()
 ---
- Traffic  proxy   / filter…   2xx 3xx 4xx 5xx  static scope 
+ Traffic ▾ proxy ▾   /        2xx 3xx 4xx 5xx  static scope 
 ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃▸ Match my terminal   (detected: dark)                    ┃
 ┃  Graphite            the dark workbench                  ┃

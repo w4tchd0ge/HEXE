@@ -262,6 +262,14 @@ pub const VIEWS: [ViewDef; 15] = [
     ViewDef::new(LensView::Memory),
 ];
 
+/// True when `tool` shows a view of a lens with more than one view, so that
+/// lens's view menu has somewhere to go (UX-01-02's status hint).
+pub fn tool_has_views(tool: ToolId) -> bool {
+    Lens::ALL
+        .into_iter()
+        .any(|l| l.views().len() > 1 && l.views().iter().any(|v| v.def().tool == tool))
+}
+
 impl Lens {
     /// Every lens, in table order.
     pub const ALL: [Lens; 7] = [

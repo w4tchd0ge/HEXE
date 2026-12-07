@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests.rs
+assertion_line: 425
 expression: app.screen()
 ---
- Extensions                                                 
+ Extensions ▾                                               
 ━ ▸ Extensions (4) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ● ENABLED  Demo                                           
   ○ DISABLED Demo (Rhai)                                    
@@ -17,4 +18,4 @@ source   native  state    LOADING
 surfaces none                                               
                                                             
 Demo slow start (HEXE_DEMO_PLUGINS) sample                  
- Extensions │ Intercept off             l load · Space menu
+ Extensions │ Intercept off    l load · e enable · ^G go to

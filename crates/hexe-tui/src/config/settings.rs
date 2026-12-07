@@ -60,6 +60,8 @@ pub struct Settings {
     pub findings: FindingsSettings,
     /// `[target]`: Target and the URLs it found (L7).
     pub target: TargetSettings,
+    /// `[scope]` (SCOPE-MAN): how operator-initiated sends treat the scope.
+    pub scope: ScopeSettings,
     /// `[render]` (R2; validated by [`RenderConfig::resolve`]).
     pub render: RenderConfig,
     /// `[layout.<tool>]`: per-tool split pane orientation and ratio
@@ -420,6 +422,26 @@ impl Default for ProxyConfig {
 pub struct TargetSettings {
     /// What a discovered URL opens with in Recast (`session` or `plain`).
     pub url_template: hexe_core::recast::template::TemplateMode,
+}
+
+/// `[scope]` (SCOPE-MAN): how the sends the operator fires by hand treat
+/// the project scope. Applied on reload.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct ScopeSettings {
+    /// A single Recast cast or a quick scan to an out-of-scope target asks
+    /// first (`<host> is out of scope`); off sends without asking and shows
+    /// `scope not enforced`. Group casts, Ritual and the Apprentice never
+    /// read it.
+    pub manual_enforcement: bool,
+}
+
+impl Default for ScopeSettings {
+    fn default() -> Self {
+        Self {
+            manual_enforcement: true,
+        }
+    }
 }
 
 /// `[findings]` (V4): the Findings tool. Applied on reload.
@@ -1053,12 +1075,28 @@ impl LaunchConfig {
 }
 
 /// `[scanner]`: the Scanner's check policy. Read at startup.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct ScannerConfig {
     /// Offer and run checks whose class is `intrusive` (they change state on
     /// the target or can lock an account). Off by default.
     pub intrusive_checks: bool,
+    /// Run the passive checks over recorded, in-scope traffic (zero
+    /// requests). On by default.
+    pub passive: bool,
+    /// Origins the project trusts: `cors-reflected-origin` stays quiet when
+    /// the reflected origin is one of them (`https://partner.test`).
+    pub trusted_origins: Vec<String>,
+}
+
+impl Default for ScannerConfig {
+    fn default() -> Self {
+        Self {
+            intrusive_checks: false,
+            passive: true,
+            trusted_origins: Vec::new(),
+        }
+    }
 }
 
 /// `[transmutations]` (TX-T10): what recipes that run unattended may use.

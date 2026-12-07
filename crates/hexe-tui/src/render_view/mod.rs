@@ -51,6 +51,14 @@ pub const SPIN: Duration = Duration::from_millis(120);
 /// R4) is laid out again for the new width.
 pub const REFIT_AFTER: Duration = Duration::from_millis(300);
 
+/// Columns one pan step moves a page wider than the pane (run 5, R5-1):
+/// Left / Right, [`RenderCmd::PanLeft`] / [`RenderCmd::PanRight`], one
+/// notch of a horizontal wheel or Shift+wheel.
+pub const PAN_COLS: u16 = 8;
+
+/// The toast of a pan command with nothing to pan (R5-1).
+pub const NOTHING_TO_PAN: &str = "Nothing to pan · the page fits the pane";
+
 /// A renderer the quick switch can pick: `(id, name)`.
 type Alternative = (&'static str, &'static str);
 
@@ -78,6 +86,15 @@ pub enum RenderCmd {
     GoToLink(u32),
     /// HTML text: copy link `n`'s target as shown (menu).
     CopyLink(u32),
+    /// A page wider than the pane: pan left [`PAN_COLS`] columns (run 5,
+    /// R5-1).
+    PanLeft,
+    /// A page wider than the pane: pan right [`PAN_COLS`] columns.
+    PanRight,
+    /// A page wider than the pane: pan to its left edge.
+    PanStart,
+    /// A page wider than the pane: pan to its right edge.
+    PanEnd,
 }
 
 impl RenderCmd {
@@ -88,6 +105,10 @@ impl RenderCmd {
             RenderCmd::ShowRaw,
             RenderCmd::ShowRender,
             RenderCmd::Cycle,
+            RenderCmd::PanLeft,
+            RenderCmd::PanRight,
+            RenderCmd::PanStart,
+            RenderCmd::PanEnd,
         ];
         v.extend(Category::CONFIGURABLE.map(RenderCmd::SaveDefault));
         v.extend([
@@ -118,6 +139,10 @@ impl RenderCmd {
             RenderCmd::Cycle => ("render.cycle", "Cycle renderer (this response)"),
             RenderCmd::GoToLink(_) => ("render.go_to_link", "Go to link target"),
             RenderCmd::CopyLink(_) => ("render.copy_link", "Copy link target"),
+            RenderCmd::PanLeft => ("render.pan_left", "Pan the page left"),
+            RenderCmd::PanRight => ("render.pan_right", "Pan the page right"),
+            RenderCmd::PanStart => ("render.pan_start", "Pan to the page's left edge"),
+            RenderCmd::PanEnd => ("render.pan_end", "Pan to the page's right edge"),
             RenderCmd::NextImageBackend => (
                 "render.image_backend",
                 "Next render image backend (this session)",
@@ -186,6 +211,9 @@ pub enum State {
 #[derive(Debug, Clone)]
 struct Subject {
     message: HttpMessage,
+    /// The URL it answered, when the tool knows it (the base of the page's
+    /// relative URLs; `hexe_core::render::document_url`).
+    url: Option<String>,
 }
 
 impl Subject {
@@ -239,6 +267,12 @@ pub struct RenderPane {
     /// R5: how far the shown page can scroll, rows (layout feedback from
     /// the last frame, like `cols`).
     page_max: AtomicU32,
+    /// Run 5, R5-1: the first column of a page wider than the pane shown
+    /// (it pans).
+    page_left: u32,
+    /// R5-1: how far the shown page can pan right, columns (layout
+    /// feedback from the last frame, like `page_max`).
+    page_left_max: AtomicU32,
     /// R5 (MUST#2): the hard render timeout in effect (`[render.chromium]
     /// timeout_secs`), shown while pending; `ZERO` before the first
     /// [`RenderPane::configure`] means the 10 s default.
@@ -257,6 +291,21 @@ pub struct RenderPane {
     /// of a pinned category can name it in the pending label (QA-620);
     /// `configure` refreshes it. `auto` everywhere by default.
     pinned: Choices,
+    /// The picture encoding drawn last for this response (audit D7; layout
+    /// feedback from drawing, like `cols`): shown, scaled, while the next
+    /// size or a re-render is not ready, so a resize does not blink.
+    last_picture: std::sync::Mutex<Option<image::LastPicture>>,
+    /// Scrolling asked for while the render was pending (renderer audit
+    /// run 5, R5-4): applied when the result lands.
+    early: Option<EarlyScroll>,
+}
+
+/// Scroll keys pressed before a render landed (R5-4): from the bottom
+/// (`End`) or from where the pane was, then `by` rows.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct EarlyScroll {
+    bottom: bool,
+    by: i64,
 }
 
 /// The notices of `r` as the first lines of its output (UX R2 request 2):
@@ -321,8 +370,27 @@ pub fn scroll_action(pane: &mut RenderPane, action: &Action) -> bool {
             Key::PageDown => pane.scroll_by(page),
             Key::Home => pane.scroll_to(true),
             Key::End => pane.scroll_to(false),
+            // R5-1: a page wider than the pane pans; the keys stay unused
+            // (and reach the host) for text and pictures.
+            Key::Left => return pane.pan_by(-i32::from(PAN_COLS)),
+            Key::Right => return pane.pan_by(i32::from(PAN_COLS)),
             _ => return false,
         },
+        // R5-1: Shift+Left / Shift+Right, the far step as in Settings and
+        // Resize panes: to the page's left or right edge.
+        Action::Key(KeyChord { mods, key })
+            if *mods
+                == (Mods {
+                    shift: true,
+                    ..Mods::NONE
+                }) =>
+        {
+            match key {
+                Key::Left => return pane.pan_to(true),
+                Key::Right => return pane.pan_to(false),
+                _ => return false,
+            }
+        }
         _ => return false,
     }
     true
@@ -588,17 +656,37 @@ impl RenderPane {
     /// response resets the quick switch and the scroll, cancels the old
     /// request and renders anew when the Render chip is on.
     pub fn set_subject(&mut self, msg: Option<&HttpMessage>, cx: &mut ToolCx) {
+        self.set_subject_at(msg, None, cx);
+    }
+
+    /// [`Self::set_subject`] for a response whose URL is known (`url`, see
+    /// `hexe_core::render::document_url`): a page's relative image URLs
+    /// are then looked up in history under it. Nothing is fetched.
+    pub fn set_subject_at(
+        &mut self,
+        msg: Option<&HttpMessage>,
+        url: Option<String>,
+        cx: &mut ToolCx,
+    ) {
         match (msg, &self.subject) {
+            // The buffer is the identity: a response has one URL.
             (Some(m), Some(s)) if s.same(m) => return,
             (None, None) => return,
             _ => {}
         }
         self.cancel(cx);
-        self.subject = msg.map(|m| Subject { message: m.clone() });
+        self.subject = msg.map(|m| Subject {
+            message: m.clone(),
+            url,
+        });
+        // Another response: its picture must not stand in for this one.
+        self.forget_picture();
         self.quick = None;
         self.scroll = 0;
         self.scroll_row = 0;
         self.page_top = 0;
+        self.early = None;
+        self.page_left = 0;
         self.last_renderer = None;
         self.state = State::Idle;
         self.sel.clear();
@@ -668,12 +756,34 @@ impl RenderPane {
             RenderCmd::Cycle if self.view == View::Raw => self.view = View::Render,
             RenderCmd::Cycle => return self.cycle(cx),
             RenderCmd::SaveDefault(c) => return self.save_default(c, cx),
+            RenderCmd::PanLeft | RenderCmd::PanRight | RenderCmd::PanStart | RenderCmd::PanEnd => {
+                return self.pan(cmd, cx)
+            }
             // The app runs these before any pane sees them.
             RenderCmd::NextImageBackend
             | RenderCmd::NextImageProtocol
             | RenderCmd::SaveImageDefaults => return false,
         }
         self.ensure(cx);
+        true
+    }
+
+    /// The pan commands (R5-1): move a page wider than the pane; say so
+    /// when there is nothing to pan (text, a picture, a page that fits).
+    fn pan(&mut self, cmd: RenderCmd, cx: &mut ToolCx) -> bool {
+        let wide =
+            self.rendering() && self.shows_page() && self.page_left_max.load(Ordering::Relaxed) > 0;
+        if !wide {
+            cx.request(AppRequest::Toast(NOTHING_TO_PAN.into(), ToastLevel::Info));
+            return true;
+        }
+        let step = i32::from(PAN_COLS);
+        match cmd {
+            RenderCmd::PanLeft => self.pan_by(-step),
+            RenderCmd::PanRight => self.pan_by(step),
+            RenderCmd::PanStart => self.pan_to(true),
+            _ => self.pan_to(false),
+        };
         true
     }
 
@@ -708,11 +818,15 @@ impl RenderPane {
             Some((id, _)) if Some(*id) != current.as_deref() => {
                 self.quick = Some((*id).to_owned());
                 self.cancel(cx);
+                // Another renderer's output is coming, not this picture.
+                self.forget_picture();
                 self.state = State::Idle;
                 self.sel.clear();
                 self.scroll = 0;
                 self.scroll_row = 0;
                 self.page_top = 0;
+                self.early = None;
+                self.page_left = 0;
                 self.ensure(cx);
             }
             _ => {
@@ -808,6 +922,7 @@ impl RenderPane {
             message: s.message.clone(),
             choice: self.quick.clone(),
             params: u64::from(width),
+            url: s.url.clone(),
         });
         self.asked_width = width;
         self.spinner = 0;
@@ -878,6 +993,14 @@ impl RenderPane {
         (want != laid).then_some(cols)
     }
 
+    /// True while the shown render is about to be replaced by one for the
+    /// pane's width: it was laid out for another width and the new render
+    /// is waited for ([`REFIT_AFTER`]) or out. A page screenshot is then
+    /// shown cut off, not scaled down (R6, R11; `image::page_clip_at`).
+    pub(crate) fn reflow_pending(&self) -> bool {
+        self.refresh.is_some() || self.refit_width().is_some()
+    }
+
     /// When the reflow check is due (nothing while a refresh is out).
     fn refit_deadline(&self) -> Option<Instant> {
         self.refit_width()?;
@@ -920,6 +1043,7 @@ impl RenderPane {
             message: s.message.clone(),
             choice: self.quick.clone(),
             params: u64::from(cols),
+            url: s.url.clone(),
         }));
         self.asked_width = cols;
         self.refit = None;
@@ -986,7 +1110,42 @@ impl RenderPane {
         };
         self.ready_at = Some(since);
         self.sel.clear();
+        self.apply_early_scroll();
         true
+    }
+
+    /// Run 5, R5-4: the scroll keys pressed while the render was pending
+    /// move the output that landed. A page's last row is known only once
+    /// it is drawn, so its top is kept as asked and clamped there
+    /// ([`image::page_view`]) and by the next [`Self::scroll_by`].
+    fn apply_early_scroll(&mut self) {
+        let Some(early) = self.early.take() else {
+            return;
+        };
+        if !matches!(self.state, State::Ready(_)) {
+            return;
+        }
+        if self.shows_page() {
+            let from = if early.bottom {
+                i64::from(u32::MAX)
+            } else {
+                i64::from(self.page_top)
+            };
+            let top = from.saturating_add(early.by).clamp(0, i64::from(u32::MAX));
+            self.page_top = u32::try_from(top).unwrap_or(0);
+            return;
+        }
+        if early.bottom {
+            self.scroll_to(false);
+        }
+        let by = i32::try_from(early.by.clamp(i64::from(i32::MIN), i64::from(i32::MAX)));
+        self.scroll_by(by.unwrap_or(0));
+    }
+
+    /// True while the first result for what is shown has not landed:
+    /// scrolling then waits for it ([`EarlyScroll`]).
+    fn awaits_output(&self) -> bool {
+        matches!(self.state, State::Pending { .. })
     }
 
     /// Rows line `i` of `r` wraps to at the last drawn width (1 before the
@@ -998,6 +1157,38 @@ impl RenderPane {
         }
         let tabular = line_tabular(r, i);
         with_line(r, i, |l| draw::line_rows(l, cols, tabular)).unwrap_or(1)
+    }
+
+    /// The picture encoding drawn last for this response (audit D7).
+    pub fn last_picture(&self) -> Option<image::LastPicture> {
+        self.last_picture
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Records the encoding a frame drew (called while drawing; layout
+    /// feedback only).
+    pub fn set_last_picture(
+        &self,
+        last: impl FnOnce() -> image::LastPicture,
+        key: &image::ImageKey,
+    ) {
+        let mut held = self
+            .last_picture
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if held.as_ref().is_none_or(|l| l.key != *key) {
+            *held = Some(last());
+        }
+    }
+
+    /// Forgets the last picture (another response or renderer is shown).
+    fn forget_picture(&mut self) {
+        *self
+            .last_picture
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
     }
 
     /// The first row of a page screenshot shown (R5).
@@ -1021,9 +1212,16 @@ impl RenderPane {
     /// Scrolls the rendered output by `delta` wrapped rows; the last row
     /// of the last line is as far as it goes.
     pub fn scroll_by(&mut self, delta: i32) {
+        if self.awaits_output() {
+            let e = self.early.get_or_insert_with(EarlyScroll::default);
+            e.by = e.by.saturating_add(i64::from(delta));
+            return;
+        }
         if self.shows_page() {
             let max = self.page_max.load(Ordering::Relaxed);
-            let top = i64::from(self.page_top) + i64::from(delta);
+            // A top asked for before the page landed may be past its end
+            // (R5-4): moving starts from the end.
+            let top = i64::from(self.page_top.min(max)) + i64::from(delta);
             self.page_top = u32::try_from(top.clamp(0, i64::from(max))).unwrap_or(0);
             return;
         }
@@ -1069,6 +1267,18 @@ impl RenderPane {
 
     /// Scrolls to the top (`true`) or the last row.
     pub fn scroll_to(&mut self, top: bool) {
+        if self.awaits_output() {
+            self.early = Some(EarlyScroll {
+                bottom: !top,
+                by: 0,
+            });
+            if top {
+                self.page_top = 0;
+                self.scroll = 0;
+                self.scroll_row = 0;
+            }
+            return;
+        }
         self.scroll = 0;
         self.scroll_row = 0;
         self.page_top = if top {
@@ -1086,6 +1296,62 @@ impl RenderPane {
                 self.scroll_row = self.rows_of(&r, last) - 1;
             }
         }
+    }
+
+    /// The first column of a page screenshot shown (run 5, R5-1: a page
+    /// wider than the pane pans).
+    pub fn page_left(&self) -> u32 {
+        self.page_left
+    }
+
+    /// Records how far the shown page can pan right (called while drawing;
+    /// layout feedback only).
+    pub fn set_page_left_max(&self, cols: u32) {
+        self.page_left_max.store(cols, Ordering::Relaxed);
+    }
+
+    /// Pans a page wider than the pane by `delta` columns (R5-1); nothing
+    /// for text, a picture, or a page that fits. True when it is a page.
+    pub fn pan_by(&mut self, delta: i32) -> bool {
+        if !self.shows_page() {
+            return false;
+        }
+        let max = self.page_left_max.load(Ordering::Relaxed);
+        let left = i64::from(self.page_left) + i64::from(delta);
+        self.page_left = u32::try_from(left.clamp(0, i64::from(max))).unwrap_or(0);
+        true
+    }
+
+    /// Pans a wide page to its left (`true`) or right edge (R5-1).
+    pub fn pan_to(&mut self, left: bool) -> bool {
+        if !self.shows_page() {
+            return false;
+        }
+        self.page_left = if left {
+            0
+        } else {
+            self.page_left_max.load(Ordering::Relaxed)
+        };
+        true
+    }
+
+    /// The wheel over the Render view: `delta` rows down (the host's
+    /// [`crate::tools::wheel_delta`]), or, for a horizontal wheel or
+    /// Shift+wheel (as in the editor), a pan of a wide page (R5-1).
+    pub fn wheel(&mut self, delta: i32, wheel: &Action) {
+        if let Action::Scroll { at, dir } = wheel {
+            use crate::action::ScrollDir;
+            let step = i32::from(PAN_COLS);
+            let pan = match (dir, at.mods.shift) {
+                (ScrollDir::Left, _) | (ScrollDir::Up, true) => Some(-step),
+                (ScrollDir::Right, _) | (ScrollDir::Down, true) => Some(step),
+                _ => None,
+            };
+            if pan.is_some_and(|d| self.pan_by(d)) {
+                return;
+            }
+        }
+        self.scroll_by(delta);
     }
 
     /// When the spinner next moves (while a shown render is pending) or a
@@ -1381,6 +1647,7 @@ impl RenderPane {
     pub(crate) fn show_for_test(&mut self, msg: &HttpMessage, state: State) {
         self.subject = Some(Subject {
             message: msg.clone(),
+            url: None,
         });
         self.view = View::Render;
         self.state = state;

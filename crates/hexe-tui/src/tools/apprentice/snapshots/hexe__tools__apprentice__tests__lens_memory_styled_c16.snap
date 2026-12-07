@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
+assertion_line: 450
 expression: app.styled_at(depth)
 ---
- Apprentice  inbox  thread  activity  cage  memory                                                                2 new
-    · 0-1 @surface r | 1-12 accent@surface br | 12-13 @surface | 13-44 text_muted@surface | 44-114 text@surface bu | 114-120 warn@surface b
+ Apprentice ▾ inbox  thread  activity  cage  memory                                                               2 new
+    · 0-1 @surface r | 1-12 accent@surface br | 12-45 text_muted@surface | 45-114 text@surface bu | 114-120 warn@surface b
  tool results went to your MCP client
     · 1-37 info
  temporary project · handoffs are not kept
@@ -49,5 +50,5 @@ expression: app.styled_at(depth)
 
 
 
- Tier 1 read-only · local │ Intercept off    Right version · ^G go to · x delete · Sh-F9 halt · ^P palette · Space menu
-    · 0-1 @surface | 1-26 text@surface | 26-45 text_muted@surface | 45-51 key@surface b | 51-59 text@surface | 59-61 border@surface | 61-64 key@surface b | 64-70 text@surface | 70-72 border@surface | 72-74 key@surface b | 74-81 text@surface | 81-83 border@surface | 83-89 key@surface b | 89-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ Tier 1 read-only · local │ Intercept off     Right version · F8 mode · Sh-F9 halt · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-26 text@surface | 26-46 text_muted@surface | 46-52 key@surface b | 52-60 text@surface | 60-62 border@surface | 62-65 key@surface b | 65-70 text@surface | 70-72 border@surface | 72-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

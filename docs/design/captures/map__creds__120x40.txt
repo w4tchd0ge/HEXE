@@ -1,4 +1,4 @@
- Map  surface  scope  creds                                                                               0 credentials
+ Map ▾ surface  scope  creds                                                                              0 credentials
 ━ ▸ Credentials ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  Checking the keychain…
  + Add  Edit  Test unlock  Delete
@@ -37,4 +37,4 @@
 
 
 
- Credentials │ Intercept off                             a add · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu
+ Credentials │ Intercept off                 a add · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

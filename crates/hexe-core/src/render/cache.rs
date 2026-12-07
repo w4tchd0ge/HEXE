@@ -21,6 +21,9 @@ pub struct CacheKey {
     /// Renderer parameters that change the output (viewport width, R5);
     /// 0 for none.
     pub params: u64,
+    /// The document URL the render resolved relative URLs against (the
+    /// same bytes at another URL load other images).
+    pub url: Option<String>,
 }
 
 /// A byte-bounded LRU of shared values.
@@ -105,6 +108,7 @@ mod tests {
             digest: [n; 32],
             choice: None,
             params: 0,
+            url: None,
         }
     }
 

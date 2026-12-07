@@ -1097,3 +1097,85 @@ mod qa;
 mod wordlists;
 
 mod keymap;
+
+/// F-KA-11 (ux-loop iter 2, security): a secret typed into an empty token
+/// row is never drawn in clear, during or after the entry, at any size;
+/// the row and the status line use the same word for the reveal key.
+#[test]
+fn an_entered_secret_stays_masked_and_the_reveal_word_agrees() {
+    for (w, h) in [(80, 24), (120, 40), (160, 45)] {
+        let dir = dir_with(None);
+        let (mut app, fake) = app_on(dir.path(), w, h);
+        open(&mut app, SectionId::Oracle);
+        select(&mut app, "Token");
+        // The tester's path: shown first, then entered.
+        app.keys("v");
+        app.keys("enter");
+        app.type_text("secret99");
+        assert!(
+            !app.screen().contains("secret99"),
+            "{w}x{h} typing\n{}",
+            app.screen()
+        );
+        app.keys("enter");
+        assert!(
+            !app.screen().contains("secret99"),
+            "{w}x{h} entered\n{}",
+            app.screen()
+        );
+        fake.run(&mut app);
+        app.settle();
+        assert!(file(dir.path()).contains("token = \"secret99\""), "{w}x{h}");
+        let screen = app.screen();
+        assert!(!screen.contains("secret99"), "{w}x{h} saved\n{screen}");
+        assert!(!app.toast().contains("secret99"));
+        // Masked: the reveal key's word is `show` on the row and in the
+        // status line (one source: the reveal state).
+        assert!(!screen.contains("v hide"), "{w}x{h}\n{screen}");
+        assert_eq!(reveal_word(&app), "show", "{w}x{h}");
+        app.keys("v");
+        let screen = app.screen();
+        assert!(screen.contains("secret99"), "{w}x{h}: shown on request");
+        assert!(!screen.contains("v show"), "{w}x{h}: one word\n{screen}");
+        assert_eq!(reveal_word(&app), "hide", "{w}x{h}");
+        app.keys("v");
+        assert!(!app.screen().contains("secret99"), "{w}x{h}: hidden again");
+    }
+}
+
+/// The status-line verb of the reveal key in Settings now.
+fn reveal_word(app: &App) -> &'static str {
+    let Some(t) = app.state.tools.get(ToolId::Settings.index()) else {
+        panic!("no Settings");
+    };
+    t.hints()
+        .iter()
+        .find(|h| h.action == Action::Settings(SettingsCmd::Reveal))
+        .map_or("", |h| h.verb)
+}
+
+/// UX-02-01 (ux-loop iter 2, F-MA-08): a box flips on one click on its
+/// label or on its word, not only on `[x]`, and a double click flips it
+/// once (never back).
+#[test]
+fn a_click_anywhere_on_a_box_row_flips_it_once() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 80, 24);
+    open(&mut app, SectionId::Display);
+    let (x, y) = app.find_text("Window title");
+    app.click(x + 1, y);
+    fake.run(&mut app);
+    assert!(
+        file(dir.path()).contains("set_title = false"),
+        "a click on the label flips the box: {}",
+        app.screen()
+    );
+    let (x, y) = app.find_text("Window title");
+    app.dbl(x + 1, y);
+    fake.run(&mut app);
+    let text = file(dir.path());
+    assert!(
+        !text.contains("set_title = false"),
+        "a double click flips once: {text}"
+    );
+}

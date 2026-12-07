@@ -13,8 +13,8 @@ use hexe_core::net::h1::{self, BodyReader};
 use hexe_core::net::io::{BoxIo, BufConn};
 use hexe_core::net::{Client, ClientConfig, Scheme, Target};
 use hexe_core::recast::{
-    HistoryView, RecastEngine, RecastError, RecastEvent, RecastSet, RedirectPolicy, SendOutcome,
-    TabId,
+    CastGate, HistoryView, RecastEngine, RecastError, RecastEvent, RecastSet, RedirectPolicy,
+    SendOutcome, TabId,
 };
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
@@ -1105,6 +1105,42 @@ async fn untargeted_variables_fill_only_in_scope_and_target_tables_only_their_or
     assert_eq!(set.tab(ib).unwrap().draft().as_bytes(), raw);
 }
 
+/// UX-01-04 (F-KC-09): a `{{name}}` no variable defines is sent as typed
+/// (bytes unchanged) and the attempt names it, as for a defined one left
+/// out, with `Undefined` as the reason; a defined one left out keeps its own.
+#[tokio::test]
+async fn an_undefined_placeholder_is_sent_as_typed_and_named() {
+    let a = spawn_origin(echo()).await;
+    let b = spawn_origin(echo()).await;
+    let vars = two_origin_store(&a.target(), &b.target());
+    let engine = RecastEngine::new(client()).with_vars(scoped(vars, &[a.target()]));
+    let raw = b"GET /x HTTP/1.1\r\nHost: x\r\nX-Foo: {{foo}}\r\nX-Tok: {{tok}}\r\n\r\n";
+    let mut set = RecastSet::new();
+    let ia = set.open_message(HttpMessage::request(raw.to_vec()), a.target());
+    let out = engine.send(&mut set, ia).unwrap().wait().await;
+    let seen = &a.seen()[0];
+    assert!(has(seen, "X-Foo: {{foo}}\r\n"), "sent as typed");
+    assert!(has(seen, "X-Tok: A-SECRET\r\n"));
+    let item = out.item().unwrap();
+    assert_eq!(item.withheld, ["foo"]);
+    assert_eq!(
+        item.withheld_why,
+        Some(hexe_core::vars::WithheldWhy::Undefined)
+    );
+    finish(&mut set, ia, &out);
+    // With no variable store at all, the same.
+    let bare = RecastEngine::new(client());
+    let ib = set.open_message(HttpMessage::request(raw.to_vec()), b.target());
+    let out = bare.send(&mut set, ib).unwrap().wait().await;
+    let item = out.item().unwrap();
+    assert_eq!(item.withheld, ["foo", "tok"]);
+    assert_eq!(
+        item.withheld_why,
+        Some(hexe_core::vars::WithheldWhy::Undefined)
+    );
+    finish(&mut set, ib, &out);
+}
+
 /// Rule 1, strict: with no include rule nothing is in scope, so no
 /// untargeted variable is filled anywhere (a target table still is).
 #[tokio::test]
@@ -1427,4 +1463,104 @@ async fn a_same_origin_hop_out_of_a_path_limited_scope_drops_the_untargeted_valu
     assert!(hop.starts_with(b"GET /admin "), "{hop:?}");
     assert!(!has(hop, "S3CRET"), "{hop:?}");
     assert_eq!(out.item().unwrap().withheld, ["secret"]);
+}
+
+// ---- SCOPE-MAN: the engine re-checks a single cast ---------------------------
+
+/// A scope that names only `other.example` (so loopback is out).
+fn scope_elsewhere() -> hexe_core::scope::SharedScope {
+    hexe_core::scope::SharedScope::new(
+        hexe_core::scope::Scope::new()
+            .include(hexe_core::scope::ScopeRule::host("other.example").unwrap()),
+    )
+}
+
+/// With a scope attached, an out-of-scope single cast sends nothing unless
+/// the call carries the operator's acceptance of exactly its target; the
+/// tab is free again after a refusal.
+#[tokio::test]
+async fn out_of_scope_cast_needs_the_accepted_target() {
+    let origin = spawn_origin(echo()).await;
+    let engine = RecastEngine::new(client()).with_scope(scope_elsewhere());
+    let raw = b"GET / HTTP/1.1\r\nHost: x\r\n\r\n";
+    let mut set = RecastSet::new();
+    let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+
+    // No acceptance: refused, nothing sent, the tab not left sending.
+    let Err(err) = engine.send(&mut set, id) else {
+        panic!("an out-of-scope cast was sent");
+    };
+    assert!(matches!(err, RecastError::CastOutOfScope(ref h) if h == "127.0.0.1"));
+    assert!(!set.tab(id).unwrap().is_sending());
+    // Another target accepted (another port): still refused.
+    let port = origin.addr.port().wrapping_add(1);
+    let wrong = Target::new(Scheme::Http, "127.0.0.1", port);
+    assert!(matches!(
+        engine.send_accepting(&mut set, id, CastGate::Enforced(Some(&wrong))),
+        Err(RecastError::CastOutOfScope(_))
+    ));
+    assert!(origin.seen().is_empty(), "nothing reached the origin");
+
+    // The accepted target: sent.
+    let out = engine
+        .send_accepting(&mut set, id, CastGate::Enforced(Some(&origin.target())))
+        .unwrap()
+        .wait()
+        .await;
+    assert!(out.item().is_some(), "{out:?}");
+    assert_eq!(origin.seen().len(), 1);
+}
+
+/// An excluded request (orchestrator decision 2026-12-07): enforced, it
+/// is refused even with its target accepted, and even with an empty
+/// include list; unchecked (manual enforcement off) it is sent.
+#[tokio::test]
+async fn an_excluded_cast_is_refused_while_enforced() {
+    use hexe_core::scope::{Scope, ScopeRule, SharedScope};
+    let origin = spawn_origin(echo()).await;
+    let raw = b"GET / HTTP/1.1\r\nHost: x\r\n\r\n";
+    let excluded = Scope::new().exclude(ScopeRule::host("127.0.0.1").unwrap());
+    let engine = RecastEngine::new(client()).with_scope(SharedScope::new(excluded));
+    let mut set = RecastSet::new();
+    let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+    let target = origin.target();
+    for gate in [CastGate::Enforced(None), CastGate::Enforced(Some(&target))] {
+        assert!(matches!(
+            engine.send_accepting(&mut set, id, gate),
+            Err(RecastError::CastExcluded(ref h)) if h == "127.0.0.1"
+        ));
+        assert!(!set.tab(id).unwrap().is_sending());
+    }
+    assert!(origin.seen().is_empty(), "nothing reached the origin");
+    let out = engine
+        .send_accepting(&mut set, id, CastGate::Unchecked)
+        .unwrap()
+        .wait()
+        .await;
+    assert!(out.item().is_some(), "{out:?}");
+    assert_eq!(origin.seen().len(), 1);
+}
+
+/// In scope (and with an empty scope, which means everything) a cast goes
+/// out without any acceptance; without a scope attached nothing is checked.
+#[tokio::test]
+async fn in_scope_cast_needs_no_acceptance() {
+    let origin = spawn_origin(echo()).await;
+    let raw = b"GET / HTTP/1.1\r\nHost: x\r\n\r\n";
+    let loopback = hexe_core::scope::SharedScope::new(
+        hexe_core::scope::Scope::new()
+            .include(hexe_core::scope::ScopeRule::host("127.0.0.1").unwrap()),
+    );
+    let empty = hexe_core::scope::SharedScope::new(hexe_core::scope::Scope::new());
+    for engine in [
+        RecastEngine::new(client()).with_scope(loopback),
+        RecastEngine::new(client()).with_scope(empty),
+        RecastEngine::new(client()),
+    ] {
+        let mut set = RecastSet::new();
+        let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+        let out = engine.send(&mut set, id).unwrap().wait().await;
+        assert!(out.item().is_some(), "{out:?}");
+    }
+    assert_eq!(origin.seen().len(), 3);
 }

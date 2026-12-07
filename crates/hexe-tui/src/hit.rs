@@ -302,6 +302,10 @@ pub struct HitMap {
     /// Named regions surfaces noted while drawing (Q6: the tutorial's
     /// anchors, `tour.md` §6.1). Not hit-tested.
     named: Vec<(Rect, crate::tutorial::anchor::Region)>,
+    /// Targets drawn under an overlay that must stay clickable over its
+    /// backdrop (UX-03-03 #3: a dialog's `Esc close` status hint); pushed
+    /// on top by [`HitMap::flush_on_top`] once the overlay is drawn.
+    on_top: Vec<(Rect, HitTarget)>,
 }
 
 /// The focused editor's status and its host's caveat forms (longest first),
@@ -323,6 +327,21 @@ impl HitMap {
     /// An empty map.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Records `target` over `rect` above everything drawn later in the
+    /// frame (an overlay's backdrop included), once
+    /// [`HitMap::flush_on_top`] runs.
+    pub fn push_on_top(&mut self, rect: Rect, target: HitTarget) {
+        if !rect.is_empty() {
+            self.on_top.push((rect, target));
+        }
+    }
+
+    /// Pushes the targets [`HitMap::push_on_top`] kept back.
+    pub fn flush_on_top(&mut self) {
+        let kept = std::mem::take(&mut self.on_top);
+        self.regions.extend(kept);
     }
 
     /// Records `target` over `rect`; later pushes sit on top.
@@ -761,6 +780,20 @@ impl<C: Clock> ClickTracker<C> {
                         if let Some(a) = target.release_action() {
                             return Some(a);
                         }
+                    }
+                }
+                // UX-03-05 #1 (F-MB3-07): a menu refresh that moved the rows
+                // between press and release (pivots landing) left the click
+                // only highlighting. A release on the very cell of the press
+                // runs the row there; the menu's own unseen-row guard
+                // (QA-2262) still stops a row the user never saw.
+                if let (
+                    Some(HitTarget::MenuRow { level: a, .. }),
+                    Some(t @ HitTarget::MenuRow { level: b, .. }),
+                ) = (&from.target, &at.target)
+                {
+                    if a == b && from.column == at.column && from.row == at.row {
+                        return t.release_action();
                     }
                 }
                 was_dragging.then_some(Action::DragEnd { from, to: at })
@@ -1334,6 +1367,38 @@ pub(crate) mod tests {
         t.translate(&left(2, 0), &hits);
         assert_eq!(
             t.translate(&mouse(MouseEventKind::Up(MouseButton::Left), 3, 1), &hits),
+            None
+        );
+    }
+
+    /// UX-03-05 #1 (F-MB3-07): rows that moved under the pointer between
+    /// press and release (a refresh) run the row released on when the cell
+    /// is the press's own; a release elsewhere still runs nothing.
+    #[test]
+    fn a_menu_row_moved_under_a_still_pointer_runs_on_release() {
+        let (_clock, mut t) = tracker();
+        let mut before = HitMap::new();
+        before.push(
+            Rect::new(0, 1, 10, 1),
+            HitTarget::MenuRow { level: 0, row: 5 },
+        );
+        let mut after = HitMap::new();
+        after.push(
+            Rect::new(0, 1, 10, 1),
+            HitTarget::MenuRow { level: 0, row: 3 },
+        );
+        after.push(
+            Rect::new(0, 2, 10, 1),
+            HitTarget::MenuRow { level: 0, row: 4 },
+        );
+        t.translate(&left(3, 1), &before);
+        assert_eq!(
+            t.translate(&mouse(MouseEventKind::Up(MouseButton::Left), 3, 1), &after),
+            Some(Action::ActivateMenuRow { level: 0, row: 3 })
+        );
+        t.translate(&left(3, 1), &before);
+        assert_eq!(
+            t.translate(&mouse(MouseEventKind::Up(MouseButton::Left), 3, 2), &after),
             None
         );
     }

@@ -219,3 +219,107 @@ async fn sc1_checks_against_the_demo_shop() {
         "demo shop: missing (FN) {missing:?}; unexpected (FP) {unexpected:#?}; problems {problems:#?}"
     );
 }
+
+/// SC2 Phase 4: the passive built-ins over the demo shop's recorded
+/// session (no request is sent by the run). Expected: `version-banner` on
+/// `Server: shopd/2.4` and `error-text-in-traffic` on the export stack
+/// trace. Every booked entry is printed for the FP review; zero egress is
+/// asserted by storing a second copy aimed at a counting listener.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sc2_demo_shop_recorded_session() {
+    use hexe_core::history::{NewEntry, ToolSource};
+    use hexe_core::scanner::PassiveRunner;
+
+    let shop = DemoShop::start(ShopConfig {
+        preferred_port: 0,
+        ..ShopConfig::default()
+    })
+    .expect("demo shop starts on loopback");
+    let addr = shop.local_addr();
+    let client = Client::new(ClientConfig {
+        read_timeout: Duration::from_secs(10),
+        ..ClientConfig::default()
+    })
+    .unwrap();
+    let session = play_session(&client, addr).await.expect("session plays");
+    let shop_target = shop.target();
+    shop.stop().await;
+
+    let (listener, connections) = crate::passive::counting_listener().await;
+    let scope = SharedScope::new(Scope::new().include(ScopeRule::host("127.0.0.1").unwrap()));
+    let runner = PassiveRunner::builtin().unwrap().with_scope(scope);
+    let history = HistoryStore::open_in_memory(StoreOptions::default())
+        .await
+        .unwrap();
+    history.set_insert_observer(runner.observer());
+    let mut rows = Vec::new();
+    for ex in &session {
+        for t in [shop_target.clone(), listener.clone()] {
+            rows.push(NewEntry::new(
+                ToolSource::Proxy,
+                t,
+                ex.request.clone(),
+                Some(ex.response.clone()),
+            ));
+        }
+    }
+    history.insert(rows).await.unwrap();
+    runner.drain().await;
+    let book = runner.issue_book();
+    let mut lines: Vec<String> = Vec::new();
+    for e in book.entries() {
+        let mut what = String::new();
+        if let Some(s) = e.issue.hit.spans.first() {
+            if let Ok(Some(rec)) = history.get(hexe_core::history::HistoryId(s.txn.0)).await {
+                let bytes = match s.which {
+                    hexe_core::findings::Side::Request => rec.request.as_bytes().to_vec(),
+                    hexe_core::findings::Side::Response => rec
+                        .response
+                        .map(|r| r.as_bytes().to_vec())
+                        .unwrap_or_default(),
+                };
+                let (a, b) = (s.byte_range.start as usize, s.byte_range.end as usize);
+                what = String::from_utf8_lossy(bytes.get(a..b.min(bytes.len())).unwrap_or(&[]))
+                    .chars()
+                    .take(70)
+                    .collect();
+            }
+        }
+        lines.push(format!(
+            "{} :{} {} ×{} {:?} {:.2} [{}] {what:?}",
+            e.key.check_id,
+            e.key.port,
+            e.key.path_template,
+            e.occurrences,
+            e.issue.severity,
+            e.issue.confidence,
+            e.key.variant.clone().unwrap_or_default()
+        ));
+    }
+    lines.sort();
+    eprintln!("demo shop passive: {} entries", lines.len());
+    for l in &lines {
+        eprintln!("  {l}");
+    }
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(
+        connections.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "egress"
+    );
+    let has = |c: &str, needle: &str| {
+        lines
+            .iter()
+            .any(|l| l.starts_with(&format!("{c} ")) && l.contains(needle))
+    };
+    assert!(
+        has("version-banner", "shopd/2.4"),
+        "FN: version-banner on shopd/2.4"
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.starts_with("error-text-in-traffic ") && l.contains("export")),
+        "FN: error-text-in-traffic on the export stack trace"
+    );
+}

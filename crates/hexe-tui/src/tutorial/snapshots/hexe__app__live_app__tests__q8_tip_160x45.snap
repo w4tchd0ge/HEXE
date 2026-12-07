@@ -1,8 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
+assertion_line: 675
 expression: app.screen()
 ---
- ◆               │ proxy   / filter…              2xx 3xx 4xx 5xx  static scope │                                                                               
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │                                                                               
   Held         0 │                                                              │                                                                               
@@ -46,4 +47,4 @@ expression: app.screen()
 ─ Tip ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
  Select bytes and Cast Settings decodes them. Press . to pivot on them.                                                                                         
  [ OK ]  [ Don't show again ]                                                                                any key carries on · ^P palette › Don't show again 
- HTTP history │ Intercept off  / filter · ^G go to · F8 mode · . pivot · ^R recast · ^T intercept · h highlight · c comment · ^Q quit · ^P palette · Space menu
+ HTTP history │ Intercept off            / filter · F8 mode · . pivot · ^R recast · ^T intercept · h highlight · c comment · ^G go to · ^P palette · Space menu

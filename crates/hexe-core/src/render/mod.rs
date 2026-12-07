@@ -520,6 +520,23 @@ pub enum Viewport {
     Px(u16),
 }
 
+/// Smallest and largest `[render.chromium] scale`.
+pub const SCALE: std::ops::RangeInclusive<u8> = 1..=3;
+
+/// `[render.chromium] scale`: device pixels per CSS pixel of a Chromium
+/// screenshot (its device scale factor).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum Scale {
+    /// From the terminal's cell height, so page text is about as tall as
+    /// the terminal's own (`chromium::device_scale`); 1 where the picture
+    /// is not shown pixel for pixel, as under a fixed viewport
+    /// (`chromium::capture`).
+    #[default]
+    Auto,
+    /// A fixed factor (within [`SCALE`]).
+    Fixed(u8),
+}
+
 /// `[render.chromium] images` (design §4.7).
 ///
 /// [`HistoryLiveInScope`](ImagePolicy::HistoryLiveInScope) is the
@@ -578,8 +595,18 @@ pub struct ChromiumSettings {
     pub binary: String,
     /// Screenshot width.
     pub viewport: Viewport,
+    /// Device pixels per CSS pixel of the screenshot.
+    pub scale: Scale,
     /// Image loading policy.
     pub images: ImagePolicy,
+    /// Render also when the front end can only draw half blocks
+    /// ([`RenderEnv::has_pixels`] is false): the page is then shown as a
+    /// low-resolution half-block picture, which still shows its layout
+    /// and colours (renderer audit D3). False keeps the renderer
+    /// unavailable there ([`Why::NoGraphicsProtocol`]), so `auto` shows
+    /// HTML text. The front end opts in: off in these defaults, on by
+    /// default in the TUI's `[render] chromium_on_halfblocks`.
+    pub on_halfblocks: bool,
 }
 
 /// Everything the render pipeline is configured with (`[render]`).
@@ -611,6 +638,9 @@ impl RenderSettings {
     /// viewport). The service applies this to whatever it is given.
     pub fn sanitized(mut self) -> Self {
         self.limits = self.limits.clamped().0;
+        if let Scale::Fixed(n) = self.chromium.scale {
+            self.chromium.scale = Scale::Fixed(n.clamp(*SCALE.start(), *SCALE.end()));
+        }
         self.cache_bytes = self.cache_bytes.min(HARD_MAX_CACHE);
         if let Viewport::Px(px) = self.chromium.viewport {
             self.chromium.viewport =
@@ -638,6 +668,66 @@ pub struct RenderInput {
     /// Width in cells reflowing renderers lay text out for (within
     /// [`TEXT_WIDTH`]; 0: [`DEFAULT_TEXT_WIDTH`]).
     pub width: u16,
+    /// The absolute `http(s)` URL the response answered, when known and
+    /// well formed ([`clean_document_url`]): page renderers resolve the
+    /// document's relative URLs against it. Never fetched.
+    pub url: Option<String>,
+}
+
+/// Longest document URL a renderer is given, bytes.
+pub const MAX_DOCUMENT_URL: usize = 4096;
+
+/// The URL of the document a response is, from where its request went:
+/// `scheme://host[:port]` of `target` plus the request-target `path`
+/// (origin-form, or absolute-form, whose path and query are kept). `None`
+/// when `path` is neither (`*`, an authority) or the result is not a clean
+/// URL ([`clean_document_url`]).
+pub fn document_url(target: &crate::net::Target, path: &str) -> Option<String> {
+    let path = if path.starts_with('/') {
+        path
+    } else {
+        // Absolute-form: keep what follows the authority.
+        let rest = path.split_once("://")?.1;
+        rest.find(['/', '?']).and_then(|i| rest.get(i..))?
+    };
+    let slash = if path.starts_with('/') { "" } else { "/" };
+    clean_document_url(&format!("{target}{slash}{path}"))
+}
+
+/// [`document_url`] for the response to `request` as sent to `target`.
+pub fn document_url_of(
+    target: &crate::net::Target,
+    request: &crate::http::HttpMessage,
+) -> Option<String> {
+    let line = request.request_line()?;
+    document_url(
+        target,
+        std::str::from_utf8(request.span_bytes(line.target?)).ok()?,
+    )
+}
+
+/// `url` as a renderer may use it for a document's base: an absolute
+/// `http(s)` URL without its fragment. `None` for another scheme, user
+/// info, control or hidden characters, whitespace, an authority a parser
+/// could read two ways, or more than [`MAX_DOCUMENT_URL`] bytes.
+pub fn clean_document_url(url: &str) -> Option<String> {
+    let url = url.split_once('#').map_or(url, |(u, _)| u);
+    if url.len() > MAX_DOCUMENT_URL
+        || url
+            .chars()
+            .any(|c| c.is_control() || c.is_whitespace() || crate::http::display::is_hidden_char(c))
+    {
+        return None;
+    }
+    let parts = crate::scope::UrlParts::parse(url)?;
+    let authority = url.split_once("://")?.1;
+    let authority = authority
+        .find(['/', '?'])
+        .map_or(authority, |i| authority.get(..i).unwrap_or(authority));
+    if parts.host.is_empty() || authority.contains('@') {
+        return None;
+    }
+    Some(url.to_owned())
 }
 
 impl RenderInput {
@@ -694,13 +784,53 @@ pub struct PageInfo {
     pub images_history: u32,
     /// Images fetched live in scope (R6).
     pub images_live: u32,
-    /// The page's laid-out height, CSS pixels (more than
+    /// The page's laid-out height, in the picture's pixels (more than
     /// [`PixelPage::height`] when the screenshot was cut).
     pub full_height: u32,
+    /// The page's laid-out width, in the picture's pixels (run 5, R5-1:
+    /// more than [`PixelPage::width`], the captured width, when a page
+    /// wider than the viewport was cut at the capture's width cap; 0:
+    /// not known, as wide as the picture).
+    pub full_width: u32,
+    /// The layout viewport's width, in the picture's pixels: the width
+    /// the page was laid out for and the front end draws at the pane's
+    /// width. Less than [`PixelPage::width`] when the page is wider than
+    /// the viewport and was captured beyond it (R5-1); 0: not known, the
+    /// picture's width.
+    pub view_width: u32,
+    /// The picture's pixels per CSS pixel of the page (`[render.chromium]
+    /// scale`; 0 and 1 both mean one). The picture's sizes, `full_height`
+    /// too, are device pixels; a length of the page is that divided by
+    /// this ([`PageInfo::css_px`]).
+    pub scale: u32,
     /// Set only for a PDF render (`pdf.hayro`, R7): how many of the
     /// document's pages were drawn and whether the worker was network
     /// isolated. `None` for a Chromium screenshot.
     pub pdf: Option<PdfInfo>,
+}
+
+impl PageInfo {
+    /// `px` of the picture (device pixels) as CSS pixels of the page,
+    /// rounded to the nearest.
+    pub fn css_px(&self, px: u32) -> u32 {
+        let scale = self.scale.max(1);
+        px.saturating_add(scale / 2) / scale
+    }
+
+    /// The layout viewport's width for a picture `width` pixels wide
+    /// ([`Self::view_width`], or `width` when not known or wider).
+    pub fn view_px(&self, width: u32) -> u32 {
+        match self.view_width {
+            0 => width,
+            v => v.min(width),
+        }
+    }
+
+    /// The page's width when a picture `width` pixels wide was cut short
+    /// of it (R5-1); `None` when the whole width was captured.
+    pub fn width_cut(&self, width: u32) -> Option<u32> {
+        (self.full_width > width).then_some(self.full_width)
+    }
 }
 
 /// What a PDF render ([`PageInfo::pdf`], R7) says about itself: the page

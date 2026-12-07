@@ -1,15 +1,16 @@
 ---
 source: crates/hexe-tui/src/shell/ui_tests.rs
+assertion_line: 752
 expression: app.screen()
 ---
- Map  surface  scope  creds                                              1 rule 
+ Map ▾ surface  scope  creds                                             1 rule 
 ─ Scope · 1 include · 0 exclude ────────────────────────────────────────────────
  + Include  + Exclude  Edit  Remove  Import…  Export…                           
                                                                                 
+ Include (1)                                                                    
  ▸ [x] shop.test /api                                                           
                                                                                 
- Exclude (0)                                                                    
-        ┏ Import scope rules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓        
+ Exclude┏ Import scope rules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓        
         ┃                                                              ┃        
         ┃  File  ~/scope.toml or a .json scope export                  ┃        
         ┃                                                              ┃        

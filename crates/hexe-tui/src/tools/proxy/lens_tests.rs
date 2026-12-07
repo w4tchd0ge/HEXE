@@ -155,12 +155,14 @@ fn path_gets_38_cells_clipped_and_40_whole_at_80_columns() {
         !screen.lines().skip(1).any(|l| l.contains("127.0.0.1")),
         "{screen}"
     );
+    // UX-02-04: at 80 the folded host crumb gives way before the status
+    // chips (it stays in the row and view menus).
     assert_eq!(
         screen
             .lines()
             .next()
             .map(|l| l.matches("127.0.0.1:9000").count()),
-        Some(1)
+        Some(0)
     );
     insta::assert_snapshot!("lens_traffic_80x24", screen);
     app.resize(80, 60).settle();
@@ -202,7 +204,8 @@ fn at_160_columns_no_drawn_column_is_constant() {
     let app = mock_app(160, 45);
     let screen = app.screen();
     assert!(path_cells(&app) >= 32, "{screen}");
-    assert_eq!(screen.matches("127.0.0.1:9000").count(), 1, "{screen}");
+    // The host is never a column (UX-02-04: its crumb may give way).
+    assert!(screen.matches("127.0.0.1:9000").count() <= 1, "{screen}");
     let all = mock_rows();
     let (_, p) = proxy_over(&all, 10, true);
     let plan = lens_list::plan(
@@ -554,8 +557,10 @@ fn the_80_column_line_keeps_static_scope() {
         .unwrap_or_default()
         .trim_end()
         .to_owned();
+    // UX-02-04: the crumb gives way before any chip; the status chips are
+    // kept beside `static scope`.
     assert_eq!(
-        first, " Traffic  proxy · 127.0.0.1:9000  / filter…   2xx 3xx 4xx 5xx  static scope  20",
+        first, " Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows",
         "{screen}"
     );
 }
@@ -571,12 +576,10 @@ fn the_62_cell_list_keeps_static_scope_and_flows() {
     let list: String = first.split('│').nth(1).unwrap_or_default().to_owned();
     assert_eq!(columns::cells(&list), 62, "{first}");
     assert!(list.contains("static scope"), "{list}");
-    assert!(
-        list.trim_end().ends_with("static scope   20 flows"),
-        "{list}"
-    );
+    assert!(list.trim_end().ends_with("20 flows"), "{list}");
+    // UX-02-04: the status chips are controls; the crumb goes first.
     for chip in ["2xx", "3xx", "4xx", "5xx"] {
-        assert!(!list.contains(chip), "{chip} outlasted scope: {list}");
+        assert!(list.contains(chip), "{chip} dropped: {list}");
     }
 }
 
@@ -598,7 +601,8 @@ fn only_set_filters_beyond_static_scope_are_chips() {
         FilterToggle::HasParams,
     )))
     .settle();
-    assert!(first(&app).contains("scope params"), "{}", first(&app));
+    // An active chip is named by a glyph in every colour mode (UX-02-04).
+    assert!(first(&app).contains("scope ● params"), "{}", first(&app));
     app.act(Action::History(HistoryAction::Filter(
         FilterToggle::MimeNext,
     )))
@@ -612,7 +616,9 @@ fn only_set_filters_beyond_static_scope_are_chips() {
 /// (not under the view switcher).
 #[test]
 fn the_crumb_menu_opens_at_its_crumb() {
-    let mut app = mock_app(80, 24);
+    // UX-02-04: at 80 the crumb gives way to the chips; one column at 99
+    // has room for it.
+    let mut app = mock_app(99, 24);
     let (cx, cy) = app.find_text("127.0.0.1:9000");
     assert_eq!(cy, 0);
     app.act(Action::History(HistoryAction::CrumbMenu)).settle();
@@ -620,7 +626,7 @@ fn the_crumb_menu_opens_at_its_crumb() {
         panic!("no crumb menu\n{}", app.screen());
     };
     assert_eq!(m.anchor, Some(ratatui::layout::Position::new(cx, 1)));
-    let mut app = mock_app(80, 24);
+    let mut app = mock_app(99, 24);
     app.click(cx + 5, cy).settle();
     let Some(crate::app::Overlay::Menu(m)) = &app.state.overlay else {
         panic!("no crumb menu\n{}", app.screen());

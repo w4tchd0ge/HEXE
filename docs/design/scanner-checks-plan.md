@@ -1062,3 +1062,81 @@ chunked + failed inner decode fallback.
 - Carried from §14: HTML with no `Content-Type` in `reflection-context`; fixed markers vs
   earlier stored reflections (SC5 `{{nonce}}`); dotted session cookie names (`connect.sid`);
   2xx sign-in in `identifier-enumeration`; chunked + failed inner decode fallback.
+
+## 16. SC2 UX open points, decided (2026-12-02; spec `docs/ux/scanner-issues.md`)
+
+1. The practice row's new state check `issue source is passive` is built in SC2 (tour.md §6.2).
+2. No demo-shop change: the shop's `Server: shopd/2.4` banner is what `version-banner`
+   flags, so the passive practice step has something real to find.
+3. Passive checks are switched by `[scanner] passive = true | false` (default `true`, the
+   `passive-baseline` profile); the Settings row group edits that key.
+4. A retroactive sweep sends nothing, so it never asks for confirmation (toast only).
+
+## 17. SC2 test-review decisions (2026-12-02; baseline `docs/design/scanner-checks-sc2-baseline.md`)
+
+1. `error-text-in-traffic` docs page → tentative issue (Q6). 2. `credentials-in-url` token on
+a GET form → tentative issue. 3. `cookie-flags` preference cookie: low-entropy value → quiet,
+high-entropy → tentative (QA's reading). 4. `http-no-https-redirect`: any 3xx whose `Location`
+is `https://` on the same host is quiet; the check fires only without such a redirect.
+5. `csp-weak` two-header fixture accepted. 6. `form-without-csrf-token`: token detection is
+independent of attribute order (quiet with the token in any order). 7. `cors-reflected-origin`
+trusted origins come from `[scanner] trusted_origins` (default empty; the stub's
+`with_trusted_origins` is the seam). 8. `reflection-inventory` proxy-echo trap N/A accepted.
+9. `HistoryStore::for_each_message` gains the row's target/scheme (needed for scope + HTTPS
+checks). 10. `IssueKey` gets a passive path (check × scheme/host/port [× item]).
+11. Native passive checks report the plan's check ids as `check_id`; surface namespacing stays
+internal.
+
+## 18. SC2 part-1 decisions (2026-12-06)
+
+- Plugin `ApiVersion` 1.2 → **1.3** (passive checks gained the optional `observe` method — a
+  boundary change).
+- A plugin passive check runs **once** per row; its result feeds both the Extensions log and
+  the IssueBook (part 2).
+- `[scanner] passive` / `trusted_origins` are applied **before** the passive observer is
+  registered, so no row is judged with defaults (part 2).
+- `trusted_origins` gets a Settings row beside `passive` (part 2, UX spec's Settings group).
+- `profile.rs` count test: QA replaces the exact count with "every built-in profile loads and
+  resolves".
+- Known: part 1's per-check commits compile only together at `aecc8a30` (resumed after a usage
+  limit); accepted, the tip is green.
+
+## 19. SC2 review round (2026-12-06; independent review: 5 must-fix; UX: c16/none double cue)
+
+Must-fix (tests first by QA, then the implementer):
+- **V1 hostile text:** every server-controlled string in a passive (or plugin) issue's title or
+  detail (cookie names, JWT issuer, addresses, parameter names, plugin titles) goes through
+  the shared visible-escape model (control/bidi/zero-width → escapes) and is cut to a fixed
+  length with `…`, before it reaches `ScanIssueView`.
+- **V2 restart re-sweep:** the book persists, per user passive check, the fingerprint it last
+  swept with, and each entry's counted-row memory; an unchanged check is not swept at start, and
+  an off→on switch re-sweeps without counting rows already counted.
+- **V3 load race:** the loaded book is **merged** with whatever was booked in memory before the
+  load finished (same key → occurrences/rows/confidence/severity merged), never replaced.
+- **V4 notice flood:** a repeat that changes nothing visible sends no notice; notices for one
+  key are coalesced; the Issues list keeps a key→row index (no prefix scans, no O(N²)
+  `all_rows`); the book is marked dirty only on a visible change.
+- **V5 CORS same-site:** no last-two-labels guess and no new dependency. Same-site = the same
+  host, or the origin is a subdomain of the request host. Anything else with credentials is
+  reported (a lead, as before).
+- **UX:** in c16/none, an unfocused list's selected row keeps only `▸` (no reverse bar) — U0.
+
+Nits taken: history sweep pages by bytes (bounded memory), not by 200 rows; at the book cap,
+evict the oldest **passive** entry before any active issue; the `PASSIVE_KEEP` trim also runs
+while the tutorial is quiet; passive checks read **proxy** rows only (spec §187), not Recast /
+Apprentice rows; CORS "reflects any origin" claims only what one exchange shows (wording +
+confidence ≤ 0.6 unless two different origins were reflected); lens list at 200 cols spells
+`active`/`passive` (UX nit).
+Follow-up: a row the passive queue drops never gets its plugin passive checks (counted today).
+
+## 21. SC2 close (2026-12-07)
+
+SC2 closed at `59b73230`: re-review zero must-fix; QA re-check found QA-2620/2621/2623, all fixed; UX signed off the c16/`none` snapshots (`bcdacaf6`). Gate: fmt/clippy clean, workspace 9261 passed / 0 failed, scanner_gt 739/739. Passive scorecard 121 TP · 0 FP · 103 TN · 0 FN.
+
+Follow-ups (not blocking):
+- `tools/scanner` `sel_issue()` rebuilds rows on every read while a selection is held (one extra build per render).
+- `dedup.rs` `merge` rebuilds the key map per eviction into a full book (O(n²) worst case at 10k).
+- Empty `impl PassiveSlot {}` in `engine/passive.rs`.
+- Coalescer pending notices dropped at shutdown (harmless, the book holds them).
+- A stalled UI piles up parked notice tasks over time (QA, logged).
+- QA-2622 was a test bug (overlay writer race), fixed in the test.

@@ -1,16 +1,17 @@
 ---
 source: crates/hexe-tui/src/shell/context_ui_tests.rs
+assertion_line: 730
 expression: out
 ---
 80x24 tools:
- Jobs  tools  scans                                                      0 jobs 
- 0/0 │ Intercept off       n run · ^G go to · F8 mode · ^P palette · Space menu 
+ Jobs ▾ tools  scans                                                     0 jobs 
+ 0/0 │ Intercept off       n run · F8 mode · ^G go to · ^P palette · Space menu 
 80x24 scans:
- Jobs  tools  scans · 0 tasks                                                   
- Scan tasks │ Intercept off      Del cancel · x clear · ^P palette · Space menu 
+ Jobs ▾ tools  scans · 0 tasks                                                  
+ Scan tasks │ Intercept off        x clear · ^G go to · ^P palette · Space menu 
 160x45 tools:
  ◆               │ tools  scans                                                                                                                          0 jobs 
- Jobs › 0/0 │ Intercept off                                                                      n run · ^G go to · F8 mode · ^Q quit · ^P palette · Space menu 
+ Jobs › 0/0 │ Intercept off                                                          n run · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu 
 160x45 scans:
  ◆               │ tools  scans · 0 tasks                                                                                                                       
- Scan tasks │ Intercept off                                                       Del cancel · ^G go to · F8 mode · x clear · ^Q quit · ^P palette · Space menu
+ Scan tasks │ Intercept off                                                        x clear · F8 mode · M-V views · ^Q quit · ^G go to · ^P palette · Space menu

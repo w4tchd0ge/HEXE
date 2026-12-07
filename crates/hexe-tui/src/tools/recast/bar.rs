@@ -47,6 +47,9 @@ pub(crate) enum Look {
     /// The group chip: label `text_muted`, values `text`, `▾` muted; its
     /// state in the tone's colour.
     Chip(ChipTone),
+    /// A muted note, not a button (SCOPE-MAN's `scope not enforced`); a
+    /// click still runs its action.
+    Note,
 }
 
 /// One button of the bar.
@@ -127,10 +130,14 @@ mod rank {
     pub(super) const CHIP: u8 = 70;
     /// `[ Cast group ]`.
     pub(super) const CAST_GROUP: u8 = 80;
+    /// SCOPE-MAN's `scope not enforced` (kept longest after the casts).
+    pub(super) const NOT_ENFORCED: u8 = 75;
 }
 
-/// The bar's buttons for `r`'s state, left to right.
-pub(crate) fn buttons(r: &Recast) -> Vec<Button> {
+/// The bar's buttons for `r`'s state, left to right; `enforced` is
+/// `[scope] manual_enforcement` (off adds the muted `scope not enforced`
+/// after the casts, a click opens Settings › Scope).
+pub(crate) fn buttons(r: &Recast, enforced: bool) -> Vec<Button> {
     let mut out = Vec::new();
     let shown = r.active_ui().map(|(t, _)| t);
     match shown {
@@ -190,6 +197,19 @@ pub(crate) fn buttons(r: &Recast) -> Vec<Button> {
                 false,
             ));
         }
+    }
+    if !enforced {
+        out.push(Button {
+            label: crate::scope_gate::NOT_ENFORCED.to_owned(),
+            action: Action::Settings(crate::tools::settings::actions::SettingsCmd::GoSection(
+                crate::config::schema::SectionId::Scope,
+            )),
+            look: Look::Note,
+            drop: Some(rank::NOT_ENFORCED),
+            shorter: Vec::new(),
+            right: false,
+            spot: false,
+        });
     }
     out.push(Button::new(
         "Group…",
@@ -350,7 +370,7 @@ pub(crate) fn render(r: &Recast, area: Rect, frame: &mut Frame, hits: &mut HitMa
     let theme = cx.theme;
     let row = Rect { height: 1, ..area };
     frame.render_widget(Block::default().style(theme.base()), row);
-    let buttons = buttons(r);
+    let buttons = buttons(r, cx.scope_enforced);
     for (x, i, label) in layout(row.width, &buttons) {
         let Some(b) = buttons.get(i) else { continue };
         let w = width(&label).min(row.width.saturating_sub(x));
@@ -367,6 +387,7 @@ pub(crate) fn render(r: &Recast, area: Rect, frame: &mut Frame, hits: &mut HitMa
                         .button(false, false)
                         .add_modifier(Modifier::BOLD | Modifier::UNDERLINED),
                     Look::Disabled => Style::default().fg(theme.text_disabled),
+                    Look::Note => theme.muted(),
                     _ => theme.button(false, false),
                 };
                 Line::from(Span::styled(label.clone(), style))

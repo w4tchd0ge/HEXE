@@ -5031,3 +5031,99 @@ Actual: `checks::timing::time_blind_tests::tp --- FAILED` once (quiet run, messa
 ### QA-2606: runner.rs doc comment for TRUNCATED_REASON moved onto BUDGET_REASON   [open]  severity: trivial
 Item: SC1 review round   Build: 85340d72
 Actual: `/// Why a cut-off response is not judged (SC1, T9).` now sits above `BUDGET_REASON`'s own doc, and `TRUNCATED_REASON` has none (crates/hexe-core/src/scanner/runner.rs ~L61).
+
+### QA-2607: `warm_fills_the_presence_the_run_a_tool_form_reads` flakes under load   [open, not fixed]  severity: minor
+Item: SC2 part 1 review   Build: 271f625e   Env: dev box under parallel-agent load, `cargo test -p hexe-tui --bin hexe`
+Actual: failed once in a full run (message not captured); passes alone and 12/12 in `engine::` runs here. Pre-existing: neither `engine/actions.rs` nor `engine/actions_tests.rs` differs from `main`. Suspected: `true --version` is probed under the 3 s `VERSION_PROBE_TIMEOUT`; under load it can time out, be cached as missing, and fail the `Present` assertion (the 20 s `WAIT` does not help, the probe runs once). Also: the fixed 200 ms "start-up warm-up finished" sleep. Expected: the result does not depend on box load (probe a tool without the version timeout, or accept a timed-out probe as "answered").
+
+### QA-2608: `a_simulated_hit_reaches_the_ui_and_is_persisted` flaked once under load   [open, not fixed]  severity: minor
+Item: SC2 part 1 review   Build: 271f625e   Env: `cargo test -p hexe-tui --bin hexe -- engine::` (1 of 12 runs)
+Actual: panicked at `engine/oast_tests.rs:186` (message not captured; the first assert there is `list.len() == 1`). Suspected: the payload list is read before the simulated hit is stored. No OAST file differs from `main`, so this is pre-existing. Expected: the test waits for the hit to be persisted before listing payloads.
+
+### QA-2609: three SC2 part-2 tests cannot pass as written (test-side)   [resolved by QA b10b5992: the three tests corrected, see scanner-checks-sc2-qa.md §2]  severity: minor
+Item: SC2 part 2   Build: e81857af
+1. `sc2_tests::a_click_on_stop_cancels_the_sweep`: `testkit::App::actions()` records key-derived actions only (`event_as(event, None)` for mouse), so no click is ever listed. `[ Stop ]` carries `HitTarget::Button(scanner.passive_sweep_cancel)`. Fix: record the action a click resolves to in the driver, or assert the sweep line is gone.
+2. `sc2_tests::the_filter_hides_rows_and_the_title_counts_them`: asserts no screen line holds `Reflected input` under `source: passive`, but the Scan tasks pane names its task's check (`Reflected input`) on the same screen; §3 says the filter hides issue rows only. Fix: look inside the Issues pane.
+3. `tutorial::model::tests::the_shipped_data_parses` pins tips 17 / practice 9 / moments 17; the spec's tip and practice task (which `sc2_tests::practice_has_a_passive_task…` requires) make them 18 / 10 / 18.
+
+### QA-2610: SC2 tutorial items placed differently from the checklist   [open, for UX]  severity: trivial
+Item: SC2 part 2   Build: e81857af
+1. Step 4b: a new step after step 4 moves the step indices `mouse_tests::plan` pins; after the rerun Look it makes two Looks before the closing line (`the_words_follow_the_rules`). Its words are folded into the rerun Look instead.
+2. First-visit tour: `TourWhen` cannot gain a Scanner trigger (exhaustive match in `headless_tests`), and a tour is one card (`playtest_tests`); the source/count words are added to the Jobs tour's card.
+3. Passive rows are held back in the Scanner while a chapter runs (chapter 6's "One issue" and `last_fix_tests` read `Issues (1)`); they show when it ends.
+4. The rail cannot fit `passive N · active M` (17 cells); it is a context-line badge at three columns.
+5. The Settings rows `Passive checks`/`Trusted origins` say "on restart" (`applies_matches_the_docs` pins every `[scanner]` key as restart) though the engine applies them at once.
+6. The Scanner has no `Lifecycle` hooks (`lifecycle_pins` pins it hookless): the engine sends `PassiveSwitched` and sweeps itself on off→on.
+
+### QA-2611: passive checks read the raw chunked / gzip body   [resolved 48d19836]  severity: major
+Item: SC2 Phase 4   Build: 6aa5b338   Env: `cargo test -p hexe-core --test scanner_gt -- adv_var_chunk_split adv_var_pem_chunk_split a_gzip_encoded_body_is_read_decoded`
+Expected: body-reading passive checks (TOML signatures without `header`, the native body readers) see the decoded body, as SC1 F1/F2 made the active matchers do (R1 `http::decode`, bounded). Actual: `rules::capped_body` / `util::body` hand the wire bytes over: an SQL error or a PEM block split by a chunk boundary, or any gzip-encoded body (most real responses), is never seen. `passive_adv::a_corrupt_gzip_body_does_not_panic` already guards a corrupt body and a 64 MiB gzip bomb for the fix.
+Re-test (QA, after 8e6b81de): `adv_var_chunk_split`, `adv_var_pem_chunk_split`, `a_gzip_encoded_body_is_read_decoded` pass; added `a_hit_in_a_chunked_body_names_the_raw_bytes` (evidence spans map back onto the stored bytes; killed the "no span mapping" mutant that survived).
+
+### QA-2612: a re-sweep counts rows already booked as new occurrences (×N grows on every sweep)   [partly resolved 0e81b6e6, rest QA-2618]  severity: major
+Item: SC2 Phase 4   Build: 6aa5b338   Env: `passive_adv::a_sweep_after_live_traffic_does_not_count_rows_twice`, `engine::passive_tests::switching_passive_off_and_on_does_not_grow_the_counts`
+Expected: a sweep over rows the book already counted changes nothing (plan §5 "idempotent"). Actual: 50 live rows of one flaw → ×50; one sweep → ×99 (engine: passive off→on over 5 rows → ×9). `Core::observe` only skips a row equal to the stored issue's `hit.txns` (the best occurrence's row); every other row is recorded again as a `Repeat`, and its listener sends a `PassiveIssue` notice per row. The 10k-row test passed because it checks entry count and `issues` (new), not occurrences. Hits every off→on switch, every user check reload sweep and every manual sweep.
+Re-test: the live/sweep tests pass (×50 stays ×50, engine off→on stays put). The reload case is still open: QA-2618.
+
+### QA-2613: secret-in-response drops a real key when "sample" is in the 160 bytes before it   [partly resolved 2321cbb9, rest QA-2619]  severity: minor
+Item: SC2 Phase 4   Build: 6aa5b338   Env: `secret_in_response_tests::adv_var_sample_rate_nearby`
+Expected: fire. Actual: quiet. `labelled_example` looks for `example|sample|not valid|placeholder|dummy` anywhere in the preceding 160 bytes, so `{"tracesSampleRate":0.2,"storage":{"accessKeyId":"AKIA…"}}` (an ordinary analytics config) suppresses the key. Tie the label to the token (same JSON key/line, or the word next to it).
+Re-test: `adv_var_sample_rate_nearby` passes; added `adv_var_resample_nearby`/`adv_var_sampler_nearby` (each side of the word boundary, both pass, kill the two boundary mutants). snake_case is still open: QA-2619.
+
+### QA-2614: one response can book thousands of cookie-flags issues (no per-row cap)   [resolved 5ed1232d]  severity: minor
+Item: SC2 Phase 4   Build: 6aa5b338   Env: `passive_adv::one_response_with_5000_session_cookies_cannot_flood_the_book`
+Expected: a bounded number of keys per row (other natives cap at 16/64). Actual: 5,000 `Set-Cookie: session_<n>=…` lines → 5,000 keys; the book keeps 10,000 and evicts the oldest, so one hostile or broken host can push every other issue out. Same shape for any native that keys by an item taken from the response.
+Re-test: the 5,000-cookie test passes; added `the_per_row_key_cap_is_per_check` (exactly 16 cookie-flags keys, another check still booked; killed the "one cap for all checks" mutant).
+
+### QA-2615: the Issues list merges different passive book keys into one row   [resolved bfa2ed39]  severity: major
+Item: SC2 Phase 4   Build: 6aa5b338   Env: `tools::scanner::sc2_tests::two_book_keys_of_one_check_and_host_are_two_rows`
+Expected (`scanner-issues.md` §1): one row per `IssueBook` key. Actual: two session cookies missing flags on one host (two keys: `sessionid`, `auth_token`) show as one row "×2". `rows.rs::key_of` keys a passive row by (check, scheme://host:port) only; `ScanIssueView`/`EngineNotice::PassiveIssue` carry no path template or item, so per-cookie (`cookie-flags`), per-path (`error-text-in-traffic`, `cors-reflected-origin`, `cacheable-sensitive`), per-parameter (`reflection-inventory`) and per-secret keys all collapse; the second flaw is hidden as an "occurrence" of the first. Carry the key (or its path/item) on the notice.
+Re-test: `two_book_keys_of_one_check_and_host_are_two_rows` passes; dropping the key from `RowKey::Passive` is killed by it.
+
+### QA-2616: demo shop: cookie-flags reports the `prefs` preference cookie   [resolved c042d34f]  severity: minor
+Item: SC2 Phase 4   Build: 6aa5b338   Env: `demo_shop::sc2_demo_shop_recorded_session` (`--nocapture`)
+Actual: `cookie-flags` low/0.45 on `prefs=eyJ0aGVtZSI6ImxpZ2h0In0=` (base64 of `{"theme":"light"}`). Plan §17.3 keeps preference cookies quiet; base64 makes the value look high-entropy. Decode base64/JSON-looking values before the entropy test (or treat a value that decodes to short JSON as a preference). Everything else the run booked is a true lead (see `docs/design/scanner-checks-sc2-qa.md` §5).
+Re-test: the demo-shop recorded session no longer books `prefs` (see the SC2 QA doc).
+
+### QA-2617: small SC2 nits   [resolved 3a4b8d19]  severity: trivial
+Item: SC2 Phase 4   Build: 6aa5b338
+1. `jwt.rs` token regex caps the payload at 16,384 chars: a larger JWT is silently not a JWT (no note; `adv_var_huge_claims` uses ~16 KB, inside the cap). 2. Stale `#[allow(dead_code)] // SC2 part 2 …` on `EngineHandle::passive_sweep_cancel` and `scan_issue_book` (both now used). 3. `PassiveRunner::observe_insert` and `Core::reads` both skip Scanner/Ritual rows; only the second matters for a sweep (now pinned by `scanner_and_ritual_probe_rows_are_not_judged`).
+
+Re-test: 1–3 done (the JWT payload is unbounded but the body is capped at 1 MiB and `regex` is linear).
+
+### QA-2618: a re-sweep after reopening a project counts rows again (×N)   [resolved 2444ceb0]  severity: major
+Item: SC2 fix round   Build: 8e6b81de   Env: `cargo test -p hexe-core --test scanner_gt -- a_sweep_after_reloading_the_book_does_not_count_rows_twice`
+Expected: a book written and reloaded (project reopened) and then re-swept (passive off→on, a check edit, a manual sweep) keeps its counts. Actual: 50 rows → ×50 → write + reload → one sweep → ×99. `StoredEntry` → `BookEntry` rebuilds `rows` only from `issue.hit.txns` (the kept evidence's row), and the row set is "not stored" (`dedup.rs`), so every other counted row is counted again. Store the row ranges (≤64, already bounded) in the JSONL entry, or rebuild them on load from the history rows the check reads.
+
+### QA-2619: secret-in-response still drops a real key near `traces_sample_rate` (snake_case)   [resolved aedb22fa, rest QA-2620]  severity: minor
+Item: SC2 fix round   Build: 8e6b81de   Env: `secret_in_response_tests::adv_var_sample_rate_snake_case`
+Expected: fire (the server-side spelling of the QA-2613 case). Actual: quiet; `has_word` treats `_` as a boundary, so `traces_sample_rate` reads as the label `sample` (control: `traces_rate` fires). Making `_` a word character would break the intended `sample_key` label, so tie the label to the token's own JSON key / `name=` (as QA-2613 suggested) rather than to any word in the 160 bytes before it.
+
+### QA-2620: secret-in-response: a label word in a neighbouring HTML tag still silences a key   [resolved 558bacf0]  severity: minor
+Item: SC2 review re-check   Build: 467fa6ab   Env: `secret_in_response_tests::adv_var_sample_meta_tag`
+Expected: fire. Actual: quiet for `<meta name="sample-rate" content="0.2"><meta name="aws-key" content="AKIA…">` (control: `trace-rate` fires). The QA-2619 field rule ends a field only at `,` `;` `{` `[` or a line break, so in minified HTML (no separator between tags) `sample` in another tag's attribute reads as the key's label. Treat `<` `>` (and `"`-delimited attribute boundaries) as field ends too. `?sample=1&amp;key=…` (`adv_var_sample_query_param`) already fires.
+
+### QA-2621: stored passive issues are not listed after a restart   [resolved 28dec1a5]  severity: major
+Item: SC2 review re-check   Build: 467fa6ab   Env: `engine::passive_review_tests::passive_issues_in_the_stored_book_are_listed_after_a_restart`
+Expected (`scanner-issues.md` §1: "Issue rows are now **kept** (`IssueBook` persists with the scan tasks)"): a passive issue booked before a restart is in the Issues list after it. Actual: the book reloads (and V2 keeps its counts), but the engine tells the UI about passive issues only through live `EngineNotice::PassiveIssue`; nothing sends the stored passive entries at start, so a reopened project's Issues list has no passive rows until each flaw is seen again. Send the stored passive entries once the book has loaded (or let the Scanner read the book). A burst of new keys through a 64-slot channel was not lost in the same pass (`a_burst_of_new_passive_keys_is_not_lost_to_a_full_channel`, guard).
+
+### QA-2622: `a_full_write_queue_drops_nothing_and_keeps_the_order` fails under load ("the queue overflowed")   [fixed]  severity: minor (test bug)
+Item: SC2 review re-check   Build: 467fa6ab   Env: `taskset -c 0,1 <test binary> engine::world --test-threads=16` (4 of 4 failed; alone it passes)
+Cause: the test's precondition, not the product. The overlay writer joins up to `WRITE_BATCH` (2,000) queued ops into one group before it blocks on the locked database; polled late on a loaded box, its first group swallowed ~1,000 of the test's 1,224 one-change batches, so the 1,024-batch queue never filled and `overlay_overflows() > 0` failed. With that assertion turned into a probe the same contended runs stored every value in order (overflows = 0), so nothing was dropped: no product bug. Fix (test only, plus a `#[cfg(test)]` `overlay_holding()` seam): the test parks the writer on the first change (waits until it holds it against the lock) before submitting the rest, so the queue overflows every time; contended 5 of 5 green.
+
+### QA-2623: a passive issue booked before the book finishes loading is counted twice in the list   [open]  severity: minor
+Item: SC2 QA-2621 re-check   Build: 854da917   Env: `engine::passive_review_tests::a_live_issue_booked_before_the_load_is_not_counted_twice_on_screen`
+Expected: the list shows the book's count. Actual: stored ×3, one live occurrence booked before the load finished → the book (V3 merge) says ×4, the list says ×5. The live occurrence reached the UI as its own coalesced notice (count 1), then `TaskSlot::load` delivers each stored passive entry with its *merged* count (`28dec1a5`), which already includes it; the Scanner adds both. Reachable whenever proxied traffic is judged in the moment between engine start and the end of the book read. The book and file are right; only the on-screen count is high until the next restart. Send the stored entries' counts as they were on disk (before the merge), or have the stored notice set rather than add the count.
+
+Re-check of QA-2620/2621 (854da917): `adv_var_sample_meta_tag` and the new `adv_var_sample_table_cell` fire; the restart test passes and `a_stored_passive_issue_comes_back_with_its_count` shows ×3. The coalescer's `deliver` waits only in its spawned flush task (`add` never awaits; the pending lock is released before the await): with a 4-slot channel nobody reads, 200 rows were inserted and judged and the engine shut down within bounds (`a_stalled_ui_blocks_neither_inserts_nor_passive_checks_nor_shutdown`). Residual, not filed: while the UI does not read, each 100 ms window spawns one more parked flush task holding its keys (bounded per window by distinct keys, unbounded over time).
+
+### QA-2624: scope question at 20x8 clips the buttons; Cancel is not clickable   [open]  severity: minor
+(Filed as QA-2607 on feat/scope-confirms; renumbered at merge 51, where the scanner's QA-2607 already held that number.)
+Item: SCOPE-MAN   Build: d00353af   Env: pty harness, 20x8 (resized from 120x40 with the question open), Linux
+Steps: 1. Recast to an out-of-scope target, cast (Ctrl+Space). 2. Resize to 20x8.
+Expected: all three choices reachable, or the keys named.
+Actual: the box is clipped to `[ Send once ]  [`; Turn enforcement off and Cancel are off-box, so unreachable by mouse. Esc/Enter (Cancel) and Y still work, so nothing is sent unasked. Unaffected at 80x24 and 300x80. [SCOPE-MAN]
+
+### QA-2625: `hostile_scripts_are_bounded_reported_and_do_not_stop_the_others` fails under load   [open]  severity: minor
+Item: merge 52 gate (coordinator)   Build: 5566de62   Env: `cargo test --workspace` with four other cargo runs on the box
+Actual: `crates/hexe-core/tests/hook_scripts.rs:409` — the `many` hook kept 64 flags, expected 96 (3 x 32): one of the three exchanges lost its findings. Failed once; passed in the merge-51 gate 30 minutes earlier and 10 of 10 alone on the same commit. The merge changed neither the test nor `crates/hexe-core/src`. Suspected: a wall-clock bound in the script sandbox trips for one call when the box is loaded. Expected: the result does not depend on box load.

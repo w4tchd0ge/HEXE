@@ -1522,8 +1522,11 @@ answers · 2 models · pick one below` with a `[ Use <id> ]` row per model (at
 most 8, ids escaped; a click or Enter writes `[apprentice] model` through the
 ordinary write), `✓ … lists no models · type the model id`, or `✗ <why>`. At
 the end of the section, heading `Server`: `[ Start · Tier 1, read-only ]`
-(`apprentice.start`), `[ Start · Tier 2, scope-caged send… ]` (asks first,
-Cancel the default, then `apprentice.start_tier2`) and `[ Stop ]`
+(`apprentice.start`), `[ Start · Tier 2, scope-caged send… ]` (runs
+`apprentice.start_tier2`, which asks first wherever it comes from, Cancel the
+default: `Start the Apprentice at Tier 2? It can send requests to in-scope
+hosts.`, user decision 2026-12-06; the row no longer asks a question of its
+own) and `[ Stop ]`
 (`apprentice.halt`). No secret is written to `config.toml` (the API key keeps
 its keychain row).
 
@@ -1539,3 +1542,33 @@ its keychain row).
 footer reads `previewed · config.toml is not written` instead of naming a line
 of the in-memory text as if it were the file. Tutorial checklist: none (the
 Settings chapter's text is the tutorial lane's).
+
+## Scope section (SCOPE-MAN, 2026-12-06)
+
+**As built.** A section `Scope` (`[scope]`, after Proxy) holds one row,
+`Manual request scope enforcement` (`manual_enforcement`, a toggle, applied
+now; doc `A Recast cast or quick scan out of scope asks first`). It is the
+setting the `<host> is out of scope` dialog's `[ Turn enforcement off ]`
+writes through the same J5 queue (`docs/ux/recast.md` §E, `quick-cast.md`);
+the muted `scope not enforced` marker on the Recast bar and the status line
+opens this section on a click. Palette: `Settings: Scope`
+(`settings.section.scope`). No section letter: every free letter is taken
+(the 23 others use them all), so it has none until the user settles the
+provisional letters (`keybindings.md` §3.11); the Sections list, Enter and
+the palette reach it.
+
+**Status-line marker.** While the setting is off, `scope not enforced`
+(muted) sits in the status line's middle segment with the optional
+indicators, and outlasts the listener and the history count the way
+unseen Oracle hits do. In classic at 80x24 it outlasts the `^G` go to /
+`M-;` menu hints too: the hints give way first, the marker goes only when
+a toast needs the room. A click on it opens this section.
+
+### Tutorial checklist (Scope section)
+
+- Main tutorial:  none (chapter 7 does not visit Scope)
+- First visit:    none
+- Live tip:       none
+- Practice:       none
+- Last card/help: none (the palette lists `Settings: Scope`)
+- Data and test:  not needed

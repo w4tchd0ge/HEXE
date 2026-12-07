@@ -12,17 +12,17 @@ expression: c.screen()
 │  ●  3 api.example.c… GET    /static/app.js     500      1111 script 22:13:23 │
 │   * 4 www.example.c… GET    /search?q=hexe     200      1148 html   22:13:24 │
 │     5 www.example.c… POST   /                  200      1185 html   22:13:25 │
-│     6 api.example.c… GET    /login?next=/acco… 302      1222 html   22:13:26 │
-│     7 www.example.c… GET    /api/v1/users/42   ERR                  22:13:27 │
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Go                  Act on #2           Find                App               
-  l Dashboard       ▸ recast              / filter            extensions        
-  Proxy         20    ritual              ; search bodies     , settings        
-  u Logger            scan points         . pivot             variables…        
-  Target         0    z cast…  on text    go to id…           hooks…            
-  Scanner        0    d compare with…     palette             ? keys            
-  Findings            x transmute…                            quit              
-  Oracle         0    v pipe…  on text                                          
+  l Dashboard       ▸ recast              / filter            modes…            
+  Proxy         20    ritual              ; search bodies     extensions        
+  u Logger            scan points         . pivot             , settings        
+  Target         0    z cast…  on text    go to id…           variables…        
+  Scanner        0    d compare with…     palette             hooks…            
+  Findings            x transmute…                            ? keys            
+  Oracle         0    v pipe…  on text                        quit              
   Canary         0    copy as…                                                  
-  j Tools        0    make a finding                                            
+  j Tools        0    make a finding                          Proxy             
+                                                              mark response a…  
+                                                              compare with A    
  Space │ Intercept off                                   letter run · Esc close

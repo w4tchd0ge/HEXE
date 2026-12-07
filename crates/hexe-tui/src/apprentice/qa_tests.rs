@@ -47,3 +47,80 @@ fn a_long_request_path_never_hides_the_attached_selection() {
         assert!(line.contains("cookie sid"), "{w}×{h}: {line}");
     }
 }
+
+/// UX-02-03 (ux-loop iter 2): under the lens shell `^G go to`, `^P palette`
+/// and `Space menu` are a fixed cluster: the same cells at each width in the
+/// initial state, beside a toast, beside the progress indicator and with
+/// the Apprentice window open; a click on the palette cell never halts the
+/// Apprentice (F-MC-02), and `halt` is the window's `[ Halt ]` button.
+#[test]
+fn the_anchor_cluster_never_moves_and_never_halts() {
+    use crate::action::Action;
+    use crate::hit::HitTarget;
+    use crate::shell::quick_menu::ShellCmd;
+    use crate::toast::ToastLevel;
+    use crate::tools::AppRequest;
+    let anchors = |app: &App| -> Vec<(u16, u16)> {
+        let (_, h) = app.size();
+        [
+            Action::Shell(ShellCmd::GoMenu),
+            Action::CommandPalette,
+            Action::Shell(ShellCmd::SpaceMenu),
+        ]
+        .iter()
+        .map(|want| {
+            app.hits()
+                .regions()
+                .iter()
+                .rev()
+                .find(|(r, t)| r.y == h - 1 && matches!(t, HitTarget::Button(a) if **a == *want))
+                .map_or((0, 0), |(r, _)| (r.x, r.width))
+        })
+        .collect()
+    };
+    for (w, h) in [(80, 24), (100, 30), (120, 40), (160, 45)] {
+        let mut app = App::sized(w, h);
+        app.lens();
+        app.state.set_apprentice_snapshot(ready());
+        app.state.dirty = true;
+        app.settle();
+        let first = anchors(&app);
+        assert!(
+            first.iter().take(2).all(|(_, w)| *w > 0),
+            "{w}x{h}: {first:?}"
+        );
+        app.request(AppRequest::Toast("Saved".into(), ToastLevel::Info));
+        app.settle();
+        assert_eq!(anchors(&app), first, "{w}x{h}: beside a toast");
+        app.state.toast = None;
+        app.state.progress = Some("Recording the example session…".into());
+        app.state.dirty = true;
+        app.settle();
+        assert_eq!(anchors(&app), first, "{w}x{h}: beside progress");
+        app.state.progress = None;
+        app.keys("ctrl+shift+a");
+        assert!(matches!(app.state.overlay, Some(Overlay::Apprentice(_))));
+        assert_eq!(anchors(&app), first, "{w}x{h}: the window open");
+        // The palette cell opens the palette, never halts.
+        let (x, _) = first[1];
+        app.click(x, h - 1);
+        assert!(app.state.apprentice_snapshot.running, "{w}x{h}: not halted");
+        assert!(
+            !app.actions()
+                .contains(&Action::Apprentice(crate::apprentice::ApprenticeCmd::Halt)),
+            "{w}x{h}"
+        );
+        // The status line's `halt` is text; the button is in the window.
+        let halts: Vec<_> = app
+            .hits()
+            .regions()
+            .iter()
+            .filter(|(_, t)| {
+                matches!(t, HitTarget::Button(a)
+                    if **a == Action::Apprentice(crate::apprentice::ApprenticeCmd::Halt))
+            })
+            .map(|(r, _)| r.y)
+            .collect();
+        assert!(halts.iter().all(|y| *y != h - 1), "{w}x{h}: {halts:?}");
+    }
+}

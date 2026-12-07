@@ -1,0 +1,96 @@
+plugin: script.xor-key
+source: Rhai
+loaded as plugin API: 1.2
+state: ENABLED
+
+[surfaces]
+in registration order: Operation
+Http: 0
+Passive: 0
+ContextMenu: 0
+InsertionDetector: 0
+Matcher: 0
+View: 0
+GraphComponent: 0
+GraphRelation: 0
+GraphSystem: 0
+GraphPivot: 0
+Operation: 1
+Register: 0
+handlers in the registry: 0
+
+[views]
+none
+refused views: none
+
+[operations]
+operation plugin.script.xor-key.xor-key (alive: true)
+  id: plugin.script.xor-key.xor-key
+  title: "XOR with a byte"
+  group: Plugins
+  help: "XOR every byte with k"
+  description: ""
+  names: []
+  keywords: []
+  flow: false, plugin: true
+  argument k: label "Key", help "The byte", secret false, required false, random None, int 0..=255, default 32
+  run on "Hello, HEXE! \x00\x7f\xff" with the defaults: Ran, output "hELLO\x0c\x00hexe\x01\x00 _\xdf"
+refused operations: none
+
+[matchers]
+none
+
+[graph declarations]
+components: none
+relations: none
+systems: 0
+pivot providers: 0
+
+[context menu]
+request pane, "sid=abc123" selected:
+  items: none
+request pane, nothing selected:
+  items: none
+response pane, "sid=abc123" selected:
+  items: none
+response pane, nothing selected:
+  items: none
+list row, "sid=abc123" selected:
+  items: none
+list row, nothing selected:
+  items: none
+
+[insertion points]
+request `login`: none
+request `cart`: none
+request `root`: none
+
+[traffic]
+exchange `login`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: none
+exchange `cart`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: none
+exchange `root`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: none
+
+[graph run]
+systems to resync: 0
+first resync: 0 batches applied
+finding 1 found on the host: offered to 0 systems, 0 batches applied
+finding 2 found on the host: offered to 0 systems, 0 batches applied
+stats: runs 0, strikes 0, refused 0, missing 0, applied 0, resyncs 0
+plugin components on host:ip:10.0.0.5: none
+pivots on host:ip:10.0.0.5: none
+
+[end]
+state: ENABLED
+faults: none
