@@ -1,8 +1,9 @@
 # Browser extension: HEXE's eyes and hands inside HEXE's own browser
 
 Status: **Phase 0 design, revision 2. Not approved, nothing built.** Waiting on the open decisions in section 1.
-Verified against `main` at `b4078b4` ("HEXE 0.3.0") on 2026-12-13. `main` is the only branch on
-the remote.
+Verified against `main` at `b4078b4` ("HEXE 0.3.0") on 2026-12-13, then rebased onto GitHub `main`
+`799d65c7` ("HEXE 0.3.1"). The cited Q10 lines are unchanged there; the managed listener's
+intercept hooks moved to `hexe-tui/src/engine/browser.rs:460`.
 Paths are under `crates/` (`hexe-core/src/…`, `hexe-tui/src/…`) unless they start with `docs/`.
 Marks follow `docs/design/managed-browser.md`:
 - **V**: checked in this repository's code.
@@ -66,7 +67,7 @@ Things that get **simpler** because the browser is HEXE's own:
      not requested yet.
 4. **Intercept is one switch for both listeners.**
    - The managed listener is built on the same `inner.intercept_hooks`
-     (`hexe-tui/src/engine/browser.rs:415`).
+     (`hexe-tui/src/engine/browser.rs:460`).
    - The TUI toggles through the Proxy tool, so edited held messages go out *with* their edits
      (`hexe-tui/src/app.rs:6096`).
    - So "Intercept off" from the browser turns intercept off **for HEXE**, not for the browser
@@ -212,7 +213,7 @@ new HEXE-side piece (section 10).
 | Page or request → Recast (`Alt+R`, menu `r`) / Ritual (menu `i`) | Adapter | the same lookup → the row's request → `AppRequest::SendToRecast` / `ritual.send_to`. A preloaded tab, **never sent** (rule 9) |
 | Link → Recast | Adapter | `recast::template` (L7: same-origin session headers, else a bare `GET`) |
 | Form → Recast | Adapter | the content script serialises it per method, action and enctype → `SendToRecastAs { caution: "built from the form, not sent" }` |
-| Refused request (out of scope, so no history row) | — | the menu row is disabled with the reason `refused · not recorded`, and offers "Add host to scope" instead |
+| Refused request (no history row) | — | the menu row is disabled with the reason `refused · not recorded`, and offers "Add host to scope" instead. Since 0.3.1 this happens only for an **excluded** host, or for an out-of-scope host while `Settings › Browser › Refuse out of scope` is on: that switch is **off by default** (user decision 2026-12-12, `managed-browser.md` §8). With it off, out-of-scope pages are recorded and every send row works |
 | Several identical requests within the window | Adapter | the closest in time wins. The menu says `1 of N` |
 
 ### Capability 3: capture browser state (D4)
