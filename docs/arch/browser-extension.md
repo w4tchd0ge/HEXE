@@ -1,330 +1,325 @@
-# Browser extension: HEXE's eyes and hands in a real browser
+# Browser extension: HEXE's eyes and hands inside HEXE's own browser
 
-Status: **Phase 0 design. Not approved, nothing built.** Waiting on D1–D10 (section 1).
-Verified against `main` at `b4078b4` ("HEXE 0.3.0") on 2026-12-13. `main` is the only branch on the
-remote, so the entity-graph API below is `main`'s (D10).
+Status: **Phase 0 design, revision 2. Not approved, nothing built.** Waiting on the open decisions in section 1.
+Verified against `main` at `b4078b4` ("HEXE 0.3.0") on 2026-12-13. `main` is the only branch on
+the remote.
 Paths are under `crates/` (`hexe-core/src/…`, `hexe-tui/src/…`) unless they start with `docs/`.
-Marks follow `docs/design/managed-browser.md`. **V** means checked in this repository's code. **U**
-means a claim about Firefox or Chromium made from memory, not checked today. Each **U** is a spike
-item in the phase that first relies on it (section 11).
+Marks follow `docs/design/managed-browser.md`:
+- **V**: checked in this repository's code.
+- **U**: a claim about Chromium made from memory, not checked today. Each **U** is a spike in the
+  phase that first relies on it (section 12).
 
-Working name in this note: **the extension**. "Scryer" is D5, and it collides with an existing name.
+Working name: **Hexglass** (D5; "Scryer" collides with Scry, see D5).
 
-## 0. What the inventory changed (read this first)
+## Revision 2: what the user decided (2026-12-13)
 
-Four findings change the brief's shape. They are why D3, D6, D7 and D8 exist.
+Verbatim:
+> "i first want the extention to be only built into the hexe browser (chromium). Make it also have
+> shortcuts and especially a HEXE-Shortcut that would be similar to our GoTo Submenu. Also add
+> 'turn intercept on/off' to the roadmap list"
 
-1. **HEXE already has a managed browser (Q10), and it forbids extensions on purpose.**
-   `hexe-core/src/browser/` launches the installed Chromium with a per-project profile, a
-   per-project CA pin and its own scoped loopback listener.
-   - Its argv carries `--disable-extensions`.
-   - Its refusal list includes `--load-extension`.
-   - Its threat model says HEXE "reads nothing from the browser but its stderr … and its proxied
-     traffic", and that the browser has "no control channel" (`docs/design/managed-browser.md`
-     §5, §12).
+What follows from it:
 
-   An extension inside the managed browser therefore reverses approved Q10 decisions (D6). This
-   design targets **the tester's own Firefox or Chromium profile**, which they point at the main
-   proxy by hand, as the walkthrough already describes.
-2. **No browser can speak HEXE's only external API today.**
-   - The Apprentice MCP server is newline-delimited JSON-RPC over a raw loopback TCP socket
-     (`hexe-core/src/apprentice/protocol.rs:6`, bound in `hexe-tui/src/engine/apprentice.rs:3724`).
-   - It has no authentication; it relies on being loopback-only.
-   - A WebExtension cannot open raw TCP. Every localhost port is also reachable from any web page
-     through WebSocket or fetch, so an authenticated, Origin-checked channel is a **Gap** (G1).
-3. **Plugins cannot host this.** A plugin gets no network client and cannot send
-   (`hexe-core/src/plugin/mod.rs:38-40`). It cannot create entities and cannot make a scope decision
-   (`docs/EXTENSIONS.md` "What a plugin cannot do"). The HEXE-side half listens on a socket, adds
-   scope rules, opens Recast tabs and writes stores, so it **must be core + engine, like the
-   Apprentice** (D3). ⚠ **That means modifying HEXE core**, which needs your approval (section 9).
-4. **The graph world is derived from stores, never written directly.** The graph module says
-   "the store rows stay the truth; the world is derived from them and rebuilt when they go"
-   (`hexe-core/src/graph/mod.rs`). The edit path also guarantees that "the world never holds a
-   value that is not saved" (`hexe-tui/src/engine/graph.rs:353`).
-   - Calling `Commands::upsert` from the extension would vanish at the next rebuild.
-   - Browser state therefore needs a **store plus a feed function** (G4), not a direct upsert.
-   - Corollary: when the tab is proxied, cookies and requested endpoints **already** reach the
-     graph through traffic ingest (`graph/feed.rs`). Capability 3 only adds what the wire never
-     shows: storage, and endpoints the page names but has not requested.
+1. **Target: HEXE's managed browser only** (Q10, `hexe-core/src/browser/`), which means
+   **Chromium only**.
+   - The tester's own Firefox or Chromium profile is parked (appendix A). Revision 1's Firefox
+     matrix, pairing codes and CA probe moved there.
+   - This **reverses two approved Q10 rules**:
+     - "extensions off": `--disable-extensions` is at `browser/args.rs:34`, and
+       `--load-extension` / `--disable-extensions-except` are refused at `browser/guard.rs:51-52`;
+     - "no control channel" (`managed-browser.md` §12, last row).
 
-## 1. Decisions for you
+     Section 4 lists exactly what changes in Q10 and what stays.
+2. **Shortcuts, and a HEXE menu shaped like the navigation menu** (`shell.go_menu`, `Ctrl+G`,
+   `docs/ux/shell.md` L20). Section 7.
+3. **Intercept on/off from the browser** joins the phase list (BX4) and the protocol. Section 6.
+
+Things that get **simpler** because the browser is HEXE's own:
+
+| Revision 1 problem | Revision 2 answer |
+|---|---|
+| Pairing codes and a TUI Allow prompt | HEXE writes the extension and a **per-launch secret** into the profile when it launches the browser. The launch confirm dialog *is* the consent |
+| Firefox vs Chromium proxy asymmetry (old D2) | Gone. Every request already goes through the managed listener, scope-enforced (`managed-browser.md` §8) |
+| CA-trust detection, and the proxy change G3 | Gone. Trust is the project CA's SPKI pin on the command line (`managed-browser.md` §4.2, **V** T6). Nothing to detect. G3 is dropped |
+| "Send to Traffic" for unproxied requests (old D7) | Gone. Every page request has a history row (`listener_port` = the managed port), so "send" always uses **wire bytes** |
+
+## 0. Findings that still shape the design
+
+1. **The bridge's own connection must not go through the managed proxy.**
+   - HEXE's browser sends everything, loopback included, through its listener
+     (`--proxy-bypass-list=<-loopback>`, `browser/args.rs:58`).
+   - That listener **always refuses HEXE's own ports** (`managed-browser.md` §12, QA-1770).
+   - So the extension's WebSocket to HEXE would be refused. Fix: one bypass entry for exactly
+     the bridge's `127.0.0.1:<port>` (**U**: the host:port bypass syntax, spike in BX2).
+   - Pages can then reach that port directly. The Origin check plus the secret (section 5) is
+     what stops them.
+2. **Plugins cannot host this** (`hexe-core/src/plugin/mod.rs:38-40`; `docs/EXTENSIONS.md` "What a
+   plugin cannot do"). The HEXE side listens on a socket, asks for scope changes, toggles
+   intercept and writes stores, so it is **core + engine, built like the Apprentice** (D3).
+   ⚠ **That modifies HEXE core** (section 10).
+3. **The graph world is derived from stores** ("the store rows stay the truth", `graph/mod.rs`;
+   "the world never holds a value that is not saved", `hexe-tui/src/engine/graph.rs:353`).
+   Browser state needs a store plus a feed (G4), never a direct `Commands::upsert`.
+   - Since every request of HEXE's browser is recorded, cookies and requested endpoints
+     **already** reach the graph through traffic ingest (`graph/feed.rs`).
+   - Capture adds only what the wire never shows: storage, and endpoints the page names but has
+     not requested yet.
+4. **Intercept is one switch for both listeners.**
+   - The managed listener is built on the same `inner.intercept_hooks`
+     (`hexe-tui/src/engine/browser.rs:415`).
+   - The TUI toggles through the Proxy tool, so edited held messages go out *with* their edits
+     (`hexe-tui/src/app.rs:6096`).
+   - So "Intercept off" from the browser turns intercept off **for HEXE**, not for the browser
+     alone. Turning it off forwards every held request without a prompt and toasts the count
+     (user decision 2026-12-06, `docs/design/decisions.md`). Both facts are visible in the menu
+     (section 7).
+
+## 1. Decisions
 
 | # | Question | Recommendation |
 |---|---|---|
-| D1 | Control transport | **Localhost WebSocket** `ws://127.0.0.1:<port>`, off by default and started by an action (the Apprentice's "opt-in and loud" pattern). Pairing needs **both** a one-time code shown in HEXE **and** a TUI `Allow` prompt naming the extension origin. After pairing, the extension proves a stored secret by HMAC challenge, and the secret never crosses the wire again. Origin and Host are checked before the upgrade. The channel is separate from the MITM proxy, on a different listener and port. Native messaging was considered and rejected (section 5.1). |
-| D2 | Firefox vs Chromium proxying | **Firefox:** real per-tab, per-container and per-host routing with `proxy.onRequest`. **Chromium:** no per-tab routing exists. The toggle becomes **profile-wide**, with two modes: *scope PAC* (in-scope hosts go to HEXE, the rest direct) and *everything*. The toolbar says "profile-wide" on Chromium and never pretends otherwise. A dedicated Chromium profile for testing is recommended. Section 7. |
-| D3 | HEXE-side home | **Core + engine service, the "bridge"**, modelled on the Apprentice: the pure codec and stores in `hexe-core/src/bridge/`, and the listener bound to `EngineHandle` in `hexe-tui/src/engine/bridge.rs`. **Not a plugin**: plugins may not hold a network handle, create entities or decide scope (finding 3). ⚠ This touches core. |
-| D4 | State-capture consent | **Confirmed as briefed, with additions.** Capture only for in-scope hosts, only on an explicit action, never passively. Storage values are **not stored by default**: keys, sizes, a SHA-256 and a JWT-shape flag only. "Capture values" is a second, explicit choice. A token found in storage goes to the credential store (OS keychain) only through "Save as credential". |
-| D5 | Name, and the HEXE-side surface | **"Scryer" collides**: Scry is HEXE's comparison overlay (`hexe-tui/src/scry/`, `Action::Scry`, keymap context `[scry]`). Recommendation: **Hexglass**, with ids `glass.*`, no collision found, and a witch's looking-glass. Alternatives with no collision: *Lantern*, *Seer*. **No new lens and no Bench tool** (Bench is the rail's tool list, `shell/app_rail.rs:267`). The bridge gets a Settings section (port, pair, paired browsers, revoke), a status-bar chip while it runs, and its output lands in the existing lenses: Traffic, Map, and Signals (canary sightings). |
-| D6 | *(found)* Allow the extension in HEXE's managed browser? | **No, not in v1.** It reverses Q10's "extensions off / no control channel". The managed browser already provides capability 1 natively. Revisit as its own design note if you want it. |
-| D7 | *(found)* "Drop into Traffic" for a request HEXE did not proxy | **Only proxied requests go to Traffic.** Raw bytes are authoritative (rule 2), and a request rebuilt from `webRequest` is not wire bytes. A proxied request is already a Traffic row, so "Send to Traffic" jumps to and highlights it (`AppRequest::ShowInTraffic`). An unproxied one goes **to Recast only**, as a preloaded tab marked as rebuilt (`AppRequest::SendToRecastAs { caution }`, which exists). |
-| D8 | *(found)* Where canary DOM sightings live | **A new store of "sightings"** (G5). Today every canary hit needs a history transaction id (`canary/mod.rs` `CanaryHit.txn`). A DOM-only reflection, which is the whole point of capability 4, has no transaction. Sightings show in Signals › canary next to traffic hits, marked "browser · page-reported". |
-| D9 | *(found)* Registrable domain | **No public-suffix list.** HEXE has none, and it deliberately avoids guessing (`scanner/passive/util.rs:333`). The popup offers each parent of the host down to two labels and the user picks one: e.g. `a.b.shop.co.uk` offers `b.shop.co.uk` and `shop.co.uk`, each as `Exact` + `Wildcard`, because `Wildcard` excludes the apex (`scope/host.rs:380`). Adding a PSL crate is the alternative, through `dep-vetter`. |
-| D10 | *(found)* Entity-graph branch | The brief says to build against the branch you name. **Only `main` exists**, and EG0–EG6 are ticked (`PROJECT_CHECKLIST.md:494-501`). Recommendation: build against `main`'s `graph::world` and feed APIs. **Please name another branch if there is one.** |
+| D1 | Control transport | **Localhost WebSocket**, bound on `127.0.0.1:0` (ephemeral) **only while HEXE's browser runs**, like the managed listener.<br>**Provisioning, no pairing UI:** at launch HEXE writes `bridge.json` (port, 256-bit per-launch secret) into the extension directory inside the 0700 profile. It is *not* web-accessible, so pages cannot fetch it. The extension reads it with `fetch(chrome.runtime.getURL(...))`.<br>**Authentication:** an HMAC challenge, so the secret never crosses the wire. The Origin must equal the extension's fixed id. The secret is rotated every launch.<br>The control channel is separate from the proxy: a different listener, and it never carries target traffic. |
+| D2 | The brief's per-tab proxy toggle | **Dropped for HEXE's browser, on purpose.** Routing a tab around HEXE would break Q10's "nothing leaves" guarantee. The extension gets **no `proxy` permission**, so it cannot weaken routing at all. Capability 1 becomes **status + scope + intercept** (section 3). |
+| D3 | HEXE-side home | **Core + engine service, the "bridge"**: the codec and stores in `hexe-core/src/bridge/`, and the listener bound to `EngineHandle` in `hexe-tui/src/engine/bridge.rs`. Not a plugin (finding 2). ⚠ Touches core. |
+| D4 | State-capture consent | **Confirmed.** In-scope hosts only, explicit action only, never passive. Storage **values are not stored by default** (keys, size, SHA-256 and a JWT-shape flag only). "Capture values" is a second explicit choice. Tokens reach the credential store only through "Save as credential". |
+| D5 | Name | "Scryer" collides with **Scry**, HEXE's comparison overlay (`hexe-tui/src/scry/`, `Action::Scry`, keymap context `[scry]`). Recommendation: **Hexglass**, ids `glass.*`, no collision found. Alternatives with no collision: *Lantern*, *Seer*. No new lens. Output lands in Traffic, Map and Signals. |
+| D6 | Where the extension runs | **Decided by the user: HEXE's managed browser (Chromium) only, first.** The user's own browsers and Firefox: appendix A, later. |
+| D7 | Extension code: language and build | **Plain JavaScript (ES modules, MV3), no build step, no npm runtime dependency.** The files are embedded in the `hexe` binary (`include_str!`, as `browser/policy.rs:66` does for `self_traffic.txt`) and written into the profile at launch. Then `cargo build` needs no Node, and the shipped extension is exactly the reviewed source.<br>Unit tests use the built-in `node --test` (Node 22 is present in this container), and they are optional in `/gate` when `node` is absent.<br>**`webextension-polyfill`: not now.** It exists for Firefox, and Firefox is parked. One small `browser.js` alias module keeps the code ready for it (appendix A). |
+| D8 | Canary DOM sightings | **A new sightings store** (G5). Today every canary hit needs a traffic transaction (`canary/mod.rs` `CanaryHit.txn`), and DOM-only reflections have none. |
+| D9 | Registrable domain | **No public-suffix list.** HEXE has none and deliberately avoids guessing (`scanner/passive/util.rs:333`). The menu offers each parent of the host down to two labels as `Exact` + `Wildcard` (`Wildcard` excludes the apex, `scope/host.rs:380`), and the user picks one. |
+| D10 | Entity-graph branch | Only `main` exists, and EG0–EG6 are ticked. Build against `main`. **Name another branch if there is one.** |
+| D11 | *(new)* The HEXE shortcut and menu | **`Alt+G` opens the HEXE menu**, a popup shaped like the navigation menu (L20): the **same letters** for the same places, plus a "This page" column. Section 7. Plus three direct shortcuts that mirror HEXE's own chords: `Alt+T` intercept, `Alt+R` Recast, `Alt+A` add host to scope. The menu letters come from HEXE's keymap (`[browser_menu]`), so `keymap.toml` stays the one source. |
+| D12 | *(new)* Branded Google Chrome | Chrome-branded builds ignore `--load-extension` (**U**: reported since Chrome 137, spike in BX2). The managed browser still launches there without the extension, and the confirm dialog says `Extension · unavailable on Google Chrome (it ignores --load-extension) · use Chromium`. The search order already puts open-source builds first (`managed-browser.md` §9). |
+| D13 | *(new)* The example project | **Bridge allowed** (unlike the Apprentice), because the managed browser runs there and the tutorial can then teach the menu. Captures go into the temporary project and die with it. |
+| D14 | *(new)* Intercept from the browser | **A real toggle of HEXE's one switch**, through the same app path as `Ctrl+T` (so held edits go out with their edits). Turning it off forwards held requests with no prompt, as in the TUI (decision 2026-12-06). The menu row and the toast both name the held count. The toolbar badge shows `N` held, because a hanging page in HEXE's browser is usually a held request. |
 
 ## 2. Inventory (what HEXE has today)
 
-### 2.1 External control surfaces
+### 2.1 Control surfaces
 
-| Surface | Where | Fit for the extension |
+| Surface | Where | Fit |
 |---|---|---|
-| `EngineHandle`, the one method API the TUI and the Apprentice share (CLAUDE.md rule 1) | `hexe-tui/src/engine/mod.rs:624` | **The bridge binds here**, as the Apprentice does |
-| Apprentice MCP server | protocol `hexe-core/src/apprentice/protocol.rs`; listener `hexe-tui/src/engine/apprentice.rs:3724` (`start_tier`); default socket at `:208` | Pattern to copy: opt-in, loopback-only, refused in the example project, tiered tools. **Not usable as-is**: raw TCP, no authentication, MCP-shaped |
-| Managed browser | `hexe-core/src/browser/`, `hexe-tui/src/engine/browser.rs`, `docs/design/managed-browser.md` | Not a target for the extension (D6). Reused ideas: refusal page, "always refused" own-port and metadata rule, self-host `http://hexe/` |
-| WebSocket library | `tokio-tungstenite 0.30`, `handshake` feature (`hexe-core/Cargo.toml:243`) | Server accept with header inspection (`accept_hdr_async`) is in that feature (**U** for the exact name in 0.30; checked in BX1). **No new Rust crate** |
+| `EngineHandle`, the one method API for the TUI and the Apprentice (CLAUDE.md rule 1) | `hexe-tui/src/engine/mod.rs:624` | the bridge binds here |
+| Apprentice MCP server | `hexe-core/src/apprentice/protocol.rs` (newline JSON-RPC, raw TCP); listener `hexe-tui/src/engine/apprentice.rs:3724`, loopback-only, no authentication | the pattern to copy (opt-in, loopback, tiered, "no target-touching tool" assertion). Not usable by a browser |
+| Managed browser (Q10) | `hexe-core/src/browser/{args,guard,profile,launch,listener,policy,trust,process}.rs`; engine `hexe-tui/src/engine/browser.rs`; design `docs/design/managed-browser.md` | **the host of the extension** (section 4) |
+| WebSocket library | `tokio-tungstenite 0.30`, `handshake` feature (`hexe-core/Cargo.toml:243`) | server accept with header inspection is in that feature (**U** for the 0.30 function name; BX1 spike). **No new Rust crate** |
+| HMAC | `ring` (already used by `browser/trust.rs` and `canary`) | the bridge's challenge |
 
-### 2.2 MITM proxy and CA
+### 2.2 Proxy, the managed listener and the CA
 
-- **Listener.** `ProxyServer::start` is in `hexe-core/src/proxy/mod.rs`.
-  - `DEFAULT_LISTEN` is `127.0.0.1:8080` (`:82`).
-  - It is configured as `[proxy] listen` (`hexe-tui/src/config/settings.rs:399-416`, `docs/CONFIG.md:918`), with `127.0.0.1:0` meaning ephemeral.
-  - Restarts go through `EngineHandle::restart_proxy_on` (`engine/mod.rs:1743`).
-  - It has **no proxy authentication** (no key exists).
-- **CA.** `CertAuthority` (`hexe-core/src/cert/mod.rs`) uses ECDSA P-256.
-  - The files are `hexe-ca-key.pem` (0600) and `hexe-ca-cert.pem` in the config `ca/` dir.
-  - It computes `fingerprint` and `spki_sha256` (`:198-200`).
-  - The managed browser additionally has a **per-project** CA (`<project>/browser/ca/`). The main listener uses the user-level CA.
-- **How the CA is surfaced.** `http://hexe/cert` and `http://<listen>/cert` serve the PEM (`proxy/session.rs:192-212`). Self-host names are `SELF_HOSTS = ["hexe"]` (`:167`).
-- **Gap G3.** `CONNECT hexe:443` is **refused** ("refusing to CONNECT to the proxy itself", `session.rs:891-897`). So no HTTPS self-probe exists, and Chromium has no other way to test CA trust (section 8).
+- **Main listener.** `127.0.0.1:8080` (`proxy/mod.rs:82`, `[proxy] listen`). Not used by HEXE's browser.
+- **Managed listener.** `ManagedListener::start` (`hexe-tui/src/engine/browser.rs:410-420`). It binds an ephemeral loopback port only while the browser runs.
+  - It has its own scope mode (`ScopeMode::ManagedBrowser`) and refuses outside scope once an include rule exists.
+  - It never tunnels blind.
+  - Its rows are `ToolSource::Proxy` with `listener_port`.
+- **CA.** The **per-project CA** lives in `<project>/browser/ca/`. Its SPKI pin is on the command line (`browser/trust.rs`). The main listener uses the user-level CA (`cert/mod.rs`).
 
 ### 2.3 Scope
 
-- **Model.** `Scope { include, exclude: Vec<ScopeRule> }`, where exclude wins (`scope/mod.rs:234`).
+- **Model.** `Scope { include, exclude }`, where exclude wins (`scope/mod.rs:234`).
   - `ScopeRule { enabled, protocol, host: HostMatcher, port, path, comment }` (`scope/rule.rs:518`).
-  - `HostMatcher::{Any, Exact, Wildcard, Regex, Ip, Cidr}` (`scope/host.rs:380`). `Wildcard` is strict subdomains only.
-- **Runtime owner.** `EngineHandle::scope() -> &SharedScope`, `scope_view()`, and `set_scope(Scope)`, which notifies, informs the graph and saves (`engine/mod.rs:708-743`).
-- **Adding a host.** There is **no `add_rule` engine method**. The operator path is `AppRequest::IncludeHost(String)` (`hexe-tui/src/tools/mod.rs:409`), handled by Target's `include_host` (`tools/target/mod.rs:5007`).
+- **Runtime.** `EngineHandle::scope()`, `scope_view()`, `set_scope()` (`engine/mod.rs:708-743`).
+- **Adding a host.** There is no `add_rule` method. The operator path is `AppRequest::IncludeHost(String)` (`hexe-tui/src/tools/mod.rs:409`) → Target's `include_host` (`tools/target/mod.rs:5007`).
   - It asks on the first include and is undoable.
-  - Q10's refused-hosts list already uses it.
-  - **The bridge uses this same path (Adapter)**, so the operator sees and can undo every scope change the browser requests.
-- **Registrable domain:** none (D9).
+  - Q10's refused-hosts list already uses it. **The bridge uses the same path.**
 
-### 2.4 Recast and Traffic
+### 2.4 Recast, Ritual, Traffic
 
-- **Recast.** `RecastTab::from_message(request: HttpMessage, target: Target)` builds a tab and never sends (rule 9; `hexe-core/src/recast/tab.rs:588`).
-  - The UI routes `AppRequest::SendToRecast { request, target }` and `SendToRecastAs { request, target, title, caution }` (`hexe-tui/src/tools/mod.rs:283`) to `tools/recast.rs:1990`.
-  - The template for a discovered URL (L7: same-origin session headers, else a bare `GET`) is `hexe-core/src/recast/template.rs`. **This is the link path.**
-  - There is no `EngineHandle` method to open a tab, because opening a tab is a UI act.
-- **Traffic** is a **lens**, not a tool (`hexe-tui/src/shell/lens.rs:28`). Its views are `All` (Logger), `Proxy` (HTTP history) and `Sockets`, all over `HistoryStore`.
-  - Inserts go through `HistoryStore::insert(Vec<NewEntry>)` (`hexe-core/src/history/store.rs:478`).
+- **Recast and Ritual.** `RecastTab::from_message(request, target)` never sends (`recast/tab.rs:588`). The TUI routes `AppRequest::SendToRecast` / `SendToRecastAs { caution }` (`tools/mod.rs:283`). Ritual's equivalent is `ritual.send_to`. The template for a link (L7) is `recast/template.rs`.
+- **Traffic** is a lens (`shell/lens.rs:28`) over `HistoryStore`.
+  - Jumping to a row uses `AppRequest::ShowInTraffic` (`app.rs:5192`).
   - `ToolSource` is `Proxy | Recast | Ritual | Scanner | Apprentice | Extension | Tool(String)` (`history/mod.rs:91`).
-  - Jumping to a row uses `AppRequest::ShowInTraffic` (`hexe-tui/src/app.rs:5192`).
 
-### 2.5 Entity graph
+### 2.5 Intercept
 
-- **Upsert by natural key.** `Commands::upsert(impl Into<KeySpec>) -> Handle` is idempotent and creates the parent → child `Contains` relation (`hexe-core/src/graph/world/commands.rs:252`). The helpers are `host`, `port`, `endpoint`, `param` and `upsert_durable(&DurableKey)`.
-  - These commands are applied **only by the engine's world task**, through `feed` functions over store rows (`graph/feed.rs`: traffic, assets, findings, credentials).
-- **Kinds.** `KeyKind::{Host, Port, Endpoint, Param, Credential, Finding, Plugin}` (`graph/world/key.rs:25`).
-  - A cookie is a `Param` with `ParamLocation::Cookie` under the port's cookie-root endpoint (`components/endpoint.rs:79`).
-  - **There is no kind for client storage.**
-- **Plugins.** A plugin can only add namespaced components and relations on existing entities (`plugin/graph.rs:908-915`). It cannot upsert.
-- **Discovered, never requested endpoints** exist for tool output: `SiteMap::discover` (L6/U8, `hexe-core/src/sitemap/mod.rs:972`) via `EngineHandle::discover_sitemap` (`engine/mod.rs:848`). Persistence of a new source is part of G4.
+- **Controller.** `InterceptHandle` comes from `EngineHandle::intercept()` (`engine/mod.rs:702`). It has `is_enabled`, `set_enabled`, `toggle` and `pending` (`intercept/controller.rs:560-718`).
+- **TUI path.** `Action::ToggleIntercept` (`app.rs:6096`) goes through the Proxy tool first, so edited held messages go with their edits.
+- **Keys.** It is bound to `ctrl+t` (`keymap/mod.rs:1473`). The Held lens shows pending requests.
 
-### 2.6 Canary
+### 2.6 Navigation menu (what D11 mirrors)
 
-- **Token.** `cnry_` + 10 base62 characters, from the ring CSPRNG (`hexe-core/src/canary/mod.rs:60-79`).
-  - The definitions live in `<project>/canary.toml` (`canary/config.rs:34`).
-  - The engine API is `EngineHandle::canary_create/remove/set_active/rename/add_form` (`engine/canary.rs:69-115`).
-- **Matching.** A single Aho-Corasick automaton scans history inserts (`CanaryEngine::scan`, `:685`).
-  - A hit is `CanaryHit { canary, txn, source, side, form_index, form_label, byte_range, exchange }` (`:248`).
-  - **Every hit is tied to a traffic transaction**, so DOM sightings need G5.
+- **Action.** `shell.go_menu`, `ctrl+g` / `ctrl+shift+g` (`keymap/mod.rs:1568`; `docs/ux/shell.md` L20).
+- **Columns.** Two:
+  - **Lenses**: Traffic `t`, Held `h`, Map `m`, Findings `f`, Signals `s`, Jobs `j`, Apprentice `a`, each with a live count.
+  - **Tools and pages**: Recast `r`, Ritual `i`, Transmuter `u`, Comparer `c`, Settings `e`, Extensions `x`, and Bench `1`–`9`.
+- **Behaviour.**
+  - The letter sits **inside** the name, highlighted.
+  - One letter runs the row and closes the menu.
+  - Every row is an `Action` (mouse parity).
+  - Letters live in the `[go_menu]` keymap context and are unique, enforced by a lint test.
+  - A disabled row shows its reason where the count would be.
 
-### 2.7 Oracle (OAST)
+### 2.7 Entity graph, Canary, Oracle, Findings
 
-- **Payload label.** `<correlation 20, 0-9a-v><nonce 13, a-z2-7><custom 0..16, a-z0-9>` (`hexe-core/src/oast/payload.rs:5-11`), followed by the server domain.
-  - Payloads come from `EngineHandle::oast_generate_payload(_noted)` (`engine/mod.rs:1507-1681`).
-- **Interactions.** `Interaction { id, kind, at, client_ip, client_port, dns, http, smtp, payload_id, custom_data, server }` (`oast/interaction.rs:251`).
-  - They are queried with `OastQuery` from `oast.sqlite` (`oast/store.rs:259`) and `InteractionFilter` (`oast/filter.rs:12`).
-  - `hexe-oracle/src/correlate.rs` maps a hit to its client key.
-- **Canary ↔ Oracle pairing: none exists** (G6).
+- **Graph upsert.**
+  - `Commands::upsert(impl Into<KeySpec>)` is idempotent and creates `Contains` (`graph/world/commands.rs:252`).
+  - It is applied only by the engine's world task, through `feed` functions over store rows.
+  - Kinds are `Host, Port, Endpoint, Param, Credential, Finding, Plugin` (`graph/world/key.rs:25`).
+  - A cookie is a `Param` with `ParamLocation::Cookie`. There is **no storage kind**.
+  - Never-requested endpoints use `SiteMap::discover` (`sitemap/mod.rs:972`) via `EngineHandle::discover_sitemap` (`engine/mod.rs:848`).
+- **Canary.**
+  - A token is `cnry_` + 10 base62 characters (`canary/mod.rs:60-79`). Definitions live in `<project>/canary.toml`.
+  - The API is `EngineHandle::canary_*` (`engine/canary.rs:69-115`).
+  - **Every hit has a `txn`.**
+- **Oracle.**
+  - A payload label is `<correlation 20, 0-9a-v><nonce 13, a-z2-7><custom 0..16>` (`oast/payload.rs:5-11`).
+  - An `Interaction { id, kind, at, client_ip, …, payload_id }` is defined at `oast/interaction.rs:251`, and interactions are queried with `OastQuery` (`oast/store.rs:259`).
+  - **There is no canary ↔ Oracle pairing.**
+- **Findings.**
+  - Created with `FindingsStore::create(draft, evidence)` (`findings/store.rs:676`). Evidence kinds are `Exchange | Note | Attachment | JobRun`. Provenance is `OriginKind::Oracle` (`findings/model.rs:217`).
 
-### 2.8 Findings
-
-- **Creating one.** `FindingsStore::create(draft, Vec<NewEvidence>)` (`hexe-core/src/findings/store.rs:676`). A finding holds up to 200 evidence items.
-- **Evidence kinds.** `Exchange | Note | Attachment | JobRun` (`findings/evidence.rs:207`). Provenance is `Origin { kind: OriginKind::Oracle | … }` (`model.rs:217`).
-- An OAST interaction is **not** an evidence kind. Capability 5 uses an **Adapter**: an Exchange (the injecting request, if any) + a Note (the sighting) + an Attachment (the interaction as JSON) + an Oracle origin. Section 4.
-
-### 2.9 Plugin and contributions system
-
-- **The API.** `hexe-core/src/plugin/` is a native trait plus a Rhai bridge, versioned (`API_VERSION`), with registry handles.
-- **The rules.** The approved Phase PC design keeps the rule that **plugins get no net client and cannot send**, except as an effect answering a user action (`docs/arch/plugin-contributions.md` D2, and the "Confirmed" row at line 56).
-- **Conclusion: D3.**
-
-### 2.10 Agents available (`.claude/agents/`)
+### 2.8 Agents (`.claude/agents/`)
 
 | Purpose | Agents |
 |---|---|
 | Build | `implementation-engineer` |
 | Review | `qa-engineer`, `ux-engineer` |
 | Testing | `qa-tester`, `playtester`, `chaos-playtester` |
-| Dependency vetting | `dep-vetter` (for the npm toolchain, section 10) |
+| Dependency vetting | `dep-vetter` |
 | Roadmap | `roadmap-surveyor`, `roadmap-gap-analyst`, `roadmap-risk-reviewer`, `roadmap-synthesizer`, `roadmap-verifier` |
 
 Each phase follows CLAUDE.md's definition of done:
 
 1. `implementation-engineer` builds the phase.
-2. `qa-engineer` and, for the TUI parts, `ux-engineer` review in parallel.
+2. `qa-engineer` and `ux-engineer` review in parallel.
 3. One fix round.
-4. `qa-tester` runs the real app.
-5. `/gate` passes.
+4. `qa-tester` runs it by keyboard **and** mouse.
+5. The tutorial gate passes.
+6. `/gate` passes.
 
-## 3. Architecture
+## 3. The capabilities in HEXE's browser
 
-```
- Tester's own browser profile                                HEXE process
-┌─────────────────────────────────────────┐        ┌───────────────────────────────────────┐
-│ page (MAIN world): sink hooks, fetch/XHR │        │ main proxy listener 127.0.0.1:8080    │
-│   │ window.postMessage (untrusted)        │  HTTP  │  (unchanged; MITM; CA)               │
-│ content script (isolated): relay, forms,  │──────▶│                                       │
-│   DOM marker scan                         │ proxy  │ bridge listener 127.0.0.1:8099 (G1)  │
-│   │ runtime.sendMessage                   │        │  Origin+Host check → pair/HMAC        │
-│ background (SW / event page):             │  WS    │  codec (core) → BridgeApi             │
-│   proxy routing (FF onRequest / CR PAC)   │══════▶│  → EngineHandle: scope (via TUI       │
-│   webRequest observation, cookies API     │control │    confirm), history lookup, Recast   │
-│   bridge client                           │        │    (AppRequest), stores G4/G5/G6      │
-│ popup · options · context menus           │        └───────────────────────────────────────┘
-└─────────────────────────────────────────┘
-```
+Legend: **Direct** = an existing API. **Adapter** = existing pieces plus bridge glue. **Gap** = a
+new HEXE-side piece (section 10).
 
-- **Two channels, never mixed.**
-  - The proxy carries the target's traffic and knows nothing about the extension.
-  - The bridge carries control messages and never carries target traffic for sending: it has no
-    "send this request" message at all (rule 9).
-- **The bridge never makes HEXE touch the target.** Every message either reads HEXE state, records
-  an observation, or asks the operator (scope, Recast). That is the same guarantee as Apprentice
-  Tier 1, and the bridge's tool table is asserted the same way (`exposes_no_target_tool`).
-
-## 4. The five capabilities mapped
-
-Legend: **Direct** = an existing API used as-is. **Adapter** = existing pieces with thin bridge
-glue in the engine or TUI. **Gap** = needs a new HEXE-side piece (section 9).
-
-### Capability 1: Proxy toggle + scope
+### Capability 1: status, scope and intercept (replaces "proxy toggle"; D2)
 
 | Item | Class | Entry point |
 |---|---|---|
-| Know the proxy address and CA fingerprint | Adapter | `status` message, from `[proxy] listen` and `CertAuthority::fingerprint` |
-| Route the tab or profile through HEXE | (extension) | D2, section 7 |
-| Scope-aware routing (PAC or host filter) | Adapter | `scope.snapshot`: the include and exclude rules serialised. Only the parts a browser can evaluate (protocol, host, port) are sent. Path rules are ignored on Chromium, where PAC cannot see https paths (**U**) |
-| Add host to scope | Adapter | `scope.add_host` → `AppRequest::IncludeHost` (Target's confirm + undo). The reply is `pending_operator` until the user answers in the TUI |
-| Add registrable domain | Adapter + D9 | user-chosen parent → an `Exact` + `Wildcard` pair. A **small Gap**: `IncludeHost` takes one literal host, so a sibling `AppRequest::IncludeHostAndSubdomains` is needed (TUI only, not core) |
-| Know whether the active tab is in scope | Adapter | `scope.check { urls }` → `Scope::in_scope_or_everything` |
+| Page status in the menu header: project, scope (`in`, `out`, `refused`), intercept state, held count | Adapter | `status` + `scope.check` + `event.intercept` |
+| Add host to scope (`Alt+A`, menu `d`) | Adapter | `scope.add_host` → `AppRequest::IncludeHost` (Target's confirm + undo) |
+| Add a parent domain (D9) | small Gap G2 (TUI only) | `AppRequest::IncludeHostAndSubdomains` |
+| Refused page | Direct | the listener's own refusal page already offers `{scope.add_host}` (`managed-browser.md` §8). The menu adds the same row |
+| **Intercept on/off** (`Alt+T`, menu `n`) | Adapter | `intercept.set {on}` → `Action::ToggleIntercept` via the app (`app.rs:6096`). The reply carries `forwarded: N` when turned off |
+| Held badge | Adapter | `event.intercept {on, pending}` from `InterceptHandle::pending()` changes. The toolbar badge shows `N` |
+| Go to Held (menu `h`) | Adapter | `hexe.go {to: "held"}` → `lens.held` |
 
-### Capability 2: Send to HEXE
-
-| Item | Class | Entry point |
-|---|---|---|
-| Proxied request → Traffic | Adapter | `history.find { method, url, started_ms ± window }` → `HistoryQuery` → `AppRequest::ShowInTraffic`. These are the **authoritative wire bytes** |
-| Proxied request → Recast | Adapter | the same lookup, then the row's request → `AppRequest::SendToRecast` |
-| Unproxied request → Recast | Adapter | rebuilt from `webRequest` (`onBeforeRequest` body + `onSendHeaders` headers) → `SendToRecastAs { caution: "rebuilt from the browser's view, not wire bytes" }`. Known losses: header order, HTTP/2 pseudo-headers, exact form-body bytes when the browser hands `formData` instead of `raw` (**U**) |
-| Link → Recast | Adapter | `recast::template` (L7): the same-origin session headers from history, else a bare `GET` |
-| Form → Recast | Adapter | the content script serialises per the form's method, action and enctype. Sent as `SendToRecastAs` with the caution "built from the form, not sent" |
-| Current page → Recast | Adapter | as "proxied request" for the top-level navigation, else the link path |
-| Unproxied → Traffic | **refused** (D7) | error `not_wire_bytes` with the reason, shown in the popup |
-| Request list to pick from | later (optional) | a DevTools panel over `devtools.network` HAR entries: proposed BX4b, not in v1 |
-
-### Capability 3: Capture browser state (in scope, on action: D4)
+### Capability 2: send to HEXE (wire bytes, always)
 
 | Item | Class | Entry point |
 |---|---|---|
-| Cookies (incl. HttpOnly via `cookies.getAll`) | **Gap G4** | `capture.state` → the browser-observation store → `feed::browser` → `Param(Cookie)` upserts under the port's cookie root. Attributes (Secure, HttpOnly, SameSite, expiry, partition) go in a component. If traffic already holds the cookie, the same natural key means the same entity |
-| localStorage / sessionStorage | **Gap G4** | the same store. The graph form is a `client_storage` **component** on the origin's port entity (keys, size, SHA-256, JWT-shape flag; values only with "Capture values"). No new `KeyKind`, since storage keys are not endpoints or params |
-| Token in storage → credential | Adapter | "Save as credential" → `creds` store (keychain; `hexe-core/src/creds/`). Then the existing credentials feed |
-| Endpoints from fetch/XHR hooks, `<form action>`, in-page URLs | **Gap G4** | the store → `SiteMap::discover` (never-requested nodes, own budget) + `Endpoint` upsert with a `seen: browser` component. Same-origin and in-scope only. Third-party URLs are counted, not stored |
+| Page or request → Traffic (`Alt+G` then `t`, or the context menu) | Adapter | `history.find {method, url, started_ms, window_ms}`, filtered to the managed `listener_port` → `AppRequest::ShowInTraffic` |
+| Page or request → Recast (`Alt+R`, menu `r`) / Ritual (menu `i`) | Adapter | the same lookup → the row's request → `AppRequest::SendToRecast` / `ritual.send_to`. A preloaded tab, **never sent** (rule 9) |
+| Link → Recast | Adapter | `recast::template` (L7: same-origin session headers, else a bare `GET`) |
+| Form → Recast | Adapter | the content script serialises it per method, action and enctype → `SendToRecastAs { caution: "built from the form, not sent" }` |
+| Refused request (out of scope, so no history row) | — | the menu row is disabled with the reason `refused · not recorded`, and offers "Add host to scope" instead |
+| Several identical requests within the window | Adapter | the closest in time wins. The menu says `1 of N` |
 
-### Capability 4: Canary markers + DOM sinks
+### Capability 3: capture browser state (D4)
 
 | Item | Class | Entry point |
 |---|---|---|
-| Watch list | Adapter | `canary.watchlist` → the active canary ids (`CanaryEngine`). Raw and URL-decoded forms only. The DOM shows decoded text, and the other forms stay HEXE-side |
-| Marker in DOM text or attributes | (extension) | MutationObserver + an initial walk, in-scope tabs only |
-| Sink instrumentation | (extension) | MAIN-world hooks at `document_start`, section 6 |
-| Report | **Gap G5** | `canary.sighting` → the sightings store → Signals › canary. **Unknown tokens are dropped and counted**: HEXE verifies the id is an active canary before recording |
+| Cookies (incl. HttpOnly, `chrome.cookies.getAll`) | **Gap G4** | `capture.state` → browser-observation store → `feed::browser` → `Param(Cookie)` under the port's cookie root. Same natural key as traffic, so the same entity |
+| localStorage / sessionStorage | **Gap G4** | a `client_storage` **component** on the origin's port entity (keys, size, SHA-256, JWT flag; values only with "Capture values") |
+| Token → credential | Adapter | "Save as credential" → `creds` (OS keychain) → the existing credentials feed |
+| Endpoints from fetch/XHR hooks, forms and in-page URLs | **Gap G4** | the store → `SiteMap::discover` + `Endpoint` with `seen: browser`. In scope only. Third-party URLs are counted, not stored |
+
+### Capability 4: Canary markers and DOM sinks
+
+| Item | Class | Entry point |
+|---|---|---|
+| Watch list | Adapter | `canary.watchlist` → the active canary ids (raw and URL-decoded forms) |
+| Sink hooks + DOM watch | (extension) | section 8 |
+| Report | **Gap G5** | `canary.sighting` → the sightings store → Signals › canary. **Unknown ids are dropped and counted** |
 
 ### Capability 5: Canary + Oracle
 
 | Item | Class | Entry point |
 |---|---|---|
-| Pair a canary with an Oracle payload | **Gap G6** | an optional `oast = "<payload id>"` field on a canary in `canary.toml`, plus an action "Pair with Oracle payload". The pair is generated together with `oast_generate_payload_noted` |
-| Correlate | **Gap G6** | an engine rule: a sighting of C, plus an interaction on payload P paired with C, plus (optionally) a canary traffic hit of C gives **one finding draft**. The draft holds Exchange evidence (the injecting request), a Note (sink, URL, frame, page-reported stack), an Attachment (the interaction as JSON) and `Origin::Oracle`. A draft, never written silently (the hooks and findings pattern) |
-| Self-trigger guard | **Gap G6** | if the interaction came from the tester's own browser, the draft is marked **"self-triggered"** and not raised as a finding. The signal is an HTTP interaction whose request also appears in HEXE history from the proxy within the window, or whose client IP matches. Example: the page put `//<payload>.oast…` in an `<img>`, so the browser hit Oracle itself. Without this guard every reflected OAST URL looks like a blind hit |
+| Pair a canary with a payload | **Gap G6** | `canary.toml` gets an optional `oast = "<payload id>"` field, and an action "Pair with Oracle payload" |
+| Correlate | **Gap G6** | a sighting of C, plus an interaction on payload P paired with C, plus (optionally) the canary's traffic hit gives **one finding draft**. Evidence: an Exchange (the injecting request), a Note (sink, URL, stack), an Attachment (the interaction as JSON), and `Origin::Oracle` |
+| Self-trigger guard | **Gap G6** | if HEXE's own browser loaded the payload URL, the draft is marked **self-triggered**. That case is visible in history: a managed-listener row to the Oracle domain inside the window |
 
-## 5. D1: the control channel
+## 4. What changes in Q10 (the managed browser) ⚠ core
 
-### 5.1 Why WebSocket
-
-| Option | Verdict |
+| Q10 today | Revision 2 |
 |---|---|
-| **Loopback WebSocket** | Works in both browsers from the background context with no install step. Risk: any web page can also connect to localhost, so the defences below are mandatory |
-| Native messaging | Browser-mediated and has no open port. But the browser **spawns** the host binary, which would need a relay process reaching the running HEXE anyway (a Unix socket). It also needs a per-browser manifest written into the user's browser config dirs, which is the kind of write outside the project HEXE avoids (`managed-browser.md` §4.2 "Never"). **Rejected for v1** |
-| HTTP polling | Strictly worse than WebSocket for server → extension events |
+| `--disable-extensions` (`browser/args.rs:34`) | replaced by `--disable-extensions-except=<P>/hexglass` + `--load-extension=<P>/hexglass`. The latter is HEXE's own path only, built from typed values |
+| `--load-extension` and `--disable-extensions-except` refused (`browser/guard.rs:51-52`) | **still refused in `extra_flags`** and for any path other than HEXE's. `check_managed_argv` allows exactly one pair, naming `<P>/hexglass`. Tests at `guard.rs:177,198` are extended, not removed |
+| `--disable-component-extensions-with-background-pages`, `--disable-default-apps` | kept, so no other extension ever loads |
+| `--proxy-bypass-list=<-loopback>` (`args.rs:58`) | `<-loopback>;127.0.0.1:<bridge port>`: the only direct connection (**U** syntax) |
+| The profile seed is re-asserted every launch (`profile.rs`) | the extension files (embedded) and `bridge.json` are re-written every launch, so a page or user edit never persists. The directory is 0700 and the files 0600 |
+| "No control channel" (`managed-browser.md` §12) | **one** control channel: the bridge. It is bound only while the browser runs, authenticated per launch, and **exposes no message that makes HEXE send to a target** (an asserted invariant, as `exposes_no_target_tool` does for the Apprentice) |
+| `[browser]` config keys (`managed-browser.md` §14) | adds `extension = true` (global only, never from `project.toml`) |
+| Confirm dialog (`managed-browser.md` §3) | one more line: `Extension  Hexglass 0.1 · control channel 127.0.0.1:<port> (this browser only) · Alt+G menu`, or the reason it is unavailable (D12) |
+| Self-traffic list | unchanged. An unpacked extension with no `update_url` makes no update calls (**U**, asserted by the T2-style egress test in BX2) |
+| Always-refused list | the bridge port is added to "HEXE's own listeners", so a *proxied* request to it is refused. Only the bypass reaches it directly |
 
-### 5.2 Listener rules
+**Kept from Q10, unchanged:**
+- the sandbox;
+- no CDP and no debugging port in production;
+- the pin;
+- the egress guarantees and their tests (T1–T8), which are re-run with the extension loaded.
 
-- **Address.** `[bridge] listen = "127.0.0.1:8099"` by default. A non-loopback address is refused in code, as in `start_tier`. The bridge is **off by default** and started by `bridge.start`.
-- **Never in the example project.** `refuse_in_example`, as the Apprentice does.
-- **Checks before the upgrade**, each refusal counted and shown in the bridge's status:
-  - `Host` must be `127.0.0.1:<port>` or `localhost:<port>` (DNS rebinding).
-  - `Origin` must be `moz-extension://…` or `chrome-extension://…`. Anything else, including a missing Origin, gets 403.
-- **The managed browser's "always refused" list gains the bridge port**, exactly as it already lists the MCP port (`managed-browser.md` §12).
+## 5. The bridge (D1, D3)
+
+**Listener.**
+- It binds `127.0.0.1:0` when the browser launches and closes when the browser exits (the managed listener's lifecycle). A non-loopback address is refused in code.
+- **Before the upgrade**, each refusal is counted in the browser's Jobs item:
+  - `Host` must be `127.0.0.1:<port>`, otherwise 403 (DNS rebinding);
+  - `Origin` must be exactly `chrome-extension://<hexglass id>`, otherwise 403.
+- **The extension id** is fixed by a public `key` in the manifest. The id is derived from that key, so it is stable across launches (**U**: unpacked + `key` gives a fixed id, BX2 spike).
 - **Limits:**
-  - one live connection per paired client;
+  - one live connection;
   - text frames only, 1 MiB per frame;
-  - bodies for Recast are capped at 8 MiB total across continuation frames;
-  - 50 messages/s per connection, after which an error is returned and the connection closed;
-  - 10 s per request for an answer.
-- **Hostile input** never panics: it is the protocol codec's job, under test (proptest).
+  - 50 messages/s;
+  - a 10 s answer budget.
+- Hostile input never panics: the codec is proptest-ed.
 
-### 5.3 Pairing and authentication
+**Handshake.**
+1. The server sends `challenge {nonce}`.
+2. The client sends `hello {mac = HMAC-SHA256(secret, nonce ‖ "hexe-bridge-v1"), versions:[1]}`.
+3. The server replies `welcome {version}` and pushes `event.status`.
 
-1. **Code.** The operator runs `bridge.pair` in HEXE. HEXE shows a one-time code: 128-bit, base32, valid 5 minutes, single use.
-2. **Pair request.** The operator pastes the code into the extension's options page. The extension connects and sends `pair`.
-3. **Operator prompt.** HEXE shows `Allow Firefox extension moz-extension://3f2a… (Hexglass 0.1.0) to control HEXE? It can add scope rules (you confirm each), open Recast tabs and record browser observations.` with buttons `[ Allow ] [ Deny ]`, Deny focused.
-4. **Secret.** On Allow, HEXE returns `client_id` and a 256-bit `secret`. The extension keeps it in `storage.local`. HEXE keeps only the SHA-256 of the secret plus the pinned Origin, in the user state dir (`paired-browsers.toml`, 0600). It is not in the project, because one browser serves many projects.
-5. **Reconnect.** The server sends `challenge { nonce }` first. The client answers `hello { client_id, mac = HMAC-SHA256(secret, nonce ‖ "hexe-bridge-v1") }`. HEXE checks the MAC and the pinned Origin, and the secret never crosses the wire again. `ring` (already a dependency) provides HMAC.
-6. **Revoke.** Settings › Bridge lists the paired browsers (name, origin, last seen) with `[ Revoke ]`.
+A bad MAC closes the connection with 4003. The secret lives only in `bridge.json` (0600, in the 0700 profile) and in HEXE's memory, and it changes every launch.
 
-Firefox's `moz-extension://` UUID is random per install (**U**), so reinstalling means pairing again. That is acceptable.
-
-### 5.4 Protocol (version 1)
-
-**Envelope.** UTF-8 JSON in a text frame. Unknown fields are ignored, and unknown `type`s fail loudly.
+**Protocol v1.** UTF-8 JSON, one message per text frame. Unknown fields are ignored, and **unknown `type`s fail loudly**.
 
 ```json
-{ "v": 1, "id": 17, "type": "scope.add_host", "body": { ... } }      // client → HEXE request
-{ "v": 1, "re": 17, "type": "ok",    "body": { ... } }                 // reply
-{ "v": 1, "re": 17, "type": "error", "body": { "code": "unsupported_type", "message": "…", "detail": { "type": "scope.add_hots" } } }
-{ "v": 1, "type": "event.status", "body": { ... } }                    // HEXE → client push
+{ "v": 1, "id": 17, "type": "intercept.set", "body": { "on": false } }       // request
+{ "v": 1, "re": 17, "type": "ok", "body": { "on": false, "forwarded": 3 } }   // reply
+{ "v": 1, "re": 17, "type": "error", "body": { "code": "unsupported_type", "message": "…", "detail": { "type": "…" } } }
+{ "v": 1, "type": "event.intercept", "body": { "on": true, "pending": 2 } }   // push
 ```
 
 **Versioning.**
-- The first client message (`pair` or `hello`) carries `"versions": [1]`. HEXE answers with the version it picked, or sends `error unsupported_version` and closes with code 4001.
-- Additive changes keep `v: 1`. A changed meaning or a removed field bumps `v`.
-- The codec is in core (`hexe-core/src/bridge/protocol.rs`), as pure types with serde.
+- The client names the versions it speaks in `hello`. If HEXE speaks none of them, it replies `error unsupported_version` and closes with 4001.
+- Additive changes keep `v: 1`.
+- HEXE writes the extension at every launch, so the two halves always ship together. The version check guards against stale files, not against skew in the field.
 
-| Type (client → HEXE) | Body | Reply body |
+| Type (client → HEXE) | Body | Reply |
 |---|---|---|
-| `pair` | `code`, `versions`, `browser {name, version}`, `extension {name, version}` | `client_id`, `secret`, `version`, or the error `denied` / `code_invalid` |
-| `hello` | `client_id`, `mac`, `versions` | `version`, then an `event.status` push |
-| `ping` | `{}` | `{ "t": <server ms> }` |
-| `status` | `{}` | `project`, `proxy {listen, running}`, `ca {sha256, spki_sha256, cert_url}`, `bridge {version}`, `capabilities [...]` |
-| `scope.snapshot` | `{}` | `generation`, `include [rule]`, `exclude [rule]`, where `rule = {enabled, protocol, host {kind, value}, port, has_path}` |
-| `scope.check` | `urls [≤64]` | `[{url, status: in, out, excluded}]` |
+| `hello` | `mac`, `versions` | `welcome {version}` |
+| `ping` | `{}` | `{t}` |
+| `status` | `{}` | `project`, `example: bool`, `scope_generation`, `intercept {on, pending}`, `menu {letters…}` (section 7), `capabilities [...]` |
+| `scope.check` | `urls [≤64]` | `[{url, status: in, out, excluded, refused}]` |
 | `scope.add_host` | `host`, `subdomains: bool` | `pending_operator`, then `event.scope_decision {host, accepted}` |
+| `intercept.set` | `on: bool` | `{on, forwarded}` |
+| `hexe.go` | `to: traffic, held, map, findings, signals, jobs, apprentice, recast, ritual, settings`; `context {url, host}?` | `ok` (the TUI navigates; section 7) |
 | `history.find` | `method`, `url`, `started_ms`, `window_ms ≤ 10000` | `[{history_id, status, started_ms}]` (≤ 5) |
-| `traffic.show` | `history_id` | `ok` (the TUI jumps; nothing else) |
-| `recast.open` | one of: `{history_id}`; `{rebuilt: {method, url, headers [[n,v]], body_b64}}`; `{link: {url}}`; `{form: {method, action, enctype, fields}}`; plus `provenance {tab_url, frame_url, when_ms}` | `ok` (a preloaded tab; **never sends**) |
-| `capture.state` | `origin`, `cookies [...]`, `storage {local [...], session [...]}`, `endpoints [...]`, `values: bool` | `recorded {cookies, storage_keys, endpoints, dropped_out_of_scope}` |
-| `canary.watchlist` | `{}` | `generation`, `ids [...]`, `oast_domain?` |
-| `canary.sighting` | `id`, `url`, `frame_url`, `where {sink or "dom-text" or "dom-attr", attr?}`, `snippet ≤ 512`, `stack ≤ 2048`, `when_ms` | `recorded` or `unknown_id` (counted) |
-| `bye` | `{}` | (closes) |
+| `traffic.show` | `history_id` | `ok` |
+| `recast.open` / `ritual.open` | `{history_id}`, `{link: {url}}` or `{form: {...}}`; plus `provenance` | `ok` (a preloaded tab, never sent) |
+| `capture.state` | `origin`, `cookies`, `storage {local, session}`, `endpoints`, `values: bool` | `recorded {…, dropped_out_of_scope}` |
+| `canary.watchlist` | `{}` | `generation`, `ids [...]` |
+| `canary.sighting` | `id`, `url`, `frame_url`, `where`, `snippet ≤ 512`, `stack ≤ 2048`, `when_ms` | `recorded` or `unknown_id` |
 
-**HEXE → client events:**
-- `event.status` (proxy restarted, project changed or closed);
-- `event.scope_changed {generation}`, after which the client re-pulls `scope.snapshot`;
-- `event.canary_changed {generation}`;
+**Pushes:**
+- `event.status`;
+- `event.intercept {on, pending}`;
+- `event.scope_changed {generation}`;
 - `event.scope_decision`;
-- `event.revoked`, after which HEXE closes with 4003.
+- `event.canary_changed {generation}`;
+- `event.closing` (the project is closing or the browser is stopping).
 
 **Error codes:**
 
@@ -332,191 +327,265 @@ Firefox's `moz-extension://` UUID is random per install (**U**), so reinstalling
 |---|---|
 | `unsupported_version` | no common protocol version |
 | `unsupported_type` | unknown message type |
-| `bad_body` | a field fails validation, named in `detail.field` |
-| `unauthorized` | not paired or not authenticated |
+| `bad_body` | a field fails validation (`detail.field`) |
+| `unauthorized` | not authenticated |
 | `out_of_scope` | the URL is outside the project scope |
-| `not_wire_bytes` | D7: an unproxied request cannot go to Traffic |
+| `not_recorded` | a refused request has no history row |
 | `no_project` | no project is open |
-| `example_project` | the bridge does not run in the example project |
 | `too_large` | over a size cap |
 | `rate_limited` | over the message rate |
 | `busy` | HEXE cannot answer in time |
 | `denied` | the operator refused |
-| `internal` | a HEXE-side error, with the message |
+| `internal` | a HEXE-side error |
 
-Every error is also logged on the HEXE side. Rule: **no message is ever a silent no-op**, and a test enumerates every `type` and asserts a reply.
+Every error is logged HEXE-side. **No message is a silent no-op**: a test enumerates every `type` and asserts a reply.
 
-## 6. Trust and consent model
+## 6. Trust and consent
 
 | Data or action | Default | Gate |
 |---|---|---|
-| Control channel | off | `bridge.start`, plus pairing (code + TUI Allow) |
-| Proxy routing | off per tab (Firefox) or per profile (Chromium) | the toolbar toggle. The badge shows the state |
-| Scope change | — | always the TUI confirm and undo (Target's path). The browser only *asks* |
-| Recast tab | — | a preloaded tab, never sent (rule 9) |
-| Cookies and storage | not captured | an explicit "Capture state" on an **in-scope** tab only. Values are digested unless "Capture values" is ticked for that capture |
-| Endpoint discovery | not captured | the same explicit action. The fetch/XHR hook *records* while the tab is in scope and "Discover" is on for that tab. It **sends** nothing until the user presses Capture |
-| Canary watch | on for in-scope tabs while paired, **only if** the project has active canaries | a per-tab switch in the popup. It reports only sightings of HEXE's own tokens, never page content beyond a 512-byte snippet around the token (**please confirm**: this is passive within scope, which D4 forbids for state; canary watching carries no user data, so the recommendation is to allow it) |
-| Out-of-scope pages | nothing injected that reports | content scripts are registered dynamically (`scripting.registerContentScripts`) for in-scope match patterns only, and rebuilt on `event.scope_changed` (**U**: Firefox MV3 parity) |
-| Data from the page | **untrusted** | MAIN-world hooks are visible to and forgeable by the page. HEXE treats every sighting and endpoint as hostile input: bounded, escaped like traffic in the TUI (`ui::escape`), labelled "page-reported" |
-| Extension permissions | minimal | `proxy`, `storage`, `contextMenus`, `cookies`, `webRequest`, `scripting`, `tabs`. Host permissions are requested at runtime (`permissions.request`) per in-scope host, not `<all_urls>` at install (**U**: Chromium's `webRequest` with optional host permissions) |
+| Extension and bridge | on with HEXE's browser (`[browser] extension = true`) | the launch confirm dialog names it. Off means the Q10 argv as today |
+| Routing | always through HEXE (Q10) | no `proxy` permission: the extension cannot change it |
+| Scope change | — | always Target's confirm and undo in the TUI. The browser only asks |
+| Intercept on/off | — | the same as `Ctrl+T`. Its effect is HEXE-wide, and the menu row says so: `Intercept  on · all of HEXE` |
+| Recast / Ritual | — | a preloaded tab, never sent |
+| Cookies and storage | not captured | an explicit Capture on an in-scope page. Values are digested unless "Capture values" is ticked |
+| Endpoint discovery | records nothing | the fetch/XHR hook buffers in the tab while it is in scope, and **sends only on Capture** |
+| Canary watch | on for in-scope pages when the project has active canaries | a per-tab switch in the menu. It reports only HEXE's own tokens plus a ≤ 512-byte snippet (**please confirm**: passive within scope, but no user data) |
+| Out-of-scope pages | no reporting script | content scripts are registered dynamically for in-scope patterns only (`chrome.scripting.registerContentScripts`) and rebuilt on `event.scope_changed` |
+| Page-originated data | **untrusted** | MAIN-world hooks can be forged by the page. Everything is bounded, escaped like traffic in the TUI (`ui::escape`), and labelled "page-reported" |
+| Permissions | — | `storage`, `contextMenus`, `cookies`, `webRequest` (observe only), `webNavigation`, `scripting`, `tabs`; host access `<all_urls>`. It is HEXE's own profile, so in-scope gating happens in code. **No `proxy`, `debugger`, `management`, `nativeMessaging` or `downloads`** |
 
-## 7. D2: Firefox ↔ Chromium matrix
+## 7. Shortcuts and the HEXE menu (D11)
 
-| Concern | Firefox (MV3) | Chromium (MV3) |
+### 7.1 Direct shortcuts (Chrome `commands`)
+
+Chrome lets an extension suggest **at most four** default keys. More commands can be declared
+with no key and bound by the user at `chrome://extensions/shortcuts` (**U**: the limit and the
+allowed modifiers, BX3 spike). The defaults mirror HEXE's own chords with `Alt` instead of `Ctrl`.
+`Ctrl+G`, `Ctrl+T` and `Ctrl+R` are the browser's find-next, new tab and reload.
+
+| Default | Command | Mirrors in HEXE |
 |---|---|---|
-| Routing API | `proxy.onRequest(details) → ProxyInfo`, per request (**U** MV3 availability; it is in MV2) | `chrome.proxy.settings.set` with a `pac_script` (data URL), **global to the profile**. `incognito_persistent` is separate (**U**) |
-| Per-tab routing | **Yes**: `details.tabId`, and also `cookieStoreId` (Firefox containers) | **No.** PAC sees only `(url, host)`, with no tab |
-| What the toolbar toggle means | this tab: all its requests go to HEXE | the whole profile: *scope PAC* or *everything*. The badge reads "profile" |
-| Requests with no tab (service workers, beacons after close, prefetch) | `tabId = -1` (**U**). Rule: **in-scope hosts always go to HEXE when the extension's routing is on**, so a page's service worker is not lost. Out-of-scope `-1` requests go direct | PAC decides by host, the same outcome as the rule on the left |
-| Container option | "Route this container" makes a Firefox container the testing identity. **Recommended** | n/a. A dedicated profile is the equivalent (**recommended**) |
-| `https` paths in the routing decision | yes | no: PAC gets the URL stripped to the origin for https (**U**), so path-scoped rules cannot route |
-| localhost and loopback targets | not proxied by default; needs `network.proxy.allow_hijacking_localhost`, which an extension cannot set (**U**). The popup warns | PAC results for loopback are subject to implicit bypass rules (**U**; spike) |
-| Another proxy extension active | `onRequest` listeners chain (**U**) | `levelOfControl` ≠ `controlled_by_this_extension`, so the badge shows "!" and the popup names the conflict |
-| Was this request proxied? | `webRequest` details carry `proxyInfo` (**U**) | not exposed. Inferred from `history.find` hits |
-| Request bodies for Send to HEXE | `onBeforeRequest` `requestBody` (`raw` or `formData`) | the same, plus `extraHeaders` needed to see `Cookie` and friends in `onSendHeaders` (**U**) |
-| Certificate info | `webRequest.getSecurityInfo` (blocking listener) gives the chain (**U**) | none |
-| Background | event page (`background.scripts`) | service worker. **The bridge connection must survive SW suspension**: reconnect on wake, with a keepalive `ping` every 20 s while paired (**U**: MV3 WebSocket keepalive extends SW lifetime since Chrome 116) |
-| MAIN-world content script | `world: "MAIN"` in `content_scripts` (Firefox 128+, **U**) | `world: "MAIN"` (Chrome 111+, **U**) |
+| **`Alt+G`** | **open the HEXE menu** (`_execute_action`) | `Ctrl+G` navigation menu |
+| `Alt+T` | intercept on/off | `Ctrl+T` |
+| `Alt+R` | this page's request → Recast | `Ctrl+R` |
+| `Alt+A` | add this host to scope | Map's `a include` |
+| *(no default)* | Ritual, Traffic, Held, Capture state, Watch canaries | — |
 
-**What degrades on Chromium, stated plainly in the popup and the README:**
-- no per-tab proxying;
-- no path-scoped routing;
-- no "was this proxied?" per request;
-- no certificate-chain check (the CA check needs G3).
+**`keymap.toml` stays the source.**
+- A new context **`[browser]`** holds these four bindings.
+- HEXE writes them into the manifest's `suggested_key` when it writes the extension at launch.
+- Chrome may apply suggested keys only at first install (**U**). If so, HEXE also writes the
+  profile's stored shortcut entries during seeding, the same way it re-asserts preferences
+  (**U**, BX3 spike). If neither works, the menu's footer shows the live key Chrome reports
+  (`chrome.commands.getAll`), so the menu never shows a binding that is not real.
+- HEXE's help overlay and palette get a section **"HEXE's browser"** listing them.
 
-## 8. CA trust: a prerequisite, and how it is detected
+### 7.2 The HEXE menu (the extension's popup)
 
-**Prerequisite, manual and never done by the extension:** import `hexe-ca.pem` from `http://hexe/cert` into the browser's trust store.
-- Firefox uses its own NSS store unless enterprise roots are enabled (**U**).
-- Chromium on Linux uses `~/.pki/nssdb`. On macOS and Windows it uses the OS store (`managed-browser.md` §4.1, **V** there).
+It opens with `Alt+G` or the toolbar icon. Its shape and rules follow L20: two columns, the
+letter highlighted **inside** the name, one letter runs the row and closes the menu, `Esc` closes,
+every row is clickable, a disabled row shows its reason where the count would be, and letters are
+unique.
 
-The options page links the existing walkthrough and shows the CA's SHA-256 from `status`.
+```
+┌ HEXE ─ shop.example · in scope · Intercept on (all of HEXE) · 2 held ───────────┐
+│ Go to in HEXE            │ This page                                            │
+│  Traffic   this page  t  │  Recast            r                                 │
+│  Held      2          h  │  Ritual            i                                 │
+│  Map       this host  m  │  Intercept off     n   forwards 2 held               │
+│  Findings  3          f  │  Add to scope      d   (asks in HEXE)                │
+│  Signals   1 sighting s  │  Capture state…    c                                 │
+│  Jobs      0          j  │  Watch canaries    w   on                            │
+│  Apprentice           a  │  Settings          e                                 │
+├──────────────────────────┴──────────────────────────────────────────────────────┤
+│ Alt+G menu · Alt+T intercept · Alt+R Recast · Alt+A scope        letter · Esc   │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
 
-**Detection**, shown as a line in the options page and the popup (`CA trusted · ✓`, `CA not trusted · fix`, `unknown`):
-1. **Both browsers, needs G3.** Through the proxy, `fetch("https://hexe/ca-check")`.
-   - If it succeeds and the body's fingerprint equals `status.ca.sha256`, the CA is trusted **and** it is this HEXE.
-   - If `http://hexe/` works but the https probe fails at the network layer, the CA is not trusted.
-   - **G3** is that the proxy accepts `CONNECT hexe:443`, terminates TLS with a leaf for `hexe`, and serves the self pages plus `/ca-check` (JSON: CA SHA-256 and SPKI hash). No upstream socket is ever opened.
-2. **Firefox, extra.** On the first in-scope https response, `getSecurityInfo` gives the root's fingerprint, compared with HEXE's. This also catches "proxied through a *different* MITM".
-3. **Without G3** (if you refuse it): Chromium shows `unknown`. The extension never probes a target host to find out.
+- **The left column is HEXE's Lenses column, with the same letters** (`t h m f s j a`), so the
+  muscle memory carries over.
+  - Each row moves **the TUI** to that place, focused on the current page where that makes
+    sense: Traffic filtered to this page's host, Map on this host's entity
+    (`graph.entity_focus`), Signals on this page's sightings, Held as is.
+  - HEXE cannot raise its terminal window, so it toasts `From the browser · Map › shop.example`
+    and the user switches windows. The popup says `Opened in HEXE` and closes.
+- **The right column is "This page".** It reuses HEXE's letters where the meaning is the same
+  (Recast `r`, Ritual `i`, Settings `e`). The new rows take a letter inside their name that is
+  free in the menu:
+  - Intercept `n` (`i` belongs to Ritual);
+  - Add to scope `d` (`a` belongs to Apprentice);
+  - Capture `c`;
+  - Watch `w`.
+- **Counts and state come from `status` and the pushes**, never from a page.
+- **Letters are HEXE's.** They live in a new keymap context **`[browser_menu]`** (rebindable,
+  linted unique, listed in help), are sent in `status.menu`, and the popup draws what it
+  receives.
+- **Keys are read only by the popup**, never by a page `keydown` listener. Pages cannot see,
+  steal or collide with them.
+- **Disabled reasons**, in HEXE's wording:
+  - `HEXE's page` on `http://hexe/`;
+  - `refused · not recorded` on a refused page;
+  - `out of scope` for Capture;
+  - `no canaries` for Watch;
+  - `not connected` for everything while the bridge is down, with the header saying why.
+- **Right-click context menus** offer the same verbs on a link, a form, a selection or the page:
+  `HEXE › Send to Recast`, `… Ritual`, `… Show in Traffic`, `… Add host to scope`.
 
-## 9. HEXE-side changes proposed (⚠ core: approval needed)
+**TUI-side Gap G7 (TUI only, not core).** A request to open a lens *with a context*:
+- Traffic with a host filter;
+- Map focused on an entity;
+- Signals on sightings.
+
+`lens.*` actions exist today but take no context.
+
+## 8. Sink instrumentation (BX7)
+
+| Sink | Hook | Note |
+|---|---|---|
+| `innerHTML` / `outerHTML` setters (Element, ShadowRoot) | wrap the prototype's property descriptor | |
+| `insertAdjacentHTML`, `Range.createContextualFragment`, `DOMParser.parseFromString` | wrap the method | |
+| `document.write` / `writeln` | wrap | |
+| `eval`, `Function`, string `setTimeout` / `setInterval` | wrap the global, keeping `name` and `length` | |
+| `setAttribute` / `setAttributeNS` for `on*`, `src`, `href`, `srcdoc`, `action`, `formaction`, `xlink:href`; the `.src` / `.href` setters | wrap | |
+| `location` assignment | **not hookable**: `[LegacyUnforgeable]` (**U**) | `webNavigation.onBeforeNavigate` with the canary in the URL; sink `navigation` |
+| DOM text and attributes by any route | MutationObserver + an initial walk | sink `dom-text` / `dom-attr`, no stack |
+
+- **Install time.** Hooks run in the MAIN world at `document_start`, in all frames including
+  `about:blank` and `srcdoc` (`world: "MAIN"`, `match_origin_as_fallback`; **U**: Chromium ≥ 111).
+- **Relay.** Hooks relay to the isolated-world script by `window.postMessage` with a per-page
+  random channel id. That id is not a secret from the page; it only avoids collisions.
+- **Cost.** A hook tests its string argument against one precompiled regex of the watch list. If
+  it does not match, it calls the original at once.
+- **Detection.** Pages can detect the wrappers. That is acceptable for testing, and is said in the
+  extension's README.
+
+## 9. Extension source layout (D7)
+
+```
+crates/hexe-core/src/browser/hexglass/        embedded with include_str!; written to <P>/hexglass at launch
+  manifest.json            MV3, Chromium; `key` fixes the id; commands from [browser] (templated)
+  browser.js               the one alias module (chrome.* today; webextension-polyfill later)
+  background/  bridge.js  status.js  menus.js  webrequest.js  capture.js
+  content/     relay.js (isolated)  hooks.main.js (MAIN)  dom-watch.js  forms.js
+  ui/          menu.html  menu.js  menu.css           # the popup = the HEXE menu
+  test/        *.test.mjs  (node --test: protocol, scope match, form serialisation, menu letters)
+```
+
+- A Rust test asserts that the embedded file table equals the directory, so no file is
+  forgotten or stale.
+- A second Rust test checks the manifest: the permission list in section 6, and no `proxy`.
+- `/gate` gets an optional `node --test` step that is skipped with a message when `node` is
+  absent.
+- **No npm dependency at all** in this phase. If one is ever wanted, it goes through `dep-vetter`.
+- **End-to-end tests.** The container's Chromium can run them through the managed-browser test
+  builder, which may add `--remote-debugging-pipe` in tests only (`managed-browser.md` §11 T3).
+
+## 10. HEXE-side changes (⚠ core: approval needed)
 
 | Id | Where | What | Size |
 |---|---|---|---|
-| **G1** | **core** `hexe-core/src/bridge/{mod,protocol,pairing}.rs`; TUI `engine/bridge.rs`, Settings › Bridge, status chip, actions `bridge.start/stop/pair/revoke` | codec, pairing store (hash-only), listener, BridgeApi facade over `EngineHandle` | large |
-| G2 | TUI `tools/mod.rs`, `tools/target` | `AppRequest::IncludeHostAndSubdomains` (D9) | small |
-| **G3** | **core** `proxy/session.rs` | `CONNECT hexe:443` served locally with TLS; `/ca-check` JSON | small |
-| **G4** | **core** `hexe-core/src/browser_obs/` (store in the project SQLite, a new table) + `graph/feed.rs` `browser` function + sitemap discovery source; TUI engine glue | browser observations → graph and Map | medium |
-| **G5** | **core** `canary/` | `Sighting` records with no `txn`, persisted beside canary hits; Signals › canary shows them | medium |
-| **G6** | **core** `canary/config.rs` (the `oast` field), engine rule, findings-draft adapter | pairing + correlation + self-trigger guard | medium |
-| — | `scope/hooks.rs`, `browser/policy.rs` | add the bridge port to "HEXE's own listeners, always refused" | tiny |
-
-None of them gives the extension a way to make HEXE send to a target. The Apprentice's
-`exposes_no_target_tool`-style assertion is repeated for the bridge.
-
-## 10. The extension codebase
-
-- **Location.** `browser-extension/` at the repo root: **one source tree**, built per browser.
-  ```
-  browser-extension/
-    src/background/  bridge-client.ts  routing-firefox.ts  routing-chromium.ts  webrequest.ts  menus.ts
-    src/content/     relay.ts (isolated)  hooks.main.ts (MAIN)  dom-watch.ts  forms.ts
-    src/ui/          popup.html/.ts  options.html/.ts
-    src/shared/      protocol.ts (types mirroring hexe-core bridge v1)  scope-match.ts
-    manifest/        base.json  firefox.json  chromium.json   # merged by build.mjs
-    test/            node:test unit tests (scope-match, protocol, form serialisation)
-    build.mjs        esbuild → dist/firefox, dist/chromium
-  ```
-- **Browser differences.** They live in exactly two modules (`routing-*`), selected by a build flag. All other code uses `browser.*` through `webextension-polyfill`.
-- **Toolchain** (npm; HEXE's first JS dependencies): `typescript`, `esbuild`, `webextension-polyfill`, and `web-ext` (Firefox lint and run). Each one goes through **`dep-vetter`** first, with a committed lockfile and `npm ci --ignore-scripts`. Unit tests use the built-in `node:test`, not a test framework dependency.
-- **The gate.**
-  - Cargo's `/gate` is unchanged.
-  - `browser-extension/` gets `npm run check` (tsc, `web-ext lint`, `node --test`).
-  - Whether `/gate` should call it is your call. The recommendation: yes, skipped with a message when `node` is absent.
-- **Chromium end-to-end tests.** They can drive the preinstalled Chromium with Playwright (`launchPersistentContext` + `--load-extension`, test-only, and never the managed browser's argv). Firefox end-to-end is manual (`web-ext run`).
+| **G1** | **core** `hexe-core/src/bridge/{mod,protocol,auth}.rs`; TUI `engine/bridge.rs` | codec, HMAC handshake, listener with the browser's lifecycle, BridgeApi over `EngineHandle`, the no-target-send assertion | large |
+| **G1b** | **core** `browser/{args,guard,profile,launch}.rs`, `browser/hexglass/` | the Q10 changes of section 4, embedded extension files, `bridge.json`, the `[browser] extension` key, confirm-dialog line | medium |
+| G2 | TUI `tools/mod.rs`, `tools/target` | `AppRequest::IncludeHostAndSubdomains` | small |
+| **G4** | **core** browser-observation store + `graph/feed.rs` `browser` + sitemap source | capability 3 | medium |
+| **G5** | **core** `canary/` | sightings with no `txn` | medium |
+| **G6** | **core** `canary/config.rs`, engine, findings adapter | pairing, correlation, self-trigger guard | medium |
+| G7 | TUI `shell/`, `app.rs` | go to a lens with a context (host filter, entity focus) | small |
+| G8 | TUI `keymap/` | contexts `[browser]` and `[browser_menu]`, help section, lint | small |
+| ~~G3~~ | — | ~~HTTPS self-probe for CA trust~~: not needed in HEXE's browser (pin). Appendix A keeps it for later | — |
 
 ## 11. Phases (checklist proposal, prefix `BX`, unused today)
 
 > Proposed text for `PROJECT_CHECKLIST.md`. It is not added until you approve.
 
-- [ ] **BX0**: this design note approved; D1–D10 recorded in `docs/design/decisions.md`.
-- [ ] **BX1**: bridge control channel (G1 core + engine). The listener with the Host/Origin gate, pairing (code + TUI Allow), HMAC hello, the versioned codec, `ping`/`status`, the loud `unsupported_type`, revoke. Settings › Bridge, status chip, UX spec `docs/ux/bridge.md` (tutorial checklist). Tests: codec round-trip and proptest no-panic, the Origin/Host matrix, pairing expiry and single use, a reply for every type, rate and size caps. *Spike: the `tokio-tungstenite` 0.30 header-callback accept.*
-- [ ] **BX2**: extension skeleton. A shared tree, both manifests, `dist/{firefox,chromium}`, options (pair, status, CA line from `status` without the probe yet), popup, a round-trip `ping`. *Spikes: Firefox MV3 `proxy.onRequest`, SW keepalive, `moz-extension` Origin on WebSocket.*
-- [ ] **BX3**: capability 1. Firefox per-tab and container routing; Chromium scope-PAC and everything modes; badge; `scope.snapshot`/`check`/`add_host` (G2); the bridge port in the always-refused list; G3 + CA detection. *Spikes: PAC https stripping, loopback bypass, `allow_hijacking_localhost`.*
-- [ ] **BX4**: capability 2. Context menus (link, form, page, selection), `history.find`, `traffic.show`, `recast.open` (all four shapes), D7 refusal. *(BX4b, optional: the DevTools panel.)*
-- [ ] **BX5**: capability 3. G4 store + feed; capture action; digests vs values; "Save as credential"; fetch/XHR/form/in-page URL discovery.
-- [ ] **BX6**: capabilities 4 and 5. G5 sightings; MAIN-world sink hooks + DOM watch; G6 pairing, correlation, self-trigger guard, finding draft.
+- [ ] **BX0**: this design (revision 2) approved; decisions recorded in `docs/design/decisions.md`; `managed-browser.md` gets a "Decided by the user (2026-12-13)" entry for the Q10 changes.
+- [ ] **BX1**: the bridge (G1). Ephemeral loopback listener; Host/Origin gate; HMAC handshake; codec v1 with loud `unsupported_type`; `ping`/`status`; caps; no-target-send assertion. Tests: codec round-trip and proptest no-panic, the Origin/Host matrix, a bad MAC, a reply for every type. *Spike: `tokio-tungstenite` 0.30 accept with header callback.*
+- [ ] **BX2**: extension in HEXE's browser (G1b) + skeleton. Q10 argv/guard/profile changes; embedded files; `bridge.json`; bypass for the bridge port; confirm-dialog line; `[browser] extension`; the popup showing connection status; a round-trip ping. Tests: the extended `guard` tests, the embedded-table test, the manifest-permissions test, the egress tests T2/T7 with the extension loaded. *Spikes: fixed id from `key`, host:port bypass syntax, branded Chrome and `--load-extension` (D12), no update calls.*
+- [ ] **BX3**: **shortcuts and the HEXE menu** (D11, G7, G8). `Alt+G` menu with both columns, live counts, disabled reasons; `Alt+T`/`Alt+R`/`Alt+A`; `[browser]` and `[browser_menu]` keymap contexts; help section; context menus; `hexe.go`. UX spec `docs/ux/hexglass.md` first (tutorial checklist). *Spikes: the commands limit and modifiers, re-applying changed keys on a kept profile.*
+- [ ] **BX4**: **capability 1: scope and intercept**. `scope.check`/`add_host` (G2); **turn intercept on/off from the browser** (`intercept.set`, `event.intercept`, held badge, `forwarded: N` toast; D14); Go to Held.
+- [ ] **BX5**: **capability 2: send to HEXE**. `history.find`, Traffic, Recast, Ritual; link and form templates; `1 of N`; refused-request reasons.
+- [ ] **BX6**: **capability 3: capture state** (G4). Store + feed; digests vs values; "Save as credential"; fetch/XHR/form/in-page discovery.
+- [ ] **BX7**: **capabilities 4 and 5** (G5, G6). Sightings store; MAIN-world sink hooks + DOM watch; canary ↔ Oracle pairing, correlation, self-trigger guard, finding draft.
+- [ ] **BX8** *(parked)*: the user's own browsers and Firefox (appendix A).
 
-Each item follows CLAUDE.md's definition of done, and is **committed after the phase** with a Conventional Commit referencing its `BX` id.
+Each phase follows CLAUDE.md's definition of done and is **committed after the phase**, with a
+Conventional Commit naming its `BX` id.
 
-### 11.1 Sink instrumentation (BX6 detail)
+## 12. Manual end-to-end tests (one per phase)
 
-| Sink | How it is hooked | Note |
-|---|---|---|
-| `Element.prototype.innerHTML` / `outerHTML` setters | wrap the property descriptor on the prototype | also `ShadowRoot.prototype.innerHTML` |
-| `Element.prototype.insertAdjacentHTML`, `Range.prototype.createContextualFragment`, `DOMParser.prototype.parseFromString` | wrap the method | |
-| `document.write` / `writeln` | wrap | |
-| `eval`, `Function`, `setTimeout` / `setInterval` with a string | wrap the global, keeping `name` and `length` | |
-| `Element.prototype.setAttribute` / `setAttributeNS` for `on*`, `src`, `href`, `srcdoc`, `action`, `formaction`, `xlink:href` | wrap | plus the `.src` / `.href` property setters on `HTMLScriptElement`, `HTMLIFrameElement`, `HTMLAnchorElement` |
-| `location` assignments | **cannot be hooked**: `Location` members are `[LegacyUnforgeable]` (**U**) | detected instead by `webNavigation.onBeforeNavigate` / `webRequest` with the canary in the URL, reported as sink `navigation` |
-| DOM text and attributes by any route (parser, frameworks) | MutationObserver on the document, plus an initial walk | sink `dom-text` / `dom-attr`, no stack |
+Use a real project with the demo shop or a lab target in scope. The example project also works (D13).
 
-- **Install time.** Hooks are installed at `document_start` in `all_frames`, including `about:blank` and `srcdoc` frames (`match_origin_as_fallback`, **U**).
-- **Cost.** A hook only tests the string argument for a watch-list id (one precompiled regex of the ids). If it does not match, it calls the original at once.
-- **Detection.** Pages can detect the wrappers, which is acceptable for testing and noted in the README.
+**BX1.**
+1. Start the bridge from a test harness on an ephemeral port.
+2. `websocat` with no Origin: 403. With `Origin: https://evil.example`: 403. With the right Origin and a wrong MAC: closed with 4003.
+3. With the right MAC: `welcome`. Send `{"v":1,"id":2,"type":"nope","body":{}}`: `error unsupported_type`, and HEXE's log names it.
 
-## 12. Manual end-to-end test scripts (one per phase)
+**BX2.**
+1. Run `browser.launch`: the dialog shows the `Extension` line. Launch: the toolbar icon is present, and the popup reads `connected · <project>`.
+2. Close the browser: the bridge port is closed (`ss -ltn`).
+3. Relaunch: a new port and secret; it connects.
+4. Set `[browser] extension = false`: the argv equals Q10's, and there is no icon.
+5. From a page, `new WebSocket("ws://127.0.0.1:<port>")`: refused (403).
 
-Use the demo shop or an in-scope lab target. The example project refuses the bridge by design.
+**BX3.**
+1. `Alt+G` opens the menu. `t` moves HEXE to Traffic filtered to the host. `m` moves it to Map on the host. `Esc` closes.
+2. Click a row: the same result as its letter.
+3. On `http://hexe/`, the page rows are disabled with `HEXE's page`.
+4. Rebind a menu letter in `keymap.toml` and relaunch: the menu shows the new letter. HEXE's help lists the browser keys.
+5. `Alt+T`, `Alt+R` and `Alt+A` work. If Chrome shows a different key at `chrome://extensions/shortcuts`, the menu footer shows that key.
 
-**BX1, control channel.**
-1. Open a real project. Run `bridge.start`: the chip shows `bridge :8099`.
-2. Run `websocat ws://127.0.0.1:8099` with no Origin: refused (403), and the refusal count goes up.
-3. With `-H 'Origin: https://evil.example'`: 403.
-4. With `-H 'Origin: chrome-extension://abc'`, send `{"v":1,"id":1,"type":"ping","body":{}}` before authenticating: `error unauthorized`.
-5. Run `bridge.pair`, then send `pair` with the code: the TUI prompt names the origin. Deny: `denied`. Pair again and Allow: `client_id` and `secret` arrive.
-6. Send `{"v":1,"id":2,"type":"nope","body":{}}`: `error unsupported_type`, and the TUI log names it.
-7. Reuse the old code: `code_invalid`. Revoke: the socket closes with 4003.
+**BX4.**
+1. `Alt+T` turns intercept on: HEXE's status shows it. Load a page: the badge shows `1` and the menu shows `Held 1`. `h` moves HEXE to Held.
+2. `Alt+T` turns it off: the page loads, and the toast says `forwarded 1`.
+3. An edited held request goes out with the edit.
+4. On an out-of-scope page, `Alt+A`: HEXE asks. Accept: the menu header says `in scope`. Undo in Target: back to `out`.
 
-**BX2, skeleton.**
-1. Build both targets. Load `dist/firefox` via `about:debugging` and `dist/chromium` via `chrome://extensions` (developer mode).
-2. In each, pair through the options page: status `connected · project <name>`. Ping shows a round-trip time.
-3. Stop the bridge in HEXE: `disconnected`. Start it again: reconnects within 5 s.
-4. In Chromium, wait 2 minutes idle: still connected.
+**BX5.**
+1. `Alt+R` on a page: a Recast tab with the exact wire bytes, and nothing sent.
+2. Right-click a link: Recast from the template. Right-click in a form: fields, method and enctype are correct (multipart included).
+3. On a refused page, the Recast row reads `refused · not recorded`.
 
-**BX3, proxy and scope.**
-1. Firefox: toggle tab A on and leave tab B off. Browse the target in both: only A's rows appear in Traffic.
-2. An in-scope service-worker fetch from tab B still appears (the rule in section 7).
-3. Chromium: in scope-PAC mode, in-scope hosts appear and out-of-scope hosts do not. In everything mode, all hosts appear. The badge reads "profile".
-4. Popup › Add host: the TUI asks. Accept: the popup shows "in scope". Undo in Target: the popup updates (`event.scope_changed`).
-5. With the CA removed from the browser: `CA not trusted`. With it imported: `✓`.
+**BX6.**
+1. Capture on an out-of-scope page is disabled.
+2. On an in-scope page: Map shows the cookies (HttpOnly included) and storage digests. "Capture values" adds the values. "Save as credential" puts the JWT in Map › creds.
+3. Unvisited fetch paths become never-requested Map nodes.
+4. Reopen the project: all of it is still there.
 
-**BX4, send to HEXE.**
-1. Proxied tab: right-click page › Send to Traffic: the TUI jumps to the row.
-2. Send to Recast: the tab holds the exact wire bytes, and nothing was sent.
-3. Unproxied tab: Send to Traffic is refused with the reason. Send to Recast opens a tab with the "rebuilt" caution.
-4. Right-click a link: a Recast tab from the template carrying the session headers.
-5. Right-click inside a form: method, action, enctype and fields are correct, including multipart.
+**BX7.**
+1. A lab DOM-XSS writes the canary via `innerHTML`: Signals shows a sighting with sink, URL and stack.
+2. A page that forges an unknown id: dropped and counted.
+3. Pair the canary with an Oracle payload and trigger the lab's blind callback from another client: one finding draft.
+4. HEXE's browser loads the payload itself: the draft is marked self-triggered.
 
-**BX5, state capture.**
-1. Out-of-scope tab: Capture is disabled, with the reason shown.
-2. In-scope tab: Capture. Map shows the cookies (HttpOnly included) as params, and a storage component on the origin with digests only.
-3. Capture with "values": the values are present.
-4. Save a JWT from storage as a credential: it appears in Map › creds.
-5. Page fetch calls to unvisited paths appear as never-requested Map nodes after Capture.
-6. Reopen the project: everything is still there (the store-backed feed).
+## 13. Open questions
 
-**BX6, canary and Oracle.**
-1. Create a canary and inject it into a reflected DOM-XSS lab parameter. The page writes it through `innerHTML`: Signals › canary shows a sighting with sink `innerHTML`, the URL and a stack.
-2. A server-side reflection also shows the traffic hit.
-3. A page that forges a sighting of an unknown id: dropped and counted.
-4. Pair the canary with an Oracle payload. Trigger a lab blind callback from a different client: one finding draft carrying the DOM sighting, the interaction and the injecting request.
-5. Repeat where the tester's own browser loads the payload URL: the draft is marked self-triggered and not raised.
+1. Canary watch on by default in scope (section 6): yes or no?
+2. Should the `Alt+*` defaults be different? Chrome on Linux leaves `Alt+letter` mostly free (**U**). `Alt+G` mirrors `Ctrl+G` most directly.
+3. Should a sighting link to the history row of the page that carried it, as "page"? (Recommendation: yes, as a link. Hits stay wire-only.)
 
-## 13. Open questions beyond D1–D10
+## Appendix A: later, the tester's own browsers and Firefox (BX8, parked)
 
-1. Should a sighting **also** create a history-linked canary hit when the document response that delivered the page is in history? (Recommendation: no. Link the sighting to that row as "page", and keep hits = wire.)
-2. The default bridge port: is 8099 acceptable, or would you prefer an ephemeral port with the address shown in the pairing code?
-3. Does the extension ship in releases (AMO / Chrome Web Store listing) or only as a dev build in the repo? This affects signing and the update channel, and is out of scope until BX2.
+Revision 1's design for a *store-installed* extension in the user's own Chrome or Firefox profile,
+pointed at the main proxy, is kept here for when BX8 is taken up:
+
+- **Pairing.** A one-time code shown in HEXE plus a TUI `Allow` naming the extension origin, then
+  an HMAC challenge, then a hash-only `paired-browsers.toml` in the user state dir with revoke.
+  It is needed because HEXE does not write that profile.
+- **Proxy routing.**
+  - **Firefox:** `proxy.onRequest` gives real per-tab and per-container routing (`details.tabId`,
+    `cookieStoreId`). In-scope hosts are always routed, so service-worker requests
+    (`tabId = -1`) are not lost. Loopback targets need `network.proxy.allow_hijacking_localhost`,
+    which an extension cannot set (**U**).
+  - **Chromium:** `chrome.proxy` with a PAC script, which is **profile-wide**: no per-tab routing,
+    and https paths are stripped (**U**). The modes are scope-PAC or everything, with the badge
+    reading "profile" and a dedicated profile recommended.
+- **Sending.** An unproxied request goes to Recast only, marked "rebuilt" (not wire bytes), and
+  never to Traffic.
+- **CA trust detection.** Needs G3: the proxy accepts `CONNECT hexe:443` and serves
+  `https://hexe/ca-check` with the CA fingerprint (today it is refused at `proxy/session.rs:891`).
+  On Firefox, `webRequest.getSecurityInfo` is an additional check (**U**).
+- **Code.** The same tree. `browser.js` switches to `webextension-polyfill`, Firefox gets its
+  manifest variant (event page instead of service worker), and the build gains an esbuild step
+  only then (via `dep-vetter`).
