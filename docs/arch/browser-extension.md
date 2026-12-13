@@ -434,6 +434,22 @@ unique.
 - **Right-click context menus** offer the same verbs on a link, a form, a selection or the page:
   `HEXE › Send to Recast`, `… Ritual`, `… Show in Traffic`, `… Add host to scope`.
 
+**Rules 10 and 11 (CLAUDE.md, HEXE 0.3.1).** Everything the bridge does to the TUI is an
+**`Action` dispatched through the one dispatcher, on a node of the semantic tree**
+(`docs/arch/semantic-tree.md`). This covers `hexe.go`, `intercept.set`, `scope.add_host`,
+`traffic.show`, `recast.open` and `ritual.open`.
+- The bridge never pokes `AppState` or a tool directly. It is one more input source next to keys,
+  mouse, palette and agents. So every browser-triggered change is also visible and replayable as
+  a node action.
+- It never gets a path the tree's agent surface is denied. Scope changes stay behind Target's
+  confirm, and nothing the bridge can dispatch sends traffic.
+- `docs/ux/hexglass.md` (BX3) carries a **tree schema**: the HEXE-side nodes (Settings › Browser ›
+  Extension row, the browser Jobs item's bridge line, the toasts) and which actions arrive from
+  the bridge. Browser-reported text (sightings, page titles, hosts) is marked
+  **target-controlled**.
+- G7's "lens with a context" is built as node actions of the lens subtree. There is no
+  classic-shell variant (rule 11).
+
 **TUI-side Gap G7 (TUI only, not core).** A request to open a lens *with a context*:
 - Traffic with a host filter;
 - Map focused on an entity;
@@ -504,7 +520,7 @@ crates/hexe-core/src/browser/hexglass/        embedded with include_str!; writte
 - [ ] **BX0**: this design (revision 2) approved; decisions recorded in `docs/design/decisions.md`; `managed-browser.md` gets a "Decided by the user (2026-12-13)" entry for the Q10 changes.
 - [ ] **BX1**: the bridge (G1). Ephemeral loopback listener; Host/Origin gate; HMAC handshake; codec v1 with loud `unsupported_type`; `ping`/`status`; caps; no-target-send assertion. Tests: codec round-trip and proptest no-panic, the Origin/Host matrix, a bad MAC, a reply for every type. *Spike: `tokio-tungstenite` 0.30 accept with header callback.*
 - [ ] **BX2**: extension in HEXE's browser (G1b) + skeleton. Q10 argv/guard/profile changes; embedded files; `bridge.json`; bypass for the bridge port; confirm-dialog line; `[browser] extension`; the popup showing connection status; a round-trip ping. Tests: the extended `guard` tests, the embedded-table test, the manifest-permissions test, the egress tests T2/T7 with the extension loaded. *Spikes: fixed id from `key`, host:port bypass syntax, branded Chrome and `--load-extension` (D12), no update calls.*
-- [ ] **BX3**: **shortcuts and the HEXE menu** (D11, G7, G8). `Alt+G` menu with both columns, live counts, disabled reasons; `Alt+T`/`Alt+R`/`Alt+A`; `[browser]` and `[browser_menu]` keymap contexts; help section; context menus; `hexe.go`. UX spec `docs/ux/hexglass.md` first (tutorial checklist). *Spikes: the commands limit and modifiers, re-applying changed keys on a kept profile.*
+- [ ] **BX3**: **shortcuts and the HEXE menu** (D11, G7, G8). `Alt+G` menu with both columns, live counts, disabled reasons; `Alt+T`/`Alt+R`/`Alt+A`; `[browser]` and `[browser_menu]` keymap contexts; help section; context menus; `hexe.go`. UX spec `docs/ux/hexglass.md` first, with its **tree schema** (rule 10, tree gate) and tutorial checklist. Bridge-driven changes are dispatched as node actions. *Spikes: the commands limit and modifiers, re-applying changed keys on a kept profile.*
 - [ ] **BX4**: **capability 1: scope and intercept**. `scope.check`/`add_host` (G2); **turn intercept on/off from the browser** (`intercept.set`, `event.intercept`, held badge, `forwarded: N` toast; D14); Go to Held.
 - [ ] **BX5**: **capability 2: send to HEXE**. `history.find`, Traffic, Recast, Ritual; link and form templates; `1 of N`; refused-request reasons.
 - [ ] **BX6**: **capability 3: capture state** (G4). Store + feed; digests vs values; "Save as credential"; fetch/XHR/form/in-page discovery.
